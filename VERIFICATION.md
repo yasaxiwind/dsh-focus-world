@@ -23,7 +23,7 @@ contains no local paths, credentials, or personal data.
 | Repository text scan | No local absolute paths in release text files |
 | `npm run verify:package` | Passed |
 | `npm pack --dry-run` | Passed; 55 files, no tests, scripts, workflows, screenshots, or tarballs |
-| Tarball | `dsh-focus-world-0.2.0.tgz`; registry SHA-1 `7df79381aebff2ff1160b977948359254743de89` |
+| Test stability | 80 repeated full-suite runs passed after hardening test-only flakes |
 
 ## Clean installations
 
@@ -42,10 +42,17 @@ contains no local paths, credentials, or personal data.
 
 | Check | Result |
 |---|---|
-| npm version and registry tarball | `0.2.0`; `latest` = `0.2.0`; downloaded tarball matches the registry SHA-1 |
-| GitHub `main` | Pushed; initial CI passed (run 49746517664) |
-| GitHub tag `v0.2.0` and Release | Pending |
-| CI workflow (final documentation commit) | Pending |
-| Release workflow on tag | Pending |
+| npm version and registry tarball | `0.2.0`; `latest` = `0.2.0`; registry SHA-1 `7df79381aebff2ff1160b977948359254743de89`; downloaded tarball matches |
+| GitHub `main` | Pushed; final code/test commit CI passed (run 49749060456) |
+| GitHub tag `v0.2.0` and Release | Tag pushed at `645cd52`; Release 484444627 with `dsh-focus-world-0.2.0.tgz` (1,555,062 bytes, SHA-256 `b14a4311841eaa77fc07d694d5242c8a87a0290f2d7e3324da9be93bf221b55c`) |
+| CI workflow | Passed on the final code/test commit (run 49749060456) |
+| Release workflow on tag | Passed (run 49749150392); the package version was already published, so the npm publish step was skipped |
 | npm mirror | `0.2.0` available on `registry.npmmirror.com` |
-| Community catalog | Time-gated: the repository must be one day old before the catalog pull request |
+| Community catalog | Time-gated by repository age; the repository was created on 2026-12-16 and is eligible after one day |
+
+## Notes
+
+A test-only assertion about duplicate discoveries within one expedition was
+hardened after an intermittent CI failure. One Windows temp-directory cleanup
+in the host tests was also made retry-safe. Runtime files were unchanged, and
+the published package excludes test sources.
