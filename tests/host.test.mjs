@@ -205,6 +205,19 @@ function listFiles(dir, pattern) {
   return readdirSync(dir).filter(name => pattern.test(name)).sort()
 }
 
+/** 删除临时目录；Windows 上文件句柄释放偶尔滞后，稍作重试。 */
+async function removeTempDir(dir) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      rmSync(dir, { recursive: true, force: true })
+      return
+    } catch (error) {
+      if (attempt === 5) throw error
+      await new Promise(resolve => setTimeout(resolve, 40 * (attempt + 1)))
+    }
+  }
+}
+
 /** 在临时 profile 目录内运行异步回调；结束后恢复环境并删除目录。 */
 async function withProfile(fn) {
   const root = mkdtempSync(join(tmpdir(), 'focus-world-host-'))
@@ -219,7 +232,7 @@ async function withProfile(fn) {
     else process.env.DSH_PROFILE_DIR = previousDir
     if (previousProfile === undefined) delete process.env.DSH_PROFILE
     else process.env.DSH_PROFILE = previousProfile
-    rmSync(root, { recursive: true, force: true })
+    await removeTempDir(root)
   }
 }
 
@@ -894,7 +907,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     T.saveState(first.state)
     assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(existsSync(paths.backup), false)
-    rmSync(dataDir, { recursive: true, force: true })
+    await removeTempDir(dataDir)
     mkdirSync(dataDir, { recursive: true })
 
     // (b) v1 主文件：loadState 迁移 + 写 v1 安全副本，但此刻不覆盖原 state.json
@@ -922,7 +935,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 1)
 
     // (c) 主文件损坏 + .bak 为有效 v1：隔离损坏主文件，从 .bak 迁移并写安全副本
-    rmSync(dataDir, { recursive: true, force: true })
+    await removeTempDir(dataDir)
     mkdirSync(dataDir, { recursive: true })
     writeFileSync(paths.state, '{not valid json', 'utf8')
     const backupV1 = makeV1State(T0)
@@ -944,7 +957,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(T.isValidStateV1(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
 
     // (d) 主文件是 schema 非法（JSON 可解析）+ .bak 为 v2：回退 v2，不写 v1 副本
-    rmSync(dataDir, { recursive: true, force: true })
+    await removeTempDir(dataDir)
     mkdirSync(dataDir, { recursive: true })
     writeJsonFile(paths.state, { schemaVersion: 2, broken: true })
     const backupV2 = engine.createInitialState(T0)
@@ -959,7 +972,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(existsSync(paths.state), false)
 
     // (e) 主文件无效且 .bak 也损坏：新存档，且两者都被隔离/保留
-    rmSync(dataDir, { recursive: true, force: true })
+    await removeTempDir(dataDir)
     mkdirSync(dataDir, { recursive: true })
     writeFileSync(paths.state, 'garbage', 'utf8')
     writeFileSync(paths.backup, 'also garbage', 'utf8')
@@ -1164,7 +1177,7 @@ test('9. 导入文本与请求体：512 KiB 上限（含多字节与流式）、
 // 10. 资产解析（允许扩展名 / MIME / containment / 4 MiB）
 // ---------------------------------------------------------------------------
 
-test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、单文件 4 MiB 上限', () => {
+test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、单文件 4 MiB 上限', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'focus-world-assets-'))
   try {
     writeFileSync(join(dir, 'coin.svg'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>')
@@ -1212,7 +1225,7 @@ test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、�
     assert.equal(T.ASSET_NAME.test('coin.mp3'), false)
     assert.equal(T.ASSET_NAME.test('coin.svg2'), false)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    await removeTempDir(dir)
   }
 })
 
@@ -1819,7 +1832,7 @@ test('19. import 路由严格保存：.bak 复制失败时返回 import-failed�
 
     // 用同名目录占据 .bak 路径，使 copyFileSync 必然失败。
     const bakPath = join(dataDir, 'state.json.bak')
-    rmSync(bakPath, { recursive: true, force: true })
+    await removeTempDir(bakPath)
     mkdirSync(bakPath)
     try {
       const next = structuredClone(envelope.state)
@@ -1834,7 +1847,7 @@ test('19. import 路由严格保存：.bak 复制失败时返回 import-failed�
       assert.equal(JSON.parse(readFileSync(join(dataDir, backups[0]), 'utf8')).settings.ambientTrack, 'breeze')
       assert.deepEqual(listFiles(dataDir, /\.tmp$/), [], '失败后不应遗留临时文件')
     } finally {
-      rmSync(bakPath, { recursive: true, force: true })
+      await removeTempDir(bakPath)
     }
 
     // 内存仍为导入前的状态；此前失败未替换 state。

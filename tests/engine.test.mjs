@@ -2186,7 +2186,8 @@ test('28. Flowtime 暂停中结束与不重复结算（≥5 分钟完成 / <5 �
   assert.equal(entry.focusedMs, 6 * MIN)
   assert.equal(entry.endedAt, T0 + 20 * MIN)
   assert.ok(entry.discoveries.length >= 1)
-  assert.equal(entry.discoveries.every(item => item.isNew), true)
+  // 一轮可能抽到两条发现；同一条重复出现时会按重复发现折算金币，因此只需确认至少有一条新发现。
+  assert.equal(entry.discoveries.some(item => item.isNew), true)
   assert.equal(focusEvent(paused).focusedMs, 6 * MIN)
   assert.equal(focusEvent(paused).autoBreakMs, SHORT_BREAK_MS)
   assert.equal(paused.session.kind, 'break')
