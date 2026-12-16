@@ -19,7 +19,6 @@
 
 import {
   closeSync,
-  copyFileSync,
   existsSync,
   fsyncSync,
   mkdirSync,
@@ -69,7 +68,7 @@ export const inject = ['connection', 'tools']
 
 const STATE_VERSION = SCHEMA_VERSION
 const LEGACY_STATE_VERSION = 1
-const APP_VERSION = '0.2.0'
+const APP_VERSION = '0.2.1'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 
@@ -85,6 +84,8 @@ const MAX_IMPORT_BYTES = 512 * 1024
 const PRE_IMPORT_BACKUP_KEEP = 3
 const MAX_REPORT_EVENTS = 64
 const MAX_SESSION_DISCOVERIES = 2
+/** snapshot/export 自动落盘的最小间隔；纯时间推进可由重放恢复，无需每 5 秒写盘。 */
+const AUTO_SAVE_INTERVAL_MS = 30_000
 
 /** P0 的 v1 内容集合（迁移与 v1 校验只看这些 id）。 */
 const V1_DESTINATION_IDS = new Set(['near-forest', 'windbell-valley'])
@@ -808,9 +809,42 @@ function loadState() {
 }
 
 /**
- * 原子落盘：先写临时文件，再替换正式文件；成功解析过的旧档在替换前留一份 .bak。
+ * 把主档当前字节原子地写成 .bak：读主档 → 同目录临时文件 → fsync → rename。
+ * 失败时清理临时文件并抛出，由调用方决定降级或中止。
+ * @param {string} source - 当前主档路径。
+ * @param {string} backup - .bak 目标路径。
+ */
+function writeBackupAtomically(source, backup) {
+  const bytes = readFileSync(source)
+  // A directory at the backup path can never be replaced by rename; fail
+  // before creating a temp file (also avoids transient Windows cleanup flakes).
+  try {
+    if (statSync(backup).isDirectory()) throw new Error(`backup target is a directory: ${backup}`)
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+  }
+  const tmpBackup = `${backup}.${process.pid}.${Date.now()}.tmp`
+  let fd
+  try {
+    fd = openSync(tmpBackup, 'w')
+    writeFileSync(fd, bytes)
+    fsyncSync(fd)
+    closeSync(fd)
+    fd = undefined
+    renameSync(tmpBackup, backup)
+  } catch (error) {
+    if (fd !== undefined) {
+      try { closeSync(fd) } catch { /* already closed */ }
+    }
+    try { unlinkSync(tmpBackup) } catch { /* temp may never have been created or was renamed */ }
+    throw error
+  }
+}
+
+/**
+ * 原子落盘：先写临时文件，再替换正式文件；成功解析过的旧档在替换前原子地留一份 .bak。
  * @param {object} state - 要保存的状态。
- * @param {{requireBackup?: boolean}} [options] - requireBackup 为 true 时，若主档存在而 .bak 复制失败，会在替换主档前中止并抛出。
+ * @param {{requireBackup?: boolean}} [options] - requireBackup 为 true 时，若主档存在而 .bak 写入失败，会在替换主档前中止并抛出。
  */
 function saveState(state, options = {}) {
   const requireBackup = options.requireBackup === true
@@ -827,10 +861,11 @@ function saveState(state, options = {}) {
     fd = undefined
     if (existsSync(paths.state)) {
       try {
-        copyFileSync(paths.state, paths.backup)
+        // .bak 内容语义仍是“本次覆盖前的主档字节”，只是改为临时文件 + fsync + rename 原子替换。
+        writeBackupAtomically(paths.state, paths.backup)
       } catch (error) {
         if (requireBackup) throw error
-        console.warn('[focus-world] .bak copy failed (save continues):', error instanceof Error ? error.message : String(error))
+        console.warn('[focus-world] .bak update failed (save continues):', error instanceof Error ? error.message : String(error))
       }
     }
     renameSync(tmp, paths.state)
@@ -967,19 +1002,78 @@ function defineTool(options) {
  * @param {object} ctx - Cordis 上下文。
  */
 export function apply(ctx) {
+  mountHost(ctx)
+}
+
+/**
+ * 挂载 Host 路由与只读工具。`io` 仅用于测试注入时钟与持久化实现；
+ * 正常 DSH/Cordis 调用经 apply(ctx) 使用默认值（Date.now / saveState），行为不变。
+ * @param {object} ctx - Cordis 上下文。
+ * @param {{ now?: () => number, saveState?: (state: object, options?: object) => void }} [io] - 可注入依赖。
+ */
+export function mountHost(ctx, io = {}) {
+  const hooks = io && typeof io === 'object' ? io : {}
+  const nowFn = typeof hooks.now === 'function' ? hooks.now : Date.now
+  const persist = typeof hooks.saveState === 'function' ? hooks.saveState : saveState
+
   const loaded = loadState()
   let state = loaded.state
   console.info(`[focus-world] state ready (schema v${state.schemaVersion}) at ${statePaths().state}`)
 
   // 首次载入/重载时立即给一次时间结算；不安装任何全局计时器，
   // 后续由请求、重启窗口和客户端的到期刷新驱动结算。
+  const initialNow = nowFn()
+  let lastPersistAt = initialNow
+  let unsaved = false
+  // 时钟回拨发生时只补写一次：避免回拨期间每 5 秒轮询都尝试写盘，
+  // 也避免同一段回拨区间在未落盘状态下被反复重放。
+  let rollbackObserved = false
   {
-    const changed = settle(state, Date.now())
+    const changed = settle(state, initialNow)
     // Also restore the primary when we recovered from .bak (the corrupt
     // primary was moved aside), create it on first run, and persist a v1→v2
     // migration even when there was nothing to settle.
     if (changed || loaded.loadedFrom !== 'state' || loaded.migratedFrom === LEGACY_STATE_VERSION) {
-      try { saveState(state) } catch (error) { console.warn('[focus-world] initial save failed:', error) }
+      try {
+        persist(state)
+      } catch (error) {
+        unsaved = true
+        // 下一次自动保存窗口立即重试，而不是等满 30s 节流。
+        lastPersistAt = 0
+        console.warn('[focus-world] initial save failed:', error)
+      }
+    }
+  }
+
+  /**
+   * 崩溃一致性模型：只有会改变用户意图/会话状态的操作（action、import、resetSave）
+   * 在确认成功前同步落盘；单调时钟下的纯时间推进（settle）是可确定性重放的——
+   * 会话的起止时间戳、地块生长与 lastSettledAt 都已在最近一次成功落盘中，下次加载时
+   * 按当前时间重放 settle 会得到相同的收获与发现（发现种子由会话 id、目的地与 startedAt
+   * 决定）。时钟回拨后这一前提不再成立（重放会提前把未来进度算进旧档），所以检测到
+   * 尚未落盘的进度遇到回拨时立即补写一次；成功或失败后都回到 30s 节流，不会轮询写盘。
+   * 因此 snapshot/export 的自动保存按 AUTO_SAVE_INTERVAL_MS 节流：即使某次自动保存
+   * 失败或进程在两次写入之间退出（时钟未回拨），丢失的也只是可从旧档重放得到的时间
+   * 推进，不会丢失或重复奖励。自动保存尝试后（无论成败）都更新 lastPersistAt，避免
+   * 每 5 秒轮询重试写盘。
+   */
+  const autoPersistAfterSettle = now => {
+    const rolledBack = now < state.lastSettledAt
+    const force = rolledBack && unsaved && !rollbackObserved
+    rollbackObserved = rolledBack
+    if (!unsaved) return
+    // 时钟回拨（now < lastPersistAt）时按一次处理，之后重新按 30s 节流。
+    if (!force && now >= lastPersistAt && now - lastPersistAt < AUTO_SAVE_INTERVAL_MS) return
+    lastPersistAt = now
+    try {
+      persist(state)
+      unsaved = false
+    } catch (error) {
+      // 自动落盘失败只降级为 warning：内存里的时间推进与快照/导出结果仍然有效。
+      console.warn(
+        '[focus-world] auto-save failed (continuing with in-memory state):',
+        error instanceof Error ? error.message : String(error),
+      )
     }
   }
 
@@ -1007,8 +1101,9 @@ export function apply(ctx) {
       methods: ['GET'],
       requestBody: 'buffered',
       fetch: route(async () => {
-        const now = Date.now()
-        if (settle(state, now)) saveState(state)
+        const now = nowFn()
+        if (settle(state, now)) unsaved = true
+        autoPersistAfterSettle(now)
         return { snapshot: clientSnapshot(state, now) }
       }),
     },
@@ -1021,26 +1116,52 @@ export function apply(ctx) {
         if (typeof action.type !== 'string' || !action.type) {
           return json(400, { ok: false, error: errorFor('invalid-request') })
         }
-        const now = Date.now()
+        const now = nowFn()
 
         if (action.type === 'resetSave') {
           const next = createInitialState(now)
-          saveState(next)
+          // 先保存新状态成功，再提交到内存。
+          try {
+            persist(next)
+          } catch (error) {
+            throw new Error('reset-save-failed', { cause: error })
+          }
           state = next
+          lastPersistAt = now
+          unsaved = false
+          rollbackObserved = false
           return json(200, { ok: true, snapshot: clientSnapshot(state, now) })
         }
 
         // 动作自身也会 settle；这里先推进一次，确保即使动作被拒绝，
-        // 因时间经过而完成的会话也不会丢失结算。
-        if (settle(state, now)) saveState(state)
+        // 因时间经过而完成的会话也不会丢失结算（结算结果留在内存，由成功提交
+        // 或之后的自动保存落盘）。
+        if (settle(state, now)) unsaved = true
 
-        const result = applyAction(state, action, now)
-        if (result.ok) {
-          saveState(state)
-        }
+        // 在克隆上执行动作，只有动作成功且新状态成功落盘后才替换内存状态；
+        // 保存失败时不得把该动作的修改留在内存（最多保留上面 settle 的推进）。
+        const next = structuredClone(state)
+        const result = applyAction(next, action, now)
         if (!result.ok) {
+          // 被拒绝的动作不改状态，但动作前的时间推进 + 回拨可能需要补写一次
+          // 未落盘进度（正常无回拨时仍遵循 30s 节流）。
+          autoPersistAfterSettle(now)
           return json(400, { ok: false, error: errorFor(result.error), done: false })
         }
+        try {
+          persist(next)
+        } catch (error) {
+          console.warn(
+            '[focus-world] action save failed (action not applied):',
+            error instanceof Error ? error.message : String(error),
+          )
+          // 交给外层 route 统一返回 500 internal；用固定消息包装，避免注入的
+          // 保存错误消息恰好为 'invalid-request' 时被外层误判为 400。
+          throw new Error('action-save-failed', { cause: error })
+        }
+        state = next
+        lastPersistAt = now
+        unsaved = false
         return json(200, { ok: true, snapshot: clientSnapshot(state, now), result })
       }),
     },
@@ -1049,8 +1170,9 @@ export function apply(ctx) {
       methods: ['GET'],
       requestBody: 'buffered',
       fetch: route(async () => {
-        const now = Date.now()
-        if (settle(state, now)) saveState(state)
+        const now = nowFn()
+        if (settle(state, now)) unsaved = true
+        autoPersistAfterSettle(now)
         const body = JSON.stringify(buildExportEnvelope(state, now))
         return new Response(body, {
           status: 200,
@@ -1079,14 +1201,17 @@ export function apply(ctx) {
             return json(status, { ok: false, error: errorFor(parsed.error) })
           }
 
-          const now = Date.now()
+          const now = nowFn()
           const next = parsed.state
           try {
             // A verified timestamped backup of the current state is mandatory;
             // the strict save also aborts if the pre-replace .bak copy fails.
             // Any failure leaves the live state and state.json untouched.
-            const snapshot = prepareImport(state, next, now)
+            const snapshot = prepareImport(state, next, now, { save: persist })
             state = next
+            lastPersistAt = now
+            unsaved = false
+            rollbackObserved = false
             return json(200, { ok: true, snapshot })
           } catch (error) {
             console.warn('[focus-world] import failed while replacing state:', error)
@@ -1137,7 +1262,7 @@ export function apply(ctx) {
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute() {
-      return JSON.stringify(getToolStatus(state, Date.now()))
+      return JSON.stringify(getToolStatus(state, nowFn()))
     },
   })), 'focus-world: tool focus_world_status')
 
@@ -1149,6 +1274,8 @@ export function apply(ctx) {
 
 // Exported for unit-level checks and future maintenance. Not used by DSH itself.
 export const __testing = {
+  mountHost,
+  AUTO_SAVE_INTERVAL_MS,
   statePaths,
   loadState,
   saveState,

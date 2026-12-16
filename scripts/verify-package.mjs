@@ -29,6 +29,8 @@ const pkg = JSON.parse(read('package.json'))
 const patch = read('cordis.patch.yml')
 const client = read('client.js')
 const host = read('index.js')
+const hostVersion = host.match(/^const APP_VERSION = '([^']+)'/mu)?.[1]
+const clientVersion = client.match(/^    const VERSION = '([^']+)'/mu)?.[1]
 
 const NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/u
 const SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/u
@@ -38,6 +40,8 @@ check('package name is a valid npm name', NAME.test(pkg.name), pkg.name)
 check('package name is dsh-focus-world', pkg.name === 'dsh-focus-world', pkg.name)
 check('package name is not a local development alias', !pkg.name.startsWith('@local/'), pkg.name)
 check('version is exact SemVer', SEMVER.test(pkg.version), pkg.version)
+check('host APP_VERSION matches package version', hostVersion === pkg.version, `${hostVersion} != ${pkg.version}`)
+check('client VERSION matches package version', clientVersion === pkg.version, `${clientVersion} != ${pkg.version}`)
 const changelogVersion = read('CHANGELOG.md').match(/^##\s+([0-9]+\.[0-9]+\.[0-9]+)/mu)?.[1]
 check('CHANGELOG starts at the package version', changelogVersion === pkg.version, `${changelogVersion} != ${pkg.version}`)
 const marketVersion = JSON.parse(read('market/index.json')).plugins?.[0]?.versions?.[0]?.version
@@ -80,6 +84,7 @@ const requiredFiles = [
   'SECURITY.md',
   'RELEASE.md',
   'VERIFICATION.md',
+  'UPGRADING.md',
   'market/index.json',
 ]
 for (const file of requiredFiles) check(`${file} exists`, exists(file))
@@ -103,6 +108,7 @@ const requiredShipped = [
   'SECURITY.md',
   'RELEASE.md',
   'VERIFICATION.md',
+  'UPGRADING.md',
 ]
 for (const entry of requiredShipped) {
   check(`files includes ${entry}`, shipped.includes(entry), shipped.join(', '))
@@ -167,6 +173,9 @@ for (const file of readmes) {
   check(`${file} explains the npm install`, text.includes(`add ${pkg.name}`))
   check(`${file} links the license`, text.includes('LICENSE'))
   check(`${file} states this is an early test build`, /early test/i.test(text) || /早期测试/.test(text))
+  check(`${file} states the engines.dsh range`, text.includes(pkg.engines.dsh), `${pkg.engines.dsh}`)
+  check(`${file} links the current GitHub Release`, text.includes(`releases/tag/v${pkg.version}`), `v${pkg.version}`)
+  check(`${file} names the current release tarball`, text.includes(`dsh-focus-world-${pkg.version}.tgz`), pkg.version)
   check(`${file} does not carry known limitations`, !/known limitations|已知限制/i.test(text))
   check(`${file} does not carry a roadmap or development plan`, !/roadmap|路线图|development plan|开发计划/i.test(text))
   for (const image of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/gu)) {
@@ -174,6 +183,9 @@ for (const file of readmes) {
     if (/^https?:/iu.test(target)) continue
     check(`${file} image ${target} exists`, exists(target), target)
   }
+}
+for (const file of ['docs/DETAIL.md', 'docs/DETAIL.zh.md', 'RELEASE.md', 'UPGRADING.md', 'VERIFICATION.md', 'CHANGELOG.md']) {
+  check(`${file} states the engines.dsh range`, read(file).includes(pkg.engines.dsh), pkg.engines.dsh)
 }
 
 // Market index

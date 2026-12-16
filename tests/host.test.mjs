@@ -205,17 +205,23 @@ function listFiles(dir, pattern) {
   return readdirSync(dir).filter(name => pattern.test(name)).sort()
 }
 
-/** 删除临时目录；Windows 上文件句柄释放偶尔滞后，稍作重试。 */
-async function removeTempDir(dir) {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    try {
-      rmSync(dir, { recursive: true, force: true })
-      return
-    } catch (error) {
-      if (attempt === 5) throw error
-      await new Promise(resolve => setTimeout(resolve, 40 * (attempt + 1)))
-    }
+/** Windows 上临时目录/文件偶发被扫描器短暂占用，递归删除需要重试。 */
+function removePath(target) {
+  rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+}
+
+/**
+ * Windows 上临时文件删除偶有短暂滞后；轮询确认没有以 .tmp 结尾的文件，
+ * 避免把文件系统过滤器的瞬时条目当作应用遗留。
+ */
+async function assertNoTempFiles(dir, message) {
+  let remaining = []
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    remaining = listFiles(dir, /\.tmp$/i)
+    if (remaining.length === 0) return
+    await new Promise(resolve => setTimeout(resolve, 20))
   }
+  assert.deepEqual(remaining, [], message)
 }
 
 /** 在临时 profile 目录内运行异步回调；结束后恢复环境并删除目录。 */
@@ -232,12 +238,12 @@ async function withProfile(fn) {
     else process.env.DSH_PROFILE_DIR = previousDir
     if (previousProfile === undefined) delete process.env.DSH_PROFILE
     else process.env.DSH_PROFILE = previousProfile
-    await removeTempDir(root)
+    removePath(root)
   }
 }
 
-/** 用假 ctx 运行 apply()，捕获注册的路由、工具与 effect。 */
-function createHost() {
+/** 用假 ctx 运行 apply()/mountHost(io)，捕获注册的路由、工具与 effect。 */
+function createHost(io) {
   const routes = new Map()
   const tools = []
   const effectLabels = []
@@ -267,7 +273,8 @@ function createHost() {
       },
     },
   }
-  apply(ctx)
+  if (io) T.mountHost(ctx, io)
+  else apply(ctx)
   return { routes, tools, effectLabels }
 }
 
@@ -907,7 +914,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     T.saveState(first.state)
     assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(existsSync(paths.backup), false)
-    await removeTempDir(dataDir)
+    removePath(dataDir)
     mkdirSync(dataDir, { recursive: true })
 
     // (b) v1 主文件：loadState 迁移 + 写 v1 安全副本，但此刻不覆盖原 state.json
@@ -935,7 +942,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 1)
 
     // (c) 主文件损坏 + .bak 为有效 v1：隔离损坏主文件，从 .bak 迁移并写安全副本
-    await removeTempDir(dataDir)
+    removePath(dataDir)
     mkdirSync(dataDir, { recursive: true })
     writeFileSync(paths.state, '{not valid json', 'utf8')
     const backupV1 = makeV1State(T0)
@@ -957,7 +964,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(T.isValidStateV1(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
 
     // (d) 主文件是 schema 非法（JSON 可解析）+ .bak 为 v2：回退 v2，不写 v1 副本
-    await removeTempDir(dataDir)
+    removePath(dataDir)
     mkdirSync(dataDir, { recursive: true })
     writeJsonFile(paths.state, { schemaVersion: 2, broken: true })
     const backupV2 = engine.createInitialState(T0)
@@ -972,7 +979,7 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(existsSync(paths.state), false)
 
     // (e) 主文件无效且 .bak 也损坏：新存档，且两者都被隔离/保留
-    await removeTempDir(dataDir)
+    removePath(dataDir)
     mkdirSync(dataDir, { recursive: true })
     writeFileSync(paths.state, 'garbage', 'utf8')
     writeFileSync(paths.backup, 'also garbage', 'utf8')
@@ -995,8 +1002,8 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(envelope.format, 'focus-world-save')
   assert.equal(envelope.format, 'focus-world-save')
   assert.equal(envelope.formatVersion, 1)
-  assert.equal(envelope.appVersion, '0.2.0')
   assert.equal(envelope.appVersion, T.APP_VERSION)
+  assert.equal(T.APP_VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
   assert.equal(envelope.exportedAt, new Date(T0).toISOString())
   assert.equal(envelope.state, state)
   assert.equal('ok' in envelope, false)
@@ -1177,7 +1184,7 @@ test('9. 导入文本与请求体：512 KiB 上限（含多字节与流式）、
 // 10. 资产解析（允许扩展名 / MIME / containment / 4 MiB）
 // ---------------------------------------------------------------------------
 
-test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、单文件 4 MiB 上限', async () => {
+test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、单文件 4 MiB 上限', () => {
   const dir = mkdtempSync(join(tmpdir(), 'focus-world-assets-'))
   try {
     writeFileSync(join(dir, 'coin.svg'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>')
@@ -1225,7 +1232,7 @@ test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、�
     assert.equal(T.ASSET_NAME.test('coin.mp3'), false)
     assert.equal(T.ASSET_NAME.test('coin.svg2'), false)
   } finally {
-    await removeTempDir(dir)
+    removePath(dir)
   }
 })
 
@@ -1452,18 +1459,21 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
     assert.equal('ok' in body, false, 'export 不应包一层 {ok:true}')
     assert.equal(body.format, 'focus-world-save')
     assert.equal(body.formatVersion, 1)
-    assert.equal(body.appVersion, '0.2.0')
+  assert.equal(body.appVersion, T.APP_VERSION)
     assert.equal(Number.isFinite(Date.parse(body.exportedAt)), true)
     assert.equal(body.state.schemaVersion, 2)
     assert.equal(body.state.session.flow, true)
     assert.equal(body.state.session.label, 'export-flow')
-    // 导出时按 now settle：elapsedMs 至少增长等待时长，并写回 state.json
+    // 导出时按 now settle（内存）：elapsedMs 至少增长等待时长
     assert.ok(
       body.state.session.elapsedMs >= importedElapsed + 40,
       `导出前应 settle：${body.state.session.elapsedMs} vs ${importedElapsed}`,
     )
+    // 距导入落盘不足 30 秒：自动保存被节流，磁盘仍是导入时的状态；
+    // 导出的完整结算结果来自内存，稍后（≥30s 或下一次 action/import）才会落盘。
     const onDisk = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(onDisk.session.elapsedMs, body.state.session.elapsedMs)
+    assert.equal(onDisk.session.elapsedMs, importedElapsed)
+    assert.ok(onDisk.session.elapsedMs < body.state.session.elapsedMs)
     // 导出结果是合法导入 envelope
     assert.equal(T.validateImportEnvelope(body).ok, true)
   })
@@ -1830,9 +1840,9 @@ test('19. import 路由严格保存：.bak 复制失败时返回 import-failed�
     const stateFile = join(dataDir, 'state.json')
     const stateBefore = readFileSync(stateFile, 'utf8')
 
-    // 用同名目录占据 .bak 路径，使 copyFileSync 必然失败。
+    // 用同名目录占据 .bak 路径，使原子备份写入（临时文件 rename 到 .bak）必然失败。
     const bakPath = join(dataDir, 'state.json.bak')
-    await removeTempDir(bakPath)
+    removePath(bakPath)
     mkdirSync(bakPath)
     try {
       const next = structuredClone(envelope.state)
@@ -1845,9 +1855,9 @@ test('19. import 路由严格保存：.bak 复制失败时返回 import-failed�
       const backups = listFiles(dataDir, /^state\.pre-import-.*\.json$/)
       assert.equal(backups.length, 1, '前置备份已先写入并保留')
       assert.equal(JSON.parse(readFileSync(join(dataDir, backups[0]), 'utf8')).settings.ambientTrack, 'breeze')
-      assert.deepEqual(listFiles(dataDir, /\.tmp$/), [], '失败后不应遗留临时文件')
+      await assertNoTempFiles(dataDir, '失败后不应遗留临时文件')
     } finally {
-      await removeTempDir(bakPath)
+      removePath(bakPath)
     }
 
     // 内存仍为导入前的状态；此前失败未替换 state。
@@ -1855,6 +1865,446 @@ test('19. import 路由严格保存：.bak 复制失败时返回 import-failed�
     assert.equal(snap.json.snapshot.state.world.coins, 30)
     assert.equal(snap.json.snapshot.state.settings.ambientTrack, 'breeze')
     assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).world.coins, 30)
-    assert.deepEqual(listFiles(dataDir, /\.tmp$/), [])
+    await assertNoTempFiles(dataDir)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 20. snapshot/export 自动保存失败降级
+// ---------------------------------------------------------------------------
+
+test('20. snapshot/export 自动保存失败降级：注入 saveState 持续抛错仍返回 200 与完整快照/导出', async () => {
+  await withProfile(async ({ dataDir }) => {
+    let now = Date.now() + 60_000
+    let saveCalls = 0
+    const host = createHost({
+      now: () => now,
+      saveState: () => {
+        saveCalls += 1
+        throw new Error('disk-full')
+      },
+    })
+    // 初始保存失败只 warning（被吞掉），服务照常可用
+    assert.equal(saveCalls, 1)
+    assert.equal(existsSync(join(dataDir, 'state.json')), false)
+
+    // 初始保存失败的未落盘状态在首次 snapshot 立即补试一次（不等 30s）；
+    // 仍失败（warning 后降级），快照照常返回 200。
+    let res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.ok, true)
+    assert.equal(res.json.snapshot.now, now)
+    assert.equal(res.json.snapshot.state.lastSettledAt, now)
+    assert.equal(res.json.snapshot.derived.mode, 'idle')
+    assert.equal(res.json.snapshot.content.crops.sprout.id, 'sprout')
+    assert.equal(saveCalls, 2)
+    const baselineGrowth = res.json.snapshot.state.world.plots[0].growthMs
+
+    // 前进 60s：settle 推进 → 超过 30s 节流窗口 → 尝试自动保存但失败
+    now += 60_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.ok, true)
+    assert.equal(res.json.snapshot.state.lastSettledAt, now)
+    assert.equal(res.json.snapshot.state.world.plots[0].growthMs, baselineGrowth + 30_000)
+    assert.equal(saveCalls, 3)
+    assert.equal(existsSync(join(dataDir, 'state.json')), false, '保存失败不得写盘')
+
+    // 再前进 60s：export 的自动保存失败也只 warning，仍返回完整 envelope
+    now += 60_000
+    res = await getExport(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.format, 'focus-world-save')
+    assert.equal(res.json.formatVersion, 1)
+    assert.equal(res.json.appVersion, T.APP_VERSION)
+    assert.equal(res.json.state.lastSettledAt, now)
+    assert.equal(res.json.state.world.plots[0].growthMs, baselineGrowth + 60_000)
+    assert.equal(saveCalls, 4)
+    assert.equal(T.validateImportEnvelope(res.json).ok, true)
+    assert.equal(existsSync(join(dataDir, 'state.json')), false)
+
+    // 自动保存失败后 30s 内不重试（避免每 5 秒轮询都写盘/抛错）
+    now += 5_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.lastSettledAt, now)
+    assert.equal(saveCalls, 4)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 21. action 保存失败：不提交内存/磁盘，恢复后可正常提交
+// ---------------------------------------------------------------------------
+
+test('21. action 保存失败不提交内存/磁盘：返回 500 internal、保留动作前状态，恢复后可正常提交', async () => {
+  await withProfile(async ({ dataDir }) => {
+    const now = Date.now() + 60_000
+    const stateFile = join(dataDir, 'state.json')
+    let saveCalls = 0
+    let failing = false
+    const host = createHost({
+      now: () => now,
+      saveState: (state, options) => {
+        saveCalls += 1
+        if (failing) throw new Error('disk-full')
+        T.saveState(state, options)
+      },
+    })
+    // 初始保存成功
+    assert.equal(saveCalls, 1)
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).settings.ambientTrack, 'off')
+
+    // 正常 action 立即保存
+    let res = await postAction(host, { type: 'updateSettings', patch: { ambientTrack: 'rain' } })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.settings.ambientTrack, 'rain')
+    assert.equal(saveCalls, 2)
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).settings.ambientTrack, 'rain')
+
+    // 保存开始失败：成功校验的 updateSettings 返回 500 internal，不应用该变更
+    failing = true
+    res = await postAction(host, {
+      type: 'updateSettings',
+      patch: { ambientTrack: 'stream', defaultFocusMin: 50 },
+    })
+    assert.equal(res.response.status, 500)
+    assert.deepEqual(res.json, { ok: false, error: T.errorFor('internal') })
+    assert.equal(saveCalls, 3, '失败 action 只尝试保存一次')
+    const diskAfterFailedSettings = readFileSync(stateFile, 'utf8')
+    assert.equal(diskAfterFailedSettings.includes('stream'), false)
+    assert.equal(JSON.parse(diskAfterFailedSettings).settings.ambientTrack, 'rain')
+    assert.equal(JSON.parse(diskAfterFailedSettings).settings.defaultFocusMin, 25)
+
+    // 内存未保留该 action 的修改（同一时刻 snapshot 不推进、不自动保存）
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 3)
+    assert.equal(res.json.snapshot.state.settings.ambientTrack, 'rain')
+    assert.equal(res.json.snapshot.state.settings.defaultFocusMin, 25)
+
+    // startFocus 保存失败：不留下会话，也不记住 50 分钟
+    res = await postAction(host, { type: 'startFocus', minutes: 50 })
+    assert.equal(res.response.status, 500)
+    assert.deepEqual(res.json, { ok: false, error: T.errorFor('internal') })
+    assert.equal(saveCalls, 4)
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session, null)
+    assert.equal(res.json.snapshot.state.settings.defaultFocusMin, 25)
+    assert.equal(res.json.snapshot.state.settings.ambientTrack, 'rain')
+    assert.equal(res.json.snapshot.derived.mode, 'idle')
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).session, null)
+
+    // resetSave 保存失败：先保存成功后提交内存的顺序保证旧状态仍保留
+    res = await postAction(host, { type: 'resetSave' })
+    assert.equal(res.response.status, 500)
+    assert.deepEqual(res.json, { ok: false, error: T.errorFor('internal') })
+    assert.equal(saveCalls, 5)
+    res = await getSnapshot(host)
+    assert.equal(res.json.snapshot.state.settings.ambientTrack, 'rain')
+    assert.equal(res.json.snapshot.state.settings.defaultFocusMin, 25)
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).settings.ambientTrack, 'rain')
+
+    // 注入恢复成功后：同一 action 正常提交，内存与磁盘一致
+    failing = false
+    res = await postAction(host, { type: 'startFocus', minutes: 50 })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session.flow, false)
+    assert.equal(res.json.snapshot.state.session.plannedMs, 50 * MIN)
+    assert.equal(res.json.snapshot.state.settings.defaultFocusMin, 50)
+    assert.equal(res.json.snapshot.state.settings.ambientTrack, 'rain')
+    assert.equal(saveCalls, 6)
+    const disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.session.flow, false)
+    assert.equal(disk.session.plannedMs, 50 * MIN)
+    assert.equal(disk.settings.defaultFocusMin, 50)
+    assert.equal(disk.settings.ambientTrack, 'rain')
+    assert.equal(T.isValidStateV2(disk), true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 22. 自动落盘节流
+// ---------------------------------------------------------------------------
+
+test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一次，action/import 立即保存', async () => {
+  await withProfile(async ({ dataDir }) => {
+    let now = Date.now() + 60_000
+    let saveCalls = 0
+    const stateFile = join(dataDir, 'state.json')
+    const host = createHost({
+      now: () => now,
+      saveState: (state, options) => {
+        saveCalls += 1
+        T.saveState(state, options)
+      },
+    })
+    assert.equal(T.AUTO_SAVE_INTERVAL_MS, 30_000)
+    // 初始（新存档 + settle）保存一次，节流窗口从初始时刻起算
+    assert.equal(saveCalls, 1)
+    const initialDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(initialDisk.lastSettledAt, now)
+    assert.equal(T.isValidStateV2(initialDisk), true)
+
+    // 前进 10s 后由 action 开始 Flowtime：在节流窗口内也立即保存
+    now += 10_000
+    let res = await postAction(host, { type: 'startFocus', mode: 'flow', label: 'throttle-flow' })
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 2)
+    const actionAt = now
+    assert.equal(res.json.snapshot.state.session.flow, true)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 0)
+    assert.equal(res.json.snapshot.state.lastSettledAt, actionAt)
+    let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.session.flow, true)
+    assert.equal(disk.session.elapsedMs, 0)
+    assert.equal(disk.lastSettledAt, actionAt)
+
+    // 每 5s 一次 snapshot（<30s）：内存推进 settle，但不重复写盘
+    const beforePolls = readFileSync(stateFile, 'utf8')
+    for (let step = 1; step <= 5; step += 1) {
+      now += 5_000
+      res = await getSnapshot(host)
+      assert.equal(res.response.status, 200)
+      assert.equal(res.json.snapshot.now, now)
+      assert.equal(res.json.snapshot.state.session.elapsedMs, step * 5_000)
+    }
+    assert.equal(saveCalls, 2)
+    assert.equal(readFileSync(stateFile, 'utf8'), beforePolls, '节流窗口内快照不应写盘')
+
+    // 正好满 30s（从上次落盘 actionAt 算起）：下一次快照触发一次自动保存
+    now = actionAt + T.AUTO_SAVE_INTERVAL_MS
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 3)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 30_000)
+    disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.lastSettledAt, now)
+    assert.equal(disk.session.elapsedMs, 30_000)
+
+    // 同一时刻再次 snapshot（settle 无推进）不写盘
+    await getSnapshot(host)
+    assert.equal(saveCalls, 3)
+    // +10s 后 export：内存推进到 40s，但距上次自动保存只有 10s → 不写盘
+    now += 10_000
+    res = await getExport(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.state.session.elapsedMs, 40_000)
+    assert.equal(res.json.state.lastSettledAt, now)
+    assert.equal(saveCalls, 3, 'export 在节流窗口内只返回内存结算结果，不写盘')
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).session.elapsedMs, 30_000)
+
+    // 再前进 20s（距上次自动保存满 30s）：export 触发一次自动保存
+    now += 20_000
+    res = await getExport(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 4)
+    assert.equal(res.json.state.session.elapsedMs, 60_000)
+    disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.lastSettledAt, now)
+    assert.equal(disk.session.elapsedMs, 60_000)
+
+    // 节流窗口内 action 仍然立即保存并更新 lastPersistAt
+    now += 5_000
+    res = await postAction(host, { type: 'updateSettings', patch: { sound: false } })
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 5)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 65_000)
+    disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.settings.sound, false)
+    assert.equal(disk.session.elapsedMs, 65_000)
+    // 随后 5s 的快照只推进内存、不写盘
+    now += 5_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 70_000)
+    assert.equal(saveCalls, 5)
+
+    // 导入成功：立即保存并重置节流窗口（之后 25s 的快照不写盘；若仍沿用 65s 的旧窗口则会写）
+    const envelope = (await getExport(host)).json
+    assert.equal(saveCalls, 5)
+    assert.equal(envelope.state.session.elapsedMs, 70_000)
+    const imported = await postImportText(host, JSON.stringify(envelope))
+    assert.equal(imported.response.status, 200)
+    assert.equal(saveCalls, 6)
+    assert.equal(imported.json.snapshot.state.session.elapsedMs, 70_000)
+    now += 25_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 95_000)
+    assert.equal(saveCalls, 6)
+
+    // 磁盘仍是合法 v2 状态（import 时的 70s 快照，尚未被节流窗口内的快照覆盖）
+    const finalDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(T.isValidStateV2(finalDisk), true)
+    assert.equal(finalDisk.session.elapsedMs, 70_000)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 23. saveState 的 .bak 原子备份
+// ---------------------------------------------------------------------------
+
+test('23. saveState .bak 原子备份：.bak 是覆盖前主档字节，失败清理临时文件且严格模式不替换主档', async () => {
+  await withProfile(async ({ dataDir }) => {
+    const paths = T.statePaths()
+    const stateFile = join(dataDir, 'state.json')
+    const bakPath = paths.backup
+    const a = makeFixedBase()
+    a.world.coins = 111
+    T.saveState(a)
+    assert.equal(existsSync(bakPath), false)
+    const bytesA = readFileSync(stateFile)
+
+    const b = structuredClone(a)
+    b.world.coins = 222
+    T.saveState(b)
+    assert.deepEqual(readFileSync(bakPath), bytesA, '.bak 应逐字节等于被替换前的主档')
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).world.coins, 222)
+    await assertNoTempFiles(dataDir, '保存成功不应残留临时文件')
+
+    // 主档损坏时仍可从 .bak（原子写入的旧主档）恢复
+    writeFileSync(stateFile, '{corrupt', 'utf8')
+    const recovered = T.loadState()
+    assert.equal(recovered.loadedFrom, 'backup')
+    assert.equal(recovered.state.world.coins, 111)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
+    // 重新写回主档（此时主档不存在，不会改动 .bak）
+    T.saveState(recovered.state)
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).world.coins, 111)
+
+    // 用同名目录占据 .bak 路径，使原子备份的 rename 失败
+    removePath(bakPath)
+    mkdirSync(bakPath)
+    try {
+      const c = structuredClone(a)
+      c.world.coins = 333
+      // requireBackup=true：在替换主档前抛出，主档不变且清理所有临时文件
+      assert.throws(() => T.saveState(c, { requireBackup: true }))
+      assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).world.coins, 111, '严格模式备份失败不得替换主档')
+      await assertNoTempFiles(dataDir, '严格失败不得遗留临时文件')
+      // requireBackup=false：warning 后继续替换主档，同样不遗留临时文件
+      T.saveState(c)
+      assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).world.coins, 333)
+      await assertNoTempFiles(dataDir, '降级保存不得遗留临时文件')
+    } finally {
+      removePath(bakPath)
+    }
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 24. 时钟回拨：未落盘进度强制补写，重载后不丢失
+// ---------------------------------------------------------------------------
+
+test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载不丢失也不重复写盘', async () => {
+  await withProfile(async ({ dataDir }) => {
+    let now = Date.now() + 60_000
+    let saveCalls = 0
+    const stateFile = join(dataDir, 'state.json')
+    const saveState = (state, options) => {
+      saveCalls += 1
+      T.saveState(state, options)
+    }
+    const host = createHost({ now: () => now, saveState })
+    assert.equal(saveCalls, 1, '初始落盘一次')
+
+    let res = await postAction(host, { type: 'startFocus', minutes: 25 })
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 2, 'action 立即落盘')
+    const startAt = now
+
+    // 开始后 25 秒的纯时间推进：在 30s 节流窗口内，只留内存未落盘
+    now += 25_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 25_000)
+    assert.equal(saveCalls, 2, '节流窗口内普通快照不写盘')
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).session.elapsedMs, 0)
+
+    // 回拨到开始前 2 分钟：检测到回拨且内存有未落盘进度 → 立即补写一次
+    now = startAt - 2 * MIN
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.lastSettledAt, startAt + 25_000)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 25_000)
+    assert.equal(saveCalls, 3, '回拨检测立即补写未落盘进度')
+    let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.lastSettledAt, startAt + 25_000)
+    assert.equal(disk.session.elapsedMs, 25_000)
+    assert.equal(T.isValidStateV2(disk), true)
+
+    // 回拨仍在继续：后续快照不再重复写盘
+    now += 5_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 3, '回拨只补写一次，不按 5 秒轮询写盘')
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 25_000)
+
+    // 在回拨时刻重新加载（模拟崩溃/重启）：已落盘的 25 秒进度仍在，且不触发初始重写
+    const reloaded = createHost({ now: () => now, saveState })
+    assert.equal(saveCalls, 3)
+    res = await getSnapshot(reloaded)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 25_000)
+    assert.equal(res.json.snapshot.state.lastSettledAt, startAt + 25_000)
+    assert.equal(res.json.snapshot.state.session.kind, 'focus')
+    assert.equal(saveCalls, 3)
+
+    // 时钟回到旧基线之后：从 25s 继续推进到 30s，并按满 30s 窗口落盘
+    now = startAt + 30_000
+    res = await getSnapshot(reloaded)
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.session.elapsedMs, 30_000)
+    assert.equal(saveCalls, 4)
+    disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.session.elapsedMs, 30_000)
+    assert.equal(disk.lastSettledAt, now)
+    assert.equal(T.isValidStateV2(disk), true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 25. 时钟回拨 + 被拒绝的 action：也补写一次未落盘进度
+// ---------------------------------------------------------------------------
+
+test('25. 回拨期间被拒绝的 action 仍会补写未落盘的时间推进，且只补写一次', async () => {
+  await withProfile(async ({ dataDir }) => {
+    let now = Date.now() + 60_000
+    let saveCalls = 0
+    const stateFile = join(dataDir, 'state.json')
+    const saveState = (state, options) => {
+      saveCalls += 1
+      T.saveState(state, options)
+    }
+    const host = createHost({ now: () => now, saveState })
+    let res = await postAction(host, { type: 'startFocus', mode: 'flow' })
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 2)
+    const startAt = now
+
+    // 25s 未落盘推进
+    now += 25_000
+    res = await getSnapshot(host)
+    assert.equal(res.response.status, 200)
+    assert.equal(saveCalls, 2)
+    assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).session.elapsedMs, 0)
+
+    // 回拨后，下一条请求是被拒绝的 action（专注中不能再次开始）
+    now = startAt - 2 * MIN
+    res = await postAction(host, { type: 'startFocus', mode: 'flow' })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'focus-active')
+    assert.equal(saveCalls, 3, '被拒绝的 action 收到回拨时也要补写')
+    let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
+    assert.equal(disk.session.elapsedMs, 25_000)
+    assert.equal(disk.lastSettledAt, startAt + 25_000)
+    assert.equal(T.isValidStateV2(disk), true)
+
+    // 同一回拨时段内再次被拒绝：不再重复写盘
+    now += 5_000
+    res = await postAction(host, { type: 'startFocus', mode: 'flow' })
+    assert.equal(res.response.status, 400)
+    assert.equal(saveCalls, 3)
   })
 })

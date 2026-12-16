@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.2.0'
+    const VERSION = '0.2.1'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -36,7 +36,6 @@ window.__ModuleLoader__.load({
       errorPillLoading: '正在叫醒小岛…',
       errorPillRetry: '小岛暂时连不上，点这里再试一次',
       closePanelAria: '关闭小岛面板',
-      destFallback: '近郊林径',
 
       modeIdleKicker: '小岛在等你',
       modeIdleTitle: '开始一段专注，让这里长一点',
@@ -105,8 +104,8 @@ window.__ModuleLoader__.load({
       welcomeStart: '开始第一轮 {minutes} 分钟',
 
       startTitle: '开始一段专注',
-      startFootFixed: '提前结束也会按已专注的时间结算。',
-      startFootFlow: 'Flowtime 不设结束时间；结束时按实际专注时间结算。',
+      startFootFixed: '提前结束也会按已专注时间结算；不足 5 分钟不会带回发现。',
+      startFootFlow: 'Flowtime 不设结束时间；结束时按实际专注时间结算；不足 5 分钟不会带回发现。',
       startLater: '先不开始',
       startBusy: '正在开始…',
       startCta: '开始 {minutes} 分钟',
@@ -131,11 +130,12 @@ window.__ModuleLoader__.load({
       destHint: '会陪你走完这一轮',
       destLocked: '未解锁',
       destLockedBlurb: '在成长中解锁这条路线。',
-      planSeeding: '开始时会自动补种 {count} 块地，花费 {cost} 金币。',
+      planSeeding: '开始时会自动补种：{crops}，共 {cost} 金币。',
+      seedCropItem: '{name} ×{count}（{minutes} 生长分钟）',
       planNonePoor: '金币不足，本轮不会自动补种。',
       planAllPlanted: '地块都已种下，本轮不需要补种。',
       planAutoOff: '自动补种已关闭，本轮的田地将保持现在的样子。',
-      planSkipped: '金币不够，剩下 {count} 块地会空着。',
+      planSkipped: '金币不够，另有 {count} 块地暂时空着。',
 
       dshPickerTitle: '从 DSH 会话中选一个标签',
       dshPickerHint: '这里的会话列表只用于显示最近会话的标题与未完成待办；不会保存会话 ID，也不读取会话正文。只有你点选的那一项会作为本轮标签。',
@@ -167,6 +167,7 @@ window.__ModuleLoader__.load({
       endFlow: '结束并结算',
       cancelEnd: '取消结束',
       confirmEndDuration: '已专注 {duration}，按实际时长结算。',
+      confirmEndUnderFive: '已专注 {duration}；不足 5 分钟，结算不会带回发现。',
       endConfirmButton: '收工',
       endConfirmAria: '确认提前结束这轮专注',
       endFlowConfirmButton: '结束并结算',
@@ -177,8 +178,8 @@ window.__ModuleLoader__.load({
       fieldsTitle: '田地',
       fieldsHintFocus: '专注中，小岛自己照料',
       fieldsHintIdle: '点空地可以种下一轮',
-      fieldsAuto: '下次开始时会自动补种 {count} 块地（{cost} 金币）。',
-      fieldsPartial: '金币不够补种，下次开始时只种得起的空地。',
+      fieldsAuto: '下次开始会自动补种：{crops}，共 {cost} 金币。',
+      fieldsPartial: '金币不够，下次开始时不会自动补种。',
       fieldsAllPlanted: '地块都已种下；专注结束时，成熟作物会自动收成并换成金币。',
       fieldsOff: '自动补种已关闭，田地将保持现在的样子。',
       plotLocked: '扩建后可用',
@@ -186,13 +187,16 @@ window.__ModuleLoader__.load({
       plotAriaLocked: '第 {index} 块地，未开垦',
       plotAriaCrop: '第 {index} 块地，{crop}，{percent}%',
       plotAriaEmpty: '第 {index} 块地，空地，点击种植',
+      plotAriaEmptyFocus: '第 {index} 块地，空地，专注结束后可种',
       plotEmpty: '空地',
       plotMature: '已成熟 · 等待结算',
       plotGrowing: '生长中 {percent}%',
       plotTapHint: '点击种下一轮',
+      plotTapHintFocus: '专注中，结束后可种',
       pickerTitle: '在第 {index} 块地种什么？',
       pickTitle: '花 {cost} 金币种下{name}',
       pickTitlePoor: '金币不足（需要 {cost}）',
+      pickPoorTag: '金币不足',
       coinsAmount: '{coins} 金币',
       upgradesTitle: '慢慢长大',
       upgradesOwned: '已解锁 {owned}/{total}',
@@ -209,8 +213,9 @@ window.__ModuleLoader__.load({
       upgradeWaitingPrereq: '等待前置',
       upgradeWaitingDiscoveries: '发现还不够',
       upgradeWaitingGold: '金币还不够',
+      upgradeFocusNote: '专注中，解锁和布置先等这一轮结束。',
 
-      journalIntro: '旅者带回来的小东西。每一轮专注都会有一份主要发现，偶尔还会多带一样。',
+      journalIntro: '旅者带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。',
       journalLocked: '未解锁',
       journalLockedTitle: '旅者还没有去过{destination}。',
       journalLockedDiscoveries: '先收集 {n} 个独特发现，再在「小岛」里解锁路线。',
@@ -218,6 +223,7 @@ window.__ModuleLoader__.load({
       journalLockedSoon: '解锁路线后，这里会多出 {count} 个新的发现。',
       journalUnknownTitle: '尚未发现',
       journalUnknownText: '和旅者再走一趟，也许就会遇见。',
+      journalUnknownCount: '还有 {count} 个未发现',
       journalSeenAgain: '又遇见 {n} 次',
 
       statsIntro: '最近 {count} 轮专注的汇总，只保存在本机，不会上传。',
@@ -246,7 +252,7 @@ window.__ModuleLoader__.load({
 
       settingsIntro: '小岛只按你的指示计时。它不会监控你的屏幕，也不会验证你是否分心。',
       settingDefaultLabel: '默认专注时长',
-      settingDefaultHint: '胶囊上的 ▶ 和面板的默认值会使用它。',
+      settingDefaultHint: '固定时长使用这个默认值；胶囊 ▶ 和开始面板会沿用最近一次专注的模式。开始固定时长专注后，会记住这轮选的分钟数。',
       settingCustomLabel: '自定义默认时长',
       settingCustomHint: '输入 {min}–{max} 的整数，按回车或移开输入框保存。',
       settingCustomAria: '自定义默认专注时长',
@@ -264,7 +270,7 @@ window.__ModuleLoader__.load({
       defaultDurationError: '默认专注时长需要是 {min}–{max} 的整数。',
 
       ambientTitle: '环境音',
-      ambientHint: '本地合成的离线循环，只有点“播放”才会出声；切到“关闭”会立即停止。',
+      ambientHint: '本地合成的离线循环；只有点“播放”才会出声，播放中切换音轨会直接换播，切到“关闭”会立即停止。',
       ambientGroupAria: '环境音音轨',
       ambientOff: '关闭',
       ambientRain: '雨声',
@@ -294,7 +300,7 @@ window.__ModuleLoader__.load({
       seasonEffectsHint: '根据本机日期在场景里显示季节色调与少量天气粒子，纯装饰、不影响任何数值；关闭后场景保持原样。',
 
       capsuleLabel: '小岛胶囊位置',
-      capsuleHint: '按住右下角的胶囊拖动即可移动；位置只保存在本机，窗口变化时会自动收回可视区域。',
+      capsuleHint: '按住胶囊拖动即可移动；位置只保存在本机，窗口变化时会自动收回可视区域。',
       capsuleReset: '重置胶囊位置',
       capsuleCornerBR: '右下',
       capsuleCornerBL: '左下',
@@ -303,6 +309,8 @@ window.__ModuleLoader__.load({
       capsuleMoveTo: '把胶囊移到{corner}',
       capsuleQuickStart: '开始 {minutes} 分钟',
       quickStartAria: '开始 {minutes} 分钟专注',
+      capsuleQuickStartFlow: '开始 Flowtime',
+      quickStartFlowAria: '开始 Flowtime 专注',
       openPanelAria: '打开专注小世界',
       openPanelFullAria: '打开小岛面板',
       capsuleBreakDesc: '小岛正在歇一会儿',
@@ -332,7 +340,7 @@ window.__ModuleLoader__.load({
       exportInvalid: '导出的数据格式不对，没有保存文件。',
 
       dangerTitle: '重置存档',
-      dangerCopy: '清空小岛、专注记录、发现与解锁，回到初始状态。不会删除 DSH 的其他数据，也不会联网。',
+      dangerCopy: '清空小岛、专注记录、发现与解锁，回到初始状态。此操作不可恢复；不会删除 DSH 的其他数据，也不会联网。',
       resetOpen: '重置…',
       resetConfirm: '确定清空所有进度',
       aboutLine: 'v{version} · 一个安静的专注陪伴插件',
@@ -342,7 +350,7 @@ window.__ModuleLoader__.load({
       notifyTitle: '专注完成',
       notifyBody: '小岛收下了这一轮，旅者也回来了。',
       errNotifyUnsupported: '这个环境不支持系统通知。',
-      errNotifyDenied: '系统通知权限被浏览器拒绝了，可以在浏览器设置里重新允许。',
+      errNotifyDenied: '系统通知权限被拒绝了，可以在系统或应用的通知设置里重新允许。',
       errNotifyNotGranted: '没有拿到通知权限，之后可以再开启。',
       errNotifyAutoOff: '没有拿到系统通知权限，已自动关闭通知；可随时在设置里重新开启。',
 
@@ -382,7 +390,6 @@ window.__ModuleLoader__.load({
       errorPillLoading: 'Waking up the island…',
       errorPillRetry: 'Can’t reach the island. Click to try again.',
       closePanelAria: 'Close island panel',
-      destFallback: 'Near-forest trail',
 
       modeIdleKicker: 'Your island is waiting',
       modeIdleTitle: 'Start a focus session and let it grow',
@@ -451,8 +458,8 @@ window.__ModuleLoader__.load({
       welcomeStart: 'Start a {minutes}-minute first session',
 
       startTitle: 'Start a focus session',
-      startFootFixed: 'Ending early still settles by the time you focused.',
-      startFootFlow: 'Flowtime has no set end time; when you end it, it settles by the time you actually focused.',
+      startFootFixed: 'Ending early still settles by the time you focused; under 5 minutes brings no discovery.',
+      startFootFlow: 'Flowtime has no set end time; when you end it, it settles by the time you actually focused; under 5 minutes brings no discovery.',
       startLater: 'Not now',
       startBusy: 'Starting…',
       startCta: 'Start {minutes} min',
@@ -477,11 +484,12 @@ window.__ModuleLoader__.load({
       destHint: 'They’ll stay with you for the whole round',
       destLocked: 'Locked',
       destLockedBlurb: 'Unlock this route as your island grows.',
-      planSeeding: '{count} empty plots will be seeded automatically for {cost} coins when you start.',
+      planSeeding: 'Auto-seed: {crops} · {cost} coins total.',
+      seedCropItem: '{name} ×{count} ({minutes} growth min)',
       planNonePoor: 'Not enough coins, so nothing will be seeded this round.',
       planAllPlanted: 'Every plot is planted already; no seeding needed this round.',
       planAutoOff: 'Auto-seeding is off, so the fields stay as they are this round.',
-      planSkipped: 'Not enough coins; {count} plots will stay empty.',
+      planSkipped: 'Not enough coins; plots left empty for now: {count}.',
 
       dshPickerTitle: 'Pick a label from a DSH session',
       dshPickerHint: 'This list is used only to show recent session titles and open todos; session IDs are never saved and conversation content is never read or saved. Only the item you click becomes this round’s label.',
@@ -513,6 +521,7 @@ window.__ModuleLoader__.load({
       endFlow: 'End & settle',
       cancelEnd: 'Keep going',
       confirmEndDuration: '{duration} focused; it settles by actual time.',
+      confirmEndUnderFive: 'Focused {duration}; under 5 minutes, no discovery comes back.',
       endConfirmButton: 'Wrap up',
       endConfirmAria: 'Confirm ending this focus session early',
       endFlowConfirmButton: 'End & settle',
@@ -523,8 +532,8 @@ window.__ModuleLoader__.load({
       fieldsTitle: 'Fields',
       fieldsHintFocus: 'Focusing — the island tends itself',
       fieldsHintIdle: 'Tap an empty plot to plant for the next round',
-      fieldsAuto: 'Next session will auto-seed {count} plots ({cost} coins).',
-      fieldsPartial: 'Not enough coins to seed everything; next session will seed what it can afford.',
+      fieldsAuto: 'Next session will auto-seed: {crops} · {cost} coins total.',
+      fieldsPartial: 'Not enough coins, so the next session won’t auto-seed.',
       fieldsAllPlanted: 'All plots are planted; ripe crops are harvested for coins when a focus session ends.',
       fieldsOff: 'Auto-seeding is off; the fields will stay as they are.',
       plotLocked: 'Expand to unlock',
@@ -532,13 +541,16 @@ window.__ModuleLoader__.load({
       plotAriaLocked: 'Plot {index}, not cleared yet',
       plotAriaCrop: 'Plot {index}, {crop}, {percent}%',
       plotAriaEmpty: 'Plot {index}, empty, tap to plant',
+      plotAriaEmptyFocus: 'Plot {index}, empty; available after this focus session',
       plotEmpty: 'Empty',
       plotMature: 'Ripe · waiting for settlement',
       plotGrowing: 'Growing {percent}%',
       plotTapHint: 'Tap to plant',
+      plotTapHintFocus: 'Focusing — plant after this round',
       pickerTitle: 'What should grow in plot {index}?',
       pickTitle: 'Plant {name} for {cost} coins',
       pickTitlePoor: 'Not enough coins (needs {cost})',
+      pickPoorTag: 'Not enough coins',
       coinsAmount: '{coins} coins',
       upgradesTitle: 'Growing up',
       upgradesOwned: '{owned}/{total} unlocked',
@@ -549,22 +561,24 @@ window.__ModuleLoader__.load({
       unlockCost: 'Unlock {cost}',
       placeCost: 'Place {cost}',
       upgradePrereq: 'Unlock the previous item first',
-      upgradeNeedDiscoveries: '{n} more discoveries needed',
-      upgradeNeedGold: '{n} more coins needed',
+      upgradeNeedDiscoveries: 'Discoveries still needed: {n}',
+      upgradeNeedGold: 'Coins still needed: {n}',
       upgradeCost: '{n} coins needed',
       upgradeWaitingPrereq: 'Locked for now',
       upgradeWaitingDiscoveries: 'Not enough discoveries',
       upgradeWaitingGold: 'Not enough coins',
+      upgradeFocusNote: 'While focusing, unlocking and placing are paused until this round ends.',
 
-      journalIntro: 'Little things the traveler brings back. Every completed focus session brings one main discovery, and sometimes an extra one.',
+      journalIntro: 'Little things the traveler brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.',
       journalLocked: 'Locked',
       journalLockedTitle: 'The traveler hasn’t been to {destination} yet.',
       journalLockedDiscoveries: 'Collect {n} unique discoveries, then unlock the route on the Island tab.',
-      journalLockedGold: 'Enough discoveries are collected; {n} more coins unlock the route.',
+      journalLockedGold: 'Enough discoveries are collected; coins still needed for the route: {n}.',
       journalLockedSoon: 'Unlocking the route adds {count} new discoveries here.',
       journalUnknownTitle: 'Not found yet',
       journalUnknownText: 'Take another trip with the traveler and you might find it.',
-      journalSeenAgain: 'Seen {n} more times',
+      journalUnknownCount: '{count} still undiscovered',
+      journalSeenAgain: 'Seen again ×{n}',
 
       statsIntro: 'A summary of up to {count} recent focus sessions, stored only on this computer and never uploaded.',
       statsRounds: 'Rounds',
@@ -592,7 +606,7 @@ window.__ModuleLoader__.load({
 
       settingsIntro: 'The island only times what you tell it to. It never watches your screen or checks whether you’re distracted.',
       settingDefaultLabel: 'Default focus length',
-      settingDefaultHint: 'Used by the ▶ on the capsule and the default in the start sheet.',
+      settingDefaultHint: 'Fixed sessions use this default; the capsule ▶ and start sheet reuse the latest session’s mode. Starting a fixed session remembers the minutes you chose.',
       settingCustomLabel: 'Custom default length',
       settingCustomHint: 'Enter a whole number from {min} to {max}; press Enter or leave the field to save.',
       settingCustomAria: 'Custom default focus length',
@@ -610,7 +624,7 @@ window.__ModuleLoader__.load({
       defaultDurationError: 'The default focus length must be a whole number from {min} to {max}.',
 
       ambientTitle: 'Ambient sound',
-      ambientHint: 'Locally synthesized offline loops. Nothing plays until you press Play; choosing Off stops it right away.',
+      ambientHint: 'Locally synthesized offline loops. Nothing plays until you press Play; switching tracks while playing changes right away, and choosing Off stops at once.',
       ambientGroupAria: 'Ambient track',
       ambientOff: 'Off',
       ambientRain: 'Rain',
@@ -649,6 +663,8 @@ window.__ModuleLoader__.load({
       capsuleMoveTo: 'Move capsule to {corner}',
       capsuleQuickStart: 'Start {minutes} min',
       quickStartAria: 'Start a {minutes}-minute focus',
+      capsuleQuickStartFlow: 'Start Flowtime',
+      quickStartFlowAria: 'Start a Flowtime focus',
       openPanelAria: 'Open Focus World',
       openPanelFullAria: 'Open island panel',
       capsuleBreakDesc: 'The island is taking a short break',
@@ -678,7 +694,7 @@ window.__ModuleLoader__.load({
       exportInvalid: 'The exported data had an unexpected format, so no file was saved.',
 
       dangerTitle: 'Reset save',
-      dangerCopy: 'Clear the island, focus history, discoveries and unlocks back to the start. Other DSH data is untouched, and nothing goes online.',
+      dangerCopy: 'Clear the island, focus history, discoveries and unlocks back to the start. This can’t be undone; other DSH data is untouched, and nothing goes online.',
       resetOpen: 'Reset…',
       resetConfirm: 'Yes, clear everything',
       aboutLine: 'v{version} · A quiet focus companion',
@@ -688,7 +704,7 @@ window.__ModuleLoader__.load({
       notifyTitle: 'Focus complete',
       notifyBody: 'The island has received this session, and the traveler is back.',
       errNotifyUnsupported: 'This environment doesn’t support system notifications.',
-      errNotifyDenied: 'Notification permission is denied; you can allow it again in browser settings.',
+      errNotifyDenied: 'Notification permission was denied; you can allow it again in your system or app notification settings.',
       errNotifyNotGranted: 'Notification permission wasn’t granted; you can turn it on again later.',
       errNotifyAutoOff: 'Notification permission wasn’t granted, so notifications were turned off automatically; you can re-enable them anytime in settings.',
 
@@ -859,10 +875,55 @@ window.__ModuleLoader__.load({
       return Boolean(record) && record.flow === true
     }
 
-    function remainingOf(session, now) {
+    // Remember the mode of the most recently finished focus session so quick
+    // start and the start sheet can treat Flowtime as a first-class choice.
+    function lastFocusMode(state) {
+      const history = Array.isArray(state?.history) ? state.history : []
+      for (const record of history) {
+        if (!record || typeof record !== 'object') continue
+        if (record.kind !== undefined && record.kind !== 'focus') continue
+        return record.flow === true ? 'flow' : 'fixed'
+      }
+      return 'fixed'
+    }
+
+    // Render the crops an upcoming auto-seed will plant, grouped by crop id and
+    // ordered like the crop list. The minutes shown come from the crop data.
+    function formatSeedCrops(plantings, content, t, lang) {
+      if (!Array.isArray(plantings) || plantings.length === 0) return ''
+      const counts = new Map()
+      for (const planting of plantings) {
+        if (!planting || typeof planting.cropId !== 'string') continue
+        counts.set(planting.cropId, (counts.get(planting.cropId) || 0) + 1)
+      }
+      if (counts.size === 0) return ''
+      const order = Array.isArray(content?.cropOrder) ? content.cropOrder : []
+      const ids = [
+        ...order.filter(id => counts.has(id)),
+        ...[...counts.keys()].filter(id => !order.includes(id)),
+      ]
+      const parts = []
+      for (const id of ids) {
+        const count = counts.get(id)
+        const crop = content?.crops?.[id]
+        const name = crop && typeof crop.name === 'string' && crop.name ? crop.name : id
+        const growMs = Number(crop?.growMs)
+        const minutes = Number.isFinite(growMs) && growMs > 0 ? Math.max(1, Math.round(growMs / 60000)) : null
+        parts.push(minutes == null
+          ? `${name} ×${count}`
+          : t('seedCropItem', { name, count, minutes }))
+      }
+      return parts.join(lang === 'en' ? ', ' : '、')
+    }
+
+    function remainingOf(session, now, lastSettledAt) {
       if (!session) return 0
       if (session.pausedAt != null) return Math.max(0, Number(session.remainingMs) || 0)
-      return Math.max(0, Number(session.endsAt || 0) - now)
+      let current = Number(now)
+      if (!Number.isFinite(current)) current = 0
+      const base = Number(lastSettledAt)
+      if (Number.isFinite(base) && current < base) current = base
+      return Math.max(0, Number(session.endsAt || 0) - current)
     }
 
     // Live focus elapsed time (interpolated between Host snapshots).
@@ -1039,9 +1100,7 @@ window.__ModuleLoader__.load({
       const item = destinationId && localized?.destinations ? localized.destinations[destinationId] : null
       if (item && nonEmpty(item.name)) return item.name
       if (nonEmpty(fallbackName)) return fallbackName
-      const fallback = localized?.destinations?.['near-forest']
-      if (fallback && nonEmpty(fallback.name)) return fallback.name
-      return t ? t('destFallback') : 'near-forest'
+      return t ? t('roundDestinationUnknown') : 'unknown-destination'
     }
 
     function localizedDiscovery(localized, item) {
@@ -1703,8 +1762,25 @@ window.__ModuleLoader__.load({
       return h('span', { className: cx('fw-pill', `fw-pill--${tone}`, className) }, children)
     }
 
-    function Toast({ children, tone }) {
-      return h('div', { className: cx('fw-toast', tone === 'success' && 'fw-toast--success'), role: 'status', 'aria-live': 'polite' }, children)
+    function Toast({ children, tone, visible = true }) {
+      // Keep the live region mounted even while empty so assistive tech
+      // observes the later text change instead of a freshly inserted node.
+      return h(
+        'div',
+        {
+          className: cx(
+            'fw-toast',
+            tone === 'success' && 'fw-toast--success',
+            tone === 'error' && 'fw-toast--error',
+            !visible && 'is-idle',
+          ),
+          role: 'status',
+          'aria-live': 'polite',
+          'aria-atomic': 'true',
+          'data-fw': 'toast',
+        },
+        children,
+      )
     }
 
     // ------------------------------------------------------------------ hooks
@@ -1804,7 +1880,10 @@ window.__ModuleLoader__.load({
         const base = typeof input === 'string' ? { key: input } : (input || { key: 'errorGeneric' })
         setToast({ ...base, id: `${Date.now()}-${Math.random()}` })
       }, [])
-      const showError = showToast
+      const showError = useCallback(input => {
+        const base = typeof input === 'string' ? { key: input } : (input || { key: 'errorGeneric' })
+        showToast({ ...base, tone: base.tone || 'error' })
+      }, [showToast])
       const dismissToast = useCallback(() => setToast(null), [])
 
       // All state reading and mutating requests go through one chain. The Host
@@ -2036,7 +2115,7 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (!toast) return undefined
-        const timer = setTimeout(() => setToast(null), 5000)
+        const timer = setTimeout(() => setToast(null), toast.tone === 'error' ? 8000 : 5000)
         return () => clearTimeout(timer)
       }, [toast])
 
@@ -2315,6 +2394,7 @@ window.__ModuleLoader__.load({
 .fw-panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 18px; }
 .fw-panel-scroll::-webkit-scrollbar { width: 8px; }
 .fw-panel-scroll::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+.fw-panel-sticky { position: sticky; top: 0; z-index: 6; display: flow-root; margin: 0 -16px; padding: 0 16px; background: var(--dsw-alias-bg-overlay, #fffdf7); }
 .fw-resource-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 11px 2px 0; }
 .fw-chip {
   display: inline-flex;
@@ -2471,13 +2551,15 @@ window.__ModuleLoader__.load({
 .fw-plot-lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #fff; font-size: 10px; font-weight: 600; text-align: center; padding: 0 4px; text-shadow: 0 1px 3px rgba(0,0,0,.35); background: rgba(38, 31, 22, .18); }
 .fw-plot.is-selected { border-color: var(--dsw-alias-brand-primary, #4d7a67); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 22%, transparent); }
 
-.fw-picker { margin-top: 9px; padding: 10px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); }
+.fw-picker { margin-top: 9px; padding: 10px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); scroll-margin-top: 180px; scroll-margin-bottom: 12px; }
 .fw-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-picker-title { font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-picker-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .fw-picker-option { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .15)); background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; font-weight: 600; cursor: pointer; }
-.fw-picker-option:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-picker-option:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
 .fw-picker-option:disabled { opacity: .45; cursor: not-allowed; }
+.fw-picker-option.is-poor { border-style: dashed; background: transparent; color: var(--dsw-alias-label-secondary, #746a5a); cursor: not-allowed; }
+.fw-picker-poor { color: var(--dsw-alias-state-error-primary, #b55242); font-size: 10px; font-weight: 650; }
 .fw-picker-option img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .fw-picker-cost { font-weight: 500; color: var(--dsw-alias-label-secondary, #746a5a); }
 
@@ -2492,6 +2574,7 @@ window.__ModuleLoader__.load({
 .fw-upgrade-meta { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-upgrade-action { flex: 0 0 auto; }
 .fw-upgrade-locked { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); text-align: right; max-width: 104px; line-height: 1.4; }
+.fw-upgrade-focus-note { margin: -4px 2px 8px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-subhead { margin-top: 16px; }
 
 .fw-journal-group + .fw-journal-group { margin-top: 17px; }
@@ -2504,9 +2587,10 @@ window.__ModuleLoader__.load({
 .fw-discovery.is-unknown { border-style: dashed; background: transparent; }
 .fw-discovery-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fw-discovery-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; }
+.fw-discovery-count { margin-left: auto; padding-left: 8px; font-size: 10.5px; font-weight: 500; color: var(--dsw-alias-label-secondary, #746a5a); white-space: nowrap; }
 .fw-discovery-title img { width: 16px; height: 16px; object-fit: contain; display: block; }
 .fw-discovery-text { margin-top: 5px; font-size: 11.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #746a5a); }
-.fw-discovery.is-unknown .fw-discovery-title, .fw-discovery.is-unknown .fw-discovery-text { color: var(--dsw-alias-label-secondary, #746a5a); opacity: .72; font-weight: 500; }
+.fw-discovery.is-unknown .fw-discovery-title, .fw-discovery.is-unknown .fw-discovery-text { color: var(--dsw-alias-label-secondary, #746a5a); font-weight: 500; }
 .fw-journal-locked { padding: 14px 13px; border: 1px dashed var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 14px; display: flex; gap: 9px; align-items: flex-start; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
 
 .fw-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -2555,7 +2639,8 @@ window.__ModuleLoader__.load({
 .fw-ambient-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--dsw-alias-border-l2, rgba(92, 78, 58, .35)); flex: 0 0 auto; }
 .fw-ambient-dot.is-playing { background: var(--dsw-alias-state-success-primary, #4f8562); }
 .fw-ambient-dot.is-pending { background: var(--dsw-alias-state-warn-primary, #c49a62); }
-.fw-import-confirm { margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 30%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 5%, transparent); }
+.fw-import-confirm { margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 30%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 5%, transparent); scroll-margin-top: 180px; scroll-margin-bottom: 12px; }
+.fw-import-confirm:focus { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 2px; }
 .fw-import-confirm-title { font-size: 11.5px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-import-confirm-text { margin-top: 4px; font-size: 10.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-import-file { margin-top: 4px; font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); word-break: break-all; }
@@ -2707,6 +2792,8 @@ window.__ModuleLoader__.load({
   animation: fw-fade .16s ease-out both;
 }
 .fw-toast--success { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #4f8562) 42%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .18))); }
+.fw-toast--error { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 48%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .18))); }
+.fw-toast.is-idle { opacity: 0; animation: none; }
 .fw-error-pill {
   pointer-events: auto;
   display: inline-flex;
@@ -2756,7 +2843,7 @@ window.__ModuleLoader__.load({
   .fw-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fw-root *, .fw-backdrop *, .fw-backdrop, .fw-panel-backdrop { animation: none !important; transition: none !important; }
+  .fw-root *, .fw-backdrop *, .fw-toast, .fw-toast *, .fw-backdrop, .fw-panel-backdrop { animation: none !important; transition: none !important; }
   .fw-capsule { animation: none !important; }
 }
 `
@@ -2940,12 +3027,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function StartSheet({ snapshot, busy, onStart, onClose, t, content, useSessions }) {
+    function StartSheet({ snapshot, busy, onStart, onClose, t, content, useSessions, lang }) {
       const state = snapshot.state
       const presets = content.focusPresets || [15, 25, 50]
       const defaultMinutes = state.settings.defaultFocusMin
       const initialCustom = !presets.includes(defaultMinutes)
-      const [mode, setMode] = useState('fixed')
+      const [mode, setMode] = useState(() => lastFocusMode(state))
       const [duration, setDuration] = useState(initialCustom ? 'custom' : String(defaultMinutes))
       const [custom, setCustom] = useState(String(defaultMinutes))
       const [label, setLabel] = useState('')
@@ -2953,7 +3040,10 @@ window.__ModuleLoader__.load({
       const [destinationId, setDestinationId] = useState(state.world.lastDestinationId || destinationOrder[0])
       const minutes = duration === 'custom' ? Number(custom) : Number(duration)
       const minutesValid = Number.isInteger(minutes) && minutes >= content.minFocusMinutes && minutes <= content.maxFocusMinutes
-      const preview = snapshot.derived?.startPreview || { enabled: false, count: 0, skipped: [], costGold: 0 }
+      const preview = snapshot.derived?.startPreview || { enabled: false, count: 0, plantings: [], skipped: [], costGold: 0 }
+      const seedCrops = preview.enabled && preview.count > 0
+        ? formatSeedCrops(preview.plantings, content, t, lang)
+        : ''
       const unlockedDest = new Set(state.world.unlockedDestinations || [])
       const linkEnabled = state.settings.linkDshSession === true
 
@@ -3014,7 +3104,7 @@ window.__ModuleLoader__.load({
                 'aria-pressed': mode === 'fixed' ? 'true' : 'false',
                 onClick: () => setMode('fixed'),
                 disabled: busy,
-                'data-autofocus': 'true',
+                'data-autofocus': mode === 'fixed' ? 'true' : undefined,
                 'data-fw': 'mode-fixed',
               },
               t('modeFixed'),
@@ -3027,6 +3117,7 @@ window.__ModuleLoader__.load({
                 'aria-pressed': mode === 'flow' ? 'true' : 'false',
                 onClick: () => setMode('flow'),
                 disabled: busy,
+                'data-autofocus': mode === 'flow' ? 'true' : undefined,
                 'data-fw': 'mode-flow',
               },
               t('modeFlow'),
@@ -3154,7 +3245,7 @@ window.__ModuleLoader__.load({
             null,
             preview.enabled
               ? preview.count > 0
-                ? t('planSeeding', { count: preview.count, cost: preview.costGold })
+                ? t('planSeeding', { crops: seedCrops, cost: preview.costGold })
                 : (Array.isArray(preview.skipped) && preview.skipped.length > 0 ? t('planNonePoor') : t('planAllPlanted'))
               : t('planAutoOff'),
             preview.enabled && Array.isArray(preview.skipped) && preview.skipped.length > 0 && preview.count > 0
@@ -3271,7 +3362,7 @@ window.__ModuleLoader__.load({
       const events = Array.isArray(report.events) ? report.events : []
       const isBreak = session?.kind === 'break'
       const isFocus = session?.kind === 'focus'
-      const breakRemaining = isBreak ? remainingOf(session, now) : 0
+      const breakRemaining = isBreak ? remainingOf(session, now, state.lastSettledAt) : 0
       const canContinue = !isFocus
       return h(
         Modal,
@@ -3356,6 +3447,9 @@ window.__ModuleLoader__.load({
       const [importing, setImporting] = useState(false)
       const [exportBusy, setExportBusy] = useState(false)
       const panelRef = useRef(null)
+      const scrollRef = useRef(null)
+      const pickerRef = useRef(null)
+      const importConfirmRef = useRef(null)
       const lastPanelControlRef = useRef(null)
       const wasBusyRef = useRef(false)
       const volumeTimerRef = useRef(null)
@@ -3365,12 +3459,13 @@ window.__ModuleLoader__.load({
       const session = state.session
       const mode = session?.kind || 'idle'
       const flow = isFlowSession(session)
-      const remaining = remainingOf(session, now)
+      const remaining = remainingOf(session, now, state.lastSettledAt)
       const snapshotNow = Number.isFinite(Number(snapshot.now)) ? Number(snapshot.now) : now
       const elapsedSince = Math.max(0, now - snapshotNow)
       const liveElapsed = liveElapsedOf(session, now, snapshotNow)
       const focusedLive = focusedOf(session, now, snapshotNow)
       const rate = rateFor(snapshot)
+      const earlyDiscoveryMs = Number(content.rules?.minEarlyDiscoveryMs) || 5 * 60 * 1000
       const copy = modeCopy(state, t)
       const presetMinutes = content.focusPresets || [15, 25, 50]
       const destinationOrder = content.destinationOrder || []
@@ -3479,6 +3574,42 @@ window.__ModuleLoader__.load({
         node.focus({ preventScroll: true })
       }, [busy])
 
+      // The crop picker renders after the whole plot grid. When it opens for a
+      // plot far above, bring it into view and move focus into its first usable
+      // control so keyboard users do not have to hunt for it.
+      useEffect(() => {
+        if (pickerPlot == null) return undefined
+        const node = pickerRef.current
+        if (!node) return undefined
+        let cancelled = false
+        const frame = requestAnimationFrame(() => {
+          if (cancelled || !node.isConnected) return
+          if (typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' })
+          const target = node.querySelector('.fw-picker-option:not([disabled]):not([aria-disabled="true"])')
+            || node.querySelector('.fw-picker-head button:not([disabled])')
+            || node
+          if (target && typeof target.focus === 'function') target.focus({ preventScroll: true })
+        })
+        return () => {
+          cancelled = true
+          cancelAnimationFrame(frame)
+        }
+      }, [pickerPlot])
+
+      // Import confirmation appears inline after the file picker closes. Treat
+      // it like an alert dialog: scroll it into view and move focus to it.
+      useEffect(() => {
+        if (!importCandidate) return undefined
+        const node = importConfirmRef.current
+        if (!node) return undefined
+        const frame = requestAnimationFrame(() => {
+          if (!node.isConnected) return
+          if (typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' })
+          if (typeof node.focus === 'function') node.focus({ preventScroll: true })
+        })
+        return () => cancelAnimationFrame(frame)
+      }, [importCandidate])
+
       // ---- derived data for the panel
       const plotTotal = Math.max(8, Array.isArray(state.world.plots) ? state.world.plots.length : 0, Number(state.world.plotCount) || 0)
       const plots = []
@@ -3494,7 +3625,16 @@ window.__ModuleLoader__.load({
           progress = clamp(displayed / crop.growMs, 0, 1)
           stage = cropStage(plot.cropId, displayed, crop)
         }
-        plots.push({ index, unlocked, plot, crop, progress, stage, mature: crop ? progress >= 1 : false })
+        plots.push({
+          index,
+          unlocked,
+          plot,
+          crop,
+          progress,
+          stage,
+          mature: crop ? progress >= 1 : false,
+          emptyFocus: unlocked && !plot.crop && mode === 'focus',
+        })
       }
 
       const upgradeSource = Array.isArray(derived.upgrades) && derived.upgrades.length > 0
@@ -3507,8 +3647,9 @@ window.__ModuleLoader__.load({
       const upgrades = upgradeSource.map(upgrade => localizedUpgradeView(content, upgrade))
       const growthUpgrades = upgrades.filter(upgrade => upgrade.kind !== 'decoration')
       const decoUpgrades = upgrades.filter(upgrade => upgrade.kind === 'decoration')
-      const ownedUpgrades = upgrades.filter(upgrade => upgrade.owned).length
+      const ownedGrowthUpgrades = growthUpgrades.filter(upgrade => upgrade.owned).length
       const ownedDecos = decoUpgrades.filter(upgrade => upgrade.owned).length
+      const focusUpgradeBlocked = mode === 'focus' && upgrades.some(upgrade => upgrade.available)
       const decorations = decorationList(upgrades)
 
       const focusMinutesChip = Math.round(((Number(state.world.stats?.totalFocusMs) || 0) + focusedLive) / 60000)
@@ -3528,10 +3669,26 @@ window.__ModuleLoader__.load({
       const completionRate = rounds.length ? Math.round((completedRounds / rounds.length) * 100) : 0
 
       // ---- handlers
+      const closePicker = plotIndex => {
+        setPickerPlot(null)
+        requestAnimationFrame(() => {
+          const panel = panelRef.current
+          if (!panel || !panel.isConnected) return
+          const plotButton = plotIndex != null
+            ? panel.querySelector(`[data-fw="plot"][data-plot-index="${plotIndex}"]`)
+            : null
+          if (plotButton && !plotButton.disabled && typeof plotButton.focus === 'function') {
+            plotButton.focus({ preventScroll: true })
+          } else if (typeof panel.focus === 'function') {
+            panel.focus({ preventScroll: true })
+          }
+        })
+      }
+
       const handlePlant = async cropId => {
         if (pickerPlot == null) return
         const result = await act('plant', { plotIndex: pickerPlot, cropId })
-        if (result && result.ok) setPickerPlot(null)
+        if (result && result.ok) closePicker(pickerPlot)
       }
 
       const handleSetting = (key, value) => act('updateSettings', { patch: { [key]: value } })
@@ -3641,7 +3798,31 @@ window.__ModuleLoader__.load({
         if (importing) return
         setImportCandidate(null)
         setImportErrorKey(null)
+        requestAnimationFrame(() => {
+          const trigger = panelRef.current && panelRef.current.querySelector('[data-fw="import-open"]')
+          if (trigger && trigger.isConnected && typeof trigger.focus === 'function') {
+            trigger.focus({ preventScroll: true })
+          }
+        })
       }
+
+      // Escape cancels this inline confirmation (and is swallowed while the
+      // import is running) before the panel-level close handler can fire.
+      useEffect(() => {
+        if (!importCandidate) return undefined
+        const onKeyDown = event => {
+          if (event.key !== 'Escape') return
+          const box = importConfirmRef.current
+          const owner = box && box.closest('.fw-backdrop')
+          // A higher-layer modal (report/start sheet) gets Escape first.
+          if (!owner || owner !== Array.from(document.querySelectorAll('.fw-backdrop')).pop()) return
+          event.preventDefault()
+          event.stopPropagation()
+          if (!importing) cancelImport()
+        }
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => document.removeEventListener('keydown', onKeyDown, true)
+      }, [importCandidate, importing, cancelImport])
 
       const handleExportClick = async () => {
         if (exportBusy || exportingBusyRef.current) return
@@ -3655,14 +3836,21 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const resetPanelScroll = () => {
+        const node = scrollRef.current
+        if (node) node.scrollTop = 0
+      }
+
       const moveTab = (nextId, focus) => {
         setTab(nextId)
-        if (focus) {
-          requestAnimationFrame(() => {
+        resetPanelScroll()
+        requestAnimationFrame(() => {
+          resetPanelScroll()
+          if (focus) {
             const element = document.getElementById(`fw-tab-${nextId}`)
             if (element instanceof HTMLElement) element.focus({ preventScroll: true })
-          })
-        }
+          }
+        })
       }
 
       const tabOrder = ['island', 'journal', 'stats', 'settings']
@@ -3700,6 +3888,7 @@ window.__ModuleLoader__.load({
           : reason === 'insufficient-discoveries'
             ? t('upgradeWaitingDiscoveries')
             : t('upgradeWaitingGold')
+        const focusBlocked = upgrade.available && mode === 'focus'
         return h(
           'div',
           { key: upgrade.id, className: cx('fw-upgrade', upgrade.owned && 'is-owned'), 'data-fw': `upgrade-row-${upgrade.id}` },
@@ -3728,7 +3917,9 @@ window.__ModuleLoader__.load({
                   variant: 'secondary',
                   size: 'sm',
                   onClick: () => act('buyUpgrade', { upgradeId: upgrade.id }),
-                  disabled: busy || mode === 'focus',
+                  disabled: busy || focusBlocked,
+                  title: focusBlocked ? t('upgradeFocusNote') : undefined,
+                  'aria-describedby': focusBlocked ? 'fw-upgrade-focus-note' : undefined,
                   'data-fw': `upgrade-${upgrade.id}`,
                 }, isDeco ? t('placeCost', { cost: upgrade.costGold }) : t('unlockCost', { cost: upgrade.costGold }))
                 : h('span', { className: 'fw-upgrade-locked' }, lockedText),
@@ -3826,11 +4017,18 @@ window.__ModuleLoader__.load({
         : mode === 'break'
           ? t('statusBreak')
           : t('statusIdle')
-      const startPreview = derived.startPreview || { enabled: false, count: 0, skipped: [], costGold: 0 }
+      const startPreview = derived.startPreview || { enabled: false, count: 0, plantings: [], skipped: [], costGold: 0 }
+      const skippedPreviewCount = Array.isArray(startPreview.skipped) ? startPreview.skipped.length : 0
+      const seedCropsText = startPreview.enabled && startPreview.count > 0
+        ? formatSeedCrops(startPreview.plantings, content, t, lang)
+        : ''
       const fieldsCopy = startPreview.enabled
         ? startPreview.count > 0
-          ? t('fieldsAuto', { count: startPreview.count, cost: startPreview.costGold })
-          : (Array.isArray(startPreview.skipped) && startPreview.skipped.length > 0 ? t('fieldsPartial') : t('fieldsAllPlanted'))
+          ? [
+              t('fieldsAuto', { crops: seedCropsText, cost: startPreview.costGold }),
+              ...(skippedPreviewCount > 0 ? [t('planSkipped', { count: skippedPreviewCount })] : []),
+            ].join(' ')
+          : (skippedPreviewCount > 0 ? t('fieldsPartial') : t('fieldsAllPlanted'))
         : t('fieldsOff')
       const destinationNow = mode === 'focus' ? destinationName(content, session.destinationId, '', t) : ''
       const seasonLabel = t(SEASON_LABEL_KEYS[seasonInfo?.season] || 'seasonSpring')
@@ -3892,7 +4090,10 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'fw-panel-scroll' },
+          { className: 'fw-panel-scroll', ref: scrollRef },
+          h(
+            'div',
+            { className: 'fw-panel-sticky', 'data-fw': 'panel-sticky' },
           h(
             'div',
             { className: 'fw-focusbar', 'data-fw': 'focusbar' },
@@ -3957,7 +4158,13 @@ window.__ModuleLoader__.load({
                       ? h(
                         'div',
                         { className: 'fw-focusbar-row' },
-                        h('span', { className: 'fw-focusbar-confirm', 'data-fw': 'end-focus-copy' }, t('confirmEndDuration', { duration: fmtDuration(focusedLive, t) })),
+                        h(
+                          'span',
+                          { className: 'fw-focusbar-confirm', 'data-fw': 'end-focus-copy' },
+                          focusedLive < earlyDiscoveryMs
+                            ? t('confirmEndUnderFive', { duration: fmtDuration(focusedLive, t) })
+                            : t('confirmEndDuration', { duration: fmtDuration(focusedLive, t) }),
+                        ),
                         h(
                           Button,
                           {
@@ -3990,12 +4197,13 @@ window.__ModuleLoader__.load({
                 'aria-controls': tab === id ? `fw-tabpanel-${id}` : undefined,
                 tabIndex: tab === id ? 0 : -1,
                 className: cx('fw-tab', tab === id && 'is-active'),
-                onClick: () => setTab(id),
+                onClick: () => moveTab(id, false),
                 onKeyDown: event => onTabKeyDown(event, id),
                 'data-fw': `tab-${id}`,
               },
               tabLabels[id],
             )),
+          ),
           ),
           h(
             'div',
@@ -4029,12 +4237,18 @@ window.__ModuleLoader__.load({
                       className: cx('fw-plot', !plot.unlocked && 'is-locked', plot.crop && 'is-planted', !plot.crop && plot.unlocked && 'is-empty', pickerPlot === plot.index && 'is-selected'),
                       disabled: !plot.unlocked || Boolean(plot.crop) || mode === 'focus' || busy,
                       onClick: () => setPickerPlot(pickerPlot === plot.index ? null : plot.index),
-                      title: !plot.unlocked ? t('plotLocked') : plot.crop ? plot.crop.name : t('plotTapTitle'),
+                      title: !plot.unlocked
+                        ? t('plotLocked')
+                        : plot.crop
+                          ? plot.crop.name
+                          : plot.emptyFocus ? t('plotTapHintFocus') : t('plotTapTitle'),
                       'aria-label': !plot.unlocked
                         ? t('plotAriaLocked', { index: plot.index + 1 })
                         : plot.crop
                           ? t('plotAriaCrop', { index: plot.index + 1, crop: plot.crop.name, percent: Math.round(plot.progress * 100) })
-                          : t('plotAriaEmpty', { index: plot.index + 1 }),
+                          : plot.emptyFocus
+                            ? t('plotAriaEmptyFocus', { index: plot.index + 1 })
+                            : t('plotAriaEmpty', { index: plot.index + 1 }),
                       'data-fw': 'plot',
                       'data-plot-index': plot.index,
                     },
@@ -4053,7 +4267,7 @@ window.__ModuleLoader__.load({
                             ? plot.mature
                               ? t('plotMature')
                               : t('plotGrowing', { percent: Math.round(plot.progress * 100) })
-                            : t('plotTapHint')),
+                            : plot.emptyFocus ? t('plotTapHintFocus') : t('plotTapHint')),
                         ),
                         plot.crop
                           ? h('div', { className: 'fw-plot-progress' }, h('div', { className: 'fw-plot-progress-fill', style: { width: `${Math.round(plot.progress * 100)}%` } }))
@@ -4064,12 +4278,19 @@ window.__ModuleLoader__.load({
                 pickerPlot != null
                   ? h(
                     'div',
-                    { className: 'fw-picker' },
+                    {
+                      ref: pickerRef,
+                      className: 'fw-picker',
+                      role: 'group',
+                      tabIndex: -1,
+                      'aria-label': t('pickerTitle', { index: pickerPlot + 1 }),
+                      'data-fw': 'picker',
+                    },
                     h(
                       'div',
                       { className: 'fw-picker-head' },
                       h('span', { className: 'fw-picker-title' }, t('pickerTitle', { index: pickerPlot + 1 })),
-                      h(Button, { variant: 'quiet', size: 'sm', onClick: () => setPickerPlot(null) }, t('cancel')),
+                      h(Button, { variant: 'quiet', size: 'sm', onClick: () => closePicker(pickerPlot) }, t('cancel')),
                     ),
                     h(
                       'div',
@@ -4078,20 +4299,23 @@ window.__ModuleLoader__.load({
                         const crop = content.crops[cropId]
                         if (!crop) return null
                         const affordable = state.world.coins >= crop.seedCost
+                        const poor = !affordable
                         return h(
                           'button',
                           {
                             key: cropId,
                             type: 'button',
-                            className: 'fw-picker-option',
-                            disabled: !affordable || busy,
-                            onClick: () => handlePlant(cropId),
+                            className: cx('fw-picker-option', poor && 'is-poor'),
+                            disabled: busy,
+                            'aria-disabled': poor ? 'true' : undefined,
+                            onClick: () => { if (!poor && !busy) handlePlant(cropId) },
                             title: affordable ? t('pickTitle', { cost: crop.seedCost, name: crop.name }) : t('pickTitlePoor', { cost: crop.seedCost }),
                             'data-fw': `pick-${cropId}`,
                           },
                           h(Art, { name: cropArt(cropId, 'young'), alt: '' }),
                           crop.name,
                           h('span', { className: 'fw-picker-cost' }, t('coinsAmount', { coins: crop.seedCost })),
+                          poor ? h('span', { className: 'fw-picker-poor' }, t('pickPoorTag')) : null,
                         )
                       }),
                     ),
@@ -4101,8 +4325,19 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'fw-section-head' },
                   h('div', { className: 'fw-section-title' }, t('upgradesTitle')),
-                  h('div', { className: 'fw-section-hint' }, t('upgradesOwned', { owned: ownedUpgrades, total: upgrades.length })),
+                  h('div', { className: 'fw-section-hint' }, t('upgradesOwned', { owned: ownedGrowthUpgrades, total: growthUpgrades.length })),
                 ),
+                focusUpgradeBlocked
+                  ? h(
+                    'div',
+                    {
+                      id: 'fw-upgrade-focus-note',
+                      className: 'fw-upgrade-focus-note',
+                      'data-fw': 'upgrade-focus-note',
+                    },
+                    t('upgradeFocusNote'),
+                  )
+                  : null,
                 h(
                   'div',
                   { className: 'fw-upgrades', 'data-fw': 'growth-upgrades' },
@@ -4168,25 +4403,32 @@ window.__ModuleLoader__.load({
                       : h(
                         'div',
                         { className: 'fw-journal-list' },
-                        items.map(item => {
-                          const discovered = state.world.discoveries ? state.world.discoveries[item.id] : null
-                          if (!discovered) {
+                        items
+                          .filter(item => state.world.discoveries && state.world.discoveries[item.id])
+                          .map(item => {
+                            const discovered = state.world.discoveries[item.id]
                             return h(
                               'div',
-                              { key: item.id, className: 'fw-discovery is-unknown' },
-                              h('div', { className: 'fw-discovery-head' }, h('div', { className: 'fw-discovery-title' }, h(Art, { name: 'spark.svg', alt: '' }), t('journalUnknownTitle')), null),
-                              h('div', { className: 'fw-discovery-text' }, t('journalUnknownText')),
+                              { key: item.id },
+                              h(DiscoveryCard, { discovery: item, t }),
+                              Number(discovered.count) > 1
+                                ? h('div', { className: 'fw-journal-count', style: { marginTop: 4, paddingLeft: 2 } }, t('journalSeenAgain', { n: Number(discovered.count) - 1 }))
+                                : null,
                             )
-                          }
-                          return h(
+                          }),
+                        items.length - found > 0
+                          ? h(
                             'div',
-                            { key: item.id },
-                            h(DiscoveryCard, { discovery: item, t }),
-                            Number(discovered.count) > 1
-                              ? h('div', { className: 'fw-journal-count', style: { marginTop: 4, paddingLeft: 2 } }, t('journalSeenAgain', { n: Number(discovered.count) - 1 }))
-                              : null,
+                            { className: 'fw-discovery is-unknown', 'data-fw': 'journal-unknown' },
+                            h(
+                              'div',
+                              { className: 'fw-discovery-head' },
+                              h('div', { className: 'fw-discovery-title' }, h(Art, { name: 'spark.svg', alt: '' }), t('journalUnknownTitle')),
+                              h('span', { className: 'fw-discovery-count' }, t('journalUnknownCount', { count: items.length - found })),
+                            ),
+                            h('div', { className: 'fw-discovery-text' }, t('journalUnknownText')),
                           )
-                        }),
+                          : null,
                       ),
                   )
                 }),
@@ -4506,10 +4748,18 @@ window.__ModuleLoader__.load({
                   importCandidate
                     ? h(
                       'div',
-                      { className: 'fw-import-confirm', role: 'group', 'aria-label': t('importConfirmTitle'), 'data-fw': 'import-confirm-box' },
-                      h('div', { className: 'fw-import-confirm-title' }, t('importConfirmTitle')),
-                      h('div', { className: 'fw-import-file' }, t('importFile', { name: importCandidate.fileName })),
-                      h('div', { className: 'fw-import-confirm-text' }, t('importConfirmWarning')),
+                      {
+                        ref: importConfirmRef,
+                        tabIndex: -1,
+                        className: 'fw-import-confirm',
+                        role: 'alertdialog',
+                        'aria-labelledby': 'fw-import-confirm-title',
+                        'aria-describedby': 'fw-import-confirm-file fw-import-confirm-text',
+                        'data-fw': 'import-confirm-box',
+                      },
+                      h('div', { id: 'fw-import-confirm-title', className: 'fw-import-confirm-title' }, t('importConfirmTitle')),
+                      h('div', { id: 'fw-import-confirm-file', className: 'fw-import-file' }, t('importFile', { name: importCandidate.fileName })),
+                      h('div', { id: 'fw-import-confirm-text', className: 'fw-import-confirm-text' }, t('importConfirmWarning')),
                       h(
                         'div',
                         { className: 'fw-import-actions' },
@@ -4673,6 +4923,7 @@ window.__ModuleLoader__.load({
       const derived = snapshot?.derived
       const session = state?.session
       const mode = derived?.mode || 'idle'
+      const quickMode = lastFocusMode(state)
       const pendingReport = state?.pendingReport || null
       const settings = state?.settings || {}
       const selectedTrack = AMBIENT_TRACKS.includes(settings.ambientTrack) ? settings.ambientTrack : 'off'
@@ -4797,12 +5048,19 @@ window.__ModuleLoader__.load({
         if (!current) return
         unlockAudio()
         notifyIfNeeded()
-        const result = await act('startFocus', {
-          mode: 'fixed',
-          minutes: minutes ?? current.state.settings.defaultFocusMin,
-          destinationId: destinationId ?? current.state.world.lastDestinationId ?? 'near-forest',
-          label: '',
-        })
+        // The capsule and other one-click entries recall the last focus mode.
+        // An explicit minutes argument (the first-run welcome) stays fixed.
+        const nextMode = minutes == null ? lastFocusMode(current.state) : 'fixed'
+        const nextDestination = destinationId ?? current.state.world.lastDestinationId ?? 'near-forest'
+        const params = nextMode === 'flow'
+          ? { mode: 'flow', destinationId: nextDestination, label: '' }
+          : {
+              mode: 'fixed',
+              minutes: minutes ?? current.state.settings.defaultFocusMin,
+              destinationId: nextDestination,
+              label: '',
+            }
+        const result = await act('startFocus', params)
         if (result && result.ok) {
           setStartOpen(false)
           setPanelOpen(false)
@@ -4850,10 +5108,8 @@ window.__ModuleLoader__.load({
         const accepted = await act('markReportSeen')
         if (!accepted || !accepted.ok) return
         setReportDismissedId(pendingReport.id)
-        const current = snapshotRef.current
-        if (current?.state?.session?.kind === 'break') {
-          await act('skipBreak')
-        }
+        // Do not skip the break until the next round actually starts. If the
+        // user closes the start sheet, the break they were on is still theirs.
         setStartOpen(true)
       }, [act, pendingReport])
 
@@ -5126,7 +5382,7 @@ window.__ModuleLoader__.load({
       }
 
       const copy = modeCopy(state, t)
-      const remaining = remainingOf(session, now)
+      const remaining = remainingOf(session, now, state.lastSettledAt)
       const flow = isFlowSession(session)
       const liveElapsed = liveElapsedOf(session, now, snapshot.now)
       const capsuleTime = mode === 'focus'
@@ -5197,7 +5453,13 @@ window.__ModuleLoader__.load({
                     copy.kicker,
                   ),
                   mode === 'idle'
-                    ? h('span', { className: 'fw-capsule-desc', style: { fontSize: 12.5, color: 'var(--dsw-alias-label-primary, #2b2620)', fontWeight: 600 } }, t('capsuleQuickStart', { minutes: state.settings.defaultFocusMin }))
+                    ? h(
+                      'span',
+                      { className: 'fw-capsule-desc', style: { fontSize: 12.5, color: 'var(--dsw-alias-label-primary, #2b2620)', fontWeight: 600 } },
+                      quickMode === 'flow'
+                        ? t('capsuleQuickStartFlow')
+                        : t('capsuleQuickStart', { minutes: state.settings.defaultFocusMin }),
+                    )
                     : h('span', { className: 'fw-capsule-time', 'data-fw': 'capsule-time' }, capsuleTime),
                   mode === 'idle'
                     ? null
@@ -5215,8 +5477,12 @@ window.__ModuleLoader__.load({
                       className: 'fw-capsule-play',
                       onClick: () => quickStart(),
                       disabled: busy,
-                      'aria-label': t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
-                      title: t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
+                      'aria-label': quickMode === 'flow'
+                        ? t('quickStartFlowAria')
+                        : t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
+                      title: quickMode === 'flow'
+                        ? t('quickStartFlowAria')
+                        : t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
                       'data-fw': 'quick-start',
                     },
                     h(Icon, { name: 'play', size: 19 }),
@@ -5293,11 +5559,10 @@ window.__ModuleLoader__.load({
                 t,
                 content,
                 useSessions,
+                lang,
               })
               : null,
-        toast
-          ? h(Toast, { tone: toast.tone }, toastText(toast, t))
-          : null,
+        h(Toast, { tone: toast?.tone, visible: Boolean(toast) }, toast ? toastText(toast, t) : ''),
       )
     }
 
@@ -5372,6 +5637,8 @@ window.__ModuleLoader__.load({
         reportTitle,
         isFlowSession,
         isFlowEvent,
+        lastFocusMode,
+        formatSeedCrops,
         localizedContent,
         pickDshSessions,
         destinationName,

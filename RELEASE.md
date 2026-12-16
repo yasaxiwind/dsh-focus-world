@@ -1,74 +1,119 @@
 # Release checklist
 
 Everything below runs from the repository root. Steps marked **publish** upload
-artifacts outside this machine.
+artifacts outside this machine. A release is only made when the maintainer
+explicitly asks for that version; nothing here changes the version or pushes a
+tag automatically.
 
-## 1. Checks
+## 1. Authentication and release path
+
+- The tag workflow in `.github/workflows/release.yml` uses the repository secret
+  `NPM_TOKEN` (a granular npm token with publish access to this package and 2FA
+  bypass) for automatic npm publishing. npm Trusted Publishing is not configured
+  for this package yet; if it is adopted later, configure the npm package's
+  trusted publisher for this repository and `release.yml`, update the workflow
+  and this document, and remove `NPM_TOKEN` at the same time.
+- A release may also be published manually with a temporary granular token when
+  the workflow secret is not configured or a maintainer explicitly chooses the
+  manual path. Keep the token in a temporary npm config or environment outside
+  the repository; never commit it, paste it into a tracked file, or include it in
+  a screenshot. Revoke the temporary token when it is no longer needed.
+- Both paths are supported by the workflow: if the version is already on npm,
+  the workflow skips only `npm publish`; it still verifies the tag and package,
+  downloads the registry tarball, verifies its checksums, and creates the GitHub
+  Release.
+
+## 2. Sync and checks
+
+Keep runtime files and tests in sync with the development source before
+preparing a release. The public READMEs, `docs/`, `CHANGELOG.md`, `SECURITY.md`,
+`RELEASE.md`, `UPGRADING.md`, workflows, locale files, `market/index.json`, and
+packaging fields in `package.json` are maintained in this repository.
 
 ```sh
 npm test
 npm run verify:package
+npm run release:check
 npm pack --dry-run
 ```
 
-The package is dependency-free. `npm test` runs the syntax checks and the engine,
-host, and client test suites. `npm pack --dry-run` must list the runtime files,
-locale files, docs, market index, and release documents, and must not include
-tests, scripts, browser screenshots, or tarballs.
+`npm run release:check` runs the tests and package verification. `npm pack
+--dry-run` must list the runtime files, locale files, docs, market index, and
+release documents, and must not include tests, scripts, browser screenshots,
+tarballs, or internal planning documents. The package is dependency-free.
 
-## 2. Version
+## 3. Version
 
 Keep these in sync:
 
-- `package.json` → `version`
+- `package.json` → `version` and `engines`
+- `index.js` → `APP_VERSION`
+- `client.js` → `VERSION`
 - the first entry in `CHANGELOG.md`
-- `market/index.json` → `plugins[0].versions[0].version`
+- `README.md` and `README.zh.md` → release tag link, tarball name, and
+  `engines.dsh` text
+- `docs/DETAIL.md`, `docs/DETAIL.zh.md`, `UPGRADING.md`, `RELEASE.md`, and
+  `VERIFICATION.md` → compatibility range text
+- `market/index.json` → `plugins[0].versions[0].version`, `engines.dsh`, and
+  `publishTimestamp`
+- `.github/workflows/release.yml` → the verified DSH version named in release notes
+- `VERIFICATION.md` → release heading and checks (update distribution details
+  after publishing)
 
-After changing the version or metadata, rebuild the market index:
+`npm run verify:package` checks the package, Host/Client version constants,
+CHANGELOG, market index, README install links, README compatibility range, and
+public README policy. After changing the version or metadata, rebuild the market
+index:
 
 ```sh
 npm run market:build
 ```
 
-## 3. Build the release tarball
-
-```sh
-npm pack
-```
-
-This writes `dsh-focus-world-<version>.tgz`. Inspect the listing before
-publishing:
-
-```sh
-tar -tzf dsh-focus-world-<version>.tgz
-```
+The current declared DSH range is `^0.3.0-rc.2`, verified with `0.3.0-rc.2`.
+Update the package, READMEs, market index, and verification together if the
+range changes.
 
 ## 4. Publish to npm — **publish**
 
-Use a granular npm access token with read/write access for this package and
-2FA bypass. Keep it in a temporary npm config outside the repository; never
-commit it, paste it into a tracked file, or include it in a screenshot.
+### Manual path
 
-```sh
-npm publish --access public
-npm view dsh-focus-world version dist.tarball
-```
+1. Run the checks in section 2 and commit the release-ready files.
+2. Publish with a temporary npm config outside the repository:
 
-The registry tarball is the authoritative artifact for the GitHub Release.
+   ```sh
+   npm publish --access public
+   npm view dsh-focus-world@<version> version dist.tarball dist.integrity dist.shasum
+   ```
+
+3. Continue to sections 5–7.
+
+### Workflow path
+
+If the `NPM_TOKEN` repository secret is configured, pushing the release tag in
+section 6 publishes the missing version automatically (`npm publish
+--provenance --access public`), then downloads and checks the registry tarball
+for the GitHub Release. If the version already exists, only the npm publish step
+is skipped.
+
+The registry tarball is the authoritative artifact for the GitHub Release; a
+local `npm pack` tarball is never uploaded by the workflow.
 
 ## 5. Install from the registry
 
-In a clean DSH profile:
+In a clean DSH profile, using an independent `DSH_HOME` where possible:
 
 ```sh
 dsh plugin --profile <clean-profile> add dsh-focus-world@<version>
+dsh --profile <clean-profile> --no-open
 ```
 
-Run the core smoke test in the browser: open the panel, start and end a focus
-session, check the journal and stats tabs, toggle the ambient track, and call
-the agent tool once. Remove the test profile afterwards.
+Run the core smoke test: open the panel, start and end a focus session, check the
+journal and statistics tabs, toggle an ambient track, verify the Settings version,
+and confirm `focus_world_status` is registered and returns state only. Remove the
+test profile afterwards. The upgrade checklist in `UPGRADING.md` lists the full
+set of checks when validating a new DSH version.
 
-## 6. GitHub Release — **publish**
+## 6. Tag, CI, and GitHub Release — **publish**
 
 ```sh
 git tag -a v<version> -m "dsh-focus-world <version>"
@@ -76,9 +121,18 @@ git push origin main
 git push origin v<version>
 ```
 
-Create a GitHub Release for the tag with the registry tarball attached. Release
-notes should cover the changes, install command, npm package link, and DSH
-compatibility.
+The tag workflow checks that the tag equals `v<package.json version>`, runs the
+tests and package verification, verifies the registry tarball against npm's
+`dist.integrity` and `dist.shasum`, and creates or completes the GitHub Release
+with the registry tarball attached. Release creation is not conditional on
+whether npm had to publish the version.
+
+If Actions is unavailable, perform the same steps manually: download the registry
+tarball with `npm pack dsh-focus-world@<version> --pack-destination release-asset`,
+verify its SHA-512 against `npm view dsh-focus-world@<version> dist.integrity`
+(and SHA-1 against `dist.shasum`), and create the Release with that downloaded
+tarball, not a local pack. Release notes should cover the changes, install
+command, npm package link, and DSH compatibility.
 
 ## 7. Mirrors
 
@@ -109,12 +163,23 @@ description:
 ```
 
 The repository must carry the `dsh-plugin` topic and be at least one day old
-before the pull request is opened. Add only that file; do not edit generated
-README files. Catalog refreshes and npm probing can take a day or two.
+before a catalog PR is opened. Add only that file; do not edit generated README
+files. Catalog submission is handled separately from the release workflow and
+only with the maintainer's explicit arrangement.
 
 ## 9. After publishing
 
-Record the npm version and tarball hash, GitHub Release asset, workflow result,
-mirror status, and clean-profile install result in `VERIFICATION.md`. Do not
-change a published version or move a published tag; publish a new version for
-fixes.
+Record the npm version and tarball hashes, GitHub Release asset and SHA-256,
+workflow results, mirror status, and clean-profile install result in
+`VERIFICATION.md`, then commit that record to `main`. The `VERIFICATION.md`
+inside the npm tarball is the pre-publication snapshot; the post-publication
+record lives in the repository. Do not change a published version or move a
+published tag; publish a new version for fixes.
+
+## 10. DSH upgrade checklist
+
+Before changing the supported DSH range or validating a new DSH release, follow
+`UPGRADING.md`: back up the save, verify with an independent `DSH_HOME` and clean
+profile, check the panel, language, ambient sound, agent tool, optional DSH
+session picker, and loading an existing save, then update the declared range and
+documentation together.

@@ -1287,7 +1287,7 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
 // 15. 时间回拨
 // ---------------------------------------------------------------------------
 
-test('15. 时间回拨：不产生负生长、不新增金币，lastSettledAt 调整后仍能正常推进', () => {
+test('15. 时间回拨：不回退基线、不改状态、不产生负生长或重复累计，重新越过原基线后正常推进', () => {
   const state = fresh()
   settle(state, T0 + 10 * MIN)
   assert.equal(state.lastSettledAt, T0 + 10 * MIN)
@@ -1298,9 +1298,11 @@ test('15. 时间回拨：不产生负生长、不新增金币，lastSettledAt �
   assert.equal(state.world.coins, 30)
   assert.equal(state.pendingReport, null)
 
-  // 回拨到更早时刻
-  assert.equal(settle(state, T0 + 2 * MIN), true)
-  assert.equal(state.lastSettledAt, T0 + 2 * MIN)
+  // 回拨到更早时刻：该次时间差按 0 处理，不回退基线、不改任何状态
+  const atTen = clone(state)
+  assert.equal(settle(state, T0 + 2 * MIN), false)
+  assert.deepEqual(state, atTen, '回拨不应修改任何状态')
+  assert.equal(state.lastSettledAt, T0 + 10 * MIN, '回拨不应回退 lastSettledAt')
   for (const plot of state.world.plots) {
     assert.ok(plot.growthMs >= 0, '回拨不应产生负生长')
   }
@@ -1310,8 +1312,11 @@ test('15. 时间回拨：不产生负生长、不新增金币，lastSettledAt �
   assert.equal(state.world.stats.totalHarvestGold, 0)
   assert.equal(state.pendingReport, null)
   assert.equal(state.world.plots[0].cropId, 'sprout')
+  // 重新到达旧基线仍不重复结算
+  assert.equal(settle(state, T0 + 10 * MIN), false)
+  assert.deepEqual(state, atTen)
 
-  // 之后再正常推进：从新的 lastSettledAt 继续，不崩溃
+  // 越过旧基线后再正常推进：从旧基线继续，不重复累计、不崩溃
   assert.equal(settle(state, T0 + 20 * MIN), true)
   assert.equal(state.lastSettledAt, T0 + 20 * MIN)
   assert.equal(state.world.plots[0].cropId, null)
@@ -1331,14 +1336,20 @@ test('15. 时间回拨：不产生负生长、不新增金币，lastSettledAt �
   assert.equal(focus.session.elapsedMs, 10 * MIN)
   assert.equal(focus.world.coins, 20)
 
-  assert.equal(settle(focus, T0 + 5 * MIN), true)
-  assert.equal(focus.lastSettledAt, T0 + 5 * MIN)
+  const focusAtTen = clone(focus)
+  assert.equal(settle(focus, T0 + 5 * MIN), false)
+  assert.deepEqual(focus, focusAtTen, '专注中回拨同样不改状态')
+  assert.equal(focus.lastSettledAt, T0 + 10 * MIN)
   for (let index = 0; index < 4; index += 1) {
     assert.equal(focus.world.plots[index].growthMs, 10 * MIN)
   }
   assert.equal(focus.session.elapsedMs, 10 * MIN)
   assert.equal(focus.world.coins, 20)
   assert.equal(focus.pendingReport, null)
+  // 重复回拨 / 回到旧基线：不重复累计已专注时长与生长
+  assert.equal(settle(focus, T0 + 1 * MIN), false)
+  assert.equal(settle(focus, T0 + 10 * MIN), false)
+  assert.deepEqual(focus, focusAtTen)
 
   settle(focus, T0 + 25 * MIN)
   assert.equal(focus.history.length, 1)
@@ -1899,12 +1910,20 @@ test('24. Flowtime 累计：按专注倍率生长、elapsedMs 累加、绝不自
   assert.equal(getElapsedMs(state, T0 + 3 * HOUR_MS), 3 * HOUR_MS)
   assert.equal(getRemainingMs(state, T0 + 3 * HOUR_MS), 0)
 
-  // 时间回拨：不产生负时长，已累计的 elapsedMs 不倒退，之后仍可继续
-  assert.equal(settle(state, T0 + 1 * HOUR_MS), true)
-  assert.equal(state.lastSettledAt, T0 + 1 * HOUR_MS)
+  // 时间回拨：该次时间差按 0 处理——不回退基线、不改状态、返回 false；
+  // 已累计的 elapsedMs 不倒退，重新前进时也不会重复累计回拨区间。
+  const atThreeHours = clone(state)
+  assert.equal(settle(state, T0 + 1 * HOUR_MS), false)
+  assert.deepEqual(state, atThreeHours, '回拨不应修改任何状态')
+  assert.equal(state.lastSettledAt, T0 + 3 * HOUR_MS)
   assert.equal(state.session.elapsedMs, 3 * HOUR_MS)
   assert.equal(state.session.kind, 'focus')
-  assert.equal(settle(state, T0 + 1 * HOUR_MS + 5 * MIN), true)
+  // 仍早于旧基线：继续按 0 处理
+  assert.equal(settle(state, T0 + 1 * HOUR_MS + 5 * MIN), false)
+  assert.deepEqual(state, atThreeHours)
+  // 重新越过旧基线 5 分钟：只新增 5 分钟
+  assert.equal(settle(state, T0 + 3 * HOUR_MS + 5 * MIN), true)
+  assert.equal(state.lastSettledAt, T0 + 3 * HOUR_MS + 5 * MIN)
   assert.equal(state.session.elapsedMs, 3 * HOUR_MS + 5 * MIN)
   assert.equal(state.history.length, 0)
 })
@@ -2186,8 +2205,7 @@ test('28. Flowtime 暂停中结束与不重复结算（≥5 分钟完成 / <5 �
   assert.equal(entry.focusedMs, 6 * MIN)
   assert.equal(entry.endedAt, T0 + 20 * MIN)
   assert.ok(entry.discoveries.length >= 1)
-  // 一轮可能抽到两条发现；同一条重复出现时会按重复发现折算金币，因此只需确认至少有一条新发现。
-  assert.equal(entry.discoveries.some(item => item.isNew), true)
+  assert.equal(entry.discoveries.every(item => item.isNew), true)
   assert.equal(focusEvent(paused).focusedMs, 6 * MIN)
   assert.equal(focusEvent(paused).autoBreakMs, SHORT_BREAK_MS)
   assert.equal(paused.session.kind, 'break')
@@ -2878,4 +2896,373 @@ test('35. getElapsedMs / getRemainingMs：固定专注、暂停、休息、Flowt
   assert.equal(getElapsedMs(flow, T0 + 2 * HOUR_MS), 2 * HOUR_MS)
   assert.equal(getElapsedMs(flow, T0 + 5 * HOUR_MS), 2 * HOUR_MS)
   assert.equal(getRemainingMs(flow, T0 + 5 * HOUR_MS), 0)
+})
+
+// ---------------------------------------------------------------------------
+// 36. 作物成熟口径文案（中英文与实际生长分钟一致）
+// ---------------------------------------------------------------------------
+
+test('36. 作物成熟文案：中英文均写明实际生长分钟，不出现“日/一轮/两轮/focus session”误导', () => {
+  for (const id of CROP_ORDER) {
+    const crop = CROPS[id]
+    const minutes = crop.growMs / MINUTE_MS
+    assert.equal(Number.isInteger(minutes), true, `${id} 生长时长应为整分钟`)
+    assert.ok(
+      crop.blurb.includes(`${minutes} 生长分钟`),
+      `${id} 中文文案应写明 ${minutes} 生长分钟：${crop.blurb}`,
+    )
+    assert.equal(/日|一轮|两轮/.test(crop.blurb), false, `${id} 中文文案不应暗示日/轮：${crop.blurb}`)
+
+    const en = EN_CONTENT.crops[id]
+    assert.ok(en && typeof en.blurb === 'string' && en.blurb.length > 0, `${id} 应有英文简介`)
+    assert.ok(
+      en.blurb.includes(`${minutes} growth minutes`),
+      `${id} 英文文案应写明 ${minutes} growth minutes：${en.blurb}`,
+    )
+    assert.equal(
+      /\b(days?|rounds?|focus sessions?)\b/i.test(en.blurb),
+      false,
+      `${id} 英文文案不应暗示天数/轮次：${en.blurb}`,
+    )
+  }
+  // 具体文案回归
+  assert.equal(CROPS.sprout.blurb, '10 生长分钟就能成芽，清甜可口。')
+  assert.equal(CROPS.gold.blurb, '需要 25 生长分钟成熟的麦穗。')
+  assert.equal(CROPS.star.blurb, '需要 50 生长分钟才开的星蓝花。')
+  assert.equal(EN_CONTENT.crops.sprout.blurb, 'Needs 10 growth minutes to sprout; crisp and sweet.')
+  assert.equal(EN_CONTENT.crops.gold.blurb, 'An ear of wheat that needs 25 growth minutes to ripen.')
+  assert.equal(EN_CONTENT.crops.star.blurb, 'A star-blue flower that needs 50 growth minutes to bloom.')
+})
+
+// ---------------------------------------------------------------------------
+// 37. 同一次结算的发现去重
+// ---------------------------------------------------------------------------
+
+test('37. 同一次结算的发现去重：一次抽到两条时 id 不同、结果可复现，前两次保底仍在', () => {
+  // 回归用例：固定会话 id `dedupe-probe-12` 在旧实现里会两次抽到 near-forest-05。
+  // 先收满近郊池，让前两次保底无法替换（没有未收集发现），从而只验证去重本身。
+  const buildFixture = () => {
+    const state = fresh()
+    collectWholePool(state, 'near-forest', T0)
+    beginFocus(state, T0, { destinationId: 'near-forest' })
+    state.session.id = 'dedupe-probe-12'
+    state.expedition.sessionId = 'dedupe-probe-12'
+    return state
+  }
+  const state = buildFixture()
+  settle(state, T0 + 25 * MIN)
+  const entry = state.history[0]
+  assert.equal(entry.discoveries.length, 2, '该固定会话应抽到两条发现')
+  const ids = entry.discoveries.map(item => item.id)
+  assert.equal(new Set(ids).size, 2, `同一轮抽到的发现 id 必须不同：${JSON.stringify(ids)}`)
+  let expectedDuplicateGold = 0
+  for (const item of entry.discoveries) {
+    assert.equal(item.isNew, false)
+    assert.equal(item.duplicate, true)
+    assert.ok(NEAR_FOREST_IDS.has(item.id))
+    assert.equal(item.convertedGold, DUPLICATE_GOLD[item.rarity])
+    expectedDuplicateGold += item.convertedGold
+    // 每个 id 只在本次结算中计一次，存储次数由 1 → 2
+    assert.equal(state.world.discoveries[item.id].count, 2)
+  }
+  assert.equal(entry.duplicateGold, expectedDuplicateGold)
+  assert.equal(state.world.coins, 20 + 48 + expectedDuplicateGold)
+  assert.equal(getUniqueDiscoveryCount(state), 8)
+
+  // 相同会话 id/目的地/开始时间重放：结果完全一致（确定性不因去重而破坏）
+  const replayA = buildFixture()
+  const replayB = buildFixture()
+  settle(replayA, T0 + 25 * MIN)
+  settle(replayB, T0 + 25 * MIN)
+  // 休息会话与报告 id 带随机性，只比较由会话 id/目的地/开始时间决定的确定性字段
+  assert.deepEqual(replayB.history, replayA.history)
+  assert.deepEqual(replayB.world, replayA.world)
+  assert.deepEqual(replayB.pendingReport.events, replayA.pendingReport.events)
+  assert.equal(replayB.world.coins, replayA.world.coins)
+  assert.deepEqual(replayA.history[0], state.history[0])
+  assert.deepEqual(replayA.world, state.world)
+  assert.deepEqual(replayA.pendingReport.events, state.pendingReport.events)
+
+  // 扫描多个 seed（前两次保底阶段、池子部分已收集）：每轮都有至少一条新发现，
+  // 且同轮两条发现 id 必不相同；覆盖足够多双发现轮次。
+  let twoPickRounds = 0
+  for (let index = 0; index < 80; index += 1) {
+    const probe = fresh()
+    seedDiscoveries(probe, 4, 'near-forest', T0)
+    beginFocus(probe, T0, { destinationId: 'near-forest' })
+    const sessionId = `dedupe-scan-${index}`
+    probe.session.id = sessionId
+    probe.expedition.sessionId = sessionId
+    const uniqueBefore = getUniqueDiscoveryCount(probe)
+    settle(probe, T0 + 25 * MIN)
+    const found = probe.history[0].discoveries
+    assert.ok(found.length >= 1 && found.length <= 2, `第 ${index} 个 seed 发现数应在 1–2 条`)
+    assert.equal(new Set(found.map(item => item.id)).size, found.length, `第 ${index} 个 seed 同轮发现不应重复`)
+    assert.equal(found.some(item => item.isNew === true), true, `第 ${index} 个 seed 前两次完整完成应保底至少一条新发现`)
+    for (const item of found) assert.ok(NEAR_FOREST_IDS.has(item.id))
+    const newCount = found.filter(item => item.isNew).length
+    assert.equal(getUniqueDiscoveryCount(probe), uniqueBefore + newCount)
+    assert.ok(getUniqueDiscoveryCount(probe) > uniqueBefore)
+    if (found.length === 2) twoPickRounds += 1
+  }
+  assert.ok(twoPickRounds >= 10, `应覆盖足够多的双发现轮次，实际 ${twoPickRounds}`)
+})
+
+// ---------------------------------------------------------------------------
+// 38. 固定专注记住上次选择
+// ---------------------------------------------------------------------------
+
+test('38. 固定专注记住上次选择：成功开始固定专注更新 defaultFocusMin，Flowtime 与非法启动不改', () => {
+  // 成功开始固定 50 分钟：从默认 25 更新为 50
+  const state = fresh()
+  assert.equal(state.settings.defaultFocusMin, 25)
+  assert.equal(startFocus(state, T0, { minutes: 50 }).ok, true)
+  assert.equal(state.settings.defaultFocusMin, 50)
+  assert.equal(state.session.plannedMs, 50 * MIN)
+
+  // 不传 minutes 的“快捷开始”使用当前 setting（50）并保持不变
+  const quick = fresh()
+  assert.deepEqual(updateSettings(quick, { defaultFocusMin: 50 }), { ok: true })
+  assert.equal(startFocus(quick, T0, {}).ok, true)
+  assert.equal(quick.session.plannedMs, 50 * MIN)
+  assert.equal(quick.settings.defaultFocusMin, 50)
+
+  // 固定时长 15：更新为 15；专注中再次尝试（含非法值）不改
+  const other = fresh()
+  assert.equal(startFocus(other, T0, { minutes: 15 }).ok, true)
+  assert.equal(other.settings.defaultFocusMin, 15)
+  const activeBefore = clone(other)
+  assert.deepEqual(startFocus(other, T0, { minutes: 50 }), { ok: false, error: 'focus-active' })
+  assert.deepEqual(startFocus(other, T0, { minutes: 2 }), { ok: false, error: 'focus-active' })
+  assert.deepEqual(other, activeBefore)
+  assert.equal(other.settings.defaultFocusMin, 15)
+
+  // 所有输入校验失败都不得改动 defaultFocusMin 或其它状态
+  const invalid = fresh()
+  const before = clone(invalid)
+  for (const minutes of [4, 121, 5.5, 'abc', null, Number.NaN]) {
+    assert.deepEqual(startFocus(invalid, T0, { minutes }), { ok: false, error: 'invalid-minutes' })
+    assert.equal(invalid.settings.defaultFocusMin, 25)
+  }
+  assert.deepEqual(startFocus(invalid, T0, { mode: 'pomodoro', minutes: 50 }), { ok: false, error: 'invalid-mode' })
+  assert.deepEqual(startFocus(invalid, T0, { mode: null, minutes: 50 }), { ok: false, error: 'invalid-mode' })
+  // 分钟合法但目的地校验失败：也不能提前记住 50
+  assert.deepEqual(startFocus(invalid, T0, { minutes: 50, destinationId: 'nope' }), {
+    ok: false,
+    error: 'invalid-destination',
+  })
+  assert.deepEqual(startFocus(invalid, T0, { minutes: 50, destinationId: 'windbell-valley' }), {
+    ok: false,
+    error: 'destination-locked',
+  })
+  assert.deepEqual(invalid, before, '失败的 startFocus 不应修改任何状态')
+  assert.equal(invalid.settings.defaultFocusMin, 25)
+  assert.equal(invalid.session, null)
+
+  // Flowtime 忽略 minutes，也不改变 defaultFocusMin（无论当前值是什么、传什么 minutes）
+  const flow = fresh()
+  assert.deepEqual(updateSettings(flow, { defaultFocusMin: 15 }), { ok: true })
+  assert.equal(startFocus(flow, T0, { mode: 'flow', minutes: 50 }).ok, true)
+  assert.equal(flow.session.flow, true)
+  assert.equal(flow.session.plannedMs, null)
+  assert.equal(flow.settings.defaultFocusMin, 15)
+  // 结束 Flowtime 后再开 Flowtime 仍不改
+  assert.equal(endFocusEarly(flow, T0 + 6 * MIN).ok, true)
+  assert.equal(skipBreak(flow, T0 + 6 * MIN).ok, true)
+  assert.equal(startFocus(flow, T0 + 6 * MIN, { mode: 'flow' }).ok, true)
+  assert.equal(flow.settings.defaultFocusMin, 15)
+
+  // 默认 Flowtime 起手（defaultFocusMin 仍为 25）同样保持不变
+  const flowDefault = fresh()
+  assert.equal(startFocus(flowDefault, T0, { mode: 'flow' }).ok, true)
+  assert.equal(flowDefault.settings.defaultFocusMin, 25)
+})
+
+// ---------------------------------------------------------------------------
+// 39. 回拨回归：重复回拨/前跳不重复累计空闲生长与 Flowtime 已专注时长
+// ---------------------------------------------------------------------------
+
+test('39. 回拨回归：重复回拨与前跳不重复累计空闲生长、Flowtime 已专注时长与暂停基线', () => {
+  // 空闲生长：每段真实经过的时间只累计一次
+  const idle = fresh()
+  assert.equal(settle(idle, T0 + 10 * MIN), true)
+  const idleAt10 = clone(idle)
+  assert.equal(idle.world.plots[0].growthMs, 5 * MIN)
+  for (const earlier of [T0 + 9 * MIN, T0 + 5 * MIN, T0 + 2 * MIN, T0]) {
+    assert.equal(settle(idle, earlier), false, '回拨应返回 false')
+    assert.deepEqual(idle, idleAt10, '回拨不应修改任何状态')
+  }
+  assert.equal(settle(idle, T0 + 10 * MIN), false, '回到旧基线不重复结算')
+  assert.deepEqual(idle, idleAt10)
+  // 超过旧基线 2 分钟：只新增 2 分钟空闲（×0.5 = +1 分钟生长）
+  assert.equal(settle(idle, T0 + 12 * MIN), true)
+  assert.equal(idle.lastSettledAt, T0 + 12 * MIN)
+  assert.equal(idle.world.plots[0].growthMs, 6 * MIN)
+  // 再次反复回拨 / 前跳：仍不重复累计
+  const idleAt12 = clone(idle)
+  assert.equal(settle(idle, T0 + 3 * MIN), false)
+  assert.equal(settle(idle, T0 + 11 * MIN), false)
+  assert.equal(settle(idle, T0 + 12 * MIN), false)
+  assert.deepEqual(idle, idleAt12)
+  assert.equal(settle(idle, T0 + 14 * MIN), true)
+  assert.equal(idle.world.plots[0].growthMs, 7 * MIN)
+  assert.equal(idle.world.coins, 30)
+  assert.equal(idle.pendingReport, null)
+
+  // Flowtime：已专注时长与作物生长都按真实经过的时间累计一次
+  const flow = fresh()
+  // 第 3 块地改种金穗（25 分钟成熟），让生长不因晨芽 10 分钟封顶而看不出差异
+  flow.world.plots[2] = { cropId: 'gold', growthMs: 0, lastCropId: 'gold' }
+  assert.equal(startFocus(flow, T0, { mode: 'flow' }).ok, true)
+  assert.equal(settle(flow, T0 + 10 * MIN), true)
+  assert.equal(flow.session.elapsedMs, 10 * MIN)
+  assert.equal(flow.world.plots[2].growthMs, 10 * MIN)
+  const flowAt10 = clone(flow)
+  for (const earlier of [T0 + 9 * MIN, T0 + 5 * MIN, T0 + 1 * MIN, T0]) {
+    assert.equal(settle(flow, earlier), false)
+    assert.deepEqual(flow, flowAt10, 'Flowtime 回拨不应回退或重复累计')
+  }
+  assert.equal(settle(flow, T0 + 10 * MIN), false)
+  assert.deepEqual(flow, flowAt10)
+  // 越过旧基线 2 分钟：elapsedMs 12 分钟、金穗生长 12 分钟（不是重复累计的 22/32 分钟）
+  assert.equal(settle(flow, T0 + 12 * MIN), true)
+  assert.equal(flow.session.elapsedMs, 12 * MIN)
+  assert.equal(flow.world.plots[2].growthMs, 12 * MIN)
+  assert.equal(flow.history.length, 0)
+  // 再回拨：不产生负增长，状态不变
+  const flowAt12 = clone(flow)
+  assert.equal(settle(flow, T0 + 11 * MIN), false)
+  assert.equal(settle(flow, T0 + 2 * MIN), false)
+  assert.deepEqual(flow, flowAt12)
+  assert.equal(flow.session.elapsedMs, 12 * MIN)
+  assert.equal(flow.world.plots[2].growthMs, 12 * MIN)
+
+  // 暂停分支：回拨不回退基线；重新越过旧基线时只移动暂停基线，不累计暂停时间
+  assert.deepEqual(pauseFocus(flow, T0 + 12 * MIN), { ok: true, changed: true })
+  assert.equal(settle(flow, T0 + 20 * MIN), true)
+  assert.equal(flow.lastSettledAt, T0 + 20 * MIN)
+  const paused = clone(flow)
+  assert.equal(settle(flow, T0 + 15 * MIN), false)
+  assert.deepEqual(flow, paused)
+  assert.equal(flow.session.elapsedMs, 12 * MIN)
+  assert.equal(settle(flow, T0 + 25 * MIN), true)
+  assert.equal(flow.lastSettledAt, T0 + 25 * MIN)
+  assert.equal(flow.session.elapsedMs, 12 * MIN)
+  assert.equal(flow.session.pausedAt, T0 + 12 * MIN)
+  assert.equal(flow.world.plots[2].growthMs, 12 * MIN)
+})
+
+// ---------------------------------------------------------------------------
+// 40. 回拨 + 暂停后恢复：不产生倒挂 endsAt / 负时长 / 错误全额奖励
+// ---------------------------------------------------------------------------
+
+test('40. 回拨后恢复暂停：endsAt 以基线起算，倒计时不放大，完整记满 25 分钟专注', () => {
+  const state = fresh()
+  beginFocus(state, T0, { minutes: 25 })
+  assert.deepEqual(pauseFocus(state, T0 + 10 * MIN), { ok: true, changed: true })
+  assert.equal(state.lastSettledAt, T0 + 10 * MIN)
+  assert.equal(state.session.remainingMs, 15 * MIN)
+
+  // 回拨 20 分钟（大于剩余 15 分钟）后在回拨时刻恢复
+  assert.deepEqual(resumeFocus(state, T0 - 10 * MIN), { ok: true, changed: true })
+  assert.equal(state.session.pausedAt, null)
+  assert.equal(state.session.endsAt, T0 + 25 * MIN, 'endsAt 必须不早于 lastSettledAt')
+  assert.equal(state.session.endsAt >= state.lastSettledAt, true)
+  assert.equal(getRemainingMs(state, T0 - 10 * MIN), 15 * MIN, '回拨期间倒计时不放大')
+  assert.equal(getRemainingMs(state, T0 + 10 * MIN), 15 * MIN)
+
+  const resumed = clone(state)
+  for (const earlier of [T0 - 10 * MIN, T0, T0 + 10 * MIN]) {
+    assert.equal(settle(state, earlier), false)
+    assert.deepEqual(state, resumed)
+  }
+
+  // 恢复到基线后重新累计：基线 10m → 20m 只新增 10m
+  assert.equal(settle(state, T0 + 20 * MIN), true)
+  assert.equal(state.session.kind, 'focus')
+  assert.equal(state.session.elapsedMs, 20 * MIN)
+  assert.equal(getRemainingMs(state, T0 + 20 * MIN), 5 * MIN)
+  const at20 = clone(state)
+  assert.equal(settle(state, T0 + 15 * MIN), false)
+  assert.deepEqual(state, at20)
+  assert.equal(getRemainingMs(state, T0 + 15 * MIN), 5 * MIN, '回拨也不放大剩余时间')
+
+  // 到达 endsAt：按 25 分钟完成，结束时间与历史一致并进入自动休息
+  assert.equal(settle(state, T0 + 25 * MIN), true)
+  assert.equal(state.session.kind, 'break')
+  assert.equal(state.session.endsAt, T0 + 30 * MIN)
+  assert.equal(state.history.length, 1)
+  const history = state.history[0]
+  assert.equal(history.status, 'completed')
+  assert.equal(history.startedAt, T0)
+  assert.equal(history.endedAt, T0 + 25 * MIN)
+  assert.equal(history.focusedMs, 25 * MIN)
+  const event = focusEvent(state)
+  assert.equal(event.focusedMs, 25 * MIN)
+  assert.equal(event.status, 'completed')
+})
+
+// ---------------------------------------------------------------------------
+// 41. 回拨期间的动作：按基线处理，不倒退 lastSettledAt 或制造倒挂历史
+// ---------------------------------------------------------------------------
+
+test('41. 回拨期间暂停/恢复/开始/提前结束/跳过休息均以基线为动作时刻', () => {
+  // 专注中回拨后暂停：剩余时间按基线计算，不被回拨放大
+  const running = fresh()
+  beginFocus(running, T0, { minutes: 25 })
+  assert.equal(settle(running, T0 + 10 * MIN), true)
+  assert.deepEqual(pauseFocus(running, T0 - 20 * MIN), { ok: true, changed: true })
+  assert.equal(running.lastSettledAt, T0 + 10 * MIN)
+  assert.equal(running.session.pausedAt, T0 + 10 * MIN)
+  assert.equal(running.session.remainingMs, 15 * MIN)
+  assert.equal(running.session.endsAt, null)
+  // 暂停中回拨后恢复：仍从基线起算剩余 15m
+  assert.deepEqual(resumeFocus(running, T0 - 15 * MIN), { ok: true, changed: true })
+  assert.equal(running.session.endsAt, T0 + 25 * MIN)
+  assert.equal(running.lastSettledAt, T0 + 10 * MIN)
+
+  // 空闲回拨后开始新一轮：不把基线退回过去
+  const idle = fresh()
+  assert.equal(settle(idle, T0 + 10 * MIN), true)
+  assert.equal(startFocus(idle, T0 - 20 * MIN, { minutes: 15 }).ok, true)
+  assert.equal(idle.session.startedAt, T0 + 10 * MIN)
+  assert.equal(idle.session.endsAt, T0 + 25 * MIN)
+  assert.equal(idle.lastSettledAt, T0 + 10 * MIN)
+  assert.equal(idle.settings.defaultFocusMin, 15)
+
+  // 回拨后提前结束：结束时间不能早于开始时间/基线，时长按真实已专注时间
+  const ending = fresh()
+  beginFocus(ending, T0, { minutes: 25 })
+  assert.equal(settle(ending, T0 + 10 * MIN), true)
+  assert.deepEqual(endFocusEarly(ending, T0 - 20 * MIN), { ok: true, alreadyCompleted: false })
+  assert.equal(ending.session, null)
+  assert.equal(ending.lastSettledAt, T0 + 10 * MIN)
+  assert.equal(ending.history.length, 1)
+  assert.equal(ending.history[0].startedAt, T0)
+  assert.equal(ending.history[0].endedAt, T0 + 10 * MIN)
+  assert.equal(ending.history[0].focusedMs, 10 * MIN)
+
+  // 休息中回拨后跳过休息：基线不回退，不重复结算收获
+  const resting = fresh()
+  beginFocus(resting, T0, { minutes: 5 })
+  assert.equal(settle(resting, T0 + 5 * MIN), true)
+  assert.equal(resting.session.kind, 'break')
+  assert.deepEqual(skipBreak(resting, T0 - 20 * MIN), { ok: true })
+  assert.equal(resting.session, null)
+  assert.equal(resting.lastSettledAt, T0 + 5 * MIN)
+  assert.equal(resting.history.length, 1)
+
+  // Flowtime：回拨期间暂停/恢复不累计回拨区间，时钟重新越过基线才继续计时
+  const flow = fresh()
+  beginFlow(flow, T0)
+  assert.equal(settle(flow, T0 + 10 * MIN), true)
+  assert.deepEqual(pauseFocus(flow, T0 - 20 * MIN), { ok: true, changed: true })
+  assert.equal(flow.session.pausedAt, T0 + 10 * MIN)
+  assert.deepEqual(resumeFocus(flow, T0 - 15 * MIN), { ok: true, changed: true })
+  assert.equal(flow.session.pausedAt, null)
+  assert.equal(settle(flow, T0 - 15 * MIN), false)
+  assert.equal(settle(flow, T0 + 10 * MIN), false)
+  assert.equal(flow.session.elapsedMs, 10 * MIN)
+  assert.equal(settle(flow, T0 + 12 * MIN), true)
+  assert.equal(flow.session.elapsedMs, 12 * MIN)
 })

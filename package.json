@@ -1,6 +1,6 @@
 {
   "name": "dsh-focus-world",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound, and a read-only status tool.",
   "keywords": [
     "dsh",
@@ -26,7 +26,7 @@
   },
   "type": "module",
   "engines": {
-    "dsh": ">=0.3.0-rc.2",
+    "dsh": "^0.3.0-rc.2",
     "node": ">=20"
   },
   "publishConfig": {
@@ -65,7 +65,8 @@
     "CHANGELOG.md",
     "SECURITY.md",
     "RELEASE.md",
-    "VERIFICATION.md"
+    "VERIFICATION.md",
+    "UPGRADING.md"
   ],
   "dsh": {
     "bundle": {

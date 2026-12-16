@@ -20,23 +20,42 @@ jobs:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
 
+      - name: Verify tag matches package version
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./package.json').version")"
+          if [ "$tag" != "$pkg" ]; then
+            echo "Tag v${tag} does not match package.json version ${pkg}" >&2
+            exit 1
+          fi
+          echo "Releasing dsh-focus-world@${pkg}"
+
       - name: Test before publishing
         run: npm test
 
       - name: Verify package
         run: npm run verify:package
 
-      - name: Build release tarball
-        run: npm pack
-
       - name: Check whether this version is already published
         id: published
         run: |
+          set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          if npm view "dsh-focus-world@${version}" version >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+          exists=false
+          for attempt in $(seq 1 6); do
+            if npm view "dsh-focus-world@${version}" version >/dev/null 2>&1; then
+              exists=true
+              break
+            fi
+            echo "Version ${version} is not visible on npm yet (attempt ${attempt}/6)..."
+            sleep 5
+          done
+          echo "exists=${exists}" >> "$GITHUB_OUTPUT"
+          if [ "$exists" = true ]; then
+            echo "Version ${version} is already on npm; skipping npm publish and using the registry tarball."
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Version ${version} was not found on npm; the workflow will publish it."
           fi
 
       - name: Publish to npm
@@ -45,16 +64,75 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Create GitHub Release
-        if: steps.published.outputs.exists == 'false'
+      - name: Download registry tarball and verify checksums
+        id: registry
         run: |
+          set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "release already exists"
-          else
-            gh release create "$GITHUB_REF_NAME" "dsh-focus-world-${version}.tgz" \
-              --title "dsh-focus-world ${version}" \
-              --generate-notes
+          pkg_spec="dsh-focus-world@${version}"
+          tarball="release-asset/dsh-focus-world-${version}.tgz"
+          mkdir -p release-asset
+          downloaded=0
+          for attempt in $(seq 1 15); do
+            rm -f "$tarball"
+            if npm pack "$pkg_spec" --pack-destination release-asset >/dev/null 2>&1 && [ -f "$tarball" ]; then
+              downloaded=1
+              break
+            fi
+            echo "Waiting for ${pkg_spec} to appear on the registry (attempt ${attempt}/15)..."
+            sleep 5
+          done
+          if [ "$downloaded" != 1 ]; then
+            echo "Could not download ${pkg_spec} from the npm registry" >&2
+            exit 1
           fi
+          integrity="$(npm view "$pkg_spec" dist.integrity)"
+          shasum="$(npm view "$pkg_spec" dist.shasum)"
+          actual_sha512="$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+          actual_shasum="$(sha1sum "$tarball" | awk '{print $1}')"
+          echo "registry dist.integrity=${integrity}"
+          echo "actual sha512=sha512-${actual_sha512}"
+          if [ "sha512-${actual_sha512}" != "$integrity" ]; then
+            echo "Registry tarball SHA-512 does not match dist.integrity" >&2
+            exit 1
+          fi
+          if [ "$actual_shasum" != "$shasum" ]; then
+            echo "Registry tarball SHA-1 does not match dist.shasum" >&2
+            exit 1
+          fi
+          sha256="$(sha256sum "$tarball" | awk '{print $1}')"
+          echo "tarball=${tarball}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+          echo "Registry tarball verified: ${tarball} (sha256 ${sha256})"
+
+      - name: Create or complete GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          tarball="${{ steps.registry.outputs.tarball }}"
+          sha256="${{ steps.registry.outputs.sha256 }}"
+          dsh_range="$(node -p "require('./package.json').engines.dsh")"
+          notes_file="$(mktemp)"
+          {
+            echo "dsh-focus-world ${version} — early test build"
+            echo
+            echo "Early test version; many updates are coming soon."
+            echo
+            echo "- npm: https://www.npmjs.com/package/dsh-focus-world/v/${version}"
+            echo "- DSH compatibility: \`${dsh_range}\` (verified with \`0.3.0-rc.2\`)"
+            echo "- Registry tarball: \`dsh-focus-world-${version}.tgz\` (SHA-256 \`${sha256}\`)"
+            echo
+            echo "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md) for changes."
+          } > "$notes_file"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} already exists; ensuring the registry tarball asset is present."
+            if ! gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -Fxq "dsh-focus-world-${version}.tgz"; then
+              gh release upload "$GITHUB_REF_NAME" "$tarball"
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" "$tarball" \
+              --title "dsh-focus-world ${version}" \
+              --notes-file "$notes_file"
+          fi
