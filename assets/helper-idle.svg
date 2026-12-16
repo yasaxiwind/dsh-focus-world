@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="小园丁帮手：站立微笑的待机姿势">
+  <!-- 专注小世界 · 原创帮手「小苔」：待机姿势（48×48，透明背景） -->
+  <!-- 斗笠顶上的小芽 -->
+  <path d="M23 7h3v5h-3z" fill="#3E4F3A"/>
+  <path d="M24 7h1v4h-1z" fill="#6F9465"/>
+  <path d="M23 9L20 8L18 7L16 5L14 4L12 3L10 4L10 6L11 8L13 9L15 10L18 11L21 11L23 11z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M13 6h4v2h-3zM12 8h2v1h-2z" fill="#CFE0B8"/>
+  <path d="M25 9L27 8L29 6L31 5L34 4L36 5L36 7L35 9L33 10L30 11L27 11L25 11z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M29 8h4v1h-3z" fill="#A9C58F"/>
+  <!-- 小手臂（站在身体两侧，微微张开） -->
+  <path d="M13 33H10V32H8V33H7V36H9V37H13z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 33H38V32H40V33H41V36H39V37H35z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 小陶土靴子 -->
+  <path d="M15 41h7v2h1v2H13v-2h2z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26 41h7v2h2v2H25v-2h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M16 42h3v2h-3zM29 42h3v2h-3z" fill="#DDA98C"/>
+  <path d="M15 44h7v1h-7zM27 44h7v1h-7z" fill="#A97155"/>
+  <!-- 圆滚滚的苔藓身体 -->
+  <path d="M17 25H31V26H34V28H36V31H37V35H36V38H34V40H32V42H16V40H14V38H12V35H11V31H12V28H14V26H17z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 身体明暗 -->
+  <path d="M14 28h3v3h-2v3h-2v-4h1z" fill="#A9C58F"/>
+  <path d="M32 36h3v3h-2v2h-3v-1h1v-2h1z" fill="#6F9465"/>
+  <path d="M16 39h5v2h-4zM27 39h5v2h-3z" fill="#6F9465"/>
+  <!-- 奶油色小脸 -->
+  <path d="M17 28h14v1h2v2h1v4h-1v2h-2v1H17v-1h-2v-2h-1v-4h1v-2h2z" fill="#F8F0DC"/>
+  <path d="M17 29h7v2h-7zM15 31h3v3h-3z" fill="#FFF9EC"/>
+  <path d="M17 36h14v1H17z" fill="#EDE0C8"/>
+  <!-- 眼睛、腮红和小小的微笑 -->
+  <rect x="20" y="31" width="3" height="4" fill="#4A3F35"/>
+  <rect x="27" y="31" width="3" height="4" fill="#4A3F35"/>
+  <rect x="20" y="31" width="1" height="2" fill="#F8F0DC"/>
+  <rect x="27" y="31" width="1" height="2" fill="#F8F0DC"/>
+  <rect x="17" y="35" width="3" height="2" fill="#D79E82"/>
+  <rect x="28" y="35" width="3" height="2" fill="#D79E82"/>
+  <rect x="17" y="35" width="2" height="1" fill="#E4B49A"/>
+  <rect x="28" y="35" width="2" height="1" fill="#E4B49A"/>
+  <rect x="22" y="36" width="1" height="1" fill="#4A3F35"/>
+  <rect x="23" y="37" width="2" height="1" fill="#4A3F35"/>
+  <rect x="25" y="36" width="1" height="1" fill="#4A3F35"/>
+  <!-- 小斗笠 -->
+  <path d="M22 10h4v1h3v2h2v2h2v2h2v2h3v2h2v3h-3v2H11v-2H8v-3h2v-2h3v-2h2v-2h2v-2h2v-2h3z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 斗笠的阶梯受光与背光 -->
+  <path d="M21 12h2v2h-2zM19 13h2v2h-2zM17 15h2v2h-2zM15 17h2v2h-2zM13 19h2v2h-2z" fill="#F4D88F"/>
+  <path d="M25 12h2v2h-2zM27 13h2v2h-2zM29 15h2v2h-2zM31 17h2v2h-2zM33 19h2v2h-2z" fill="#C69545"/>
+  <!-- 陶土色帽带与中央小扣 -->
+  <path d="M11 21h26v2H11z" fill="#C88E6B"/>
+  <path d="M12 21h4v2h-4z" fill="#DDA98C"/>
+  <path d="M32 21h4v2h-4z" fill="#A97155"/>
+  <rect x="23" y="21" width="2" height="2" fill="#F4D88F"/>
+</svg>

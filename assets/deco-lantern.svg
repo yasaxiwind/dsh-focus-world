@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="挂在檐下的暖纸灯笼">
+  <!-- 专注小世界 · 原创装饰：檐下暖灯（64×64，透明背景，像素阶梯纸灯笼） -->
+  <!-- 暖光光晕（阶梯色块，不用滤镜） -->
+  <g fill="#F6DE9B" opacity="0.16">
+    <rect x="8" y="20" width="48" height="26"/>
+    <rect x="12" y="14" width="40" height="38"/>
+  </g>
+  <g fill="#FBEAB8" opacity="0.24">
+    <rect x="14" y="22" width="36" height="22"/>
+    <rect x="18" y="18" width="28" height="30"/>
+  </g>
+  <!-- 挂绳 -->
+  <rect x="31" y="1" width="2" height="9" fill="#4A3F35"/>
+  <rect x="31" y="2" width="1" height="6" fill="#A97155"/>
+  <!-- 顶钮与木盖 -->
+  <path d="M28 8h8v1h2v3H26V9h2z" fill="#C69545" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+  <rect x="29" y="9.4" width="5" height="1.4" fill="#F4D88F"/>
+  <path d="M23 12h18v2h2v3H21v-3h2z" fill="#8A6249" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+  <rect x="24" y="13" width="9" height="2" fill="#B88C6C"/>
+  <!-- 纸灯笼主体 -->
+  <path d="M21 17h22v3h4v3h3v4h2v10h-2v4h-3v3h-4v2H21v-2h-4v-3h-3v-4h-2V27h2v-4h3v-3h4z" fill="#EDC576"/>
+  <!-- 纸面受光（左上阶梯高光） -->
+  <g fill="#F7DD9B">
+    <rect x="23" y="19" width="12" height="2"/>
+    <rect x="20" y="21" width="15" height="4"/>
+    <rect x="17" y="25" width="14" height="6"/>
+    <rect x="15" y="31" width="7" height="4"/>
+  </g>
+  <g fill="#FCF0CD">
+    <rect x="23" y="20" width="5" height="2"/>
+    <rect x="20" y="22" width="6" height="5"/>
+    <rect x="17" y="27" width="3" height="3"/>
+  </g>
+  <!-- 纸面背光（右下阶梯阴影） -->
+  <g fill="#D9A957">
+    <rect x="42" y="21" width="4" height="2"/>
+    <rect x="44" y="23" width="5" height="4"/>
+    <rect x="46" y="27" width="5" height="8"/>
+    <rect x="44" y="35" width="5" height="4"/>
+    <rect x="40" y="39" width="6" height="4"/>
+    <rect x="32" y="43" width="9" height="2"/>
+  </g>
+  <g fill="#C69545">
+    <rect x="48" y="30" width="3" height="6"/>
+    <rect x="46" y="37" width="3" height="3"/>
+    <rect x="43" y="42" width="3" height="2"/>
+  </g>
+  <!-- 灯笼骨架竖纹 -->
+  <rect x="22" y="19" width="2" height="26" fill="#DCA85A"/>
+  <rect x="40" y="19" width="2" height="26" fill="#D5A052"/>
+  <!-- 纸灯笼描边 -->
+  <path d="M21 17h22v3h4v3h3v4h2v10h-2v4h-3v3h-4v2H21v-2h-4v-3h-3v-4h-2V27h2v-4h3v-3h4z" fill="none" stroke="#4A3F35" stroke-width="2.3" stroke-linejoin="miter"/>
+  <!-- 流苏挂绳与底盖 -->
+  <rect x="31" y="49" width="2" height="6" fill="#4A3F35"/>
+  <rect x="31" y="50" width="1" height="3" fill="#A97155"/>
+  <path d="M20 45h24v2.5h-3V50H23v-2.5h-3z" fill="#8A6249" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+  <rect x="23" y="46" width="11" height="1.5" fill="#B88C6C"/>
+  <!-- 陶土色流苏结与穗子 -->
+  <path d="M28 53.5h8v1h2V57h-2v1h-8v-1h-2v-2.5h2z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <rect x="28.5" y="54.6" width="4" height="1.8" fill="#DDA98C"/>
+  <rect x="33" y="56" width="2.6" height="1.2" fill="#A97155"/>
+  <path d="M28.5 58h7v1.5h1v3h-3V61h-3v1.5h-3v-3h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <rect x="28.6" y="59.6" width="1.2" height="1.6" fill="#DDA98C"/>
+</svg>

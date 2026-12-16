@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="一颗四角小光点">
+  <!-- 专注小世界 · 原创小图：四角星 / 小光点（发现 / 稀有标记） -->
+  <path d="M10 3h4v3h1v2h2v1h1v1h3v4h-3v1h-1v1h-2v1h-1v3h-4v-3H9v-2H7v-1H6v-1H3v-4h3V9h1V8h2V6h1z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 金箔高光（左上受光） -->
+  <path d="M11 5h2v2h-2zM7 10h2v2H7zM5 11h2v2H5zM9 9h3v2H9z" fill="#F7E3A6"/>
+  <!-- 暗部（右下） -->
+  <path d="M15 11h3v2h-3zM17 14h-2v2h2zM14 16h-2v2h2zM11 17h2v2h-2z" fill="#C3923F"/>
+  <!-- 星心 -->
+  <path d="M11 10h2v4h-2zM10 11h4v2h-4z" fill="#FBF0C8"/>
+  <rect x="11" y="11" width="2" height="2" fill="#FFF9EC"/>
+</svg>

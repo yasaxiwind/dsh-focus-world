@@ -1,0 +1,4 @@
+# Focus World bundle layer: one Host row and its Client module.
+- insert:
+    - id: focus-world
+      name: 'dsh-focus-world'

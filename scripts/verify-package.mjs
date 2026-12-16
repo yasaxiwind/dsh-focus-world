@@ -1,0 +1,201 @@
+/**
+ * Verify that this folder is a publishable DSH bundle before `npm pack` or
+ * `npm publish`. Dependency-free on purpose: it runs in CI and in a fresh
+ * checkout without installing anything.
+ */
+
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const errors = []
+const passed = []
+
+function check(name, condition, detail = '') {
+  if (condition) passed.push(name)
+  else errors.push(detail === '' ? name : `${name} — ${detail}`)
+}
+
+function read(relative) {
+  return readFileSync(join(root, relative), 'utf8')
+}
+
+function exists(relative) {
+  return existsSync(join(root, relative))
+}
+
+const pkg = JSON.parse(read('package.json'))
+const patch = read('cordis.patch.yml')
+const client = read('client.js')
+const host = read('index.js')
+
+const NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/u
+const SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/u
+
+// Manifest and release identity
+check('package name is a valid npm name', NAME.test(pkg.name), pkg.name)
+check('package name is dsh-focus-world', pkg.name === 'dsh-focus-world', pkg.name)
+check('package name is not a local development alias', !pkg.name.startsWith('@local/'), pkg.name)
+check('version is exact SemVer', SEMVER.test(pkg.version), pkg.version)
+const changelogVersion = read('CHANGELOG.md').match(/^##\s+([0-9]+\.[0-9]+\.[0-9]+)/mu)?.[1]
+check('CHANGELOG starts at the package version', changelogVersion === pkg.version, `${changelogVersion} != ${pkg.version}`)
+const marketVersion = JSON.parse(read('market/index.json')).plugins?.[0]?.versions?.[0]?.version
+check('market index matches the package version', marketVersion === pkg.version, `${marketVersion} != ${pkg.version}`)
+check('package is not private', pkg.private !== true)
+check('license is MIT', pkg.license === 'MIT', String(pkg.license))
+check('description is present', typeof pkg.description === 'string' && pkg.description.length >= 40)
+check('author is present', typeof pkg.author === 'string' && pkg.author.length > 0, String(pkg.author))
+check('repository is declared', typeof pkg.repository?.url === 'string' && pkg.repository.url.length > 0)
+check('homepage is declared', typeof pkg.homepage === 'string' && pkg.homepage.length > 0)
+check('bugs URL is declared', typeof pkg.bugs?.url === 'string' && pkg.bugs.url.length > 0)
+check('engine range for DSH is declared', typeof pkg.engines?.dsh === 'string' && pkg.engines.dsh.length > 0, String(pkg.engines?.dsh))
+check('engine range for Node is declared', typeof pkg.engines?.node === 'string' && pkg.engines.node.length > 0, String(pkg.engines?.node))
+check('publish access is public', pkg.publishConfig?.access === 'public')
+for (const script of ['test', 'verify:package', 'release:check', 'prepack', 'market:build']) {
+  check(`package has a ${script} script`, typeof pkg.scripts?.[script] === 'string' && pkg.scripts[script].length > 0)
+}
+
+// Files that must exist and ship
+const requiredFiles = [
+  'index.js',
+  'client.js',
+  'cordis.patch.yml',
+  'lib/engine.js',
+  'lib/rules.js',
+  'assets/island.svg',
+  'assets/ambient-rain.wav',
+  'locale/en.json',
+  'locale/zh.json',
+  'docs/DETAIL.md',
+  'docs/DETAIL.zh.md',
+  'docs/preview.svg',
+  'docs/screenshots/panel.png',
+  'docs/screenshots/stats.png',
+  'icon.svg',
+  'README.md',
+  'README.zh.md',
+  'LICENSE',
+  'CHANGELOG.md',
+  'SECURITY.md',
+  'RELEASE.md',
+  'VERIFICATION.md',
+  'market/index.json',
+]
+for (const file of requiredFiles) check(`${file} exists`, exists(file))
+
+const shipped = pkg.files ?? []
+const requiredShipped = [
+  'index.js',
+  'client.js',
+  'cordis.patch.yml',
+  'lib',
+  'assets/*.svg',
+  'assets/*.wav',
+  'locale/*.json',
+  'docs',
+  'market',
+  'icon.svg',
+  'README.md',
+  'README.zh.md',
+  'LICENSE',
+  'CHANGELOG.md',
+  'SECURITY.md',
+  'RELEASE.md',
+  'VERIFICATION.md',
+]
+for (const entry of requiredShipped) {
+  check(`files includes ${entry}`, shipped.includes(entry), shipped.join(', '))
+}
+const forbiddenEntries = ['tests', 'test', 'scripts', '.github', 'browser-screenshots', 'dist-release', 'scratch', 'coverage', 'node_modules']
+check('files does not ship tests, scripts, screenshots or release artifacts',
+  !shipped.some(entry => forbiddenEntries.some(forbidden => entry === forbidden || entry.startsWith(`${forbidden}/`))) &&
+  !shipped.some(entry => entry.endsWith('.tgz')),
+  shipped.join(', '))
+
+// Exports and bundle patch
+for (const [subpath, target] of Object.entries(pkg.exports ?? {})) {
+  if (target.includes('*')) continue
+  const path = target.replace(/^\.\//u, '')
+  check(`export ${subpath} points at ${path}`, exists(path))
+}
+check('dsh.bundle.patch is declared', pkg.dsh?.bundle?.patch === './cordis.patch.yml')
+check('bundle patch file exists', exists('cordis.patch.yml'))
+check('patch references the package name', patch.includes(pkg.name), pkg.name)
+check('patch does not use the local alias', !patch.includes('@local/'))
+const hostName = host.match(/export const name = '([^']+)'/u)?.[1]
+check('Host export const name is present', typeof hostName === 'string' && hostName.length > 0)
+check('patch id matches the Host plugin name', typeof hostName === 'string' && patch.includes(`id: ${hostName}`), String(hostName))
+check('client module id matches the package name', client.includes(`id: '${pkg.name}'`) || client.includes(`id: "${pkg.name}"`))
+check('client module id is not a local alias', !client.includes('@local/'))
+
+// Client manifest
+check('client platform is web', pkg.dsh?.client?.platform === 'web', String(pkg.dsh?.client?.platform))
+check('client injects packages', Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.length > 0)
+check('client starts immediately', pkg.dsh?.client?.immediately === true)
+
+// Locales and detail documents
+const localeFiles = readdirSync(join(root, 'locale')).filter(name => name.endsWith('.json')).sort()
+check('an English locale exists', localeFiles.includes('en.json'), localeFiles.join(', '))
+check('a Chinese locale exists', localeFiles.includes('zh.json'), localeFiles.join(', '))
+for (const file of localeFiles) {
+  const locale = JSON.parse(read(join('locale', file)))
+  check(`${file} has meta.title`, typeof locale.meta?.title === 'string' && locale.meta.title.length > 0)
+  check(`${file} has meta.description`, typeof locale.meta?.description === 'string' && locale.meta.description.length >= 40)
+  const detail = locale.meta?.detail
+  check(`${file} names a detail document`, typeof detail === 'string' && detail.length > 0, String(detail))
+  if (typeof detail === 'string' && detail.length > 0) {
+    check(`${file} detail document exists`, exists(detail), detail)
+    if (exists(detail)) {
+      const text = read(detail)
+      check(`${file} detail document renders a preview image`, text.includes('preview.svg'))
+      check(`${file} detail document is substantive`, text.length >= 600, `${text.length} bytes`)
+    }
+  }
+}
+
+// Icon and artwork
+const icon = read('icon.svg')
+check('icon.svg is an SVG', icon.trimStart().startsWith('<svg'))
+check('icon.svg is under 256 KiB', statSync(join(root, 'icon.svg')).size <= 256 * 1024)
+check('preview image is present', exists('docs/preview.svg'))
+
+// READMEs: public install copy, early-test notice, no limitations/roadmap, local images exist
+const readmes = ['README.md', 'README.zh.md']
+for (const file of readmes) {
+  const text = read(file)
+  check(`${file} explains the npm install`, text.includes(`add ${pkg.name}`))
+  check(`${file} links the license`, text.includes('LICENSE'))
+  check(`${file} states this is an early test build`, /early test/i.test(text) || /早期测试/.test(text))
+  check(`${file} does not carry known limitations`, !/known limitations|已知限制/i.test(text))
+  check(`${file} does not carry a roadmap or development plan`, !/roadmap|路线图|development plan|开发计划/i.test(text))
+  for (const image of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/gu)) {
+    const target = image[1].trim().replace(/^<|>$/gu, '')
+    if (/^https?:/iu.test(target)) continue
+    check(`${file} image ${target} exists`, exists(target), target)
+  }
+}
+
+// Market index
+const market = JSON.parse(read('market/index.json'))
+const plugin = market.plugins?.[0]
+check('market format is 1', market.format === 1, String(market.format))
+check('market has one named plugin', plugin?.name === pkg.name, String(plugin?.name))
+check('market plugin points at npm', plugin?.versions?.[0]?.source?.type === 'npm', String(plugin?.versions?.[0]?.source?.type))
+check('market engines match the package', plugin?.versions?.[0]?.engines?.dsh === pkg.engines?.dsh, String(plugin?.versions?.[0]?.engines?.dsh))
+check('market icon is an SVG data URL', typeof plugin?.icon === 'string' && plugin.icon.startsWith('data:image/svg+xml;base64,'))
+if (typeof plugin?.icon === 'string' && plugin.icon.startsWith('data:image/svg+xml;base64,')) {
+  const bytes = Buffer.from(plugin.icon.split(',')[1], 'base64').length
+  check('market icon is under 32 KiB', bytes <= 32 * 1024, `${bytes} bytes`)
+}
+check('market title has English and Chinese', typeof plugin?.title?.en === 'string' && typeof plugin?.title?.zh === 'string')
+check('market description has English and Chinese', typeof plugin?.description?.en === 'string' && typeof plugin?.description?.zh === 'string')
+
+if (errors.length > 0) {
+  console.error(`package verification failed (${errors.length}):`)
+  for (const error of errors) console.error(`  x ${error}`)
+  process.exit(1)
+}
+
+console.log(`package verification passed (${passed.length} checks)`)
+for (const name of passed) console.log(`  + ${name}`)

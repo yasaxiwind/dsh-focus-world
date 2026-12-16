@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="一片新生的小叶子">
+  <!-- 专注小世界 · 原创小图：叶子（专注 / 成长） -->
+  <!-- 叶柄 -->
+  <path d="M9 18h2v2H9v2H4v-2h2v-1h1v-1h2z" fill="#3E4F3A"/>
+  <!-- 叶片：饱满的阶梯轮廓，朝右上方舒展 -->
+  <path d="M15 3h6v6h-1v4h-2v3h-3v2h-4v2H8v1H5v-3h2v-2h2v-3h3V9h3z" fill="#9DBB88" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 2–3 层阶梯式明暗 -->
+  <path d="M15 5h4v2h-3v1h-2V7h1z" fill="#C4D9A9"/>
+  <path d="M12 9h3v2h-3zM11 11h2v2h-2zM8 19h3v1H8z" fill="#B4CC9A"/>
+  <path d="M16 12h2v2h-2zM14 14h2v2h-2zM11 16h3v2h-3z" fill="#7FA272"/>
+  <!-- 阶梯叶脉 -->
+  <path d="M9 18h2v-2h2v-2h2v-2h2V9h1" fill="none" stroke="#3E4F3A" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <!-- 叶尖一点天光 -->
+  <rect x="17" y="6" width="2" height="2" fill="#E4EFD0"/>
+</svg>

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 96 72" role="img" aria-label="一块空着的像素田地">
+  <!-- 专注小世界 · 原创小图：空土地（96×72，透明圆角像素边，适合在界面里拼成田格） -->
+  <!-- 外框（四角留 2px 透明像素，形成阶梯圆角，拼格时边界清楚） -->
+  <path d="M2 0H94V2H96V70H94V72H2V70H0V2H2Z" fill="#4A3F35"/>
+  <!-- 土垄外沿的四边明暗 -->
+  <rect x="3" y="3" width="90" height="4" fill="#B08D70"/>
+  <rect x="3" y="3" width="90" height="1" fill="#C9A987"/>
+  <rect x="3" y="7" width="3" height="59" fill="#A58264"/>
+  <rect x="90" y="7" width="3" height="59" fill="#7B5F4D"/>
+  <rect x="3" y="66" width="90" height="3" fill="#6C5242"/>
+  <!-- 内部松软的泥土 -->
+  <rect x="6" y="7" width="84" height="59" fill="#8F705B"/>
+  <rect x="6" y="7" width="84" height="2" fill="#7B5F4E"/>
+  <rect x="6" y="63" width="84" height="3" fill="#876955"/>
+  <!-- 四道像素犁沟：亮面与暗面成对出现 -->
+  <g fill="#9F8068">
+    <rect x="8" y="16" width="18" height="2"/>
+    <rect x="28" y="14" width="22" height="2"/>
+    <rect x="52" y="16" width="16" height="2"/>
+    <rect x="70" y="14" width="18" height="2"/>
+    <rect x="10" y="28" width="16" height="2"/>
+    <rect x="26" y="26" width="18" height="2"/>
+    <rect x="44" y="28" width="22" height="2"/>
+    <rect x="66" y="26" width="22" height="2"/>
+    <rect x="8" y="40" width="20" height="2"/>
+    <rect x="28" y="38" width="16" height="2"/>
+    <rect x="44" y="40" width="24" height="2"/>
+    <rect x="68" y="38" width="20" height="2"/>
+    <rect x="10" y="52" width="18" height="2"/>
+    <rect x="28" y="50" width="20" height="2"/>
+    <rect x="48" y="52" width="18" height="2"/>
+    <rect x="66" y="50" width="22" height="2"/>
+  </g>
+  <g fill="#7A5E4D">
+    <rect x="8" y="18" width="18" height="2"/>
+    <rect x="28" y="16" width="22" height="2"/>
+    <rect x="52" y="18" width="16" height="2"/>
+    <rect x="70" y="16" width="18" height="2"/>
+    <rect x="10" y="30" width="16" height="2"/>
+    <rect x="26" y="28" width="18" height="2"/>
+    <rect x="44" y="30" width="22" height="2"/>
+    <rect x="66" y="28" width="22" height="2"/>
+    <rect x="8" y="42" width="20" height="2"/>
+    <rect x="28" y="40" width="16" height="2"/>
+    <rect x="44" y="42" width="24" height="2"/>
+    <rect x="68" y="40" width="20" height="2"/>
+    <rect x="10" y="54" width="18" height="2"/>
+    <rect x="28" y="52" width="20" height="2"/>
+    <rect x="48" y="54" width="18" height="2"/>
+    <rect x="66" y="52" width="22" height="2"/>
+  </g>
+  <!-- 土块、麦秸与小石子 -->
+  <g fill="#765A4A">
+    <rect x="14" y="23" width="2" height="2"/>
+    <rect x="36" y="33" width="2" height="1"/>
+    <rect x="57" y="59" width="3" height="1"/>
+    <rect x="73" y="59" width="2" height="2"/>
+    <rect x="83" y="47" width="2" height="1"/>
+    <rect x="17" y="59" width="2" height="1"/>
+    <rect x="46" y="21" width="2" height="1"/>
+  </g>
+  <g fill="#B28F70">
+    <rect x="40" y="22" width="2" height="1"/>
+    <rect x="23" y="46" width="2" height="1"/>
+    <rect x="60" y="33" width="2" height="1"/>
+    <rect x="78" y="22" width="2" height="1"/>
+    <rect x="32" y="61" width="2" height="1"/>
+  </g>
+  <g fill="#C4A987">
+    <rect x="34" y="24" width="3" height="1"/>
+    <rect x="72" y="60" width="3" height="1"/>
+    <rect x="11" y="49" width="2" height="1"/>
+  </g>
+  <!-- 小石子 -->
+  <g>
+    <rect x="21" y="35" width="3" height="2" fill="#C8AE8A"/>
+    <rect x="22" y="37" width="2" height="1" fill="#6E5444"/>
+    <rect x="21" y="35" width="1" height="1" fill="#E0C9A6"/>
+    <rect x="61" y="45" width="4" height="2" fill="#C8AE8A"/>
+    <rect x="62" y="47" width="3" height="1" fill="#6E5444"/>
+    <rect x="61" y="45" width="2" height="1" fill="#E0C9A6"/>
+    <rect x="80" y="35" width="2" height="1" fill="#C8AE8A"/>
+    <rect x="81" y="36" width="1" height="1" fill="#6E5444"/>
+  </g>
+  <!-- 边角的苔藓与小草（给田格一点小岛的生命感） -->
+  <g>
+    <path d="M12 8V6h1V4h1v2h1V5h1v3z" fill="#8FAF7C"/>
+    <rect x="15" y="6" width="1" height="2" fill="#6F9465"/>
+    <rect x="12" y="7" width="1" height="1" fill="#B4CC9A"/>
+    <path d="M80 8V5h1V4h1v1h1V6h1v2z" fill="#8FAF7C"/>
+    <rect x="82" y="6" width="1" height="2" fill="#6F9465"/>
+    <rect x="80" y="7" width="1" height="1" fill="#B4CC9A"/>
+    <path d="M13 64v-2h1v-2h1v2h1v-1h1v3z" fill="#8FAF7C"/>
+    <rect x="16" y="62" width="1" height="2" fill="#6F9465"/>
+    <path d="M81 64v-3h1v-1h1v2h1v-1h1v3z" fill="#8FAF7C"/>
+    <rect x="83" y="62" width="1" height="2" fill="#6F9465"/>
+    <rect x="81" y="63" width="1" height="1" fill="#B4CC9A"/>
+  </g>
+</svg>

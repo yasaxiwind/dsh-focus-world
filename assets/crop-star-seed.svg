@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="星蓝花 · 种子阶段">
+  <!-- 专注小世界 · 原创作物「星蓝花」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 刚探出的小绿芽 -->
+  <path d="M23 24h2v5h-2z" fill="#3E4F3A"/>
+  <path d="M23 26L20 25L18 23L19 21L21 22L24 24L24 26z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M25 26L27 22L30 21L31 23L28 25L26 26z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="20" y="22" width="2" height="1" fill="#D9E7C3"/>
+  <!-- 星蓝色的饱满种子 -->
+  <path d="M22 27h4v1h2v2h2v5h-2v2h-2v1h-4v-1h-2v-2h-2v-5h2v-2h2z" fill="#7C8FC2" stroke="#3F4B66" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M21 30h3v3h-3zM22 29h2v2h-2z" fill="#B2C2E4"/>
+  <path d="M27 31h2v4h-2zM23 35h4v1h-4zM19 31h1v3h-1z" fill="#566A9E"/>
+  <rect x="22" y="30" width="2" height="2" fill="#DCE6F6"/>
+  <!-- 围绕种子的星点（四角星，无文字） -->
+  <path d="M35 24h2v3h3v2h-3v3h-2v-3h-3v-2h3z" fill="#F3D68A"/>
+  <path d="M13 22h1v2h2v1h-2v2h-1v-2h-2v-1h2z" fill="#B2C2E4"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="16" y="40" width="2" height="1" fill="#7C8FC2"/>
+</svg>

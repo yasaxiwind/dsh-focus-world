@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="星蓝花 · 成熟阶段">
+  <!-- 专注小世界 · 原创作物「星蓝花」：ripe 成熟阶段（48×48，透明背景） -->
+  <defs>
+    <!-- 五角星蓝花（中心在 0,0，外径约 8） -->
+    <g id="star-bloom">
+      <path d="M0 -8L2 -3L7 -2L3 1L4 6L0 3L-4 6L-3 1L-7 -2L-2 -3Z" fill="#7C8FC2" stroke="#3F4B66" stroke-width="2" stroke-linejoin="miter"/>
+      <path d="M-1 -5L1 -5L2 -2L0 -2Z" fill="#A9B7DD"/>
+      <path d="M-6 -2L-4 -2L-3 0L-5 1Z" fill="#9DAED6"/>
+      <path d="M2 2L4 2L3 5L1 4Z" fill="#5E70A4"/>
+      <path d="M0 4L2 4L1 5Z" fill="#566A9E"/>
+      <rect x="-2" y="-2" width="4" height="4" fill="#F7E9C0"/>
+      <rect x="-2" y="-2" width="2" height="2" fill="#FFF8E3"/>
+      <rect x="0" y="0" width="2" height="2" fill="#E3B65A"/>
+    </g>
+  </defs>
+  <!-- 纤细的茎 -->
+  <path d="M24 38V20H25V11" fill="none" stroke="#3A5350" stroke-width="2.6" stroke-linejoin="miter"/>
+  <path d="M24 38V35H21V31H16V28H11V26" fill="none" stroke="#3A5350" stroke-width="2.6" stroke-linejoin="miter"/>
+  <path d="M24 38V36H29V33H33V29H36V26" fill="none" stroke="#3A5350" stroke-width="2.6" stroke-linejoin="miter"/>
+  <rect x="24" y="29" width="1" height="6" fill="#7E9E8B"/>
+  <!-- 细长的叶子 -->
+  <path d="M21 32L17 30L12 30L8 33L12 35L17 35L21 34z" fill="#8FAF8C" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M12 32h4v1h-4z" fill="#B4CC9A"/>
+  <path d="M29 33L33 30L38 30L41 33L37 35L33 35L29 34z" fill="#A9C58F" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M34 32h4v1h-4z" fill="#C9DDAD"/>
+  <path d="M22 20L18 18L15 18L15 21L19 23L22 22z" fill="#A9C58F" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M29 21L32 17L36 16L37 19L33 22L29 23z" fill="#8FAF8C" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <!-- 三朵星蓝花：上方一朵盛放，两侧各一朵稍小 -->
+  <use href="#star-bloom" transform="translate(11 26) scale(0.8)"/>
+  <use href="#star-bloom" transform="translate(36 26) scale(0.8)"/>
+  <use href="#star-bloom" transform="translate(25 11)"/>
+  <!-- 星点微光 -->
+  <path d="M43 6h1v2h2v1h-2v2h-1v-2h-2V8h2z" fill="#F4D88F"/>
+  <path d="M6 9h1v2h2v1H7v2H6v-2H4v-1h2z" fill="#F7E3A6"/>
+  <rect x="41" y="19" width="2" height="2" fill="#B2C2E4"/>
+  <rect x="5" y="17" width="2" height="2" fill="#F3D68A"/>
+  <rect x="18" y="5" width="1" height="1" fill="#F7E3A6"/>
+  <rect x="31" y="4" width="1" height="1" fill="#B2C2E4"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+</svg>

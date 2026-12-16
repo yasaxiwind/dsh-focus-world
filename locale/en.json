@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Focus World",
+    "description": "A quiet focus companion for DeepSeek Harness. Focus with fixed-length sessions or Flowtime while your island grows: plant and harvest crops, send a traveler to three destinations, collect 24 discoveries, expand to eight plots, and add decorations. Includes round statistics, save export/import, three offline ambient loops, seasonal and weather effects, a draggable capsule, Chinese/English UI, optional DSH session-title or open-todo labels, and the read-only focus_world_status agent tool. All progress stays local.",
+    "detail": "docs/DETAIL.md"
+  }
+}

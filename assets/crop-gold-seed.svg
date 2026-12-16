@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="金穗 · 种子阶段">
+  <!-- 专注小世界 · 原创作物「金穗」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 刚冒头的金绿色小芽 -->
+  <path d="M23 24h2v5h-2z" fill="#3E4F3A"/>
+  <path d="M23 26L20 25L18 23L17 21L19 20L22 22L24 24L24 26z" fill="#C7C583" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M25 26L26 22L28 20L31 19L32 22L30 24L27 26z" fill="#B3BE86" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="19" y="22" width="2" height="1" fill="#E8E2B4"/>
+  <!-- 饱满的金色种子 -->
+  <path d="M23 28h2v1h2v2h1v5h-1v2h-2v1h-2v-1h-2v-2h-1v-5h1v-2h2z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M22 31h2v4h-2zM23 30h2v2h-2z" fill="#F4D88F"/>
+  <path d="M26 34h1v3h-1zM24 37h2v1h-2zM21 32h1v2h-1z" fill="#C3923F"/>
+  <rect x="22" y="31" width="1" height="2" fill="#FBEAB8"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <!-- 落在土上的两粒金谷 -->
+  <path d="M17 36h3v1h1v3h-1v1h-3v-1h-1v-3h1z" fill="#E3B65A" stroke="#4A3F35" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="17" y="37" width="2" height="2" fill="#F4D88F"/>
+  <path d="M31 37h3v1h1v2h-1v1h-3v-1h-1v-2h1z" fill="#E3B65A" stroke="#4A3F35" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="31" y="38" width="2" height="1" fill="#F4D88F"/>
+  <rect x="34" y="39" width="1" height="1" fill="#C3923F"/>
+</svg>

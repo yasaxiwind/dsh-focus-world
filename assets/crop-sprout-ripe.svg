@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="晨芽 · 成熟阶段">
+  <!-- 专注小世界 · 原创作物「晨芽」：ripe 成熟阶段（48×48，透明背景） -->
+  <!-- 茎与分枝 -->
+  <path d="M23 10h2v28h-2z" fill="#3E4F3A"/>
+  <path d="M24 12h1v22h-1z" fill="#6F9465"/>
+  <path d="M24 32H21V28H18V24" fill="none" stroke="#3E4F3A" stroke-width="3" stroke-linejoin="miter"/>
+  <path d="M24 29H27V25H30V21" fill="none" stroke="#3E4F3A" stroke-width="3" stroke-linejoin="miter"/>
+  <!-- 底层叶片 -->
+  <path d="M22 35L18 32L14 31L10 32L7 35L10 37L15 37L19 36L22 36z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M11 33h4v2h-4z" fill="#D9E7C3"/>
+  <path d="M26 35L29 32L33 31L37 32L40 35L37 37L33 38L29 37L26 36z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M32 33h4v2h-4z" fill="#C4D9A9"/>
+  <!-- 中层叶片 -->
+  <path d="M23 25L19 22L15 20L11 20L6 20L4 23L7 26L11 27L16 27L20 27L23 27z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M9 22h5v2H9z" fill="#C4D9A9"/>
+  <path d="M25 26L29 22L33 20L37 20L41 21L42 24L38 27L34 28L29 28L26 28L24 27z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M33 23h5v2h-5z" fill="#A9C58F"/>
+  <!-- 顶层叶片 -->
+  <path d="M24 16L20 13L15 10L10 7L7 5L6 9L8 12L12 14L17 17L21 18L24 18z" fill="#C4D9A9" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M11 8h4v2h3v2h-4v-1h-3z" fill="#E2EED2"/>
+  <path d="M24 15L28 11L32 8L36 6L40 5L41 8L39 12L35 14L31 16L27 17L24 17z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M29 10h4v2h-3z" fill="#D9E7C3"/>
+  <!-- 中心新芽 -->
+  <path d="M24 15L21 11L21 8L24 5L27 8L27 11L25 15z" fill="#C4D9A9" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M23 8h2v4h-2z" fill="#E2EED2"/>
+  <!-- 两朵小白花（五瓣，无文字） -->
+  <g>
+    <rect x="13" y="17" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="10" y="19" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="18" y="19" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="11" y="23" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="17" y="23" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="13" y="17" width="1" height="2" fill="#FFFDF6"/>
+    <rect x="18" y="24" width="2" height="2" fill="#E4D7BF"/>
+    <rect x="14" y="21" width="3" height="3" fill="#F3D68A"/>
+    <rect x="14" y="21" width="1" height="1" fill="#FBEAB8"/>
+  </g>
+  <g>
+    <rect x="30" y="15" width="2" height="3" fill="#FFF9EC"/>
+    <rect x="26" y="18" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="33" y="18" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="28" y="22" width="3" height="2" fill="#FFF9EC"/>
+    <rect x="32" y="22" width="3" height="2" fill="#FFF9EC"/>
+    <rect x="33" y="23" width="2" height="1" fill="#E4D7BF"/>
+    <rect x="30" y="19" width="3" height="3" fill="#F3D68A"/>
+    <rect x="30" y="19" width="1" height="1" fill="#FBEAB8"/>
+  </g>
+  <!-- 露珠与晨光 -->
+  <path d="M11 11h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="12" y="12" width="1" height="2" fill="#F4FBFA"/>
+  <path d="M36 12h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="37" y="13" width="1" height="2" fill="#F4FBFA"/>
+  <rect x="37" y="22" width="2" height="2" fill="#C9DCE3"/>
+  <path d="M37 6h1v2h2v1h-2v2h-1V9h-2V8h2z" fill="#F7E3A6"/>
+  <path d="M6 17h1v2h2v1H7v2H6v-2H4v-1h2z" fill="#F3D68A"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

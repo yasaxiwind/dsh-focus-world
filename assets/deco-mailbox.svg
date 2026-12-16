@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="立在路口草地上的小邮筒">
+  <!-- 专注小世界 · 原创装饰：路口邮筒（64×64，透明背景，暮蓝筒身 + 陶土小旗） -->
+  <!-- 地面投影 -->
+  <g fill="#3E4F3A" opacity="0.16">
+    <rect x="15" y="58.2" width="34" height="2.4"/>
+    <rect x="11" y="59.8" width="42" height="1.9"/>
+  </g>
+  <!-- 木桩立柱 -->
+  <rect x="25.5" y="36.5" width="13" height="23.2" fill="#96705A"/>
+  <rect x="27.2" y="41" width="2.8" height="14" fill="#B88C6C"/>
+  <rect x="34.8" y="41" width="2.4" height="15" fill="#7C5A46"/>
+  <rect x="30" y="48.5" width="3" height="2.6" fill="#7C5A46"/>
+  <rect x="30.4" y="49" width="1.4" height="1.2" fill="#6B4B3A"/>
+  <rect x="25.5" y="36.5" width="13" height="23.2" fill="none" stroke="#4A3F35" stroke-width="2.4"/>
+  <!-- 托板横梁 -->
+  <path d="M13 35.4h33v1h4v2.8h-4v1H13v-1H9v-2.8h4z" fill="#A97155"/>
+  <rect x="12" y="36.6" width="22" height="1.5" fill="#C88E6B"/>
+  <rect x="38" y="38.1" width="8" height="1.1" fill="#8A6249"/>
+  <path d="M13 35.4h33v1h4v2.8h-4v1H13v-1H9v-2.8h4z" fill="none" stroke="#4A3F35" stroke-width="2.3" stroke-linejoin="miter"/>
+  <!-- 暮蓝色筒身 -->
+  <path d="M6 35V22h2v-4h4v-3h6v-2h16v1h6v3h4v4h2v14z" fill="#6D7F96"/>
+  <g fill="#93A6B8">
+    <rect x="20" y="14.2" width="12" height="1.8"/>
+    <rect x="13.5" y="16.6" width="19" height="2.2"/>
+    <rect x="9.5" y="19.5" width="17" height="2.2"/>
+    <rect x="7.8" y="23" width="8" height="3.2"/>
+  </g>
+  <rect x="15.5" y="17.6" width="7" height="1.6" fill="#B4C4D2"/>
+  <rect x="33" y="27" width="10" height="6.5" fill="#52637A"/>
+  <rect x="8" y="32.2" width="34" height="1.7" fill="#5A6B82"/>
+  <path d="M6 35V22h2v-4h4v-3h6v-2h16v1h6v3h4v4h2v14z" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="miter"/>
+  <!-- 奶油色拱形前门 -->
+  <path d="M42.5 36V15.5h2v-2.7h3v-1.4h6.5v1.4h3v2.7h1.5V36z" fill="#F6EEDA"/>
+  <rect x="45" y="17" width="2.4" height="16.5" fill="#FBF5E6"/>
+  <rect x="48.5" y="13.6" width="4.5" height="1.5" fill="#FBF5E6"/>
+  <rect x="55" y="17" width="2.2" height="14" fill="#E9DABE"/>
+  <rect x="45" y="33.2" width="11.5" height="1.6" fill="#E9DABE"/>
+  <path d="M42.5 36V15.5h2v-2.7h3v-1.4h6.5v1.4h3v2.7h1.5V36z" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="miter"/>
+  <!-- 金色门扣 -->
+  <path d="M51.5 24.5h4v.8H57v3.5h-1.5v.8h-4v-.7H50v-3.6h1.5z" fill="#E3B65A" stroke="#4A3F35" stroke-width="1.8" stroke-linejoin="miter"/>
+  <rect x="52.2" y="25.6" width="2.2" height="1.2" fill="#F6DE9B"/>
+  <!-- 陶土色小旗 -->
+  <rect x="17.2" y="2.6" width="5.6" height="2.4" fill="#4A3F35"/>
+  <rect x="18.4" y="3.2" width="1.8" height="1.2" fill="#8A6249"/>
+  <rect x="18.2" y="4.6" width="3.6" height="21.8" fill="#4A3F35"/>
+  <rect x="19.2" y="6" width="1.3" height="18.5" fill="#8A6249"/>
+  <path d="M21 3.5h15v3l-4 2 4 2v3H21z" fill="#C88E6B"/>
+  <rect x="23" y="5.2" width="8" height="2" fill="#DDA98C"/>
+  <rect x="32" y="11.4" width="2.4" height="1.2" fill="#A97155"/>
+  <path d="M21 3.5h15v3l-4 2 4 2v3H21z" fill="none" stroke="#4A3F35" stroke-width="2.3" stroke-linejoin="miter"/>
+  <!-- 柱脚草丛 -->
+  <path d="M12 61v-3.8h2v-3.4h2.4v3h2v-2h2.4v2.8h2v-1.8h2.6v2.6h2V61z" fill="#5E7F57"/>
+  <rect x="14.4" y="55.2" width="1.8" height="4" fill="#8FAF7C"/>
+  <rect x="18.8" y="56.2" width="1.8" height="3" fill="#A9C58F"/>
+  <rect x="23.2" y="57.2" width="1.8" height="2.4" fill="#8FAF7C"/>
+  <path d="M38.5 61v-2.8H40.5V56h2.5v2.6H45v-4.2h2.4v3.4h2v-2.4H52v3.4h2.2V61z" fill="#5E7F57"/>
+  <rect x="45.2" y="56" width="1.8" height="3.2" fill="#8FAF7C"/>
+  <rect x="49.6" y="56.6" width="1.8" height="3" fill="#A9C58F"/>
+  <rect x="42" y="57.6" width="1.6" height="2" fill="#8FAF7C"/>
+  <!-- 草地上的一朵小白花 -->
+  <rect x="50.3" y="57" width="1.4" height="3.5" fill="#4F7350"/>
+  <rect x="49.4" y="53.8" width="2.4" height="2.4" fill="#FFF9EC"/>
+  <rect x="47.6" y="55.2" width="2.2" height="2.2" fill="#FFF9EC"/>
+  <rect x="51.8" y="55.2" width="2.2" height="2.2" fill="#FFF9EC"/>
+  <rect x="49.4" y="56.6" width="2.4" height="2.2" fill="#FFF9EC"/>
+  <rect x="49.7" y="55.4" width="2.2" height="2" fill="#F3D68A"/>
+</svg>

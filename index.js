@@ -1,0 +1,1180 @@
+/**
+ * 专注小世界 · Host 半边
+ *
+ * 职责：
+ * - 持有唯一可信的世界状态（Host-authoritative），所有奖励/结算只在这里发生。
+ * - 通过 DSH 的 connection.fetch 注册走认证链路的 Client 路由：
+ *     GET  /api/focus-world/snapshot
+ *     POST /api/focus-world/action
+ *     GET  /api/focus-world/asset?name=...
+ *     GET  /api/focus-world/export
+ *     POST /api/focus-world/import
+ * - 注册只读 agent 工具 focus_world_status（不 settle、不写盘、不返回标签/历史/设置）。
+ * - 将状态保存到当前 profile 数据目录下的 focus-world/state.json
+ *   （DSH_PROFILE_DIR/focus-world，临时文件 + rename，保留上一版 .bak）。
+ * - 读取 P0（schemaVersion 1）存档时先写 state.v1-<时间>.json 安全副本，再迁移到 v2。
+ *
+ * 不联网、不读工作区、不读会话内容、不调用模型、不注册全局 HTTP 裸路由。
+ */
+
+import {
+  closeSync,
+  copyFileSync,
+  existsSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { homedir } from 'node:os'
+import { join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  SCHEMA_VERSION,
+  createInitialState,
+  settle,
+  startFocus,
+  pauseFocus,
+  resumeFocus,
+  endFocusEarly,
+  skipBreak,
+  plant,
+  buyUpgrade,
+  updateSettings,
+  markReportSeen,
+  dismissOnboarding,
+  getClientSnapshot,
+  getToolStatus,
+} from './lib/engine.js'
+import {
+  AMBIENT_TRACKS,
+  CROPS,
+  DEFAULT_SETTINGS,
+  DESTINATION_ORDER,
+  HISTORY_LIMIT,
+  MAX_FOCUS_MINUTES,
+  MAX_PLOT_COUNT,
+  MIN_FOCUS_MINUTES,
+  UPGRADE_ORDER,
+} from './lib/rules.js'
+import { DISCOVERIES } from './lib/discoveries.js'
+
+export const name = 'focus-world'
+export const inject = ['connection', 'tools']
+
+const STATE_VERSION = SCHEMA_VERSION
+const LEGACY_STATE_VERSION = 1
+const APP_VERSION = '0.2.0'
+const EXPORT_FORMAT = 'focus-world-save'
+const EXPORT_FORMAT_VERSION = 1
+
+const ASSETS_DIR = fileURLToPath(new URL('./assets', import.meta.url))
+const ASSET_NAME = /^[a-z0-9-]+\.(svg|wav|ogg)$/
+const ASSET_TYPES = Object.freeze({
+  svg: 'image/svg+xml; charset=utf-8',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+})
+const MAX_ASSET_BYTES = 4 * 1024 * 1024
+const MAX_IMPORT_BYTES = 512 * 1024
+const PRE_IMPORT_BACKUP_KEEP = 3
+const MAX_REPORT_EVENTS = 64
+const MAX_SESSION_DISCOVERIES = 2
+
+/** P0 的 v1 内容集合（迁移与 v1 校验只看这些 id）。 */
+const V1_DESTINATION_IDS = new Set(['near-forest', 'windbell-valley'])
+const V1_UPGRADE_IDS = new Set(['plot-5', 'plot-6', 'star', 'windbell-valley'])
+const V1_DISCOVERY_IDS = new Set(
+  DISCOVERIES.filter(discovery => discovery.destinationId !== 'firefly-marsh').map(discovery => discovery.id),
+)
+const V2_DESTINATION_IDS = new Set(DESTINATION_ORDER)
+const V2_UPGRADE_IDS = new Set(UPGRADE_ORDER)
+const V2_DISCOVERY_IDS = new Set(DISCOVERIES.map(discovery => discovery.id))
+
+const CONTENT_BY_VERSION = Object.freeze({
+  1: Object.freeze({
+    destinations: V1_DESTINATION_IDS,
+    upgrades: V1_UPGRADE_IDS,
+    discoveries: V1_DISCOVERY_IDS,
+    maxPlots: 6,
+    plotsLength: 6,
+  }),
+  2: Object.freeze({
+    destinations: V2_DESTINATION_IDS,
+    upgrades: V2_UPGRADE_IDS,
+    discoveries: V2_DISCOVERY_IDS,
+    maxPlots: MAX_PLOT_COUNT,
+    plotsLength: MAX_PLOT_COUNT,
+  }),
+})
+
+const STATE_KEYS = new Set([
+  'schemaVersion', 'createdAt', 'lastSettledAt', 'onboardingDone', 'settings', 'world',
+  'session', 'expedition', 'history', 'pendingReport',
+])
+const WORLD_KEYS = new Set([
+  'coins', 'plotCount', 'plots', 'unlockedCrops', 'unlockedDestinations',
+  'lastDestinationId', 'purchasedUpgrades', 'discoveries', 'stats',
+])
+const PLOT_KEYS = new Set(['cropId', 'growthMs', 'lastCropId'])
+const STAT_KEYS = ['completedFocusCount', 'earlyFocusCount', 'totalFocusMs', 'totalHarvestGold']
+const STAT_KEY_SET = new Set(STAT_KEYS)
+const DISCOVERY_RECORD_KEYS = new Set(['firstFoundAt', 'lastFoundAt', 'count'])
+const SETTINGS_V1_KEYS = new Set([
+  'defaultFocusMin', 'autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule',
+])
+const SETTINGS_V2_KEYS = new Set([
+  ...SETTINGS_V1_KEYS, 'ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'linkDshSession',
+])
+const P0_SETTING_FLAGS = ['autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule']
+const V2_SETTING_FLAGS = [...P0_SETTING_FLAGS, 'seasonEffects', 'linkDshSession']
+const CAPSULE_POS_KEYS = new Set(['x', 'y'])
+const EXPEDITION_KEYS = new Set(['id', 'sessionId', 'destinationId', 'startedAt', 'returnsAt'])
+const FOCUS_SESSION_KEYS_V1 = new Set([
+  'id', 'kind', 'startedAt', 'plannedMs', 'endsAt', 'pausedAt', 'remainingMs', 'elapsedMs', 'label', 'destinationId',
+])
+const FOCUS_SESSION_KEYS_V2 = new Set([...FOCUS_SESSION_KEYS_V1, 'flow'])
+const BREAK_SESSION_KEYS = new Set([
+  'id', 'kind', 'startedAt', 'plannedMs', 'endsAt', 'pausedAt', 'remainingMs', 'elapsedMs',
+  'label', 'destinationId', 'afterFocusSessionId',
+])
+const HISTORY_ENTRY_KEYS_V1 = new Set([
+  'id', 'kind', 'startedAt', 'endedAt', 'plannedMs', 'focusedMs', 'status', 'label',
+  'destinationId', 'harvest', 'harvestGold', 'discoveries', 'duplicateGold',
+])
+const HISTORY_ENTRY_KEYS_V2 = new Set([...HISTORY_ENTRY_KEYS_V1, 'flow'])
+const HARVEST_ITEM_KEYS = new Set(['cropId', 'name', 'count', 'gold'])
+const HISTORY_DISCOVERY_KEYS = new Set(['id', 'title', 'rarity', 'isNew', 'duplicate', 'convertedGold'])
+const REPORT_KEYS = new Set(['id', 'createdAt', 'events'])
+const REPORT_FOCUS_EVENT_KEYS_V1 = new Set([
+  'type', 'sessionId', 'label', 'startedAt', 'endedAt', 'plannedMs', 'focusedMs', 'status',
+  'destinationId', 'destinationName', 'harvest', 'harvestGold', 'discoveries', 'duplicateGold',
+  'autoBreakMs', 'autoBreakEndsAt',
+])
+const REPORT_FOCUS_EVENT_KEYS_V2 = new Set([...REPORT_FOCUS_EVENT_KEYS_V1, 'flow'])
+const REPORT_HARVEST_EVENT_KEYS = new Set(['type', 'at', 'harvest', 'harvestGold'])
+const REPORT_DISCOVERY_KEYS = new Set([
+  'id', 'title', 'text', 'rarity', 'destinationId', 'isNew', 'duplicate', 'convertedGold',
+])
+const ENVELOPE_KEYS = new Set(['format', 'formatVersion', 'appVersion', 'exportedAt', 'state'])
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function dshHome() {
+  return process.env.DSH_HOME || join(homedir(), '.dsh')
+}
+
+function dataDir() {
+  // DSH advertises the active profile directory; when it is absent (for
+  // example in a plain Node unit test), fall back to the global DSH home.
+  if (process.env.DSH_PROFILE_DIR) return join(process.env.DSH_PROFILE_DIR, 'focus-world')
+  if (process.env.DSH_PROFILE) return join(dshHome(), 'profiles', process.env.DSH_PROFILE, 'focus-world')
+  return join(dshHome(), 'focus-world')
+}
+
+function statePaths() {
+  const dir = dataDir()
+  return {
+    dir,
+    state: join(dir, 'state.json'),
+    backup: join(dir, 'state.json.bak'),
+  }
+}
+
+function hasOwn(target, key) {
+  return Object.prototype.hasOwnProperty.call(target, key)
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.length > 0
+}
+
+function hasOnlyKeys(value, allowed) {
+  if (!isPlainObject(value)) return false
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) return false
+  }
+  return true
+}
+
+function isUniqueArray(values) {
+  return new Set(values).size === values.length
+}
+
+/** 递归（迭代实现，避免深嵌套输入爆栈）拒绝原型污染相关键名。 */
+function containsDangerousKeys(value) {
+  const stack = [value]
+  while (stack.length > 0) {
+    const current = stack.pop()
+    if (!current || typeof current !== 'object') continue
+    if (Array.isArray(current)) {
+      for (const item of current) {
+        if (item && typeof item === 'object') stack.push(item)
+      }
+      continue
+    }
+    for (const key of Object.keys(current)) {
+      if (DANGEROUS_KEYS.has(key)) return true
+      const child = current[key]
+      if (child && typeof child === 'object') stack.push(child)
+    }
+  }
+  return false
+}
+
+// ---------------------------------------------------------------------------
+// 严格校验（v1 = P0 形状，v2 = P1 形状）
+// ---------------------------------------------------------------------------
+
+function isValidPlot(plot) {
+  if (!isPlainObject(plot) || !hasOnlyKeys(plot, PLOT_KEYS)) return false
+  if (plot.cropId !== null && !(typeof plot.cropId === 'string' && CROPS[plot.cropId])) return false
+  if (plot.lastCropId !== null && !(typeof plot.lastCropId === 'string' && CROPS[plot.lastCropId])) return false
+  return isFiniteNumber(plot.growthMs) && plot.growthMs >= 0
+}
+
+function isValidCapsulePos(value) {
+  if (value === null) return true
+  if (!isPlainObject(value) || !hasOnlyKeys(value, CAPSULE_POS_KEYS)) return false
+  if (Object.keys(value).length !== 2) return false
+  return ['x', 'y'].every(key => {
+    const coordinate = value[key]
+    return typeof coordinate === 'number' && Number.isFinite(coordinate) && coordinate >= 0 && coordinate <= 1
+  })
+}
+
+function isValidSettings(settings, version) {
+  if (!isPlainObject(settings)) return false
+  if (!hasOnlyKeys(settings, version === 1 ? SETTINGS_V1_KEYS : SETTINGS_V2_KEYS)) return false
+  const minutes = settings.defaultFocusMin
+  if (!Number.isInteger(minutes) || minutes < MIN_FOCUS_MINUTES || minutes > MAX_FOCUS_MINUTES) return false
+  if (version === 1) return P0_SETTING_FLAGS.every(key => typeof settings[key] === 'boolean')
+  if (!V2_SETTING_FLAGS.every(key => typeof settings[key] === 'boolean')) return false
+  if (typeof settings.ambientTrack !== 'string' || !AMBIENT_TRACKS.includes(settings.ambientTrack)) return false
+  if (typeof settings.ambientVolume !== 'number' || !Number.isFinite(settings.ambientVolume)) return false
+  if (settings.ambientVolume < 0 || settings.ambientVolume > 1) return false
+  return isValidCapsulePos(settings.capsulePos)
+}
+
+function isValidWorld(world, version) {
+  const content = CONTENT_BY_VERSION[version]
+  if (!isPlainObject(world) || !hasOnlyKeys(world, WORLD_KEYS)) return false
+  if (!isFiniteNumber(world.coins) || world.coins < 0) return false
+  if (!Number.isInteger(world.plotCount) || world.plotCount < 1 || world.plotCount > content.maxPlots) return false
+  if (!Array.isArray(world.plots) || world.plots.length !== content.plotsLength) return false
+  if (!world.plots.every(isValidPlot)) return false
+  if (!Array.isArray(world.unlockedCrops)) return false
+  if (!world.unlockedCrops.every(id => typeof id === 'string' && CROPS[id])) return false
+  if (!isUniqueArray(world.unlockedCrops)) return false
+  if (!Array.isArray(world.unlockedDestinations)) return false
+  if (!world.unlockedDestinations.every(id => typeof id === 'string' && content.destinations.has(id))) return false
+  if (!isUniqueArray(world.unlockedDestinations)) return false
+  if (typeof world.lastDestinationId !== 'string' || !content.destinations.has(world.lastDestinationId)) return false
+  if (!Array.isArray(world.purchasedUpgrades)) return false
+  if (!world.purchasedUpgrades.every(id => typeof id === 'string' && content.upgrades.has(id))) return false
+  if (!isUniqueArray(world.purchasedUpgrades)) return false
+  if (!isPlainObject(world.discoveries)) return false
+  for (const [id, entry] of Object.entries(world.discoveries)) {
+    if (!content.discoveries.has(id)) return false
+    if (!isPlainObject(entry) || !hasOnlyKeys(entry, DISCOVERY_RECORD_KEYS)) return false
+    if (!isFiniteNumber(entry.firstFoundAt) || !isFiniteNumber(entry.lastFoundAt)) return false
+    if (!Number.isInteger(entry.count) || entry.count < 1) return false
+  }
+  if (!isPlainObject(world.stats) || !hasOnlyKeys(world.stats, STAT_KEY_SET)) return false
+  if (!STAT_KEYS.every(key => isFiniteNumber(world.stats[key]) && world.stats[key] >= 0)) return false
+  if (!Number.isInteger(world.stats.completedFocusCount) || !Number.isInteger(world.stats.earlyFocusCount)) return false
+  return true
+}
+
+function isValidFocusSession(session, version) {
+  const content = CONTENT_BY_VERSION[version]
+  if (!isPlainObject(session) || session.kind !== 'focus') return false
+  const allowed = version === 1 ? FOCUS_SESSION_KEYS_V1 : FOCUS_SESSION_KEYS_V2
+  if (!hasOnlyKeys(session, allowed)) return false
+  if (version === 2 && hasOwn(session, 'flow') && typeof session.flow !== 'boolean') return false
+  if (!isNonEmptyString(session.id)) return false
+  if (!isFiniteNumber(session.startedAt) || !isFiniteNumber(session.elapsedMs) || session.elapsedMs < 0) return false
+  if (session.pausedAt !== null && !isFiniteNumber(session.pausedAt)) return false
+  if (typeof session.label !== 'string') return false
+  if (typeof session.destinationId !== 'string' || !content.destinations.has(session.destinationId)) return false
+
+  const flow = version === 2 && session.flow === true
+  if (flow) {
+    // Flowtime：没有 plannedMs/endsAt/remainingMs；elapsedMs 有限且非负。
+    return session.plannedMs === null && session.endsAt === null && session.remainingMs === null
+  }
+  if (!isFiniteNumber(session.plannedMs) || session.plannedMs <= 0) return false
+  if (!isFiniteNumber(session.remainingMs) || session.remainingMs < 0) return false
+  // 暂停中的固定时长会话 endsAt 为 null（pauseFocus 的 P0 形状）；运行时必须有限。
+  if (session.pausedAt != null) return session.endsAt === null
+  return isFiniteNumber(session.endsAt)
+}
+
+function isValidBreakSession(session) {
+  if (!isPlainObject(session) || session.kind !== 'break') return false
+  if (!hasOnlyKeys(session, BREAK_SESSION_KEYS)) return false
+  if (!isNonEmptyString(session.id)) return false
+  if (!isFiniteNumber(session.startedAt) || !isFiniteNumber(session.elapsedMs) || session.elapsedMs < 0) return false
+  if (session.pausedAt !== null && !isFiniteNumber(session.pausedAt)) return false
+  if (typeof session.label !== 'string') return false
+  if (session.destinationId !== null) return false
+  if (!isFiniteNumber(session.plannedMs) || session.plannedMs <= 0) return false
+  if (!isFiniteNumber(session.remainingMs) || session.remainingMs < 0) return false
+  if (!isNonEmptyString(session.afterFocusSessionId)) return false
+  if (session.pausedAt != null) return session.endsAt === null
+  return isFiniteNumber(session.endsAt)
+}
+
+function isValidExpedition(expedition, version) {
+  if (expedition === null) return true
+  if (!isPlainObject(expedition) || !hasOnlyKeys(expedition, EXPEDITION_KEYS)) return false
+  const content = CONTENT_BY_VERSION[version]
+  if (!isNonEmptyString(expedition.id) || !isNonEmptyString(expedition.sessionId)) return false
+  if (typeof expedition.destinationId !== 'string' || !content.destinations.has(expedition.destinationId)) return false
+  if (!isFiniteNumber(expedition.startedAt)) return false
+  if (version === 1) return isFiniteNumber(expedition.returnsAt)
+  return expedition.returnsAt === null || isFiniteNumber(expedition.returnsAt)
+}
+
+function isValidHarvestItems(harvest) {
+  if (!Array.isArray(harvest) || harvest.length > MAX_PLOT_COUNT) return false
+  return harvest.every(item => {
+    if (!isPlainObject(item) || !hasOnlyKeys(item, HARVEST_ITEM_KEYS)) return false
+    if (typeof item.cropId !== 'string' || !CROPS[item.cropId]) return false
+    if (typeof item.name !== 'string') return false
+    if (!Number.isInteger(item.count) || item.count < 1) return false
+    return isFiniteNumber(item.gold) && item.gold >= 0
+  })
+}
+
+function isValidDiscoveryFinding(item, content, withText) {
+  if (!isPlainObject(item)) return false
+  if (!hasOnlyKeys(item, withText ? REPORT_DISCOVERY_KEYS : HISTORY_DISCOVERY_KEYS)) return false
+  if (typeof item.id !== 'string' || !content.discoveries.has(item.id)) return false
+  if (typeof item.title !== 'string') return false
+  if (withText && typeof item.text !== 'string') return false
+  if (item.rarity !== 'common' && item.rarity !== 'rare') return false
+  if (withText && (typeof item.destinationId !== 'string' || !content.destinations.has(item.destinationId))) return false
+  if (typeof item.isNew !== 'boolean' || typeof item.duplicate !== 'boolean') return false
+  if (item.isNew === item.duplicate) return false
+  return isFiniteNumber(item.convertedGold) && item.convertedGold >= 0
+}
+
+function isValidHistoryEntry(entry, version) {
+  const content = CONTENT_BY_VERSION[version]
+  const allowed = version === 1 ? HISTORY_ENTRY_KEYS_V1 : HISTORY_ENTRY_KEYS_V2
+  if (!isPlainObject(entry) || !hasOnlyKeys(entry, allowed)) return false
+  if (entry.kind !== 'focus') return false
+  if (!isNonEmptyString(entry.id) || typeof entry.label !== 'string') return false
+  if (!isFiniteNumber(entry.startedAt) || !isFiniteNumber(entry.endedAt)) return false
+  if (entry.status !== 'completed' && entry.status !== 'early') return false
+  if (typeof entry.destinationId !== 'string' || !content.destinations.has(entry.destinationId)) return false
+  if (!isValidHarvestItems(entry.harvest)) return false
+  if (!isFiniteNumber(entry.harvestGold) || entry.harvestGold < 0) return false
+  if (!Array.isArray(entry.discoveries) || entry.discoveries.length > MAX_SESSION_DISCOVERIES) return false
+  if (!entry.discoveries.every(item => isValidDiscoveryFinding(item, content, false))) return false
+  if (!isFiniteNumber(entry.duplicateGold) || entry.duplicateGold < 0) return false
+  if (!isFiniteNumber(entry.focusedMs) || entry.focusedMs < 0) return false
+  if (version === 2 && hasOwn(entry, 'flow') && typeof entry.flow !== 'boolean') return false
+  const flow = version === 2 && entry.flow === true
+  if (flow) return entry.plannedMs === null
+  return isFiniteNumber(entry.plannedMs) && entry.plannedMs >= 0
+}
+
+function isValidReportEvent(event, version) {
+  const content = CONTENT_BY_VERSION[version]
+  if (!isPlainObject(event)) return false
+  if (event.type === 'harvest') {
+    if (!hasOnlyKeys(event, REPORT_HARVEST_EVENT_KEYS)) return false
+    if (!isFiniteNumber(event.at)) return false
+    if (!isValidHarvestItems(event.harvest)) return false
+    return isFiniteNumber(event.harvestGold) && event.harvestGold >= 0
+  }
+  if (event.type !== 'focus') return false
+  if (!hasOnlyKeys(event, version === 1 ? REPORT_FOCUS_EVENT_KEYS_V1 : REPORT_FOCUS_EVENT_KEYS_V2)) return false
+  if (!isNonEmptyString(event.sessionId) || typeof event.label !== 'string') return false
+  if (!isFiniteNumber(event.startedAt) || !isFiniteNumber(event.endedAt)) return false
+  if (event.status !== 'completed' && event.status !== 'early') return false
+  if (typeof event.destinationId !== 'string' || !content.destinations.has(event.destinationId)) return false
+  if (typeof event.destinationName !== 'string') return false
+  if (!isValidHarvestItems(event.harvest)) return false
+  if (!isFiniteNumber(event.harvestGold) || event.harvestGold < 0) return false
+  if (!Array.isArray(event.discoveries) || event.discoveries.length > MAX_SESSION_DISCOVERIES) return false
+  if (!event.discoveries.every(item => isValidDiscoveryFinding(item, content, true))) return false
+  if (!isFiniteNumber(event.duplicateGold) || event.duplicateGold < 0) return false
+  if (!isFiniteNumber(event.focusedMs) || event.focusedMs < 0) return false
+  if (event.autoBreakMs !== null && !(isFiniteNumber(event.autoBreakMs) && event.autoBreakMs >= 0)) return false
+  if (event.autoBreakEndsAt !== null && !isFiniteNumber(event.autoBreakEndsAt)) return false
+  if (version === 2 && hasOwn(event, 'flow') && typeof event.flow !== 'boolean') return false
+  const flow = version === 2 && event.flow === true
+  if (flow) return event.plannedMs === null
+  return isFiniteNumber(event.plannedMs) && event.plannedMs >= 0
+}
+
+function isValidReport(report, version) {
+  if (report === null) return true
+  if (!isPlainObject(report) || !hasOnlyKeys(report, REPORT_KEYS)) return false
+  if (!isNonEmptyString(report.id) || !isFiniteNumber(report.createdAt)) return false
+  if (!Array.isArray(report.events) || report.events.length > MAX_REPORT_EVENTS) return false
+  return report.events.every(event => isValidReportEvent(event, version))
+}
+
+function isValidStateWithVersion(value, version) {
+  if (!isPlainObject(value) || !hasOnlyKeys(value, STATE_KEYS)) return false
+  if (value.schemaVersion !== version) return false
+  if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.lastSettledAt)) return false
+  if (typeof value.onboardingDone !== 'boolean') return false
+  if (!isValidSettings(value.settings, version)) return false
+  if (!isValidWorld(value.world, version)) return false
+  if (!(value.session === null || isValidFocusSession(value.session, version) || isValidBreakSession(value.session))) {
+    return false
+  }
+  if (!isValidExpedition(value.expedition, version)) return false
+  if (!Array.isArray(value.history) || value.history.length > HISTORY_LIMIT) return false
+  if (!value.history.every(entry => isValidHistoryEntry(entry, version))) return false
+  if (!isValidReport(value.pendingReport, version)) return false
+  return true
+}
+
+function isValidStateV1(value) {
+  return isValidStateWithVersion(value, LEGACY_STATE_VERSION)
+}
+
+function isValidStateV2(value) {
+  return isValidStateWithVersion(value, STATE_VERSION)
+}
+
+/** 旧导出名：只接受当前版本（v2）的完整状态。 */
+function isValidState(value) {
+  return isValidStateV2(value)
+}
+
+/** P0（v1）→ P1（v2）：保留所有用户数据，只补新设置、补 2 个空地块、升级版本号。 */
+function migrateV1ToV2(v1) {
+  const missingPlots = MAX_PLOT_COUNT - v1.world.plots.length
+  return {
+    schemaVersion: 2,
+    createdAt: v1.createdAt,
+    lastSettledAt: v1.lastSettledAt,
+    onboardingDone: v1.onboardingDone,
+    settings: {
+      defaultFocusMin: v1.settings.defaultFocusMin,
+      autoBreak: v1.settings.autoBreak,
+      autoReplant: v1.settings.autoReplant,
+      sound: v1.settings.sound,
+      notify: v1.settings.notify,
+      showCapsule: v1.settings.showCapsule,
+      ambientTrack: DEFAULT_SETTINGS.ambientTrack,
+      ambientVolume: DEFAULT_SETTINGS.ambientVolume,
+      seasonEffects: DEFAULT_SETTINGS.seasonEffects,
+      capsulePos: DEFAULT_SETTINGS.capsulePos,
+      linkDshSession: DEFAULT_SETTINGS.linkDshSession,
+    },
+    world: {
+      coins: v1.world.coins,
+      plotCount: v1.world.plotCount,
+      plots: [
+        ...v1.world.plots.map(plot => ({
+          cropId: plot.cropId,
+          growthMs: plot.growthMs,
+          lastCropId: plot.lastCropId,
+        })),
+        ...Array.from({ length: Math.max(0, missingPlots) }, () => ({
+          cropId: null,
+          growthMs: 0,
+          lastCropId: null,
+        })),
+      ],
+      unlockedCrops: [...v1.world.unlockedCrops],
+      unlockedDestinations: [...v1.world.unlockedDestinations],
+      lastDestinationId: v1.world.lastDestinationId,
+      purchasedUpgrades: [...v1.world.purchasedUpgrades],
+      discoveries: structuredClone(v1.world.discoveries),
+      stats: { ...v1.world.stats },
+    },
+    session: v1.session === null ? null : structuredClone(v1.session),
+    expedition: v1.expedition === null ? null : structuredClone(v1.expedition),
+    history: structuredClone(v1.history),
+    pendingReport: v1.pendingReport === null ? null : structuredClone(v1.pendingReport),
+  }
+}
+
+/**
+ * 校验任意来源的状态：有效 v1 迁移到 v2；有效 v2 原样返回（深拷贝）；其余拒绝。
+ * @param {unknown} value - 候选状态。
+ * @returns {{ok: true, state: object, migratedFrom: 1|2} | {ok: false}} 结果。
+ */
+function validateAndMigrateState(value) {
+  if (!isPlainObject(value)) return { ok: false }
+  if (value.schemaVersion === LEGACY_STATE_VERSION) {
+    if (!isValidStateV1(value)) return { ok: false }
+    return { ok: true, state: migrateV1ToV2(value), migratedFrom: LEGACY_STATE_VERSION }
+  }
+  if (value.schemaVersion === STATE_VERSION) {
+    if (!isValidStateV2(value)) return { ok: false }
+    return { ok: true, state: structuredClone(value), migratedFrom: STATE_VERSION }
+  }
+  return { ok: false }
+}
+
+// ---------------------------------------------------------------------------
+// 存档导出 / 导入（纯逻辑）
+// ---------------------------------------------------------------------------
+
+function compactStamp(now = Date.now()) {
+  const date = new Date(now)
+  const pad = (value, width = 2) => String(value).padStart(width, '0')
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+}
+
+function formatFileStamp(now = Date.now()) {
+  const date = new Date(now)
+  const pad = (value, width = 2) => String(value).padStart(width, '0')
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}-${pad(date.getMilliseconds(), 3)}`
+}
+
+/** 导出 envelope（不含无关内容；文件格式稳定，不随界面变化）。 */
+function buildExportEnvelope(state, now = Date.now()) {
+  const current = Number.isFinite(Number(now)) ? Number(now) : Date.now()
+  return {
+    format: EXPORT_FORMAT,
+    formatVersion: EXPORT_FORMAT_VERSION,
+    appVersion: APP_VERSION,
+    exportedAt: new Date(current).toISOString(),
+    state,
+  }
+}
+
+/** 严格校验导入 envelope（只接受 formatVersion 1 的 focus-world-save）。 */
+function validateImportEnvelope(value) {
+  if (!hasOnlyKeys(value, ENVELOPE_KEYS)) return { ok: false, error: 'invalid-import' }
+  if (value.format !== EXPORT_FORMAT || value.formatVersion !== EXPORT_FORMAT_VERSION) {
+    return { ok: false, error: 'invalid-import' }
+  }
+  if (!isNonEmptyString(value.appVersion)) return { ok: false, error: 'invalid-import' }
+  if (typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) {
+    return { ok: false, error: 'invalid-import' }
+  }
+  if (!hasOwn(value, 'state')) return { ok: false, error: 'invalid-import' }
+  if (containsDangerousKeys(value.state)) return { ok: false, error: 'invalid-import' }
+  const result = validateAndMigrateState(value.state)
+  if (!result.ok) return { ok: false, error: 'invalid-import' }
+  return { ok: true, state: result.state, migratedFrom: result.migratedFrom }
+}
+
+/** 解析并校验导入文本；纯函数，供路由与测试共用。 */
+function parseImportText(text) {
+  if (typeof text !== 'string') return { ok: false, error: 'invalid-import' }
+  if (Buffer.byteLength(text, 'utf8') > MAX_IMPORT_BYTES) return { ok: false, error: 'import-too-large' }
+  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
+  let parsed
+  try {
+    parsed = JSON.parse(source)
+  } catch {
+    return { ok: false, error: 'invalid-import' }
+  }
+  return validateImportEnvelope(parsed)
+}
+
+/**
+ * 有大小上限地读取导入请求体。超限时尽快停止读取，不把超大请求读进内存。
+ * @param {Request} request - fetch 风格请求。
+ * @param {number} [limitBytes] - 上限字节数。
+ * @returns {Promise<{ok: true, text: string} | {ok: false, error: 'import-too-large'|'invalid-import'}>} 结果。
+ */
+async function readImportText(request, limitBytes = MAX_IMPORT_BYTES) {
+  let declared
+  try {
+    declared = request.headers.get('content-length')
+  } catch {
+    declared = null
+  }
+  if (declared !== null) {
+    const size = Number(declared)
+    if (Number.isFinite(size) && size > limitBytes) return { ok: false, error: 'import-too-large' }
+  }
+  let bytes
+  try {
+    if (!request.body) {
+      bytes = new Uint8Array(0)
+    } else {
+      const reader = request.body.getReader()
+      const chunks = []
+      let total = 0
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!value) continue
+        total += value.byteLength
+        if (total > limitBytes) {
+          try { await reader.cancel() } catch { /* best effort */ }
+          return { ok: false, error: 'import-too-large' }
+        }
+        chunks.push(value)
+      }
+      bytes = new Uint8Array(total)
+      let offset = 0
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset)
+        offset += chunk.byteLength
+      }
+    }
+  } catch {
+    return { ok: false, error: 'invalid-import' }
+  }
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    return { ok: true, text }
+  } catch {
+    return { ok: false, error: 'invalid-import' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 资产解析
+// ---------------------------------------------------------------------------
+
+/** 资产 MIME（仅 svg/wav/ogg）；名字不合法时返回 null。 */
+function assetContentType(name) {
+  if (typeof name !== 'string') return null
+  const match = ASSET_NAME.exec(name)
+  if (!match) return null
+  return ASSET_TYPES[match[1]] || null
+}
+
+/**
+ * 解析资产名到 assets 目录内的真实文件；仅允许 `^[a-z0-9-]+\.(svg|wav|ogg)$`。
+ * @param {string} name - 资产文件名。
+ * @param {string} [dir] - 资产目录（测试可注入）。
+ * @param {number} [maxBytes] - 单文件大小上限。
+ * @returns {string|null} 绝对路径或 null。
+ */
+function resolveAsset(name, dir = ASSETS_DIR, maxBytes = MAX_ASSET_BYTES) {
+  if (typeof name !== 'string' || !ASSET_NAME.test(name)) return null
+  const target = resolve(dir, name)
+  const rel = relative(dir, target)
+  if (rel.startsWith('..') || rel.includes(`..${sep}`) || rel === '' || rel.includes(sep)) return null
+  if (!existsSync(target)) return null
+  try {
+    const stat = statSync(target)
+    if (!stat.isFile() || stat.size > maxBytes) return null
+  } catch {
+    return null
+  }
+  return target
+}
+
+// ---------------------------------------------------------------------------
+// 持久化（含 v1 迁移备份 / 导入前置备份）
+// ---------------------------------------------------------------------------
+
+function serializeJson(value) {
+  return `${JSON.stringify(value, null, 2)}\n`
+}
+
+/**
+ * 写一个受校验的备份文件：先写同目录临时文件并 fsync，再 rename 到唯一
+ * 目标名，最后读回比对字节并解析。任何一步失败都会抛出，且不留下目标文件。
+ * @param {string} file - 目标文件（调用方保证尚不存在）。
+ * @param {object} value - 要写入的状态。
+ * @returns {string} 已校验的文件路径。
+ */
+function writeJsonFileVerified(file, value) {
+  const content = serializeJson(value)
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
+  let fd
+  let renamed = false
+  try {
+    fd = openSync(tmp, 'w')
+    writeFileSync(fd, content, 'utf8')
+    fsyncSync(fd)
+    closeSync(fd)
+    fd = undefined
+    renameSync(tmp, file)
+    renamed = true
+    const written = readFileSync(file, 'utf8')
+    if (written !== content) throw new Error('backup byte verification failed')
+    JSON.parse(written)
+    return file
+  } catch (error) {
+    if (fd !== undefined) {
+      try { closeSync(fd) } catch { /* already closed */ }
+    }
+    try { unlinkSync(tmp) } catch { /* temp may never have been created */ }
+    if (renamed) {
+      try { unlinkSync(file) } catch { /* nothing more we can do */ }
+    }
+    throw error
+  }
+}
+
+function uniqueBackupPath(dir, prefix, now) {
+  const stamp = formatFileStamp(now)
+  for (let sequence = 0; sequence < 1000; sequence += 1) {
+    const candidate = join(dir, `${prefix}${stamp}-${String(sequence).padStart(3, '0')}.json`)
+    if (!existsSync(candidate)) return candidate
+  }
+  return join(dir, `${prefix}${stamp}-${Date.now()}.json`)
+}
+
+/** 写 v1 原状态副本（在任何覆盖发生之前调用）；成功返回路径。 */
+function writeMigrationSafetyCopy(original, now = Date.now()) {
+  const paths = statePaths()
+  mkdirSync(paths.dir, { recursive: true })
+  const file = uniqueBackupPath(paths.dir, 'state.v1-', now)
+  return writeJsonFileVerified(file, original)
+}
+
+function pruneBackups(dir, pattern, keep) {
+  try {
+    const names = readdirSync(dir).filter(name => pattern.test(name)).sort()
+    const excess = names.length - keep
+    for (let index = 0; index < excess; index += 1) {
+      try {
+        unlinkSync(join(dir, names[index]))
+      } catch {
+        // Pruning is housekeeping only; never fail an import over it.
+      }
+    }
+  } catch {
+    // Ignore unreadable directories.
+  }
+}
+
+/** 导入前把当前存档写成带时间戳的前置备份，保留最近 3 份，避免无限增长。 */
+function writePreImportBackup(currentState, now = Date.now()) {
+  const paths = statePaths()
+  mkdirSync(paths.dir, { recursive: true })
+  const file = uniqueBackupPath(paths.dir, 'state.pre-import-', now)
+  writeJsonFileVerified(file, currentState)
+  pruneBackups(paths.dir, /^state\.pre-import-.*\.json$/, PRE_IMPORT_BACKUP_KEEP)
+  return file
+}
+
+/**
+ * 读取存档。解析失败或结构非法时尝试 .bak；若是首次运行则创建新存档。
+ * 不静默清空：损坏文件会另存为 state.corrupt-<time>.json 供排查。
+ * v1 存档会先写 state.v1-<时间>.json 安全副本，再迁移成 v2 返回。
+ * @returns {{ state: object, loadedFrom: string, migratedFrom: number|null }}
+ */
+function loadState() {
+  const paths = statePaths()
+  mkdirSync(paths.dir, { recursive: true })
+  for (const [kind, file] of [['state', paths.state], ['backup', paths.backup]]) {
+    if (!existsSync(file)) continue
+    let parsed
+    try {
+      parsed = JSON.parse(readFileSync(file, 'utf8'))
+    } catch (error) {
+      console.warn(`[focus-world] failed to parse state file: ${kind}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (parsed !== undefined) {
+      const result = validateAndMigrateState(parsed)
+      if (result.ok) {
+        if (result.migratedFrom === LEGACY_STATE_VERSION) {
+          // Mandatory: if the verified copy cannot be written, refuse to load
+          // the migrated state. Throwing here leaves the original v1 file
+          // untouched on disk instead of risking a migration without backup.
+          const copy = writeMigrationSafetyCopy(parsed)
+          console.info(`[focus-world] migrated v1 state (${kind}); safety copy at ${copy}`)
+        }
+        return { state: result.state, loadedFrom: kind, migratedFrom: result.migratedFrom }
+      }
+      console.warn(`[focus-world] ignoring invalid state file: ${kind}`)
+    }
+    if (kind === 'state') {
+      // Move a broken primary file aside so the next save does not overwrite
+      // a still-valid .bak with it. Best-effort; never block plugin startup.
+      try {
+        renameSync(file, join(paths.dir, `state.corrupt-${Date.now()}.json`))
+      } catch {
+        // Keep going with backup/new state.
+      }
+    }
+  }
+  return { state: createInitialState(Date.now()), loadedFrom: 'new', migratedFrom: null }
+}
+
+/**
+ * 原子落盘：先写临时文件，再替换正式文件；成功解析过的旧档在替换前留一份 .bak。
+ * @param {object} state - 要保存的状态。
+ * @param {{requireBackup?: boolean}} [options] - requireBackup 为 true 时，若主档存在而 .bak 复制失败，会在替换主档前中止并抛出。
+ */
+function saveState(state, options = {}) {
+  const requireBackup = options.requireBackup === true
+  const paths = statePaths()
+  mkdirSync(paths.dir, { recursive: true })
+  const tmp = join(paths.dir, `state.${process.pid}.${Date.now()}.tmp`)
+  const content = serializeJson(state)
+  let fd
+  try {
+    fd = openSync(tmp, 'w')
+    writeFileSync(fd, content, 'utf8')
+    fsyncSync(fd)
+    closeSync(fd)
+    fd = undefined
+    if (existsSync(paths.state)) {
+      try {
+        copyFileSync(paths.state, paths.backup)
+      } catch (error) {
+        if (requireBackup) throw error
+        console.warn('[focus-world] .bak copy failed (save continues):', error instanceof Error ? error.message : String(error))
+      }
+    }
+    renameSync(tmp, paths.state)
+  } finally {
+    if (fd !== undefined) {
+      try { closeSync(fd) } catch { /* already closed */ }
+    }
+    try { unlinkSync(tmp) } catch { /* renamed or never created */ }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// HTTP 路由辅助
+// ---------------------------------------------------------------------------
+
+function json(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  })
+}
+
+const ERROR_MESSAGES = {
+  'focus-active': '已经有一轮专注在进行中。',
+  'no-active-focus': '现在没有进行中的专注。',
+  'no-active-break': '现在没有正在进行的休息。',
+  'invalid-minutes': '专注时长需要在 5–120 分钟之间。',
+  'invalid-mode': '专注模式不合法。',
+  'invalid-destination': '没有这个目的地。',
+  'destination-locked': '这个目的地还没有解锁。',
+  'plot-unavailable': '这块地还没有解锁。',
+  'plot-occupied': '这块地已经种下作物了。',
+  'invalid-crop': '没有这种作物。',
+  'crop-locked': '这种作物还没有解锁。',
+  'insufficient-gold': '金币还不够。',
+  'invalid-upgrade': '没有这项解锁。',
+  'upgrade-owned': '已经解锁过了。',
+  'upgrade-locked': '需要先完成前面的解锁。',
+  'insufficient-discoveries': '收集的独特发现还不够。',
+  'invalid-settings': '设置的值不合法。',
+  'invalid-request': '请求格式不正确。',
+  'unknown-action': '这个操作不存在。',
+  'import-too-large': '导入文件不能超过 512 KiB。',
+  'invalid-import': '导入文件格式不正确，或者里面不是有效的专注小世界存档。',
+  'import-failed': '导入时保存存档失败，当前存档没有改变。',
+  'internal': '小岛暂时出了点问题，请稍后再试。',
+}
+
+function errorFor(code) {
+  return { code, message: ERROR_MESSAGES[code] || '操作没有完成，请再试一次。' }
+}
+
+function clientSnapshot(state, now) {
+  return getClientSnapshot(state, now)
+}
+
+/**
+ * @param {import('node:http').IncomingMessage | Request} request - fetch 风格 Request。
+ * @returns {Promise<object>} 解析后的 JSON。
+ */
+async function readJson(request) {
+  try {
+    const value = await request.json()
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('not an object')
+    return value
+  } catch {
+    throw new Error('invalid-request')
+  }
+}
+
+function applyAction(state, action, now) {
+  switch (action.type) {
+    case 'startFocus':
+      return startFocus(state, now, {
+        minutes: action.minutes,
+        mode: action.mode,
+        label: action.label,
+        destinationId: action.destinationId,
+      })
+    case 'pauseFocus': return pauseFocus(state, now)
+    case 'resumeFocus': return resumeFocus(state, now)
+    case 'endFocusEarly': return endFocusEarly(state, now)
+    case 'skipBreak': return skipBreak(state, now)
+    case 'plant': return plant(state, now, { plotIndex: action.plotIndex, cropId: action.cropId })
+    case 'buyUpgrade': return buyUpgrade(state, now, action.upgradeId)
+    case 'updateSettings': return updateSettings(state, action.patch)
+    case 'markReportSeen': return markReportSeen(state)
+    case 'dismissOnboarding': return dismissOnboarding(state)
+    default: return { ok: false, error: 'unknown-action' }
+  }
+}
+
+/**
+ * 提交一次导入的固定顺序：先结算新状态并生成快照，再写入并校验旧状态备份，
+ * 最后以 requireBackup 模式落盘新状态。任一步抛错时调用方不得替换内存状态。
+ * io 参数仅供测试注入故障，不改变正常路径的行为。
+ * @param {object} current - 当前内存状态。
+ * @param {object} next - 已通过严格校验的新状态。
+ * @param {number} now - 结算时间。
+ * @param {{backup?: Function, save?: Function}} [io] - 可注入的备份/保存实现。
+ * @returns {object} 新状态在 now 时刻的客户端快照。
+ */
+function prepareImport(current, next, now, io = {}) {
+  const backup = io.backup || writePreImportBackup
+  const save = io.save || saveState
+  settle(next, now)
+  const snapshot = clientSnapshot(next, now)
+  backup(current, now)
+  save(next, { requireBackup: true })
+  return snapshot
+}
+
+/**
+ * Local tool-definition helper. Bare `@deepseek-ai/*` specifiers do not resolve
+ * from a linked workspace plugin, so the registry-ready shape is produced here
+ * (same shape dsh-branch-studio uses).
+ * @param {object} options - tool definition fields.
+ * @returns {object} registry-ready definition.
+ */
+function defineTool(options) {
+  return {
+    name: options.name,
+    description: options.description,
+    parameters: options.parameters,
+    output: options.output,
+    async execute(args, exec) {
+      return await options.execute(args, exec)
+    },
+  }
+}
+
+/**
+ * Host 插件入口。
+ * @param {object} ctx - Cordis 上下文。
+ */
+export function apply(ctx) {
+  const loaded = loadState()
+  let state = loaded.state
+  console.info(`[focus-world] state ready (schema v${state.schemaVersion}) at ${statePaths().state}`)
+
+  // 首次载入/重载时立即给一次时间结算；不安装任何全局计时器，
+  // 后续由请求、重启窗口和客户端的到期刷新驱动结算。
+  {
+    const changed = settle(state, Date.now())
+    // Also restore the primary when we recovered from .bak (the corrupt
+    // primary was moved aside), create it on first run, and persist a v1→v2
+    // migration even when there was nothing to settle.
+    if (changed || loaded.loadedFrom !== 'state' || loaded.migratedFrom === LEGACY_STATE_VERSION) {
+      try { saveState(state) } catch (error) { console.warn('[focus-world] initial save failed:', error) }
+    }
+  }
+
+  const route = handler => async request => {
+    try {
+      const result = await handler(request)
+      // Handlers may return a ready Response (for explicit failures, export
+      // envelopes and non-JSON asset responses) or a plain object to wrap as
+      // { ok: true }. Export must NOT be wrapped, so it returns a Response.
+      if (result instanceof Response) return result
+      return json(200, { ok: true, ...result })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (message === 'invalid-request') {
+        return json(400, { ok: false, error: errorFor('invalid-request') })
+      }
+      console.warn('[focus-world] route error:', message)
+      return json(500, { ok: false, error: errorFor('internal') })
+    }
+  }
+
+  const routes = [
+    {
+      path: '/api/focus-world/snapshot',
+      methods: ['GET'],
+      requestBody: 'buffered',
+      fetch: route(async () => {
+        const now = Date.now()
+        if (settle(state, now)) saveState(state)
+        return { snapshot: clientSnapshot(state, now) }
+      }),
+    },
+    {
+      path: '/api/focus-world/action',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: route(async request => {
+        const action = await readJson(request)
+        if (typeof action.type !== 'string' || !action.type) {
+          return json(400, { ok: false, error: errorFor('invalid-request') })
+        }
+        const now = Date.now()
+
+        if (action.type === 'resetSave') {
+          const next = createInitialState(now)
+          saveState(next)
+          state = next
+          return json(200, { ok: true, snapshot: clientSnapshot(state, now) })
+        }
+
+        // 动作自身也会 settle；这里先推进一次，确保即使动作被拒绝，
+        // 因时间经过而完成的会话也不会丢失结算。
+        if (settle(state, now)) saveState(state)
+
+        const result = applyAction(state, action, now)
+        if (result.ok) {
+          saveState(state)
+        }
+        if (!result.ok) {
+          return json(400, { ok: false, error: errorFor(result.error), done: false })
+        }
+        return json(200, { ok: true, snapshot: clientSnapshot(state, now), result })
+      }),
+    },
+    {
+      path: '/api/focus-world/export',
+      methods: ['GET'],
+      requestBody: 'buffered',
+      fetch: route(async () => {
+        const now = Date.now()
+        if (settle(state, now)) saveState(state)
+        const body = JSON.stringify(buildExportEnvelope(state, now))
+        return new Response(body, {
+          status: 200,
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'content-disposition': `attachment; filename="focus-world-save-${compactStamp(now)}.json"`,
+            'cache-control': 'no-store',
+          },
+        })
+      }),
+    },
+    {
+      path: '/api/focus-world/import',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: async request => {
+        try {
+          const read = await readImportText(request)
+          if (!read.ok) {
+            const status = read.error === 'import-too-large' ? 413 : 400
+            return json(status, { ok: false, error: errorFor(read.error) })
+          }
+          const parsed = parseImportText(read.text)
+          if (!parsed.ok) {
+            const status = parsed.error === 'import-too-large' ? 413 : 400
+            return json(status, { ok: false, error: errorFor(parsed.error) })
+          }
+
+          const now = Date.now()
+          const next = parsed.state
+          try {
+            // A verified timestamped backup of the current state is mandatory;
+            // the strict save also aborts if the pre-replace .bak copy fails.
+            // Any failure leaves the live state and state.json untouched.
+            const snapshot = prepareImport(state, next, now)
+            state = next
+            return json(200, { ok: true, snapshot })
+          } catch (error) {
+            console.warn('[focus-world] import failed while replacing state:', error)
+            return json(500, { ok: false, error: errorFor('import-failed') })
+          }
+        } catch (error) {
+          console.warn('[focus-world] import route error:', error)
+          return json(500, { ok: false, error: errorFor('internal') })
+        }
+      },
+    },
+    {
+      path: '/api/focus-world/asset',
+      methods: ['GET'],
+      requestBody: 'buffered',
+      fetch: async request => {
+        const url = new URL(request.url)
+        const name = url.searchParams.get('name')
+        const asset = resolveAsset(name)
+        if (!asset) {
+          return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+        }
+        try {
+          const bytes = readFileSync(asset)
+          return new Response(bytes, {
+            status: 200,
+            headers: {
+              'content-type': assetContentType(name),
+              'cache-control': 'no-store',
+            },
+          })
+        } catch {
+          return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+        }
+      },
+    },
+  ]
+
+  for (const definition of routes) {
+    ctx.effect(() => ctx.connection.fetch.register(definition), `focus-world: ${definition.path}`)
+  }
+
+  // Read-only agent tool. It only formats the pure getToolStatus() result from
+  // the in-memory state: no settle, no save, no game actions, no labels/history.
+  ctx.effect(() => ctx.tools.register(defineTool({
+    name: 'focus_world_status',
+    description: 'Read-only snapshot of the user\'s Focus World island: mode (idle/focus/break), whether the session is paused, whether Flowtime is active, remaining/elapsed seconds, coins, plots, unlocked crops/destinations, journal progress, current (or last) destination, and whether a fixed session is past its end but not yet settled. It never changes the save, never advances time, and never returns task labels, history entries, settings, or file paths.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+    async execute() {
+      return JSON.stringify(getToolStatus(state, Date.now()))
+    },
+  })), 'focus-world: tool focus_world_status')
+
+  ctx.effect(() => () => {
+    // No timers or subprocesses to release today. Kept as an explicit cleanup
+    // point so future additions do not accidentally outlive the plugin.
+  }, 'focus-world: cleanup')
+}
+
+// Exported for unit-level checks and future maintenance. Not used by DSH itself.
+export const __testing = {
+  statePaths,
+  loadState,
+  saveState,
+  isValidState,
+  isValidStateV1,
+  isValidStateV2,
+  validateAndMigrateState,
+  migrateV1ToV2,
+  validateImportEnvelope,
+  parseImportText,
+  readImportText,
+  buildExportEnvelope,
+  resolveAsset,
+  assetContentType,
+  writeMigrationSafetyCopy,
+  writePreImportBackup,
+  prepareImport,
+  errorFor,
+  ERROR_MESSAGES,
+  ASSET_NAME,
+  ASSET_TYPES,
+  MAX_ASSET_BYTES,
+  MAX_IMPORT_BYTES,
+  STATE_VERSION,
+  APP_VERSION,
+  EXPORT_FORMAT,
+  EXPORT_FORMAT_VERSION,
+  PRE_IMPORT_BACKUP_KEEP,
+}

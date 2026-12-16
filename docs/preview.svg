@@ -1,0 +1,1025 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="一座漂浮在云上的小岛：太阳、草地、三棵树和一间小屋，檐下挂着暖灯，树梢立着鸟屋，树下有秋千，路口放着邮筒，小园丁坐在左侧云朵上。">
+  <svg x="0" y="0" width="640" height="300" viewBox="0 0 560 260" preserveAspectRatio="xMidYMid slice">
+<!-- 原创 SVG 艺术资源 · 专注小世界（focus-world）· 560×260 小岛横幅
+       全部由手写路径/形状构成，无文字、无脚本、无外链、无位图。 -->
+  <defs>
+    <!-- 黎明天空：上方天青，中段米白，下沿暖纸色 -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D3E2E6"/>
+      <stop offset="0.46" stop-color="#E5E9DF"/>
+      <stop offset="1" stop-color="#F3EBDC"/>
+    </linearGradient>
+
+    <!-- 小岛草地顶面轮廓（多处复用：填色、投影、描边） -->
+    <path id="grass-top" d="M86 142H98V134H116V128H136V122H158V118H182V114H212V112H250V111H282V110H314V111H352V112H382V114H406V118H428V122H448V128H466V134H478V142H484V150H488V158H490V164H488V170H482V176H472V182H456V187H436V191H414V194H390V197H362V200H330V202H296V203H266V203H236V201H208V198H182V195H158V191H138V187H120V181H104V175H92V169H86V163H84V155H86Z"/>
+
+    <!-- 小岛泥土/岩层轮廓 -->
+    <path id="earth-body" d="M84 163L92 169L104 175L120 181L138 187L158 191L182 195L208 198L236 201L266 203L296 203L330 202L362 200L390 197L414 194L436 191L456 187L472 182L482 176L488 170L490 163V174L484 186L476 192L466 202L454 212L440 220L422 228L400 234L376 240L350 244L322 248L294 250L266 247L238 242L212 236L186 229L162 221L142 212L124 204L108 196L96 187L88 177L84 170Z"/>
+
+    <!-- 屋顶轮廓 -->
+    <path id="roof-shape" d="M407 99H427V104H435V109H441V114H447V120H453V126H459V132H465V138H471V144H363V138H369V132H375V126H381V120H387V114H393V109H399V104H407Z"/>
+
+    <clipPath id="grass-clip"><use href="#grass-top"/></clipPath>
+    <clipPath id="earth-clip"><use href="#earth-body"/></clipPath>
+    <clipPath id="roof-clip"><use href="#roof-shape"/></clipPath>
+    <clipPath id="cloudbank-left-clip"><rect x="0" y="196" width="180" height="64"/></clipPath>
+
+    <!-- 像素云朵：大 / 中 / 小 -->
+    <g id="cloud-lg">
+      <rect x="-44" y="2" width="92" height="8" fill="#DFE6E2"/>
+      <rect x="-46" y="-4" width="96" height="10" fill="#FAF4E6"/>
+      <rect x="-34" y="-10" width="30" height="8" fill="#FAF4E6"/>
+      <rect x="-22" y="-16" width="28" height="8" fill="#FAF4E6"/>
+      <rect x="2" y="-12" width="24" height="8" fill="#FAF4E6"/>
+      <rect x="14" y="-7" width="20" height="6" fill="#FAF4E6"/>
+      <rect x="-18" y="-14" width="16" height="3" fill="#FFFBF2"/>
+      <rect x="-32" y="-8" width="14" height="3" fill="#FFFBF2"/>
+      <rect x="4" y="-10" width="10" height="3" fill="#FFFBF2"/>
+      <rect x="-36" y="5" width="70" height="2" fill="#E4E9E3"/>
+      <rect x="-26" y="8" width="46" height="2" fill="#D8E2E1"/>
+    </g>
+    <g id="cloud-md">
+      <rect x="-25" y="2" width="52" height="5" fill="#DFE6E2"/>
+      <rect x="-28" y="-2" width="58" height="6" fill="#FAF4E6"/>
+      <rect x="-20" y="-8" width="18" height="6" fill="#FAF4E6"/>
+      <rect x="-10" y="-12" width="18" height="6" fill="#FAF4E6"/>
+      <rect x="8" y="-7" width="14" height="5" fill="#FAF4E6"/>
+      <rect x="-8" y="-10" width="10" height="2" fill="#FFFBF2"/>
+      <rect x="-18" y="-6" width="8" height="2" fill="#FFFBF2"/>
+      <rect x="-22" y="4" width="42" height="2" fill="#E4E9E3"/>
+    </g>
+    <g id="cloud-sm">
+      <rect x="-12" y="2" width="28" height="3" fill="#DFE6E2"/>
+      <rect x="-16" y="-1" width="34" height="5" fill="#FAF4E6"/>
+      <rect x="-10" y="-5" width="12" height="4" fill="#FAF4E6"/>
+      <rect x="0" y="-7" width="10" height="4" fill="#FAF4E6"/>
+      <rect x="10" y="-4" width="8" height="3" fill="#FAF4E6"/>
+      <rect x="0" y="-6" width="6" height="1" fill="#FFFBF2"/>
+      <rect x="-8" y="-4" width="6" height="1" fill="#FFFBF2"/>
+    </g>
+
+    <!-- 小花（四瓣 + 金色花心；不同配色通过 fill 复用） -->
+    <g id="flower-cream">
+      <rect x="-1" y="-4" width="2" height="2" fill="#FFF9EC"/>
+      <rect x="-4" y="-1" width="2" height="2" fill="#FFF9EC"/>
+      <rect x="2" y="-1" width="2" height="2" fill="#FFF9EC"/>
+      <rect x="-1" y="2" width="2" height="2" fill="#FFF9EC"/>
+      <rect x="-2" y="-2" width="1" height="1" fill="#F2E7D2"/>
+      <rect x="1" y="-2" width="1" height="1" fill="#F2E7D2"/>
+      <rect x="-2" y="1" width="1" height="1" fill="#F2E7D2"/>
+      <rect x="1" y="1" width="1" height="1" fill="#F2E7D2"/>
+      <rect x="-1" y="-1" width="2" height="2" fill="#F3D68A"/>
+      <rect x="-1" y="-1" width="1" height="1" fill="#FBEAB8"/>
+      <rect x="-1" y="4" width="2" height="3" fill="#4F7350"/>
+      <rect x="1" y="3" width="2" height="1" fill="#6F9465"/>
+    </g>
+    <g id="flower-clay">
+      <rect x="-1" y="-4" width="2" height="2" fill="#E2AC90"/>
+      <rect x="-4" y="-1" width="2" height="2" fill="#E2AC90"/>
+      <rect x="2" y="-1" width="2" height="2" fill="#E2AC90"/>
+      <rect x="-1" y="2" width="2" height="2" fill="#E2AC90"/>
+      <rect x="-2" y="-2" width="1" height="1" fill="#CF9478"/>
+      <rect x="1" y="-2" width="1" height="1" fill="#CF9478"/>
+      <rect x="-2" y="1" width="1" height="1" fill="#CF9478"/>
+      <rect x="1" y="1" width="1" height="1" fill="#CF9478"/>
+      <rect x="-1" y="-1" width="2" height="2" fill="#F7E3A6"/>
+      <rect x="-1" y="-1" width="1" height="1" fill="#FFF4CE"/>
+      <rect x="-1" y="4" width="2" height="3" fill="#4F7350"/>
+      <rect x="1" y="3" width="2" height="1" fill="#6F9465"/>
+    </g>
+    <g id="flower-sky">
+      <rect x="-1" y="-4" width="2" height="2" fill="#D3E3E9"/>
+      <rect x="-4" y="-1" width="2" height="2" fill="#D3E3E9"/>
+      <rect x="2" y="-1" width="2" height="2" fill="#D3E3E9"/>
+      <rect x="-1" y="2" width="2" height="2" fill="#D3E3E9"/>
+      <rect x="-2" y="-2" width="1" height="1" fill="#B7D0DA"/>
+      <rect x="1" y="-2" width="1" height="1" fill="#B7D0DA"/>
+      <rect x="-2" y="1" width="1" height="1" fill="#B7D0DA"/>
+      <rect x="1" y="1" width="1" height="1" fill="#B7D0DA"/>
+      <rect x="-1" y="-1" width="2" height="2" fill="#F3D68A"/>
+      <rect x="-1" y="-1" width="1" height="1" fill="#FBEAB8"/>
+      <rect x="-1" y="4" width="2" height="3" fill="#4F7350"/>
+      <rect x="1" y="3" width="2" height="1" fill="#6F9465"/>
+    </g>
+    <g id="flower-gold">
+      <rect x="-1" y="-4" width="2" height="2" fill="#F3D68A"/>
+      <rect x="-4" y="-1" width="2" height="2" fill="#F3D68A"/>
+      <rect x="2" y="-1" width="2" height="2" fill="#F3D68A"/>
+      <rect x="-1" y="2" width="2" height="2" fill="#F3D68A"/>
+      <rect x="-2" y="-2" width="1" height="1" fill="#DDB55E"/>
+      <rect x="1" y="-2" width="1" height="1" fill="#DDB55E"/>
+      <rect x="-2" y="1" width="1" height="1" fill="#DDB55E"/>
+      <rect x="1" y="1" width="1" height="1" fill="#DDB55E"/>
+      <rect x="-1" y="-1" width="2" height="2" fill="#C88E6B"/>
+      <rect x="-1" y="-1" width="1" height="1" fill="#E8B99C"/>
+      <rect x="-1" y="4" width="2" height="3" fill="#4F7350"/>
+      <rect x="1" y="3" width="2" height="1" fill="#6F9465"/>
+    </g>
+
+    <!-- 小草丛 -->
+    <g id="tuft">
+      <path d="M0 6V3H1V1H2V3H3V2H4V4H5V0H6V6Z" fill="#5E7F57"/>
+      <rect x="1" y="3" width="2" height="2" fill="#7FA274"/>
+      <rect x="5" y="2" width="1" height="2" fill="#A9C58F"/>
+    </g>
+  </defs>
+
+  <!-- ===== 1. 天空与远景 ===== -->
+  <rect x="0" y="0" width="560" height="260" fill="url(#sky)"/>
+  <!-- 天空细颗粒 -->
+  <g fill="#EFF2EA" opacity="0.55">
+    <rect x="184" y="24" width="3" height="3"/>
+    <rect x="196" y="78" width="2" height="2"/>
+    <rect x="278" y="70" width="3" height="2"/>
+    <rect x="300" y="20" width="2" height="2"/>
+    <rect x="412" y="42" width="3" height="3"/>
+    <rect x="446" y="62" width="2" height="2"/>
+    <rect x="22" y="90" width="3" height="3"/>
+    <rect x="46" y="120" width="2" height="2"/>
+    <rect x="538" y="130" width="3" height="2"/>
+    <rect x="522" y="64" width="2" height="3"/>
+    <rect x="420" y="118" width="2" height="2"/>
+    <rect x="16" y="142" width="3" height="2"/>
+  </g>
+
+  <!-- 像素太阳（左上偏中，避开标题胶囊与关闭按钮） -->
+  <g>
+    <rect x="202" y="24" width="20" height="36" fill="#F8E8C0" opacity="0.5"/>
+    <rect x="196" y="30" width="32" height="24" fill="#F8E8C0" opacity="0.5"/>
+    <rect x="212" y="18" width="20" height="48" fill="#F8E8C0" opacity="0.42"/>
+    <rect x="190" y="36" width="44" height="12" fill="#F8E8C0" opacity="0.42"/>
+    <rect x="216" y="28" width="12" height="28" fill="#F4D88F"/>
+    <rect x="210" y="32" width="24" height="20" fill="#F4D88F"/>
+    <rect x="220" y="26" width="16" height="32" fill="#F4D88F"/>
+    <rect x="204" y="38" width="36" height="8" fill="#F4D88F"/>
+    <rect x="206" y="36" width="14" height="6" fill="#F7DF9E"/>
+    <rect x="212" y="32" width="12" height="4" fill="#FBEAB8"/>
+    <rect x="222" y="30" width="4" height="4" fill="#FBEAB8"/>
+  </g>
+
+  <!-- 远处淡色山丘（两层） -->
+  <path d="M0 184H18V178H36V170H52V164H66V160H80V164H94V172H112V180H134V188H160V196H196V204H250V210H320V208H384V200H420V192H446V184H466V176H482V168H496V162H512V166H528V172H544V180H560V188V240H0Z" fill="#C4D5D7"/>
+  <path d="M0 212H18V206H36V202H58V200H80V204H100V212H122V218H150V224H188V230H232V236H330V234H380V228H416V222H440V214H462V208H484V204H506V208H528V214H546V220H560V226V244H0Z" fill="#AFC3B4"/>
+  <g fill="#BCCFC2">
+    <rect x="24" y="208" width="18" height="3"/>
+    <rect x="40" y="206" width="12" height="2"/>
+    <rect x="502" y="212" width="16" height="3"/>
+    <rect x="530" y="218" width="12" height="2"/>
+  </g>
+  <g fill="#A2B8AD">
+    <rect x="86" y="208" width="10" height="2"/>
+    <rect x="130" y="220" width="14" height="2"/>
+    <rect x="470" y="214" width="12" height="2"/>
+    <rect x="538" y="224" width="10" height="2"/>
+  </g>
+
+  <!-- 高层云朵 -->
+  <use href="#cloud-lg" transform="translate(100 74)"/>
+  <use href="#cloud-md" transform="translate(320 46)"/>
+  <use href="#cloud-sm" transform="translate(384 70)"/>
+  <use href="#cloud-md" transform="translate(494 102)"/>
+  <use href="#cloud-sm" transform="translate(54 114)"/>
+  <use href="#cloud-sm" transform="translate(170 94)"/>
+
+  <!-- 两只小鸟 -->
+  <g fill="none" stroke="#8394A1" stroke-width="2" stroke-linejoin="miter">
+    <path d="M338 72h2v2h2v2h2v-2h2v-2h2"/>
+    <path d="M354 62h2v1h2v2h2v-2h2v-1h2"/>
+  </g>
+
+  <!-- 底部云海（小岛浮在其上） -->
+  <g>
+    <rect x="0" y="224" width="176" height="36" fill="#DCE5E2"/>
+    <rect x="10" y="212" width="70" height="14" fill="#DCE5E2"/>
+    <rect x="48" y="202" width="50" height="14" fill="#DCE5E2"/>
+    <rect x="88" y="210" width="58" height="14" fill="#DCE5E2"/>
+    <rect x="0" y="230" width="168" height="30" fill="#FAF3E4"/>
+    <rect x="6" y="220" width="56" height="12" fill="#FAF3E4"/>
+    <rect x="28" y="210" width="46" height="12" fill="#FAF3E4"/>
+    <rect x="64" y="216" width="46" height="12" fill="#FAF3E4"/>
+    <rect x="94" y="224" width="58" height="10" fill="#FAF3E4"/>
+    <rect x="138" y="232" width="30" height="10" fill="#FAF3E4"/>
+    <rect x="36" y="212" width="22" height="4" fill="#FFFBF2"/>
+    <rect x="12" y="222" width="20" height="3" fill="#FFFBF2"/>
+    <rect x="72" y="218" width="16" height="3" fill="#FFFBF2"/>
+    <rect x="0" y="248" width="150" height="4" fill="#E3E8E1"/>
+    <rect x="28" y="242" width="56" height="3" fill="#E3E8E1"/>
+    <rect x="104" y="246" width="40" height="3" fill="#E3E8E1"/>
+
+    <rect x="408" y="226" width="152" height="34" fill="#DCE5E2"/>
+    <rect x="440" y="214" width="62" height="14" fill="#DCE5E2"/>
+    <rect x="484" y="204" width="50" height="14" fill="#DCE5E2"/>
+    <rect x="520" y="214" width="40" height="14" fill="#DCE5E2"/>
+    <rect x="420" y="232" width="140" height="28" fill="#FAF3E4"/>
+    <rect x="434" y="222" width="52" height="10" fill="#FAF3E4"/>
+    <rect x="466" y="212" width="42" height="12" fill="#FAF3E4"/>
+    <rect x="498" y="220" width="48" height="12" fill="#FAF3E4"/>
+    <rect x="408" y="238" width="62" height="10" fill="#FAF3E4"/>
+    <rect x="478" y="214" width="18" height="4" fill="#FFFBF2"/>
+    <rect x="440" y="224" width="18" height="3" fill="#FFFBF2"/>
+    <rect x="508" y="222" width="20" height="3" fill="#FFFBF2"/>
+    <rect x="430" y="250" width="118" height="4" fill="#E3E8E1"/>
+    <rect x="460" y="244" width="54" height="3" fill="#E3E8E1"/>
+
+    <rect x="232" y="252" width="92" height="10" fill="#DCE5E2"/>
+    <rect x="246" y="246" width="34" height="8" fill="#DCE5E2"/>
+    <rect x="276" y="248" width="30" height="6" fill="#DCE5E2"/>
+    <rect x="236" y="254" width="92" height="8" fill="#FAF3E4"/>
+    <rect x="248" y="248" width="32" height="6" fill="#FAF3E4"/>
+    <rect x="278" y="250" width="28" height="5" fill="#FAF3E4"/>
+    <rect x="250" y="256" width="70" height="3" fill="#E3E8E1"/>
+  </g>
+
+  <!-- ===== 2. 浮岛：泥土岩层与草地 ===== -->
+  <!-- 整座浮岛与地面内容水平收拢 7%，让 560×260 主景、430px 面板顶部与小胶囊裁切都能完整容纳小屋和岛缘 -->
+  <g transform="translate(280 0) scale(0.93 1) translate(-288 0)">
+  <!-- 2a. 泥土/岩层 -->
+  <use href="#earth-body" fill="#B08066"/>
+  <g clip-path="url(#earth-clip)">
+    <!-- 草地投影：沿草地上沿向下的两段阶梯阴影 -->
+    <use href="#grass-top" transform="translate(0 10)" fill="#7D5E50"/>
+    <use href="#grass-top" transform="translate(0 4)" fill="#6D5144"/>
+    <!-- 陶土色受光台阶 -->
+    <g fill="#C29272">
+      <rect x="112" y="196" width="12" height="4"/>
+      <rect x="126" y="201" width="14" height="4"/>
+      <rect x="142" y="206" width="14" height="4"/>
+      <rect x="160" y="211" width="16" height="4"/>
+      <rect x="180" y="216" width="16" height="4"/>
+      <rect x="202" y="219" width="18" height="4"/>
+      <rect x="226" y="222" width="16" height="4"/>
+      <rect x="312" y="220" width="16" height="4"/>
+      <rect x="408" y="207" width="16" height="4"/>
+      <rect x="430" y="203" width="14" height="4"/>
+      <rect x="452" y="198" width="14" height="4"/>
+      <rect x="472" y="192" width="12" height="4"/>
+    </g>
+    <!-- 陶土暗部 -->
+    <g fill="#936753">
+      <rect x="136" y="209" width="12" height="3"/>
+      <rect x="180" y="222" width="12" height="3"/>
+      <rect x="242" y="227" width="14" height="3"/>
+      <rect x="346" y="222" width="14" height="3"/>
+      <rect x="398" y="211" width="12" height="3"/>
+      <rect x="454" y="204" width="10" height="3"/>
+    </g>
+    <!-- 下方岩层 -->
+    <path d="M40 190H88V194H110V200H134V208H162V216H194V222H230V227H272V230H312V229H350V225H386V220H418V214H448V208H474V200H494V190H530V262H40Z" fill="#917F75"/>
+    <path d="M40 220H100V226H140V232H180V238H220V242H262V245H300V246H340V244H378V240H414V235H446V228H474V220H504V212H530V262H40Z" fill="#74635A"/>
+    <!-- 岩层高光与裂隙 -->
+    <g fill="#AB9788">
+      <rect x="106" y="208" width="10" height="3"/>
+      <rect x="120" y="213" width="8" height="3"/>
+      <rect x="152" y="228" width="10" height="4"/>
+      <rect x="166" y="232" width="8" height="3"/>
+      <rect x="196" y="235" width="12" height="4"/>
+      <rect x="212" y="238" width="10" height="3"/>
+      <rect x="276" y="237" width="14" height="4"/>
+      <rect x="294" y="240" width="10" height="3"/>
+      <rect x="352" y="233" width="12" height="4"/>
+      <rect x="376" y="231" width="10" height="3"/>
+      <rect x="416" y="226" width="10" height="3"/>
+      <rect x="430" y="224" width="8" height="3"/>
+    </g>
+    <g fill="#A89587">
+      <rect x="130" y="209" width="8" height="2"/>
+      <rect x="242" y="230" width="8" height="2"/>
+      <rect x="326" y="229" width="10" height="2"/>
+      <rect x="396" y="220" width="8" height="2"/>
+    </g>
+    <g fill="#5F4F47">
+      <rect x="122" y="201" width="8" height="2"/>
+      <rect x="166" y="223" width="3" height="9"/>
+      <rect x="236" y="232" width="10" height="3"/>
+      <rect x="322" y="230" width="3" height="12"/>
+      <rect x="392" y="224" width="9" height="3"/>
+      <rect x="444" y="214" width="3" height="8"/>
+      <rect x="262" y="242" width="2" height="5"/>
+    </g>
+    <!-- 嵌在土里的小石块 -->
+    <path d="M244 218h11v1h3v3h1v2h-2v2h-3v1h-10v-2h-3v-2h-1v-3h2v-1h2z" fill="#C8B7A4"/>
+    <rect x="247" y="220" width="7" height="2" fill="#DDCEBB"/>
+    <rect x="248" y="225" width="9" height="2" fill="#958375"/>
+    <path d="M381 213h8v1h2v2h2v3h-2v2h-8v-1h-2v-3h-1v-2h1z" fill="#B9A896"/>
+    <rect x="383" y="215" width="5" height="2" fill="#D0C0AC"/>
+    <rect x="384" y="219" width="8" height="2" fill="#87776B"/>
+    <path d="M148 201h6v1h2v2h1v2h-2v1h-6v-1h-2v-2h-1v-2h2z" fill="#BFAE9B"/>
+    <rect x="150" y="202" width="4" height="2" fill="#D9C9B5"/>
+  </g>
+  <use href="#earth-body" fill="none" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="miter"/>
+
+  <!-- 2b. 草地顶面 -->
+  <use href="#grass-top" fill="#A6C18C"/>
+  <g clip-path="url(#grass-clip)">
+    <use href="#grass-top" transform="translate(0 20)" fill="#8FAF7C"/>
+    <!-- 受光草坪色块 -->
+    <path d="M108 146H140V140H172V146H186V152H152V158H120V155H108Z" fill="#A9C58F"/>
+    <path d="M214 132H252V127H292V131H322V139H298V143H262V141H234V137H214Z" fill="#A9C58F"/>
+    <path d="M322 156H352V150H378V156H390V166H362V164H340V162H324Z" fill="#A2BE8A"/>
+    <path d="M152 162H180V168H170V174H148V168Z" fill="#A2BE8A"/>
+    <!-- 前沿草皮阴影（阶梯状，2 层） -->
+    <path d="M84 154L86 162L92 168L104 174L120 180L138 186L158 190L182 194L208 197L236 200L266 202L296 202L330 201L362 199L390 196L414 193L436 190L456 186L472 181L482 175L488 169L490 163L487 161L484 167L476 172L462 177L442 181L418 185L392 188L364 191L332 193L298 194L266 194L238 192L210 189L184 186L160 182L140 178L122 172L106 166L94 160L86 154Z" fill="#6F9465"/>
+    <path d="M88 158L94 163L106 169L122 175L140 181L160 185L184 189L210 192L238 195L266 197L298 197L332 196L364 194L392 191L418 188L442 184L462 180L478 174L486 169L490 164L486 170L480 176L470 181L454 186L434 189L410 192L386 195L358 198L330 200L298 201L268 201L238 199L210 196L184 193L160 189L140 185L122 179L106 173L94 167L88 161Z" fill="#5F8A5E"/>
+    <!-- 草地深浅颗粒 -->
+    <g fill="#7FA274">
+      <rect x="126" y="166" width="4" height="2"/>
+      <rect x="146" y="158" width="3" height="2"/>
+      <rect x="186" y="148" width="3" height="2"/>
+      <rect x="252" y="152" width="3" height="2"/>
+      <rect x="306" y="146" width="4" height="2"/>
+      <rect x="366" y="172" width="4" height="2"/>
+      <rect x="370" y="188" width="3" height="2"/>
+      <rect x="262" y="190" width="3" height="2"/>
+      <rect x="476" y="170" width="3" height="2"/>
+    </g>
+    <g fill="#B4CC9A">
+      <rect x="136" y="146" width="3" height="2"/>
+      <rect x="170" y="158" width="3" height="2"/>
+      <rect x="192" y="142" width="3" height="2"/>
+      <rect x="242" y="140" width="3" height="2"/>
+      <rect x="280" y="136" width="3" height="2"/>
+      <rect x="332" y="148" width="3" height="2"/>
+      <rect x="226" y="192" width="3" height="2"/>
+      <rect x="336" y="186" width="3" height="2"/>
+      <rect x="468" y="180" width="3" height="2"/>
+    </g>
+  </g>
+  <use href="#grass-top" fill="none" stroke="#3E4F3A" stroke-width="2.6" stroke-linejoin="miter"/>
+
+  <!-- 垂下的根须与小叶 -->
+  <g fill="none" stroke="#6A5142" stroke-width="2.4" stroke-linejoin="miter">
+    <path d="M148 212v8h-4v6h2v6"/>
+    <path d="M432 220v8h4v6"/>
+    <path d="M462 203v7h-3v4"/>
+  </g>
+  <rect x="140" y="220" width="7" height="4" fill="#8FAF7C"/>
+  <rect x="142" y="222" width="4" height="2" fill="#6F9465"/>
+  <rect x="430" y="231" width="6" height="4" fill="#7E9E72"/>
+
+  <!-- ===== 3. 树与后排植物 ===== -->
+  <!-- 右侧树（部分被小屋挡住，画面更完整） -->
+  <g>
+    <path d="M482 136H490V150H494V162H497V169H476V164H480V150H482Z" fill="#96705A" stroke="#4A3F35" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M478 96H494V102H502V108H508V120H510V132H504V140H494V146H478V140H468V132H462V120H464V108H470V102H478Z" fill="#74976B" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M472 108H486V114H480V122H472V130H466V120H468V112H472Z" fill="#93B182"/>
+    <rect x="468" y="114" width="6" height="4" fill="#A9C58F"/>
+    <rect x="480" y="102" width="6" height="3" fill="#A9C58F"/>
+    <rect x="496" y="126" width="6" height="6" fill="#5E7F57"/>
+    <rect x="486" y="134" width="8" height="4" fill="#5E7F57"/>
+    <rect x="490" y="110" width="4" height="4" fill="#E3B65A"/>
+    <rect x="490" y="110" width="2" height="2" fill="#F6DC9A"/>
+    <rect x="500" y="124" width="4" height="4" fill="#D9A58B"/>
+    <rect x="500" y="124" width="2" height="2" fill="#F1C5AF"/>
+  </g>
+
+  <!-- 左侧大树 -->
+  <g>
+    <path d="M132 132H140V150H142V160H146V170H149V173H138V170H127V173H120V169H126V160H130V150H132Z" fill="#9A7258" stroke="#4A3F35" stroke-width="2.5" stroke-linejoin="miter"/>
+    <rect x="132" y="140" width="3" height="8" fill="#B88C6C"/>
+    <rect x="133" y="152" width="3" height="12" fill="#B88C6C"/>
+    <rect x="139" y="158" width="3" height="10" fill="#7C5A46"/>
+    <rect x="136" y="164" width="2" height="4" fill="#6B4B3A"/>
+    <rect x="125" y="165" width="2" height="5" fill="#7C5A46"/>
+    <!-- 树冠后层 -->
+    <path d="M140 94H154V100H162V106H168V114H172V126H166V134H158V140H144V134H132V126H124V114H126V106H132V100H140Z" fill="#74976B" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M146 102H158V106H160V110H154V116H148V112H142V108H146Z" fill="#93B182"/>
+    <rect x="162" y="118" width="5" height="6" fill="#5E7F57"/>
+    <rect x="156" y="126" width="6" height="4" fill="#5E7F57"/>
+    <rect x="136" y="126" width="5" height="4" fill="#62845C"/>
+    <!-- 树冠左前层 -->
+    <path d="M120 88H136V94H144V100H148V110V122H144V130H136V136H114V130H104V122H98V110H104V102H112V96H120Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M114 98H128V100H134V104H124V109H116V116H106V110H110V104H114Z" fill="#A9C58F"/>
+    <rect x="110" y="112" width="7" height="4" fill="#B9D09E"/>
+    <rect x="102" y="106" width="5" height="3" fill="#B9D09E"/>
+    <rect x="100" y="120" width="5" height="5" fill="#6F9465"/>
+    <rect x="126" y="122" width="6" height="4" fill="#6F9465"/>
+    <rect x="122" y="94" width="6" height="3" fill="#B9D09E"/>
+    <!-- 树冠前下沿 -->
+    <path d="M118 118H154V126H160V136H152V144H142V146H124V144H116V136H108V126H118Z" fill="#6F9465" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M118 124H132V127H126V133H117V128H114V125H118Z" fill="#8FAF7C"/>
+    <rect x="134" y="126" width="10" height="3" fill="#8FAF7C"/>
+    <rect x="150" y="136" width="5" height="5" fill="#54764F"/>
+    <rect x="136" y="137" width="6" height="4" fill="#54764F"/>
+    <rect x="120" y="138" width="4" height="4" fill="#54764F"/>
+    <!-- 枝头的小果子 -->
+    <rect x="122" y="112" width="4" height="4" fill="#E3B65A"/>
+    <rect x="122" y="112" width="2" height="2" fill="#FBEAB8"/>
+    <rect x="124" y="115" width="2" height="1" fill="#C3923F"/>
+    <rect x="148" y="104" width="4" height="4" fill="#D9A58B"/>
+    <rect x="148" y="104" width="2" height="2" fill="#F1C5AF"/>
+    <rect x="150" y="107" width="2" height="1" fill="#B77E64"/>
+    <rect x="138" y="130" width="4" height="4" fill="#E3B65A"/>
+    <rect x="138" y="130" width="2" height="2" fill="#FBEAB8"/>
+    <rect x="140" y="133" width="2" height="1" fill="#C3923F"/>
+  </g>
+
+  <!-- 中间偏后的小树 -->
+  <g>
+    <path d="M221 128H227V142H231V154H233V157H218V154H220V142H221Z" fill="#96705A" stroke="#4A3F35" stroke-width="2.5" stroke-linejoin="miter"/>
+    <rect x="221" y="140" width="2" height="10" fill="#B08668"/>
+    <path d="M217 102H233V108H241V114H247V126H241V134H233V139H217V134H209V126H203V114H209V108H217Z" fill="#7E9E72" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M216 110H228V114H236V119H226V124H212V121H207V114H216Z" fill="#9CB98A"/>
+    <rect x="212" y="113" width="6" height="3" fill="#B4CC9E"/>
+    <rect x="238" y="118" width="5" height="6" fill="#5E7F57"/>
+    <rect x="216" y="130" width="8" height="4" fill="#5E7F57"/>
+    <rect x="228" y="125" width="6" height="3" fill="#6F9465"/>
+    <rect x="220" y="118" width="3" height="3" fill="#F3D68A"/>
+    <rect x="232" y="136" width="3" height="3" fill="#E3B65A"/>
+    <rect x="210" y="124" width="3" height="3" fill="#FFF9EC"/>
+  </g>
+
+  <!-- 后排左侧的小灌木 -->
+  <g>
+    <path d="M179 144H194V146H200V150H202V155H196V158H180V156H176V152H177V147H179Z" fill="#7E9E72" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M181 147H192V150H188V154H180V153H178V148H181Z" fill="#9CB98A"/>
+    <rect x="192" y="152" width="5" height="3" fill="#5E7F57"/>
+    <rect x="183" y="142" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="184" y="143" width="1" height="1" fill="#F3D68A"/>
+    <rect x="194" y="145" width="3" height="3" fill="#E2AC90"/>
+    <rect x="195" y="146" width="1" height="1" fill="#F7E3A6"/>
+  </g>
+
+  <!-- ===== 4. 小屋 ===== -->
+  <g>
+    <!-- 炊烟 -->
+    <rect x="445" y="79" width="8" height="7" fill="#E9ECE5"/>
+    <rect x="447" y="77" width="5" height="3" fill="#E9ECE5"/>
+    <rect x="446" y="79" width="4" height="2" fill="#FAF7EE"/>
+    <rect x="447" y="70" width="14" height="8" fill="#F1EFE6"/>
+    <rect x="450" y="66" width="9" height="5" fill="#F1EFE6"/>
+    <rect x="452" y="63" width="6" height="3" fill="#F1EFE6"/>
+    <rect x="450" y="68" width="6" height="2" fill="#FCF8EE"/>
+    <rect x="449" y="76" width="10" height="2" fill="#DDE4DF"/>
+    <rect x="450" y="54" width="18" height="10" fill="#FAF5E9"/>
+    <rect x="454" y="49" width="11" height="6" fill="#FAF5E9"/>
+    <rect x="457" y="46" width="6" height="3" fill="#FAF5E9"/>
+    <rect x="456" y="50" width="6" height="2" fill="#FFFBF2"/>
+    <rect x="453" y="62" width="12" height="2" fill="#E2E7E1"/>
+
+    <!-- 烟囱 -->
+    <rect x="438" y="94" width="13" height="28" fill="#B88367" stroke="#4A3F35" stroke-width="2.5"/>
+    <rect x="441" y="104" width="7" height="2" fill="#9C6751"/>
+    <rect x="441" y="112" width="7" height="2" fill="#9C6751"/>
+    <rect x="434" y="89" width="21" height="6" fill="#D9A585" stroke="#4A3F35" stroke-width="2.5"/>
+
+    <!-- 墙体 -->
+    <rect x="386" y="143" width="62" height="29" fill="#F6EEDA" stroke="#4A3F35" stroke-width="2.5"/>
+    <rect x="438" y="144" width="8" height="28" fill="#E9DABE"/>
+    <rect x="388" y="145" width="22" height="2" fill="#FBF5E6"/>
+
+    <!-- 石砌地基 -->
+    <rect x="381" y="169" width="72" height="6" fill="#C1AE97" stroke="#4A3F35" stroke-width="2.5"/>
+    <rect x="384" y="170" width="66" height="2" fill="#D4C3AA"/>
+    <rect x="394" y="172" width="6" height="1" fill="#92806D"/>
+    <rect x="422" y="172" width="8" height="1" fill="#92806D"/>
+    <rect x="404" y="172" width="4" height="1" fill="#92806D"/>
+    <rect x="434" y="172" width="5" height="1" fill="#92806D"/>
+
+    <!-- 苔绿拱门 -->
+    <path d="M395 151H401V153H403V155H405V172H391V155H393V153H395Z" fill="#5E7F57" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <rect x="395" y="157" width="3" height="12" fill="#7C9E70"/>
+    <rect x="396" y="154" width="4" height="3" fill="#F3D68A"/>
+    <rect x="397" y="154" width="1" height="1" fill="#FBEAB8"/>
+    <rect x="401" y="163" width="2" height="2" fill="#F3D68A"/>
+    <rect x="389" y="171" width="18" height="5" fill="#D9C7A9" stroke="#4A3F35" stroke-width="2"/>
+    <rect x="391" y="172" width="14" height="1" fill="#F0E2C8"/>
+
+    <!-- 暖窗 -->
+    <rect x="414" y="148" width="28" height="17" fill="#4A3F35"/>
+    <rect x="417" y="151" width="22" height="11" fill="#F3D68A"/>
+    <rect x="427" y="151" width="2" height="11" fill="#4A3F35"/>
+    <rect x="417" y="155" width="22" height="2" fill="#4A3F35"/>
+    <rect x="419" y="152" width="4" height="2" fill="#FBE9B5"/>
+    <rect x="431" y="152" width="3" height="2" fill="#FBE9B5"/>
+    <rect x="419" y="158" width="5" height="2" fill="#E9C173"/>
+    <rect x="431" y="158" width="5" height="2" fill="#E9C173"/>
+    <rect x="411" y="163" width="34" height="4" fill="#E4D3B4" stroke="#4A3F35" stroke-width="2"/>
+    <rect x="414" y="164" width="20" height="1" fill="#F4E9D3"/>
+
+    <!-- 窗台花箱与小花 -->
+    <path d="M419 169v-3h4v2h4v-2h5v2h4v-2h4v4z" fill="#6F9465"/>
+    <rect x="424" y="166" width="3" height="2" fill="#8FAF7C"/>
+    <rect x="433" y="166" width="3" height="2" fill="#8FAF7C"/>
+    <rect x="420" y="164" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="421" y="165" width="1" height="1" fill="#F3D68A"/>
+    <rect x="428" y="163" width="3" height="3" fill="#E2AC90"/>
+    <rect x="429" y="164" width="1" height="1" fill="#F7E3A6"/>
+    <rect x="436" y="166" width="2" height="2" fill="#F3D68A"/>
+    <rect x="416" y="169" width="24" height="6" fill="#B7775E" stroke="#4A3F35" stroke-width="2"/>
+    <rect x="418" y="170" width="16" height="1" fill="#D09677"/>
+
+    <!-- 陶土瓦屋顶 -->
+    <use href="#roof-shape" fill="#C88E6B"/>
+    <g clip-path="url(#roof-clip)">
+      <!-- 瓦片受光与阴影 -->
+      <rect x="410" y="101" width="13" height="3" fill="#DCA98C"/>
+      <rect x="402" y="107" width="8" height="3" fill="#DCA98C"/>
+      <rect x="397" y="112" width="7" height="3" fill="#DCA98C"/>
+      <rect x="391" y="118" width="7" height="3" fill="#DCA98C"/>
+      <rect x="385" y="124" width="7" height="3" fill="#DCA98C"/>
+      <rect x="379" y="130" width="8" height="3" fill="#DCA98C"/>
+      <rect x="373" y="136" width="8" height="3" fill="#DCA98C"/>
+      <!-- 右侧背光台阶 -->
+      <rect x="430" y="107" width="5" height="3" fill="#B37B5F"/>
+      <rect x="436" y="113" width="5" height="4" fill="#B37B5F"/>
+      <rect x="443" y="120" width="5" height="4" fill="#B37B5F"/>
+      <rect x="449" y="126" width="5" height="4" fill="#B37B5F"/>
+      <rect x="455" y="132" width="5" height="4" fill="#B37B5F"/>
+      <rect x="461" y="138" width="7" height="4" fill="#B37B5F"/>
+      <!-- 瓦垄横纹 -->
+      <g fill="#B37B5F">
+        <rect x="407" y="112" width="8" height="3"/>
+        <rect x="419" y="112" width="8" height="3"/>
+        <rect x="431" y="112" width="8" height="3"/>
+        <rect x="399" y="122" width="8" height="3"/>
+        <rect x="411" y="122" width="8" height="3"/>
+        <rect x="423" y="122" width="8" height="3"/>
+        <rect x="435" y="122" width="8" height="3"/>
+        <rect x="393" y="132" width="8" height="3"/>
+        <rect x="405" y="132" width="8" height="3"/>
+        <rect x="417" y="132" width="8" height="3"/>
+        <rect x="429" y="132" width="8" height="3"/>
+        <rect x="441" y="132" width="8" height="3"/>
+        <rect x="381" y="141" width="8" height="3"/>
+        <rect x="393" y="141" width="8" height="3"/>
+        <rect x="405" y="141" width="8" height="3"/>
+        <rect x="417" y="141" width="8" height="3"/>
+        <rect x="429" y="141" width="8" height="3"/>
+        <rect x="441" y="141" width="8" height="3"/>
+      </g>
+      <g fill="#DDA98C">
+        <rect x="407" y="112" width="4" height="1"/>
+        <rect x="419" y="112" width="4" height="1"/>
+        <rect x="399" y="122" width="4" height="1"/>
+        <rect x="411" y="122" width="4" height="1"/>
+        <rect x="423" y="122" width="4" height="1"/>
+        <rect x="393" y="132" width="4" height="1"/>
+        <rect x="405" y="132" width="4" height="1"/>
+        <rect x="417" y="132" width="4" height="1"/>
+        <rect x="429" y="132" width="4" height="1"/>
+        <rect x="381" y="141" width="4" height="1"/>
+        <rect x="393" y="141" width="4" height="1"/>
+        <rect x="405" y="141" width="4" height="1"/>
+        <rect x="417" y="141" width="4" height="1"/>
+        <rect x="429" y="141" width="4" height="1"/>
+        <rect x="441" y="141" width="4" height="1"/>
+      </g>
+    </g>
+    <use href="#roof-shape" fill="none" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="miter"/>
+    <!-- 屋檐 -->
+    <rect x="360" y="142" width="114" height="5" fill="#D9A585" stroke="#4A3F35" stroke-width="2.5"/>
+    <rect x="363" y="143" width="108" height="1" fill="#ECC0A4"/>
+  </g>
+
+  <!-- ===== 5. 前景草地上的小屋、路、石、花 ===== -->
+  <!-- 小屋左前侧灌木 -->
+  <g>
+    <path d="M372 157H382V160H388V164H392V171H390V176H384V178H370V176H365V171H363V164H367V160H372Z" fill="#6F9465" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M368 163H380V166H376V172H368V170H365V166H368Z" fill="#8FAF7C"/>
+    <rect x="370" y="164" width="6" height="3" fill="#A9C58F"/>
+    <rect x="382" y="170" width="6" height="5" fill="#54764F"/>
+    <rect x="367" y="173" width="5" height="3" fill="#54764F"/>
+    <rect x="370" y="161" width="3" height="3" fill="#FFF9EC"/>
+    <rect x="371" y="162" width="1" height="1" fill="#F3D68A"/>
+    <rect x="381" y="166" width="3" height="3" fill="#E2AC90"/>
+    <rect x="382" y="167" width="1" height="1" fill="#F7E3A6"/>
+    <rect x="374" y="169" width="2" height="2" fill="#F3D68A"/>
+  </g>
+
+  <!-- 通往屋门的小路（五块踏脚石，贴着右侧草地） -->
+  <g>
+    <g transform="translate(392 177)">
+      <path d="M3 0H12V1H14V2H15V5H14V6H12V7H3V6H1V5H0V2H1V1H3Z" fill="#E6D5B8" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="4" y="2" width="7" height="2" fill="#F4E9D3"/>
+      <rect x="3" y="5" width="8" height="1" fill="#C9B492"/>
+    </g>
+    <g transform="translate(398 186)">
+      <path d="M3 0H12V1H14V2H15V5H14V6H12V7H3V6H1V5H0V2H1V1H3Z" fill="#E6D5B8" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="4" y="2" width="7" height="2" fill="#F4E9D3"/>
+      <rect x="3" y="5" width="8" height="1" fill="#C9B492"/>
+    </g>
+    <g transform="translate(414 184)">
+      <path d="M3 0H12V1H14V2H15V5H14V6H12V7H3V6H1V5H0V2H1V1H3Z" fill="#E6D5B8" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="4" y="2" width="7" height="2" fill="#F4E9D3"/>
+      <rect x="3" y="5" width="8" height="1" fill="#C9B492"/>
+    </g>
+    <g transform="translate(430 179)">
+      <path d="M3 0H12V1H14V2H15V5H14V6H12V7H3V6H1V5H0V2H1V1H3Z" fill="#E6D5B8" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="4" y="2" width="7" height="2" fill="#F4E9D3"/>
+      <rect x="3" y="5" width="8" height="1" fill="#C9B492"/>
+    </g>
+    <g transform="translate(447 175)">
+      <path d="M3 0H12V1H14V2H15V5H14V6H12V7H3V6H1V5H0V2H1V1H3Z" fill="#E6D5B8" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="4" y="2" width="7" height="2" fill="#F4E9D3"/>
+      <rect x="3" y="5" width="8" height="1" fill="#C9B492"/>
+    </g>
+  </g>
+
+  <!-- 左侧的大石头 -->
+  <g>
+    <path d="M152 177H161V175H168V178H173V184H171V188H154V186H149V183H150V179H152Z" fill="#B1AFA6" stroke="#4A3F35" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M154 179H161V180H166V182H160V184H154Z" fill="#CFCBC0"/>
+    <rect x="158" y="179" width="4" height="2" fill="#E0DCD0"/>
+    <rect x="163" y="184" width="7" height="2" fill="#898A85"/>
+    <rect x="154" y="185" width="4" height="2" fill="#898A85"/>
+    <rect x="171" y="182" width="2" height="3" fill="#898A85"/>
+  </g>
+
+  <!-- 右侧的小石头与灌木 -->
+  <g>
+    <path d="M441 183H446V180H452V182H456V186H453V189H443V188H440V185H441Z" fill="#B1AFA6" stroke="#4A3F35" stroke-width="2.5" stroke-linejoin="miter"/>
+    <rect x="444" y="182" width="5" height="2" fill="#D4D0C4"/>
+    <rect x="446" y="186" width="6" height="2" fill="#898A85"/>
+  </g>
+  <g>
+    <path d="M458 181H470V184H475V188H477V193H472V196H458V194H453V189H455V184H458Z" fill="#789C6E" stroke="#3E4F3A" stroke-width="2.5" stroke-linejoin="miter"/>
+    <path d="M461 185H469V188H466V192H459V189H456V186H461Z" fill="#9CB98A"/>
+    <rect x="468" y="190" width="5" height="4" fill="#5A7B54"/>
+    <rect x="459" y="192" width="4" height="3" fill="#5A7B54"/>
+    <rect x="463" y="183" width="3" height="3" fill="#F3D68A"/>
+  </g>
+
+  <!-- 散落的小花 -->
+  <use href="#flower-cream" transform="translate(120 169)"/>
+  <use href="#flower-clay" transform="translate(150 166)"/>
+  <use href="#flower-gold" transform="translate(178 171)"/>
+  <use href="#flower-clay" transform="translate(196 155)"/>
+  <use href="#flower-cream" transform="translate(214 144)"/>
+  <use href="#flower-gold" transform="translate(244 148)"/>
+  <use href="#flower-sky" transform="translate(262 152)"/>
+  <use href="#flower-clay" transform="translate(334 148)"/>
+  <use href="#flower-cream" transform="translate(352 164)"/>
+  <use href="#flower-sky" transform="translate(386 168)"/>
+  <use href="#flower-gold" transform="translate(434 176)"/>
+  <use href="#flower-cream" transform="translate(462 172)"/>
+  <use href="#flower-clay" transform="translate(482 176)"/>
+  <use href="#flower-cream" transform="translate(478 193)"/>
+
+  <!-- 草丛点缀（避开中央前景草坪） -->
+  <use href="#tuft" transform="translate(114 160)"/>
+  <use href="#tuft" transform="translate(168 174)"/>
+  <use href="#tuft" transform="translate(186 166)"/>
+  <use href="#tuft" transform="translate(246 140)"/>
+  <use href="#tuft" transform="translate(318 150)"/>
+  <use href="#tuft" transform="translate(356 158)"/>
+  <use href="#tuft" transform="translate(374 190)"/>
+  <use href="#tuft" transform="translate(482 166)"/>
+  <use href="#tuft" transform="translate(134 189)"/>
+  <use href="#tuft" transform="translate(210 139)"/>
+
+  <!-- ===== 6. 浮岛下沿的悬空水珠与前景云絮 ===== -->
+  <g>
+    <path d="M189 237H192V239H194V242H192V244H189V242H187V239H189Z" fill="#C3DCE3" stroke="#3F5564" stroke-width="1.5" stroke-linejoin="miter"/>
+    <rect x="189" y="239" width="1" height="3" fill="#F1F8F8"/>
+    <rect x="453" y="223" width="2" height="1" fill="#C3DCE3"/>
+    <path d="M453 223H455V224H456V227H455V229H453V228H452V225H453Z" fill="#C3DCE3" stroke="#3F5564" stroke-width="1.5" stroke-linejoin="miter"/>
+    <rect x="453" y="225" width="1" height="2" fill="#F1F8F8"/>
+    <rect x="454" y="214" width="2" height="4" fill="#C9DCE3"/>
+    <path d="M334 250H336V252H337V254H336V256H334V255H333V252H334Z" fill="#C3DCE3" stroke="#3F5564" stroke-width="1.5" stroke-linejoin="miter"/>
+  </g>
+  </g>
+  <!-- /浮岛与地面内容收拢组 -->
+
+  <!-- 前景云絮（两侧收边，避开中央浮岛） -->
+  <g>
+    <rect x="0" y="250" width="62" height="10" fill="#FAF3E4"/>
+    <rect x="8" y="244" width="28" height="8" fill="#FAF3E4"/>
+    <rect x="24" y="240" width="20" height="8" fill="#FAF3E4"/>
+    <rect x="14" y="242" width="14" height="3" fill="#FFFBF2"/>
+    <rect x="0" y="258" width="58" height="2" fill="#E3E8E1"/>
+
+    <rect x="506" y="246" width="54" height="14" fill="#FAF3E4"/>
+    <rect x="516" y="238" width="28" height="10" fill="#FAF3E4"/>
+    <rect x="532" y="234" width="22" height="8" fill="#FAF3E4"/>
+    <rect x="520" y="240" width="14" height="3" fill="#FFFBF2"/>
+    <rect x="510" y="256" width="48" height="3" fill="#E3E8E1"/>
+  </g>
+  <!-- ===== 7. P1 小岛陈设：檐下暖灯、树梢鸟屋、树下秋千、路口邮筒 ===== -->
+  <g aria-hidden="true" data-decoration="lantern" transform="translate(358 113) scale(0.375)">
+    <!-- 专注小世界 · 原创装饰：檐下暖灯（64×64，透明背景，像素阶梯纸灯笼） -->
+    <!-- 暖光光晕（阶梯色块，不用滤镜） -->
+    <g fill="#F6DE9B" opacity="0.16">
+      <rect x="8" y="20" width="48" height="26"/>
+      <rect x="12" y="14" width="40" height="38"/>
+    </g>
+    <g fill="#FBEAB8" opacity="0.24">
+      <rect x="14" y="22" width="36" height="22"/>
+      <rect x="18" y="18" width="28" height="30"/>
+    </g>
+    <!-- 挂绳 -->
+    <rect x="31" y="1" width="2" height="9" fill="#4A3F35"/>
+    <rect x="31" y="2" width="1" height="6" fill="#A97155"/>
+    <!-- 顶钮与木盖 -->
+    <path d="M28 8h8v1h2v3H26V9h2z" fill="#C69545" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+    <rect x="29" y="9.4" width="5" height="1.4" fill="#F4D88F"/>
+    <path d="M23 12h18v2h2v3H21v-3h2z" fill="#8A6249" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+    <rect x="24" y="13" width="9" height="2" fill="#B88C6C"/>
+    <!-- 纸灯笼主体 -->
+    <path d="M21 17h22v3h4v3h3v4h2v10h-2v4h-3v3h-4v2H21v-2h-4v-3h-3v-4h-2V27h2v-4h3v-3h4z" fill="#EDC576"/>
+    <!-- 纸面受光（左上阶梯高光） -->
+    <g fill="#F7DD9B">
+      <rect x="23" y="19" width="12" height="2"/>
+      <rect x="20" y="21" width="15" height="4"/>
+      <rect x="17" y="25" width="14" height="6"/>
+      <rect x="15" y="31" width="7" height="4"/>
+    </g>
+    <g fill="#FCF0CD">
+      <rect x="23" y="20" width="5" height="2"/>
+      <rect x="20" y="22" width="6" height="5"/>
+      <rect x="17" y="27" width="3" height="3"/>
+    </g>
+    <!-- 纸面背光（右下阶梯阴影） -->
+    <g fill="#D9A957">
+      <rect x="42" y="21" width="4" height="2"/>
+      <rect x="44" y="23" width="5" height="4"/>
+      <rect x="46" y="27" width="5" height="8"/>
+      <rect x="44" y="35" width="5" height="4"/>
+      <rect x="40" y="39" width="6" height="4"/>
+      <rect x="32" y="43" width="9" height="2"/>
+    </g>
+    <g fill="#C69545">
+      <rect x="48" y="30" width="3" height="6"/>
+      <rect x="46" y="37" width="3" height="3"/>
+      <rect x="43" y="42" width="3" height="2"/>
+    </g>
+    <!-- 灯笼骨架竖纹 -->
+    <rect x="22" y="19" width="2" height="26" fill="#DCA85A"/>
+    <rect x="40" y="19" width="2" height="26" fill="#D5A052"/>
+    <!-- 纸灯笼描边 -->
+    <path d="M21 17h22v3h4v3h3v4h2v10h-2v4h-3v3h-4v2H21v-2h-4v-3h-3v-4h-2V27h2v-4h3v-3h4z" fill="none" stroke="#4A3F35" stroke-width="2.3" stroke-linejoin="miter"/>
+    <!-- 流苏挂绳与底盖 -->
+    <rect x="31" y="49" width="2" height="6" fill="#4A3F35"/>
+    <rect x="31" y="50" width="1" height="3" fill="#A97155"/>
+    <path d="M20 45h24v2.5h-3V50H23v-2.5h-3z" fill="#8A6249" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+    <rect x="23" y="46" width="11" height="1.5" fill="#B88C6C"/>
+    <!-- 陶土色流苏结与穗子 -->
+    <path d="M28 53.5h8v1h2V57h-2v1h-8v-1h-2v-2.5h2z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+    <rect x="28.5" y="54.6" width="4" height="1.8" fill="#DDA98C"/>
+    <rect x="33" y="56" width="2.6" height="1.2" fill="#A97155"/>
+    <path d="M28.5 58h7v1.5h1v3h-3V61h-3v1.5h-3v-3h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+    <rect x="28.6" y="59.6" width="1.2" height="1.6" fill="#DDA98C"/>
+  </g>
+  <g aria-hidden="true" data-decoration="birdhouse" transform="translate(120 52) scale(0.5625)">
+    <!-- 专注小世界 · 原创装饰：树梢鸟屋（64×64，透明背景，像素阶梯木屋） -->
+    <!-- 树梢两侧的叶子 -->
+    <g stroke="#3E4F3A" stroke-width="1.9" stroke-linejoin="miter">
+      <path d="M12 56L6 53.5L2 48L7.5 49.5L12 53z" fill="#8FAF7C"/>
+      <path d="M11 55L8.5 48L11 42.5L14.5 47L14.5 54z" fill="#A9C58F"/>
+      <path d="M52 56L58 53.5L62 48L56.5 49.5L52 53z" fill="#8FAF7C"/>
+      <path d="M53 55L55.5 48L53 42.5L49.5 47L49.5 54z" fill="#A9C58F"/>
+    </g>
+    <g fill="none" stroke="#C4D9A9" stroke-width="1.5" stroke-linecap="butt">
+      <path d="M5.4 50.4L9.4 52.8"/>
+      <path d="M11.2 51L10.4 47.2"/>
+      <path d="M58.6 50.4L54.6 52.8"/>
+      <path d="M52.8 51L53.6 47.2"/>
+    </g>
+    <!-- 树梢枝桠 -->
+    <path d="M1.5 56h6.5v-1.5h12v1h24v-1h12V56h6.5v2.5H57V61h-7v-1.5H14V61H7v-2.5H1.5z" fill="#96705A"/>
+    <g fill="#B88C6C">
+      <rect x="11" y="56.6" width="8" height="1.7"/>
+      <rect x="37" y="56.6" width="12" height="1.7"/>
+      <rect x="53.5" y="57" width="4" height="1.4"/>
+    </g>
+    <g fill="#7C5A46">
+      <rect x="24" y="57" width="4" height="2.6"/>
+      <rect x="47" y="57.4" width="3" height="2"/>
+      <rect x="9" y="58.8" width="5" height="1.3"/>
+      <rect x="51" y="58.8" width="5" height="1.3"/>
+    </g>
+    <path d="M1.5 56h6.5v-1.5h12v1h24v-1h12V56h6.5v2.5H57V61h-7v-1.5H14V61H7v-2.5H1.5z" fill="none" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+    <!-- 鸟屋墙体 -->
+    <rect x="18" y="31" width="28" height="24" fill="#F6EEDA"/>
+    <rect x="20" y="32.2" width="24" height="1.6" fill="#E4D5BA"/>
+    <rect x="40" y="33" width="4.5" height="20.8" fill="#E9DABE"/>
+    <rect x="20.5" y="40" width="2.4" height="6" fill="#FBF5E6"/>
+    <rect x="20" y="52.8" width="24" height="1.2" fill="#E4D5BA"/>
+    <rect x="18" y="31" width="28" height="24" fill="none" stroke="#4A3F35" stroke-width="2.4"/>
+    <!-- 陶土瓦屋顶 -->
+    <path d="M29 8h6v2h4v3h4v3h4v3h3v4h3v3h1.5v4H9.5v-4H11v-3h3v-4h3v-3h4v-3h4v-3h4z" fill="#C88E6B"/>
+    <g fill="#DCA98C">
+      <rect x="29.5" y="9.4" width="5.5" height="2.2"/>
+      <rect x="26" y="12.2" width="7" height="2"/>
+      <rect x="22" y="15" width="7.5" height="2.1"/>
+      <rect x="18" y="18" width="8" height="2.1"/>
+      <rect x="14.5" y="21" width="8" height="2.1"/>
+      <rect x="12" y="24.5" width="8.5" height="2.1"/>
+    </g>
+    <g fill="#B37B5F">
+      <rect x="36" y="11.4" width="2.6" height="1.8"/>
+      <rect x="39.5" y="14.5" width="3" height="2"/>
+      <rect x="43.5" y="17.5" width="3" height="2"/>
+      <rect x="46.5" y="20.5" width="3.2" height="2.2"/>
+      <rect x="48.5" y="24" width="4" height="2"/>
+      <rect x="50.5" y="27" width="3.5" height="2.2"/>
+      <rect x="26" y="20.6" width="4" height="1.7"/>
+      <rect x="34" y="20.6" width="7" height="1.7"/>
+      <rect x="44" y="20.6" width="2.4" height="1.7"/>
+      <rect x="21.5" y="25.1" width="7" height="1.7"/>
+      <rect x="30" y="25.1" width="8" height="1.7"/>
+      <rect x="40" y="25.1" width="6" height="1.7"/>
+    </g>
+    <rect x="12.5" y="27.6" width="37" height="1.4" fill="#D9A585"/>
+    <path d="M29 8h6v2h4v3h4v3h4v3h3v4h3v3h1.5v4H9.5v-4H11v-3h3v-4h3v-3h4v-3h4v-3h4z" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="miter"/>
+    <!-- 屋顶的小叶芽 -->
+    <g stroke="#3E4F3A" stroke-width="1.9" stroke-linejoin="miter">
+      <path d="M31 8L27.5 8.3L22.5 6.5L19.5 4.4L18 2.4L20.4 2.2L24 3.2L28.2 5.3L31 6.8z" fill="#8FAF7C"/>
+      <path d="M33 8L36.5 8.3L41.5 6.5L44.5 4.4L46 2.4L43.6 2.2L40 3.2L35.8 5.3L33 6.8z" fill="#A9C58F"/>
+    </g>
+    <g fill="none" stroke="#D9E7C3" stroke-width="1.3">
+      <path d="M21.4 3.8L25.2 5.4"/>
+      <path d="M42.6 3.8L38.8 5.4"/>
+    </g>
+    <!-- 陶土色门洞外框与深色入口 -->
+    <path d="M28.5 31.5h7v1h2v2h2v2h1v4h-1v2.5h-2v2h-2v.5h-7V45h-2v-2h-2v-2.5h-1v-4h1v-2h2v-2h2z" fill="#D9A585"/>
+    <path d="M29 33.5h6v1h2v2h1v4h-1v1.5h-2v1.5h-6v-1h-2v-2h-1v-4h1v-2h2z" fill="#4A3F35"/>
+    <rect x="29.2" y="34.5" width="5.6" height="1.2" fill="#5E4A3D"/>
+    <!-- 小木栖木 -->
+    <path d="M27 46.4h10v1h2v3h-2v1H27v-1h-2v-3h2z" fill="#A97155" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+    <rect x="28" y="47.7" width="7" height="1.4" fill="#C88E6B"/>
+  </g>
+  <g aria-hidden="true" data-decoration="swing" transform="translate(100 126) scale(0.625)">
+    <!-- 专注小世界 · 原创装饰：树下秋千（64×64，透明背景，两根麻绳 + 木板座面） -->
+    <!-- 枝叶装饰 -->
+    <g stroke="#3E4F3A" stroke-width="1.9" stroke-linejoin="miter">
+      <path d="M10.5 12.2L5.4 9.6L2.6 5L7.2 6.8L11 10z" fill="#8FAF7C"/>
+      <path d="M8.6 11.6L7.6 6.4L10 2.6L13.4 6.2L13 11z" fill="#A9C58F"/>
+      <path d="M53.5 12.2L58.6 9.6L61.4 5L56.8 6.8L53 10z" fill="#8FAF7C"/>
+      <path d="M55.4 11.6L56.4 6.4L54 2.6L50.6 6.2L51 11z" fill="#A9C58F"/>
+    </g>
+    <g fill="none" stroke="#D9E7C3" stroke-width="1.4" stroke-linecap="butt">
+      <path d="M6.2 7.4L9 9.6"/>
+      <path d="M10 9.2L9.4 5.8"/>
+      <path d="M57.8 7.4L55 9.6"/>
+      <path d="M54 9.2L54.6 5.8"/>
+    </g>
+    <!-- 树杈横枝 -->
+    <path d="M2 12h6v-2h6v-.5h36V10h6v2h6v2.5h-6v2H48v-1H16v1H8v-2H2z" fill="#96705A"/>
+    <g fill="#B88C6C">
+      <rect x="12" y="11.2" width="8" height="1.6"/>
+      <rect x="21" y="10.6" width="16" height="1.6"/>
+      <rect x="49" y="10.8" width="6" height="1.5"/>
+    </g>
+    <g fill="#7C5A46">
+      <rect x="10" y="14.9" width="6" height="1.4"/>
+      <rect x="50" y="14.8" width="6" height="1.4"/>
+      <rect x="30" y="14.6" width="9" height="1.2"/>
+      <rect x="33" y="11.8" width="3.6" height="2.4"/>
+    </g>
+    <path d="M2 12h6v-2h6v-.5h36V10h6v2h6v2.5h-6v2H48v-1H16v1H8v-2H2z" fill="none" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="miter"/>
+    <!-- 两根麻绳（略向外张开） -->
+    <path d="M22.5 16.5L20.5 46.5M41.5 16.5L43.5 46.5" fill="none" stroke="#4A3F35" stroke-width="4.6"/>
+    <path d="M22.5 16.5L20.5 46.5M41.5 16.5L43.5 46.5" fill="none" stroke="#E6D5B8" stroke-width="2.2"/>
+    <path d="M20.96 23.1h2.2M20.64 27.9h2.2M20.32 32.7h2.2M20 37.5h2.2M19.68 42.3h2.2M40.84 23.1h2.2M41.16 27.9h2.2M41.48 32.7h2.2M41.8 37.5h2.2M42.12 42.3h2.2" fill="none" stroke="#C9B492" stroke-width="1.5"/>
+    <!-- 握在树枝上的绳结 -->
+    <g fill="#E0CBA5" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter">
+      <path d="M19 8.2h7v.8h1.5V16H26v.9h-7V16h-1.5V9H19z"/>
+      <path d="M38 8.2h7v.8h1.5V16H45v.9h-7V16h-1.5V9H38z"/>
+    </g>
+    <g fill="#F0E2C8">
+      <rect x="20.3" y="9.6" width="4.6" height="1.6"/>
+      <rect x="39.3" y="9.6" width="4.6" height="1.6"/>
+    </g>
+    <g fill="#C9B492">
+      <rect x="24.4" y="13" width="1.8" height="2.4"/>
+      <rect x="43.4" y="13" width="1.8" height="2.4"/>
+    </g>
+    <!-- 木板座面 -->
+    <path d="M8.5 45.5H55.5V46.5H57V52H54V54H10V52H7V46.5H8.5z" fill="#C88E6B"/>
+    <rect x="9.5" y="46.7" width="45" height="2.2" fill="#DDA98C"/>
+    <rect x="11" y="46.9" width="14" height="1.4" fill="#ECC0A4"/>
+    <rect x="11.5" y="49.6" width="20" height="1.6" fill="#D09677"/>
+    <rect x="31.2" y="48.8" width="1.8" height="3.8" fill="#B37B5F"/>
+    <rect x="11" y="51.2" width="38" height="1.3" fill="#A97155"/>
+    <path d="M8.5 45.5H55.5V46.5H57V52H54V54H10V52H7V46.5H8.5z" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="miter"/>
+    <!-- 座面两端的绳扣 -->
+    <g fill="#E6D5B8" stroke="#4A3F35" stroke-width="1.9" stroke-linejoin="miter">
+      <path d="M18 43.8h5v1h1.2V48H23v1h-5v-1h-1.2v-3.2H18z"/>
+      <path d="M41 43.8h5v1h1.2V48H46v1h-5v-1h-1.2v-3.2H41z"/>
+    </g>
+    <rect x="19" y="45.2" width="3" height="1.4" fill="#F4E9D3"/>
+    <rect x="42" y="45.2" width="3" height="1.4" fill="#F4E9D3"/>
+    <rect x="21.8" y="46.8" width="1.2" height="1.4" fill="#C9B492"/>
+    <rect x="44.8" y="46.8" width="1.2" height="1.4" fill="#C9B492"/>
+    <!-- 落在座面上的一片小叶 -->
+    <path d="M48.5 46.8L52.5 45.6L55.4 47.4L51 48.4z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="1.4" stroke-linejoin="miter"/>
+  </g>
+  <g aria-hidden="true" data-decoration="mailbox" transform="translate(472 158) scale(0.5)">
+    <!-- 专注小世界 · 原创装饰：路口邮筒（64×64，透明背景，暮蓝筒身 + 陶土小旗） -->
+    <!-- 地面投影 -->
+    <g fill="#3E4F3A" opacity="0.16">
+      <rect x="15" y="58.2" width="34" height="2.4"/>
+      <rect x="11" y="59.8" width="42" height="1.9"/>
+    </g>
+    <!-- 木桩立柱 -->
+    <rect x="25.5" y="36.5" width="13" height="23.2" fill="#96705A"/>
+    <rect x="27.2" y="41" width="2.8" height="14" fill="#B88C6C"/>
+    <rect x="34.8" y="41" width="2.4" height="15" fill="#7C5A46"/>
+    <rect x="30" y="48.5" width="3" height="2.6" fill="#7C5A46"/>
+    <rect x="30.4" y="49" width="1.4" height="1.2" fill="#6B4B3A"/>
+    <rect x="25.5" y="36.5" width="13" height="23.2" fill="none" stroke="#4A3F35" stroke-width="2.4"/>
+    <!-- 托板横梁 -->
+    <path d="M13 35.4h33v1h4v2.8h-4v1H13v-1H9v-2.8h4z" fill="#A97155"/>
+    <rect x="12" y="36.6" width="22" height="1.5" fill="#C88E6B"/>
+    <rect x="38" y="38.1" width="8" height="1.1" fill="#8A6249"/>
+    <path d="M13 35.4h33v1h4v2.8h-4v1H13v-1H9v-2.8h4z" fill="none" stroke="#4A3F35" stroke-width="2.3" stroke-linejoin="miter"/>
+    <!-- 暮蓝色筒身 -->
+    <path d="M6 35V22h2v-4h4v-3h6v-2h16v1h6v3h4v4h2v14z" fill="#6D7F96"/>
+    <g fill="#93A6B8">
+      <rect x="20" y="14.2" width="12" height="1.8"/>
+      <rect x="13.5" y="16.6" width="19" height="2.2"/>
+      <rect x="9.5" y="19.5" width="17" height="2.2"/>
+      <rect x="7.8" y="23" width="8" height="3.2"/>
+    </g>
+    <rect x="15.5" y="17.6" width="7" height="1.6" fill="#B4C4D2"/>
+    <rect x="33" y="27" width="10" height="6.5" fill="#52637A"/>
+    <rect x="8" y="32.2" width="34" height="1.7" fill="#5A6B82"/>
+    <path d="M6 35V22h2v-4h4v-3h6v-2h16v1h6v3h4v4h2v14z" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="miter"/>
+    <!-- 奶油色拱形前门 -->
+    <path d="M42.5 36V15.5h2v-2.7h3v-1.4h6.5v1.4h3v2.7h1.5V36z" fill="#F6EEDA"/>
+    <rect x="45" y="17" width="2.4" height="16.5" fill="#FBF5E6"/>
+    <rect x="48.5" y="13.6" width="4.5" height="1.5" fill="#FBF5E6"/>
+    <rect x="55" y="17" width="2.2" height="14" fill="#E9DABE"/>
+    <rect x="45" y="33.2" width="11.5" height="1.6" fill="#E9DABE"/>
+    <path d="M42.5 36V15.5h2v-2.7h3v-1.4h6.5v1.4h3v2.7h1.5V36z" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="miter"/>
+    <!-- 金色门扣 -->
+    <path d="M51.5 24.5h4v.8H57v3.5h-1.5v.8h-4v-.7H50v-3.6h1.5z" fill="#E3B65A" stroke="#4A3F35" stroke-width="1.8" stroke-linejoin="miter"/>
+    <rect x="52.2" y="25.6" width="2.2" height="1.2" fill="#F6DE9B"/>
+    <!-- 陶土色小旗 -->
+    <rect x="17.2" y="2.6" width="5.6" height="2.4" fill="#4A3F35"/>
+    <rect x="18.4" y="3.2" width="1.8" height="1.2" fill="#8A6249"/>
+    <rect x="18.2" y="4.6" width="3.6" height="21.8" fill="#4A3F35"/>
+    <rect x="19.2" y="6" width="1.3" height="18.5" fill="#8A6249"/>
+    <path d="M21 3.5h15v3l-4 2 4 2v3H21z" fill="#C88E6B"/>
+    <rect x="23" y="5.2" width="8" height="2" fill="#DDA98C"/>
+    <rect x="32" y="11.4" width="2.4" height="1.2" fill="#A97155"/>
+    <path d="M21 3.5h15v3l-4 2 4 2v3H21z" fill="none" stroke="#4A3F35" stroke-width="2.3" stroke-linejoin="miter"/>
+    <!-- 柱脚草丛 -->
+    <path d="M12 61v-3.8h2v-3.4h2.4v3h2v-2h2.4v2.8h2v-1.8h2.6v2.6h2V61z" fill="#5E7F57"/>
+    <rect x="14.4" y="55.2" width="1.8" height="4" fill="#8FAF7C"/>
+    <rect x="18.8" y="56.2" width="1.8" height="3" fill="#A9C58F"/>
+    <rect x="23.2" y="57.2" width="1.8" height="2.4" fill="#8FAF7C"/>
+    <path d="M38.5 61v-2.8H40.5V56h2.5v2.6H45v-4.2h2.4v3.4h2v-2.4H52v3.4h2.2V61z" fill="#5E7F57"/>
+    <rect x="45.2" y="56" width="1.8" height="3.2" fill="#8FAF7C"/>
+    <rect x="49.6" y="56.6" width="1.8" height="3" fill="#A9C58F"/>
+    <rect x="42" y="57.6" width="1.6" height="2" fill="#8FAF7C"/>
+    <!-- 草地上的一朵小白花 -->
+    <rect x="50.3" y="57" width="1.4" height="3.5" fill="#4F7350"/>
+    <rect x="49.4" y="53.8" width="2.4" height="2.4" fill="#FFF9EC"/>
+    <rect x="47.6" y="55.2" width="2.2" height="2.2" fill="#FFF9EC"/>
+    <rect x="51.8" y="55.2" width="2.2" height="2.2" fill="#FFF9EC"/>
+    <rect x="49.4" y="56.6" width="2.4" height="2.2" fill="#FFF9EC"/>
+    <rect x="49.7" y="55.4" width="2.2" height="2" fill="#F3D68A"/>
+  </g>
+  </svg>
+  <svg x="26" y="184" width="100" height="100" viewBox="0 0 48 48">
+<!-- 专注小世界 · 原创帮手「小苔」：待机姿势（48×48，透明背景） -->
+  <!-- 斗笠顶上的小芽 -->
+  <path d="M23 7h3v5h-3z" fill="#3E4F3A"/>
+  <path d="M24 7h1v4h-1z" fill="#6F9465"/>
+  <path d="M23 9L20 8L18 7L16 5L14 4L12 3L10 4L10 6L11 8L13 9L15 10L18 11L21 11L23 11z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M13 6h4v2h-3zM12 8h2v1h-2z" fill="#CFE0B8"/>
+  <path d="M25 9L27 8L29 6L31 5L34 4L36 5L36 7L35 9L33 10L30 11L27 11L25 11z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M29 8h4v1h-3z" fill="#A9C58F"/>
+  <!-- 小手臂（站在身体两侧，微微张开） -->
+  <path d="M13 33H10V32H8V33H7V36H9V37H13z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 33H38V32H40V33H41V36H39V37H35z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 小陶土靴子 -->
+  <path d="M15 41h7v2h1v2H13v-2h2z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26 41h7v2h2v2H25v-2h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M16 42h3v2h-3zM29 42h3v2h-3z" fill="#DDA98C"/>
+  <path d="M15 44h7v1h-7zM27 44h7v1h-7z" fill="#A97155"/>
+  <!-- 圆滚滚的苔藓身体 -->
+  <path d="M17 25H31V26H34V28H36V31H37V35H36V38H34V40H32V42H16V40H14V38H12V35H11V31H12V28H14V26H17z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 身体明暗 -->
+  <path d="M14 28h3v3h-2v3h-2v-4h1z" fill="#A9C58F"/>
+  <path d="M32 36h3v3h-2v2h-3v-1h1v-2h1z" fill="#6F9465"/>
+  <path d="M16 39h5v2h-4zM27 39h5v2h-3z" fill="#6F9465"/>
+  <!-- 奶油色小脸 -->
+  <path d="M17 28h14v1h2v2h1v4h-1v2h-2v1H17v-1h-2v-2h-1v-4h1v-2h2z" fill="#F8F0DC"/>
+  <path d="M17 29h7v2h-7zM15 31h3v3h-3z" fill="#FFF9EC"/>
+  <path d="M17 36h14v1H17z" fill="#EDE0C8"/>
+  <!-- 眼睛、腮红和小小的微笑 -->
+  <rect x="20" y="31" width="3" height="4" fill="#4A3F35"/>
+  <rect x="27" y="31" width="3" height="4" fill="#4A3F35"/>
+  <rect x="20" y="31" width="1" height="2" fill="#F8F0DC"/>
+  <rect x="27" y="31" width="1" height="2" fill="#F8F0DC"/>
+  <rect x="17" y="35" width="3" height="2" fill="#D79E82"/>
+  <rect x="28" y="35" width="3" height="2" fill="#D79E82"/>
+  <rect x="17" y="35" width="2" height="1" fill="#E4B49A"/>
+  <rect x="28" y="35" width="2" height="1" fill="#E4B49A"/>
+  <rect x="22" y="36" width="1" height="1" fill="#4A3F35"/>
+  <rect x="23" y="37" width="2" height="1" fill="#4A3F35"/>
+  <rect x="25" y="36" width="1" height="1" fill="#4A3F35"/>
+  <!-- 小斗笠 -->
+  <path d="M22 10h4v1h3v2h2v2h2v2h2v2h3v2h2v3h-3v2H11v-2H8v-3h2v-2h3v-2h2v-2h2v-2h2v-2h3z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 斗笠的阶梯受光与背光 -->
+  <path d="M21 12h2v2h-2zM19 13h2v2h-2zM17 15h2v2h-2zM15 17h2v2h-2zM13 19h2v2h-2z" fill="#F4D88F"/>
+  <path d="M25 12h2v2h-2zM27 13h2v2h-2zM29 15h2v2h-2zM31 17h2v2h-2zM33 19h2v2h-2z" fill="#C69545"/>
+  <!-- 陶土色帽带与中央小扣 -->
+  <path d="M11 21h26v2H11z" fill="#C88E6B"/>
+  <path d="M12 21h4v2h-4z" fill="#DDA98C"/>
+  <path d="M32 21h4v2h-4z" fill="#A97155"/>
+  <rect x="23" y="21" width="2" height="2" fill="#F4D88F"/>
+  </svg>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="金穗 · 成熟阶段">
+  <!-- 专注小世界 · 原创作物「金穗」：ripe 成熟阶段（48×48，透明背景） -->
+  <defs>
+    <!-- 一对饱满的金色谷粒（以 x=26 为中心，高 5） -->
+    <g id="gold-pair">
+      <path d="M23 0h6v1h1v3h-1v1h-6v-1h-1v-3h1z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="23" y="2" width="2" height="2" fill="#F4D88F"/>
+      <rect x="23" y="1" width="1" height="1" fill="#FBEAB8"/>
+      <rect x="27" y="3" width="2" height="1" fill="#C3923F"/>
+      <path d="M26 1v3" stroke="#4A3F35" stroke-width="1.3"/>
+    </g>
+    <!-- 穗尖 -->
+    <g id="gold-tip">
+      <path d="M25 3h2v1h1v2h-4V4h1z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <rect x="25" y="4" width="1" height="1" fill="#FBEAB8"/>
+    </g>
+  </defs>
+  <!-- 三根纤长的茎 -->
+  <path d="M24 38V36H21V33H17V29H14V24" fill="none" stroke="#3E4F3A" stroke-width="3" stroke-linejoin="miter"/>
+  <path d="M25 38V27" fill="none" stroke="#3E4F3A" stroke-width="3" stroke-linejoin="miter"/>
+  <path d="M25 38V36H30V32H34V27H36V22" fill="none" stroke="#3E4F3A" stroke-width="3" stroke-linejoin="miter"/>
+  <!-- 茎上一点受光的绿 -->
+  <rect x="24" y="30" width="1" height="6" fill="#6F9465"/>
+  <rect x="33" y="29" width="1" height="3" fill="#6F9465"/>
+  <rect x="15" y="26" width="1" height="3" fill="#6F9465"/>
+  <!-- 基部两片细长叶 -->
+  <path d="M23 38L19 34L14 31L9 27L7 24L11 25L16 28L22 33L26 38z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M11 27l5 3 2 2-4-1z" fill="#C9DDAD"/>
+  <path d="M26 38L28 33L32 28L37 24L41 23L40 27L36 31L31 35L28 38z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 28l4-3 1 1-4 3z" fill="#A9C58F"/>
+  <!-- 左侧较矮的麦穗 -->
+  <use href="#gold-tip" transform="translate(-12 7)"/>
+  <use href="#gold-pair" transform="translate(-12 10)"/>
+  <use href="#gold-pair" transform="translate(-12 14)"/>
+  <use href="#gold-pair" transform="translate(-12 18)"/>
+  <!-- 右侧中等高度的麦穗 -->
+  <use href="#gold-tip" transform="translate(10 4)"/>
+  <use href="#gold-pair" transform="translate(10 8)"/>
+  <use href="#gold-pair" transform="translate(10 12)"/>
+  <use href="#gold-pair" transform="translate(10 16)"/>
+  <!-- 中央最高的麦穗 -->
+  <use href="#gold-tip" transform="translate(-1 0)"/>
+  <use href="#gold-pair" transform="translate(-1 6)"/>
+  <use href="#gold-pair" transform="translate(-1 10)"/>
+  <use href="#gold-pair" transform="translate(-1 14)"/>
+  <use href="#gold-pair" transform="translate(-1 18)"/>
+  <use href="#gold-pair" transform="translate(-1 22)"/>
+  <!-- 柔和的金色微光 -->
+  <path d="M43 12h1v2h2v1h-2v2h-1v-2h-2v-1h2z" fill="#F4D88F"/>
+  <path d="M6 17h1v2h2v1H7v2H6v-2H4v-1h2z" fill="#F7E3A6"/>
+  <rect x="5" y="12" width="2" height="2" fill="#F4D88F"/>
+  <rect x="43" y="29" width="2" height="2" fill="#F7E3A6"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+</svg>

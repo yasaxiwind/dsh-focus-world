@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="晨芽 · 种子阶段">
+  <!-- 专注小世界 · 原创作物「晨芽」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 刚冒头的小芽 -->
+  <path d="M23 24h2v4h-2z" fill="#3E4F3A"/>
+  <path d="M23 26L21 25L19 23L18 21L20 21L22 23L24 25z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M25 26L26 23L28 21L31 20L31 23L29 25L26 26z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="20" y="22" width="2" height="1" fill="#D9E7C3"/>
+  <!-- 鼓鼓的浅绿种子 -->
+  <path d="M22 28H26V29H28V31H30V36H28V38H26V39H22V38H20V36H18V31H20V29H22Z" fill="#C4D9A9" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M21 31h3v4h-3zM22 30h3v1h-3z" fill="#E7F0D5"/>
+  <path d="M26 34h2v3h-2zM23 37h3v1h-3zM20 32h1v3h-1z" fill="#9DBB88"/>
+  <rect x="21" y="31" width="1" height="2" fill="#F6F1DC"/>
+  <!-- 一点清晨的露水 -->
+  <path d="M33 32h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="34" y="33" width="1" height="2" fill="#F4FBFA"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

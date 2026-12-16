@@ -1,0 +1,85 @@
+{
+  "name": "dsh-focus-world",
+  "version": "0.2.0",
+  "description": "A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound, and a read-only status tool.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "focus",
+    "focus-timer",
+    "flowtime",
+    "pomodoro",
+    "productivity",
+    "island",
+    "ambient-sound"
+  ],
+  "license": "MIT",
+  "author": "yasaxiwind",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yasaxiwind/dsh-focus-world.git"
+  },
+  "homepage": "https://github.com/yasaxiwind/dsh-focus-world#readme",
+  "bugs": {
+    "url": "https://github.com/yasaxiwind/dsh-focus-world/issues"
+  },
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.3.0-rc.2",
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "index.js",
+  "scripts": {
+    "test": "node --check index.js && node --check client.js && node --test tests/engine.test.mjs tests/host.test.mjs tests/client-helpers.test.mjs",
+    "test:unit": "node --test tests/engine.test.mjs tests/host.test.mjs tests/client-helpers.test.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
+    "market:build": "node scripts/build-market-index.mjs",
+    "release:check": "npm test && npm run verify:package",
+    "prepack": "npm run release:check"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib",
+    "assets/*.svg",
+    "assets/*.wav",
+    "locale/*.json",
+    "docs",
+    "market",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "RELEASE.md",
+    "VERIFICATION.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  }
+}

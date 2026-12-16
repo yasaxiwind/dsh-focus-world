@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="小园丁帮手：抱着小脚、闭眼打盹的休息姿势">
+  <!-- 专注小世界 · 原创帮手「小苔」：休息姿势（48×48，透明背景） -->
+  <!-- 睡着的小芽：一片叶子立着，一片叶子耷拉下来 -->
+  <rect x="19" y="7" width="3" height="6" fill="#3E4F3A"/>
+  <rect x="20" y="8" width="1" height="4" fill="#6F9465"/>
+  <path d="M20 10L18 9L16 8L14 6L11 5L9 6L9 8L11 10L14 11L17 11L19 11z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M12 7h3v2h-3zM10 8h2v1h-2z" fill="#CFE0B8"/>
+  <path d="M22 9L24 8L26 7L28 7L30 8L32 10L33 12L32 14L30 14L28 13L26 12L24 11L22 11z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M27 9h3v1h-3zM30 11h1v2h-1z" fill="#A9C58F"/>
+  <!-- 坐着缩成一团的苔藓身体 -->
+  <path d="M15 27H25V28H29V30H32V33H34V37H33V40H31V42H28V43H12V42H9V40H7V37H6V33H8V30H11V28H15z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 身体阶梯明暗 -->
+  <path d="M8 32h3v3H8zM7 35h3v3H7z" fill="#A9C58F"/>
+  <path d="M31 34h3v4h-2v2h-3v-1h2v-2h-1v-2h1z" fill="#6F9465"/>
+  <path d="M10 39h5v2h-3zM25 39h5v2h-3z" fill="#6F9465"/>
+  <!-- 奶油色小脸 -->
+  <path d="M13 30h14v1h2v2h1v3h-1v2h-2v1H13v-1h-2v-2h-1v-3h1v-2h2z" fill="#F8F0DC"/>
+  <path d="M13 31h7v2h-7zM11 33h3v3h-3z" fill="#FFF9EC"/>
+  <path d="M14 38h12v1H14z" fill="#EDE0C8"/>
+  <!-- 闭着的眼睛（像素弧形）、腮红、睡熟的小嘴 -->
+  <rect x="13" y="33" width="2" height="2" fill="#4A3F35"/>
+  <rect x="15" y="35" width="2" height="2" fill="#4A3F35"/>
+  <rect x="17" y="33" width="2" height="2" fill="#4A3F35"/>
+  <rect x="21" y="33" width="2" height="2" fill="#4A3F35"/>
+  <rect x="23" y="35" width="2" height="2" fill="#4A3F35"/>
+  <rect x="25" y="33" width="2" height="2" fill="#4A3F35"/>
+  <rect x="11" y="36" width="3" height="2" fill="#D79E82"/>
+  <rect x="26" y="36" width="3" height="2" fill="#D79E82"/>
+  <rect x="11" y="36" width="2" height="1" fill="#E4B49A"/>
+  <rect x="26" y="36" width="2" height="1" fill="#E4B49A"/>
+  <rect x="19" y="37" width="2" height="2" fill="#4A3F35"/>
+  <!-- 压得低低的小斗笠（比待机时更靠下） -->
+  <g transform="translate(-4 1)">
+    <path d="M22 10h4v1h3v2h2v2h2v2h2v2h3v2h2v3h-3v2H11v-2H8v-3h2v-2h3v-2h2v-2h2v-2h2v-2h3z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+    <path d="M21 12h2v2h-2zM19 13h2v2h-2zM17 15h2v2h-2zM15 17h2v2h-2zM13 19h2v2h-2z" fill="#F4D88F"/>
+    <path d="M25 12h2v2h-2zM27 13h2v2h-2zM29 15h2v2h-2zM31 17h2v2h-2zM33 19h2v2h-2z" fill="#C69545"/>
+    <path d="M11 21h26v2H11z" fill="#C88E6B"/>
+    <path d="M12 21h4v2h-4z" fill="#DDA98C"/>
+    <path d="M32 21h4v2h-4z" fill="#A97155"/>
+    <rect x="23" y="21" width="2" height="2" fill="#F4D88F"/>
+  </g>
+  <!-- 收回身前、并拢的小陶土靴子 -->
+  <path d="M10 40h8v3h1v2H9v-2h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M22 40h8v3h1v2H20v-2h2z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M11 41h3v2h-3zM23 41h3v2h-3z" fill="#DDA98C"/>
+  <path d="M9 43h3v2H9zM21 43h3v2h-3z" fill="#DDA98C"/>
+  <path d="M14 42h2v2h-2zM26 42h2v2h-2z" fill="#A97155"/>
+  <!-- 靠在身边的暮蓝小喷壶（歇工中） -->
+  <path d="M37 40V35H43V40" fill="none" stroke="#4A3F35" stroke-width="3.2" stroke-linejoin="miter"/>
+  <path d="M37 40V35H43V40" fill="none" stroke="#6D7F96" stroke-width="1.2" stroke-linejoin="miter"/>
+  <path d="M37 37H43V38H44V40H45V43H44V44H43V45H37V44H36V43H35V40H36V38H37Z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M37 39h4v2h-4zM36 41h2v2h-2z" fill="#93A6B8"/>
+  <path d="M41 42h2v1h-2zM38 43h4v1h-4z" fill="#52637A"/>
+  <!-- 呼吸般飘起的小泡泡（由小到大，不含字母 / 文字） -->
+  <path d="M43 27H45V28H46V30H45V31H43V30H42V28H43Z" fill="#C9DCE3" stroke="#4A3F35" stroke-width="1.5" stroke-linejoin="miter"/>
+  <path d="M41 18H45V19H46V23H45V24H41V23H40V19H41Z" fill="#C9DCE3" stroke="#4A3F35" stroke-width="1.5" stroke-linejoin="miter"/>
+  <path d="M39 7H43V8H44V9H45V13H44V14H43V15H39V14H38V13H37V9H38V8H39Z" fill="#C9DCE3" stroke="#4A3F35" stroke-width="1.5" stroke-linejoin="miter"/>
+  <rect x="39" y="9" width="2" height="2" fill="#F1F7F6"/>
+  <rect x="41" y="20" width="2" height="2" fill="#F1F7F6"/>
+  <rect x="43" y="28" width="1" height="2" fill="#F1F7F6"/>
+</svg>

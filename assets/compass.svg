@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="一枚简化的小罗盘">
+  <!-- 专注小世界 · 原创小图：罗盘（出发 / 探险） -->
+  <!-- 外壳（阶梯圆形） -->
+  <path d="M9 2h6v1h3v2h1v2h2v8h-2v2h-1v2h-3v1H9v-1H6v-2H5v-2H3V7h2V5h1V3h3z" fill="#E3B65A" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 表盘 -->
+  <path d="M9 5h6v1h2v2h1v8h-1v2h-2v1H9v-1H7v-2H6V8h1V6h2z" fill="#F4ECD8"/>
+  <!-- 表盘内沿台阶明暗 -->
+  <path d="M8 8h2v8H8zM9 6h6v2H9z" fill="#FBF5E6"/>
+  <path d="M14 16h2v-2h1v-3h-2v3h-1z" fill="#DCC9A8"/>
+  <!-- 方位刻度（四点，不使用字母） -->
+  <rect x="11" y="3" width="2" height="2" fill="#4A3F35"/>
+  <rect x="11" y="19" width="2" height="2" fill="#4A3F35"/>
+  <rect x="3" y="11" width="2" height="2" fill="#4A3F35"/>
+  <rect x="19" y="11" width="2" height="2" fill="#4A3F35"/>
+  <!-- 指针：上半陶土（暖），下半暮蓝（静） -->
+  <path d="M11 5h2v1h2v2h1v4H8V8h1V6h2z" fill="#C88E6B"/>
+  <path d="M10 8h1V7h2v1h1v3H9V8z" fill="#DCA98B"/>
+  <path d="M8 12h8v3h-1v2h-2v1h-2v-1H9v-2H8z" fill="#6D7F96"/>
+  <path d="M9 13h2v2H9z" fill="#93A6B8"/>
+  <!-- 中心轴 -->
+  <rect x="11" y="11" width="2" height="2" fill="#F4ECD8"/>
+  <rect x="10" y="11" width="4" height="1" fill="#4A3F35"/>
+  <rect x="11" y="10" width="1" height="4" fill="#4A3F35"/>
+  <rect x="11" y="11" width="2" height="2" fill="#F3D68A"/>
+</svg>

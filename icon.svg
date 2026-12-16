@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="专注小世界：一座漂浮的小岛和一株向上的嫩芽">
+  <!-- 专注小世界 · 原创插件图标：36×36，透明背景，无底块/徽章 -->
+  <!-- 浮岛泥土/岩层（四层阶梯式收束） -->
+  <path d="M7 23h22v4h-3v2h-3v2h-3v2h-4v-2h-3v-2h-3v-2H7z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 泥土明暗 -->
+  <path d="M11 27h8v1h-8zM19 28h4v1h-4z" fill="#A97155"/>
+  <path d="M11 28h4v2h-4zM15 30h3v1h-3z" fill="#D9A57E"/>
+  <path d="M21 29h3v2h-3z" fill="#B57C60"/>
+  <!-- 浮岛草地 -->
+  <path d="M10 17h16v1h3v2h2v3h-2v2H7v-2H5v-3h2v-2h3z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 草地阶梯明暗 -->
+  <path d="M11 19h8v2h-8z" fill="#A9C58F"/>
+  <path d="M8 21h4v2H8z" fill="#9DBB88"/>
+  <path d="M9 23h16v1H9z" fill="#6F9465"/>
+  <rect x="14" y="21" width="2" height="2" fill="#B9D09E"/>
+  <rect x="25" y="21" width="2" height="2" fill="#6F9465"/>
+  <!-- 嫩芽茎 -->
+  <rect x="17" y="10" width="3" height="10" fill="#3E4F3A"/>
+  <rect x="18" y="11" width="1" height="8" fill="#8FAF7C"/>
+  <!-- 左叶（受光，浅鼠尾草绿） -->
+  <path d="M18 16L15 15L12 14L10 12L8 11L6 9L6 6L8 5L10 5L12 6L14 8L15 10L16 13Z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M10 8h2v2h2v2h-2v-2h-2z" fill="#C1D7A6"/>
+  <path d="M10 8h5v1h-4v4h-1z" fill="#C9DDB1"/>
+  <!-- 右叶（背光，鼠尾草绿） -->
+  <path d="M18 15L20 13L21 11L23 10L25 9L27 8L29 7L31 8L31 10L30 12L28 13L26 14L23 14L19 15Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M24 10h3v1h-2v2h-2z" fill="#A9C58F"/>
+  <!-- 叶脉 -->
+  <path d="M17 15l-4-4-4-3" fill="none" stroke="#3E4F3A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19 14l4-3 3-2" fill="none" stroke="#3E4F3A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 温暖的小太阳光点 -->
+  <rect x="28" y="3" width="3" height="3" fill="#E3B65A"/>
+  <rect x="29" y="2" width="1" height="1" fill="#E3B65A"/>
+  <rect x="27" y="4" width="1" height="1" fill="#E3B65A"/>
+  <rect x="31" y="4" width="1" height="1" fill="#E3B65A"/>
+</svg>

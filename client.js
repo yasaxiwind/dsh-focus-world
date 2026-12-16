@@ -1,0 +1,5391 @@
+/**
+ * 专注小世界 · Client 半边（Focus World · Client half）
+ *
+ * 通过 DSH 的 shell.overlay 挂载：小岛胶囊 + 展开面板。
+ * 所有游戏状态与结算都来自 Host 的 /api/focus-world/*（走 DSH 认证链路）；
+ * 这里只负责展示、计时插值、通知、环境音、本地化与界面偏好。
+ * P1 (v0.2.0): Flowtime、中英双语、统计、导出/导入、环境音、季节效果、
+ * 胶囊拖动、装饰展示、可选的 DSH 会话标题/待办手动选择。
+ */
+window.__ModuleLoader__.load({
+  id: 'dsh-focus-world',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useCallback, useEffect, useRef, useState } = React
+
+    const API = '/api/focus-world'
+    const VERSION = '0.2.0'
+    const NS = 'focus-world'
+    const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
+    const cx = (...parts) => parts.filter(Boolean).join(' ')
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+    const MAX_IMPORT_BYTES = 512 * 1024
+    const DRAG_THRESHOLD = 6
+    const HISTORY_VIEW_LIMIT = 50
+
+    // ------------------------------------------------------------------ dictionaries
+    // Keys are semantic so a missing English entry can never leak Chinese into
+    // the English UI; {name} placeholders follow DSH's locale format.
+    const DICT_ZH = {
+      appName: '专注小世界',
+      close: '关闭',
+      cancel: '取消',
+      errorGeneric: '操作没有完成，请再试一次。',
+      errorConnect: '小岛暂时连不上。',
+      errorPillLoading: '正在叫醒小岛…',
+      errorPillRetry: '小岛暂时连不上，点这里再试一次',
+      closePanelAria: '关闭小岛面板',
+      destFallback: '近郊林径',
+
+      modeIdleKicker: '小岛在等你',
+      modeIdleTitle: '开始一段专注，让这里长一点',
+      modeIdleShort: '等你开始',
+      modeFocusKicker: '专注中',
+      modeFocusTitle: '小岛正在替你生长',
+      modeFocusShort: '专注中',
+      modePausedKicker: '已暂停',
+      modePausedTitle: '暂停一下也没关系',
+      modePausedShort: '已暂停',
+      modeBreakKicker: '休息中',
+      modeBreakTitle: '小岛也在歇一会儿',
+      modeBreakShort: '休息中',
+      modeFlowKicker: 'Flowtime · 专注中',
+      modeFlowPausedKicker: 'Flowtime · 已暂停',
+
+      durationMin: '{n} 分钟',
+      durationSec: '{n} 秒',
+      durationMinSec: '{m} 分 {s} 秒',
+      durationHour: '{h} 小时',
+      durationHourMin: '{h} 小时 {m} 分钟',
+
+      reportWelcomeBack: '欢迎回来',
+      reportAway: '你不在的时候，小岛也在生长',
+      reportGrew: '这一轮，小岛长出了这些',
+      reportEarlyGained: '提前收工，也留下了一点东西',
+      reportEarlyKept: '提前收工，小岛记下了这段时间',
+      reportFlowGained: 'Flowtime 收工，小岛长出了这些',
+      reportFlowKept: 'Flowtime 收工，小岛记下了这段时间',
+      reportEventDone: '专注完成',
+      reportEventEarly: '提前收工',
+      reportEventFlowDone: 'Flowtime 收工',
+      reportEventFlowEarly: 'Flowtime 结束',
+      reportPillDone: '完整一轮',
+      reportPillEarly: '已按实际时长结算',
+      reportPillFlowDone: '按实际专注结算',
+      reportPillFlowEarly: '不足 5 分钟',
+      reportMeta: '{duration} 专注 · {destination}',
+      reportMetaFlow: '实际专注 {duration} · {destination}',
+      reportHarvestTitle: '小岛自己结了果',
+      reportHarvestPill: '空闲收获',
+      harvestTitle: '收成',
+      reportDupe: '又遇见《{title}》',
+      reportDupeGold: '+{gold} 金币',
+      reportTooShort: '这一轮不到 5 分钟，旅者空着手回来了。',
+      reportTooShortNext: '下次见',
+      reportBreakNote: '休息中',
+      reportAccept: '收下',
+      reportContinueBreak: '跳过休息，开始下一轮',
+      reportContinue: '开始下一轮',
+      reportSummaryGrow: '小岛又长大了一点',
+      reportSummaryFound: '已发现 {found}/{total}',
+      rarityRare: '稀有',
+      rarityCommon: '普通',
+
+      welcomeTitle: '小岛在等你',
+      welcomeIntro: '专注时，小岛替你生长；结束时，它带着新发现回来。',
+      welcomeBullet1: '开始专注，帮手替你照看田地，旅者会自动出发。',
+      welcomeBullet1Sub: '你只需要专注，不必照料或盯着它。',
+      welcomeBullet2: '结束时收成、读见闻；休息时再种下一轮。',
+      welcomeBullet2Sub: '作物会变成金币，小岛会慢慢变丰富。',
+      welcomeBullet3: '每一轮专注，都会留下一点看得见的东西。',
+      welcomeBullet3Sub: '不联网、不读取工作区、不监控你的屏幕。',
+      welcomePrivacy: '不联网、不需要 API Key、不占用模型调用；进度只保存在这台电脑上。',
+      welcomeExplore: '先看看小岛',
+      welcomeStart: '开始第一轮 {minutes} 分钟',
+
+      startTitle: '开始一段专注',
+      startFootFixed: '提前结束也会按已专注的时间结算。',
+      startFootFlow: 'Flowtime 不设结束时间；结束时按实际专注时间结算。',
+      startLater: '先不开始',
+      startBusy: '正在开始…',
+      startCta: '开始 {minutes} 分钟',
+      startCtaFlow: '开始 Flowtime',
+      modeLabel: '专注模式',
+      modeFixed: '固定时长',
+      modeFlow: 'Flowtime',
+      modeFlowHelp: '正计时，不设结束时间；随时可以暂停或结束。结束时按实际专注时间结算：满 5 分钟计为完成并有机会带回发现，不足 5 分钟不计发现。',
+      durationLabel: '这一轮专注多久？',
+      durationRange: '{min}–{max} 分钟',
+      custom: '自定义',
+      minutesN: '{value} 分钟',
+      customAria: '自定义专注时长（分钟）',
+      customPreview: '将专注 {minutes} 分钟',
+      customInvalid: '请输入 {min}–{max} 的整数',
+      minutesUnit: '分钟',
+      labelTitle: '这轮想做什么？',
+      labelHint: '可选，只用于本轮显示与结算',
+      labelPlaceholder: '例如：写完周报 / 读完这一章',
+      labelAria: '这一轮想做什么',
+      destTitle: '旅者去哪里？',
+      destHint: '会陪你走完这一轮',
+      destLocked: '未解锁',
+      destLockedBlurb: '在成长中解锁这条路线。',
+      planSeeding: '开始时会自动补种 {count} 块地，花费 {cost} 金币。',
+      planNonePoor: '金币不足，本轮不会自动补种。',
+      planAllPlanted: '地块都已种下，本轮不需要补种。',
+      planAutoOff: '自动补种已关闭，本轮的田地将保持现在的样子。',
+      planSkipped: '金币不够，剩下 {count} 块地会空着。',
+
+      dshPickerTitle: '从 DSH 会话中选一个标签',
+      dshPickerHint: '这里的会话列表只用于显示最近会话的标题与未完成待办；不会保存会话 ID，也不读取会话正文。只有你点选的那一项会作为本轮标签。',
+      dshPickerUnavailable: '当前环境没有提供 DSH 会话列表。',
+      dshPickerEmpty: '没有可选的最近会话。',
+      dshPickerSessions: '最近会话',
+      dshPickerTodos: '未完成待办',
+      dshPickerPickSession: '用「{title}」作为本轮标签',
+      dshPickerPickTodo: '用待办「{todo}」作为本轮标签',
+
+      panelTabsAria: '小岛面板',
+      tabIsland: '小岛',
+      tabJournal: '手记',
+      tabStats: '统计',
+      tabSettings: '设置',
+      statusIdle: '空闲',
+      statusFocusing: '专注中',
+      statusPaused: '已暂停',
+      statusBreak: '休息中',
+      chipCoins: '{coins} 金币',
+      chipFocusMin: '{minutes} 分钟专注',
+      chipFound: '发现 {found}/{total}',
+      remainingAria: '剩余 {time}',
+      elapsedAria: '已专注 {time}',
+      startFocus: '开始专注',
+      pauseButton: '暂停',
+      resumeButton: '继续',
+      endEarly: '提前结束',
+      endFlow: '结束并结算',
+      cancelEnd: '取消结束',
+      confirmEndDuration: '已专注 {duration}，按实际时长结算。',
+      endConfirmButton: '收工',
+      endConfirmAria: '确认提前结束这轮专注',
+      endFlowConfirmButton: '结束并结算',
+      endFlowConfirmAria: '确认结束本轮 Flowtime 并结算',
+      breakSub: '小岛慢下来，旅者也回来了',
+      skipBreak: '跳过休息',
+
+      fieldsTitle: '田地',
+      fieldsHintFocus: '专注中，小岛自己照料',
+      fieldsHintIdle: '点空地可以种下一轮',
+      fieldsAuto: '下次开始时会自动补种 {count} 块地（{cost} 金币）。',
+      fieldsPartial: '金币不够补种，下次开始时只种得起的空地。',
+      fieldsAllPlanted: '地块都已种下；专注结束时，成熟作物会自动收成并换成金币。',
+      fieldsOff: '自动补种已关闭，田地将保持现在的样子。',
+      plotLocked: '扩建后可用',
+      plotTapTitle: '点这里种下一轮',
+      plotAriaLocked: '第 {index} 块地，未开垦',
+      plotAriaCrop: '第 {index} 块地，{crop}，{percent}%',
+      plotAriaEmpty: '第 {index} 块地，空地，点击种植',
+      plotEmpty: '空地',
+      plotMature: '已成熟 · 等待结算',
+      plotGrowing: '生长中 {percent}%',
+      plotTapHint: '点击种下一轮',
+      pickerTitle: '在第 {index} 块地种什么？',
+      pickTitle: '花 {cost} 金币种下{name}',
+      pickTitlePoor: '金币不足（需要 {cost}）',
+      coinsAmount: '{coins} 金币',
+      upgradesTitle: '慢慢长大',
+      upgradesOwned: '已解锁 {owned}/{total}',
+      decoTitle: '小岛陈设',
+      decoOwnedCount: '已布置 {owned}/{total}',
+      upgradeOwned: '已解锁',
+      decoOwned: '已布置',
+      unlockCost: '解锁 {cost}',
+      placeCost: '布置 {cost}',
+      upgradePrereq: '先完成前面的解锁',
+      upgradeNeedDiscoveries: '还需要 {n} 个发现',
+      upgradeNeedGold: '还差 {n} 金币',
+      upgradeCost: '需要 {n} 金币',
+      upgradeWaitingPrereq: '等待前置',
+      upgradeWaitingDiscoveries: '发现还不够',
+      upgradeWaitingGold: '金币还不够',
+
+      journalIntro: '旅者带回来的小东西。每一轮专注都会有一份主要发现，偶尔还会多带一样。',
+      journalLocked: '未解锁',
+      journalLockedTitle: '旅者还没有去过{destination}。',
+      journalLockedDiscoveries: '先收集 {n} 个独特发现，再在「小岛」里解锁路线。',
+      journalLockedGold: '已经收集够发现，只差 {n} 金币解锁路线。',
+      journalLockedSoon: '解锁路线后，这里会多出 {count} 个新的发现。',
+      journalUnknownTitle: '尚未发现',
+      journalUnknownText: '和旅者再走一趟，也许就会遇见。',
+      journalSeenAgain: '又遇见 {n} 次',
+
+      statsIntro: '最近 {count} 轮专注的汇总，只保存在本机，不会上传。',
+      statsRounds: '轮数',
+      statsCompleted: '完成',
+      statsEarly: '提前',
+      statsTotalFocus: '总专注',
+      statsAverage: '平均每轮',
+      statsCompletionRate: '完成率',
+      statsListTitle: '最近记录',
+      statsEmptyTitle: '还没有专注记录',
+      statsEmptyText: '完成一轮专注后，这里会记下实际时长、模式与收获。',
+      roundModeFlow: 'Flowtime',
+      roundModeFixed: '固定时长',
+      roundStatusCompleted: '完成',
+      roundStatusEarly: '提前结束',
+      roundStatusFlowEarly: '不足 5 分钟',
+      roundDestinationUnknown: '未知目的地',
+      statsNewFinds: '新发现 {n}',
+      statsDupeFinds: '重复 {n}',
+      statsHarvestGold: '收成 +{gold} 金币',
+      statsNoRewards: '这一轮没有带回发现或收成',
+      statsNewList: '新发现：{titles}',
+      statsRepeatList: '又遇见：{titles}',
+      statsLabel: '标签：{label}',
+
+      settingsIntro: '小岛只按你的指示计时。它不会监控你的屏幕，也不会验证你是否分心。',
+      settingDefaultLabel: '默认专注时长',
+      settingDefaultHint: '胶囊上的 ▶ 和面板的默认值会使用它。',
+      settingCustomLabel: '自定义默认时长',
+      settingCustomHint: '输入 {min}–{max} 的整数，按回车或移开输入框保存。',
+      settingCustomAria: '自定义默认专注时长',
+      settingDefaultAria: '{value} 分钟',
+      autoBreakLabel: '自动开始休息',
+      autoBreakHint: '完成专注后自动休息 5–10 分钟；随时可以跳过，也可以直接开始下一轮。',
+      autoReplantLabel: '自动补种',
+      autoReplantHint: '开始专注时，自动为空地买种、种下（花金币）。',
+      soundLabel: '完成提示音',
+      soundHint: '结算时播放一声很轻的合成音，不加载音频文件。',
+      notifyLabel: '系统通知',
+      notifyHint: '页面不在前台时，用系统通知告诉你专注结束了。',
+      showCapsuleLabel: '显示小岛胶囊',
+      showCapsuleHint: '关闭后只保留右下角的小叶子入口，仍可打开面板。',
+      defaultDurationError: '默认专注时长需要是 {min}–{max} 的整数。',
+
+      ambientTitle: '环境音',
+      ambientHint: '本地合成的离线循环，只有点“播放”才会出声；切到“关闭”会立即停止。',
+      ambientGroupAria: '环境音音轨',
+      ambientOff: '关闭',
+      ambientRain: '雨声',
+      ambientBreeze: '林风',
+      ambientStream: '溪流',
+      ambientVolumeLabel: '环境音音量',
+      ambientPlay: '播放',
+      ambientStop: '停止',
+      ambientPlayAria: '播放所选环境音',
+      ambientStopAria: '停止环境音',
+      ambientPlaying: '正在播放：{track}',
+      ambientStopped: '已停止 · 已选：{track}',
+      ambientOffState: '环境音已关闭',
+      ambientStarting: '正在准备：{track}…',
+      errAmbientPlay: '环境音没有播放成功，已停止。可以稍后再试。',
+
+      seasonWeather: '{season} · {weather}',
+      seasonSpring: '春',
+      seasonSummer: '夏',
+      seasonAutumn: '秋',
+      seasonWinter: '冬',
+      weatherClear: '晴',
+      weatherRain: '雨',
+      weatherSnow: '雪',
+      seasonTitle: '季节与天气',
+      seasonEffectsLabel: '季节与天气效果',
+      seasonEffectsHint: '根据本机日期在场景里显示季节色调与少量天气粒子，纯装饰、不影响任何数值；关闭后场景保持原样。',
+
+      capsuleLabel: '小岛胶囊位置',
+      capsuleHint: '按住右下角的胶囊拖动即可移动；位置只保存在本机，窗口变化时会自动收回可视区域。',
+      capsuleReset: '重置胶囊位置',
+      capsuleCornerBR: '右下',
+      capsuleCornerBL: '左下',
+      capsuleCornerTL: '左上',
+      capsuleCornerTR: '右上',
+      capsuleMoveTo: '把胶囊移到{corner}',
+      capsuleQuickStart: '开始 {minutes} 分钟',
+      quickStartAria: '开始 {minutes} 分钟专注',
+      openPanelAria: '打开专注小世界',
+      openPanelFullAria: '打开小岛面板',
+      capsuleBreakDesc: '小岛正在歇一会儿',
+
+      linkLabel: '关联 DSH 会话',
+      linkHint: '开启后，开始面板会出现最近的 DSH 会话标题与未完成待办列表，供你手动点选一个作为本轮标签；不会读取会话正文，也不会保存会话 ID。关闭时完全不读取会话数据。',
+
+      dataTitle: '存档与备份',
+      dataCopy: '把存档导出为一个 JSON 文件，或从备份文件导入。导入会替换当前存档和进行中的会话。',
+      exportButton: '导出存档',
+      exporting: '正在导出…',
+      importButton: '导入存档…',
+      importTooLarge: '文件太大：存档不能超过 512 KiB。',
+      importEmpty: '这个文件是空的。',
+      importInvalidJson: '这个文件不是有效的 JSON。',
+      importInvalidFormat: '这不是专注小世界的存档文件（需要 focus-world-save 格式）。',
+      importReadError: '读取文件失败，请重试。',
+      importConfirmTitle: '确认导入这份存档？',
+      importConfirmWarning: '导入会替换当前存档和进行中的专注/休息，界面也会按新存档重置。导入前会自动备份当前存档；此操作不可撤销。',
+      importFile: '文件：{name}',
+      importConfirmButton: '导入并替换',
+      importing: '正在导入…',
+      importSuccess: '已导入存档，小岛已换成新存档里的样子。',
+      importFailed: '导入失败，当前存档没有变化。',
+      exportSuccess: '存档已导出为文件。',
+      exportFailed: '导出失败，请稍后再试。',
+      exportInvalid: '导出的数据格式不对，没有保存文件。',
+
+      dangerTitle: '重置存档',
+      dangerCopy: '清空小岛、专注记录、发现与解锁，回到初始状态。不会删除 DSH 的其他数据，也不会联网。',
+      resetOpen: '重置…',
+      resetConfirm: '确定清空所有进度',
+      aboutLine: 'v{version} · 一个安静的专注陪伴插件',
+      aboutPrivacy: '数据只保存在本机 DSH 数据目录的 focus-world 文件夹。不联网、不上传、不读取工作区或凭据、不占用模型调用。',
+      aboutPrivacyLink: 'DSH 会话关联默认关闭；只有你开启关联并打开开始面板时，才读取最近会话的标题与未完成待办，且不会保存会话 ID 或会话正文。',
+
+      notifyTitle: '专注完成',
+      notifyBody: '小岛收下了这一轮，旅者也回来了。',
+      errNotifyUnsupported: '这个环境不支持系统通知。',
+      errNotifyDenied: '系统通知权限被浏览器拒绝了，可以在浏览器设置里重新允许。',
+      errNotifyNotGranted: '没有拿到通知权限，之后可以再开启。',
+      errNotifyAutoOff: '没有拿到系统通知权限，已自动关闭通知；可随时在设置里重新开启。',
+
+      errFocusActive: '已经有一轮专注在进行中。',
+      errNoActiveFocus: '现在没有进行中的专注。',
+      errNoActiveBreak: '现在没有正在进行的休息。',
+      errInvalidMinutes: '专注时长需要在 5–120 分钟之间。',
+      errInvalidDestination: '没有这个目的地。',
+      errDestinationLocked: '这个目的地还没有解锁。',
+      errPlotUnavailable: '这块地还没有解锁。',
+      errPlotOccupied: '这块地已经种下作物了。',
+      errInvalidCrop: '没有这种作物。',
+      errCropLocked: '这种作物还没有解锁。',
+      errInsufficientGold: '金币还不够。',
+      errInvalidUpgrade: '没有这项解锁。',
+      errUpgradeOwned: '已经解锁过了。',
+      errUpgradeLocked: '需要先完成前面的解锁。',
+      errInsufficientDiscoveries: '收集的独特发现还不够。',
+      errInvalidSettings: '设置的值不合法。',
+      errInvalidRequest: '请求格式不正确。',
+      errUnknownAction: '这个操作不存在。',
+      errImportTooLarge: '导入文件太大（上限 512 KiB），当前存档没有变化。',
+      errImportInvalid: '导入文件格式或内容不合法，当前存档没有变化。',
+      errImportEnvelope: '导入文件不是有效的专注小世界存档，当前存档没有变化。',
+      errImportState: '导入文件里的存档没有通过校验，当前存档没有变化。',
+      errImportFailed: '导入没有完成，当前存档没有变化。',
+      errExportFailed: '导出失败，请稍后再试。',
+      errInternal: '小岛暂时出了点问题，请稍后再试。',
+    }
+
+    const DICT_EN = {
+      appName: 'Focus World',
+      close: 'Close',
+      cancel: 'Cancel',
+      errorGeneric: 'Something didn’t go through. Please try again.',
+      errorConnect: 'The island can’t be reached right now.',
+      errorPillLoading: 'Waking up the island…',
+      errorPillRetry: 'Can’t reach the island. Click to try again.',
+      closePanelAria: 'Close island panel',
+      destFallback: 'Near-forest trail',
+
+      modeIdleKicker: 'Your island is waiting',
+      modeIdleTitle: 'Start a focus session and let it grow',
+      modeIdleShort: 'Ready',
+      modeFocusKicker: 'Focusing',
+      modeFocusTitle: 'Your island is growing for you',
+      modeFocusShort: 'Focusing',
+      modePausedKicker: 'Paused',
+      modePausedTitle: 'It’s okay to take a pause',
+      modePausedShort: 'Paused',
+      modeBreakKicker: 'On a break',
+      modeBreakTitle: 'The island is taking a breather too',
+      modeBreakShort: 'On a break',
+      modeFlowKicker: 'Flowtime · Focusing',
+      modeFlowPausedKicker: 'Flowtime · Paused',
+
+      durationMin: '{n} min',
+      durationSec: '{n} sec',
+      durationMinSec: '{m} min {s} sec',
+      durationHour: '{h} hr',
+      durationHourMin: '{h} hr {m} min',
+
+      reportWelcomeBack: 'Welcome back',
+      reportAway: 'The island kept growing while you were away',
+      reportGrew: 'Here’s what grew this session',
+      reportEarlyGained: 'You stopped early, and still brought something home',
+      reportEarlyKept: 'You stopped early; the island remembers the time',
+      reportFlowGained: 'Flowtime wrapped up, and here’s what grew',
+      reportFlowKept: 'Flowtime wrapped up; the island remembers the time',
+      reportEventDone: 'Focus complete',
+      reportEventEarly: 'Stopped early',
+      reportEventFlowDone: 'Flowtime complete',
+      reportEventFlowEarly: 'Flowtime ended',
+      reportPillDone: 'Full session',
+      reportPillEarly: 'Settled by actual time',
+      reportPillFlowDone: 'Settled by actual focus time',
+      reportPillFlowEarly: 'Under 5 minutes',
+      reportMeta: '{duration} focused · {destination}',
+      reportMetaFlow: '{duration} of actual focus · {destination}',
+      reportHarvestTitle: 'The island bore fruit on its own',
+      reportHarvestPill: 'Idle harvest',
+      harvestTitle: 'Harvest',
+      reportDupe: 'Saw “{title}” again',
+      reportDupeGold: '+{gold} coins',
+      reportTooShort: 'Under 5 minutes, so the traveler came back empty-handed.',
+      reportTooShortNext: 'Maybe next time',
+      reportBreakNote: 'On a break',
+      reportAccept: 'Keep it',
+      reportContinueBreak: 'Skip the break and start another round',
+      reportContinue: 'Start another round',
+      reportSummaryGrow: 'The island grew a little more',
+      reportSummaryFound: 'Found {found}/{total}',
+      rarityRare: 'Rare',
+      rarityCommon: 'Common',
+
+      welcomeTitle: 'Your island is waiting',
+      welcomeIntro: 'While you focus, the island grows for you. When you finish, it comes back with new discoveries.',
+      welcomeBullet1: 'Start a session: your helper tends the fields and the traveler sets off.',
+      welcomeBullet1Sub: 'You just focus — no tending or watching needed.',
+      welcomeBullet2: 'Collect the harvest and read the finds when you finish; plant the next round during a break.',
+      welcomeBullet2Sub: 'Crops turn into coins, and the island slowly fills with life.',
+      welcomeBullet3: 'Every focus session leaves something you can see.',
+      welcomeBullet3Sub: 'No network, no workspace reads, no screen monitoring.',
+      welcomePrivacy: 'No network, no API key, no model calls; progress stays on this computer.',
+      welcomeExplore: 'Look around first',
+      welcomeStart: 'Start a {minutes}-minute first session',
+
+      startTitle: 'Start a focus session',
+      startFootFixed: 'Ending early still settles by the time you focused.',
+      startFootFlow: 'Flowtime has no set end time; when you end it, it settles by the time you actually focused.',
+      startLater: 'Not now',
+      startBusy: 'Starting…',
+      startCta: 'Start {minutes} min',
+      startCtaFlow: 'Start Flowtime',
+      modeLabel: 'Focus mode',
+      modeFixed: 'Fixed',
+      modeFlow: 'Flowtime',
+      modeFlowHelp: 'A count-up timer with no set end; pause or end it whenever you like. It settles by your actual focus time: 5 minutes or more counts as complete and may bring discoveries home; under 5 minutes brings none.',
+      durationLabel: 'How long is this session?',
+      durationRange: '{min}–{max} min',
+      custom: 'Custom',
+      minutesN: '{value} min',
+      customAria: 'Custom focus length (minutes)',
+      customPreview: 'You’ll focus for {minutes} min',
+      customInvalid: 'Enter a whole number from {min} to {max}',
+      minutesUnit: 'minutes',
+      labelTitle: 'What are you working on?',
+      labelHint: 'Optional; shown for this round and its report',
+      labelPlaceholder: 'e.g. Finish the weekly report / Read this chapter',
+      labelAria: 'What are you working on this round',
+      destTitle: 'Where should the traveler go?',
+      destHint: 'They’ll stay with you for the whole round',
+      destLocked: 'Locked',
+      destLockedBlurb: 'Unlock this route as your island grows.',
+      planSeeding: '{count} empty plots will be seeded automatically for {cost} coins when you start.',
+      planNonePoor: 'Not enough coins, so nothing will be seeded this round.',
+      planAllPlanted: 'Every plot is planted already; no seeding needed this round.',
+      planAutoOff: 'Auto-seeding is off, so the fields stay as they are this round.',
+      planSkipped: 'Not enough coins; {count} plots will stay empty.',
+
+      dshPickerTitle: 'Pick a label from a DSH session',
+      dshPickerHint: 'This list is used only to show recent session titles and open todos; session IDs are never saved and conversation content is never read or saved. Only the item you click becomes this round’s label.',
+      dshPickerUnavailable: 'This environment doesn’t expose the DSH session list.',
+      dshPickerEmpty: 'No recent sessions to pick from.',
+      dshPickerSessions: 'Recent sessions',
+      dshPickerTodos: 'Open todos',
+      dshPickerPickSession: 'Use “{title}” as this round’s label',
+      dshPickerPickTodo: 'Use the todo “{todo}” as this round’s label',
+
+      panelTabsAria: 'Island panel',
+      tabIsland: 'Island',
+      tabJournal: 'Journal',
+      tabStats: 'Stats',
+      tabSettings: 'Settings',
+      statusIdle: 'Idle',
+      statusFocusing: 'Focusing',
+      statusPaused: 'Paused',
+      statusBreak: 'On a break',
+      chipCoins: '{coins} coins',
+      chipFocusMin: '{minutes}m focused',
+      chipFound: 'Found {found}/{total}',
+      remainingAria: '{time} remaining',
+      elapsedAria: '{time} focused',
+      startFocus: 'Start focusing',
+      pauseButton: 'Pause',
+      resumeButton: 'Resume',
+      endEarly: 'End early',
+      endFlow: 'End & settle',
+      cancelEnd: 'Keep going',
+      confirmEndDuration: '{duration} focused; it settles by actual time.',
+      endConfirmButton: 'Wrap up',
+      endConfirmAria: 'Confirm ending this focus session early',
+      endFlowConfirmButton: 'End & settle',
+      endFlowConfirmAria: 'Confirm ending this Flowtime session and settling',
+      breakSub: 'The island slows down, and the traveler is back',
+      skipBreak: 'Skip break',
+
+      fieldsTitle: 'Fields',
+      fieldsHintFocus: 'Focusing — the island tends itself',
+      fieldsHintIdle: 'Tap an empty plot to plant for the next round',
+      fieldsAuto: 'Next session will auto-seed {count} plots ({cost} coins).',
+      fieldsPartial: 'Not enough coins to seed everything; next session will seed what it can afford.',
+      fieldsAllPlanted: 'All plots are planted; ripe crops are harvested for coins when a focus session ends.',
+      fieldsOff: 'Auto-seeding is off; the fields will stay as they are.',
+      plotLocked: 'Expand to unlock',
+      plotTapTitle: 'Tap to plant for the next round',
+      plotAriaLocked: 'Plot {index}, not cleared yet',
+      plotAriaCrop: 'Plot {index}, {crop}, {percent}%',
+      plotAriaEmpty: 'Plot {index}, empty, tap to plant',
+      plotEmpty: 'Empty',
+      plotMature: 'Ripe · waiting for settlement',
+      plotGrowing: 'Growing {percent}%',
+      plotTapHint: 'Tap to plant',
+      pickerTitle: 'What should grow in plot {index}?',
+      pickTitle: 'Plant {name} for {cost} coins',
+      pickTitlePoor: 'Not enough coins (needs {cost})',
+      coinsAmount: '{coins} coins',
+      upgradesTitle: 'Growing up',
+      upgradesOwned: '{owned}/{total} unlocked',
+      decoTitle: 'Island decor',
+      decoOwnedCount: '{owned}/{total} placed',
+      upgradeOwned: 'Unlocked',
+      decoOwned: 'Placed',
+      unlockCost: 'Unlock {cost}',
+      placeCost: 'Place {cost}',
+      upgradePrereq: 'Unlock the previous item first',
+      upgradeNeedDiscoveries: '{n} more discoveries needed',
+      upgradeNeedGold: '{n} more coins needed',
+      upgradeCost: '{n} coins needed',
+      upgradeWaitingPrereq: 'Locked for now',
+      upgradeWaitingDiscoveries: 'Not enough discoveries',
+      upgradeWaitingGold: 'Not enough coins',
+
+      journalIntro: 'Little things the traveler brings back. Every completed focus session brings one main discovery, and sometimes an extra one.',
+      journalLocked: 'Locked',
+      journalLockedTitle: 'The traveler hasn’t been to {destination} yet.',
+      journalLockedDiscoveries: 'Collect {n} unique discoveries, then unlock the route on the Island tab.',
+      journalLockedGold: 'Enough discoveries are collected; {n} more coins unlock the route.',
+      journalLockedSoon: 'Unlocking the route adds {count} new discoveries here.',
+      journalUnknownTitle: 'Not found yet',
+      journalUnknownText: 'Take another trip with the traveler and you might find it.',
+      journalSeenAgain: 'Seen {n} more times',
+
+      statsIntro: 'A summary of up to {count} recent focus sessions, stored only on this computer and never uploaded.',
+      statsRounds: 'Rounds',
+      statsCompleted: 'Completed',
+      statsEarly: 'Early',
+      statsTotalFocus: 'Total focus',
+      statsAverage: 'Avg / round',
+      statsCompletionRate: 'Completion rate',
+      statsListTitle: 'Recent rounds',
+      statsEmptyTitle: 'No sessions yet',
+      statsEmptyText: 'After your first focus session, its actual time, mode and harvest will show up here.',
+      roundModeFlow: 'Flowtime',
+      roundModeFixed: 'Fixed',
+      roundStatusCompleted: 'Completed',
+      roundStatusEarly: 'Ended early',
+      roundStatusFlowEarly: 'Under 5 min',
+      roundDestinationUnknown: 'Unknown destination',
+      statsNewFinds: '{n} new',
+      statsDupeFinds: '{n} repeat',
+      statsHarvestGold: 'Harvest +{gold}',
+      statsNoRewards: 'No discoveries or harvest this round',
+      statsNewList: 'New: {titles}',
+      statsRepeatList: 'Again: {titles}',
+      statsLabel: 'Label: {label}',
+
+      settingsIntro: 'The island only times what you tell it to. It never watches your screen or checks whether you’re distracted.',
+      settingDefaultLabel: 'Default focus length',
+      settingDefaultHint: 'Used by the ▶ on the capsule and the default in the start sheet.',
+      settingCustomLabel: 'Custom default length',
+      settingCustomHint: 'Enter a whole number from {min} to {max}; press Enter or leave the field to save.',
+      settingCustomAria: 'Custom default focus length',
+      settingDefaultAria: '{value} min',
+      autoBreakLabel: 'Start breaks automatically',
+      autoBreakHint: 'After a completed focus session, take a 5–10 minute break; skip it anytime or start the next round directly.',
+      autoReplantLabel: 'Auto-seed',
+      autoReplantHint: 'When a focus session starts, buy and sow seeds on empty plots (costs coins).',
+      soundLabel: 'Completion chime',
+      soundHint: 'A faint synthesized chime on settlement; no audio files are loaded.',
+      notifyLabel: 'System notifications',
+      notifyHint: 'When the page isn’t in front, tell you with a system notification that the session ended.',
+      showCapsuleLabel: 'Show the island capsule',
+      showCapsuleHint: 'When off, only the small leaf entry stays in the bottom-right corner; the panel is still reachable.',
+      defaultDurationError: 'The default focus length must be a whole number from {min} to {max}.',
+
+      ambientTitle: 'Ambient sound',
+      ambientHint: 'Locally synthesized offline loops. Nothing plays until you press Play; choosing Off stops it right away.',
+      ambientGroupAria: 'Ambient track',
+      ambientOff: 'Off',
+      ambientRain: 'Rain',
+      ambientBreeze: 'Breeze',
+      ambientStream: 'Stream',
+      ambientVolumeLabel: 'Ambient volume',
+      ambientPlay: 'Play',
+      ambientStop: 'Stop',
+      ambientPlayAria: 'Play the selected ambient track',
+      ambientStopAria: 'Stop ambient sound',
+      ambientPlaying: 'Now playing: {track}',
+      ambientStopped: 'Stopped · selected: {track}',
+      ambientOffState: 'Ambient sound is off',
+      ambientStarting: 'Starting: {track}…',
+      errAmbientPlay: 'The ambient track couldn’t play and has been stopped. Try again in a moment.',
+
+      seasonWeather: '{season} · {weather}',
+      seasonSpring: 'Spring',
+      seasonSummer: 'Summer',
+      seasonAutumn: 'Autumn',
+      seasonWinter: 'Winter',
+      weatherClear: 'Clear',
+      weatherRain: 'Rain',
+      weatherSnow: 'Snow',
+      seasonTitle: 'Season & weather',
+      seasonEffectsLabel: 'Seasonal effects',
+      seasonEffectsHint: 'Adds a seasonal tint and a few weather particles based on the local date. Decorative only — it never changes any numbers. Turn it off for a plain scene.',
+
+      capsuleLabel: 'Capsule position',
+      capsuleHint: 'Press and drag the capsule to move it; the position is stored locally and pulled back into view when the window changes.',
+      capsuleReset: 'Reset capsule position',
+      capsuleCornerBR: 'Bottom right',
+      capsuleCornerBL: 'Bottom left',
+      capsuleCornerTL: 'Top left',
+      capsuleCornerTR: 'Top right',
+      capsuleMoveTo: 'Move capsule to {corner}',
+      capsuleQuickStart: 'Start {minutes} min',
+      quickStartAria: 'Start a {minutes}-minute focus',
+      openPanelAria: 'Open Focus World',
+      openPanelFullAria: 'Open island panel',
+      capsuleBreakDesc: 'The island is taking a short break',
+
+      linkLabel: 'Link DSH sessions',
+      linkHint: 'When on, the start sheet shows a list of recent DSH session titles and open todos for you to choose as the round label. Conversation content is never read and session IDs are never saved. When off, no session data is read at all.',
+
+      dataTitle: 'Save & backup',
+      dataCopy: 'Export your save as a JSON file, or import one from a backup. Importing replaces the current save and any session in progress.',
+      exportButton: 'Export save',
+      exporting: 'Exporting…',
+      importButton: 'Import save…',
+      importTooLarge: 'The file is too large: saves must be 512 KiB or smaller.',
+      importEmpty: 'This file is empty.',
+      importInvalidJson: 'This file isn’t valid JSON.',
+      importInvalidFormat: 'This isn’t a Focus World save (expected the focus-world-save format).',
+      importReadError: 'Couldn’t read the file. Please try again.',
+      importConfirmTitle: 'Import this save?',
+      importConfirmWarning: 'Importing replaces the current save and any focus or break in progress, and resets the interface to the new save. Your current save is backed up automatically first; this can’t be undone.',
+      importFile: 'File: {name}',
+      importConfirmButton: 'Import and replace',
+      importing: 'Importing…',
+      importSuccess: 'Save imported; the island now matches the new save.',
+      importFailed: 'Import failed; your current save is unchanged.',
+      exportSuccess: 'Save exported as a file.',
+      exportFailed: 'Export failed. Please try again.',
+      exportInvalid: 'The exported data had an unexpected format, so no file was saved.',
+
+      dangerTitle: 'Reset save',
+      dangerCopy: 'Clear the island, focus history, discoveries and unlocks back to the start. Other DSH data is untouched, and nothing goes online.',
+      resetOpen: 'Reset…',
+      resetConfirm: 'Yes, clear everything',
+      aboutLine: 'v{version} · A quiet focus companion',
+      aboutPrivacy: 'Data lives only in the focus-world folder under the local DSH data directory. No network, no uploads, no workspace or credential reads, no model calls.',
+      aboutPrivacyLink: 'DSH session linking is off by default; only when you turn it on and open the start sheet are recent session titles and open todos read. Conversation content is never read or saved, and session IDs are never saved.',
+
+      notifyTitle: 'Focus complete',
+      notifyBody: 'The island has received this session, and the traveler is back.',
+      errNotifyUnsupported: 'This environment doesn’t support system notifications.',
+      errNotifyDenied: 'Notification permission is denied; you can allow it again in browser settings.',
+      errNotifyNotGranted: 'Notification permission wasn’t granted; you can turn it on again later.',
+      errNotifyAutoOff: 'Notification permission wasn’t granted, so notifications were turned off automatically; you can re-enable them anytime in settings.',
+
+      errFocusActive: 'A focus session is already in progress.',
+      errNoActiveFocus: 'There’s no focus session in progress.',
+      errNoActiveBreak: 'There’s no break in progress.',
+      errInvalidMinutes: 'Focus length must be between 5 and 120 minutes.',
+      errInvalidDestination: 'That destination doesn’t exist.',
+      errDestinationLocked: 'That destination isn’t unlocked yet.',
+      errPlotUnavailable: 'That plot isn’t unlocked yet.',
+      errPlotOccupied: 'That plot already has a crop.',
+      errInvalidCrop: 'That crop doesn’t exist.',
+      errCropLocked: 'That crop isn’t unlocked yet.',
+      errInsufficientGold: 'Not enough coins.',
+      errInvalidUpgrade: 'That upgrade doesn’t exist.',
+      errUpgradeOwned: 'Already unlocked.',
+      errUpgradeLocked: 'Unlock the previous item first.',
+      errInsufficientDiscoveries: 'Not enough unique discoveries yet.',
+      errInvalidSettings: 'That setting value isn’t valid.',
+      errInvalidRequest: 'The request format is invalid.',
+      errUnknownAction: 'That action doesn’t exist.',
+      errImportTooLarge: 'The import file is too large (512 KiB max); your current save is unchanged.',
+      errImportInvalid: 'The import file’s format or contents are invalid; your current save is unchanged.',
+      errImportEnvelope: 'The file isn’t a valid Focus World save; your current save is unchanged.',
+      errImportState: 'The save inside the file failed validation; your current save is unchanged.',
+      errImportFailed: 'The import didn’t complete; your current save is unchanged.',
+      errExportFailed: 'Export failed. Please try again.',
+      errInternal: 'The island hit a small snag. Please try again shortly.',
+    }
+
+    const ERROR_KEYS = {
+      'focus-active': 'errFocusActive',
+      'no-active-focus': 'errNoActiveFocus',
+      'no-active-break': 'errNoActiveBreak',
+      'invalid-minutes': 'errInvalidMinutes',
+      'invalid-destination': 'errInvalidDestination',
+      'destination-locked': 'errDestinationLocked',
+      'plot-unavailable': 'errPlotUnavailable',
+      'plot-occupied': 'errPlotOccupied',
+      'invalid-crop': 'errInvalidCrop',
+      'crop-locked': 'errCropLocked',
+      'insufficient-gold': 'errInsufficientGold',
+      'invalid-upgrade': 'errInvalidUpgrade',
+      'upgrade-owned': 'errUpgradeOwned',
+      'upgrade-locked': 'errUpgradeLocked',
+      'insufficient-discoveries': 'errInsufficientDiscoveries',
+      'invalid-settings': 'errInvalidSettings',
+      'invalid-request': 'errInvalidRequest',
+      'unknown-action': 'errUnknownAction',
+      'invalid-mode': 'errInvalidRequest',
+      'invalid-flow-mode': 'errInvalidRequest',
+      // Import / export failures (stable codes from the Host; unmapped codes fall
+      // back to the Host message, then to a localized generic line).
+      'import-too-large': 'errImportTooLarge',
+      'import-too-big': 'errImportTooLarge',
+      'save-too-large': 'errImportTooLarge',
+      'payload-too-large': 'errImportTooLarge',
+      'body-too-large': 'errImportTooLarge',
+      'request-too-large': 'errImportTooLarge',
+      'too-large': 'errImportTooLarge',
+      'import-invalid': 'errImportInvalid',
+      'invalid-import': 'errImportInvalid',
+      'import-invalid-json': 'errImportInvalid',
+      'invalid-json': 'errImportInvalid',
+      'invalid-envelope': 'errImportEnvelope',
+      'invalid-format': 'errImportEnvelope',
+      'unsupported-format': 'errImportEnvelope',
+      'unsupported-format-version': 'errImportEnvelope',
+      'invalid-state': 'errImportState',
+      'invalid-save': 'errImportState',
+      'import-failed': 'errImportFailed',
+      'export-failed': 'errExportFailed',
+      'internal': 'errInternal',
+    }
+
+    // ------------------------------------------------------------------ locale plumbing
+    function interpolate(template, params) {
+      if (typeof template !== 'string') return ''
+      if (!params) return template
+      return template.replace(/\{(\w+)\}/g, (match, name) => (Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match))
+    }
+
+    function fallbackT(key, params) {
+      const template = Object.prototype.hasOwnProperty.call(DICT_ZH, key) ? DICT_ZH[key] : key
+      return interpolate(template, params)
+    }
+
+    // Set to ctx.locale.bind(NS) in apply(); reads the active locale at call time.
+    let activeT = fallbackT
+
+    function langOf(activeLocale) {
+      return activeLocale === 'zh' ? 'zh' : 'en'
+    }
+
+    function localeTag(lang) {
+      return lang === 'zh' ? 'zh-CN' : 'en'
+    }
+
+    // ------------------------------------------------------------------ formatting
+    function pad2(value) {
+      return String(value).padStart(2, '0')
+    }
+
+    // Countdown clock (rounded up, so "00:00" only shows when time is up).
+    function fmtClock(ms) {
+      const totalSeconds = Math.max(0, Math.ceil(Number(ms || 0) / 1000))
+      const minutes = Math.floor(totalSeconds / 60)
+      const seconds = totalSeconds % 60
+      return `${pad2(minutes)}:${pad2(seconds)}`
+    }
+
+    // Count-up clock for Flowtime: mm:ss, or h:mm:ss from one hour on.
+    function fmtElapsed(ms) {
+      const totalSeconds = Math.max(0, Math.floor(Number(ms || 0) / 1000))
+      const hours = Math.floor(totalSeconds / 3600)
+      const minutes = Math.floor((totalSeconds % 3600) / 60)
+      const seconds = totalSeconds % 60
+      if (hours > 0) return `${hours}:${pad2(minutes)}:${pad2(seconds)}`
+      return `${pad2(minutes)}:${pad2(seconds)}`
+    }
+
+    function fmtDuration(ms, t) {
+      const totalSeconds = Math.max(0, Math.floor(Number(ms || 0) / 1000))
+      const hours = Math.floor(totalSeconds / 3600)
+      const minutes = Math.floor((totalSeconds % 3600) / 60)
+      const seconds = totalSeconds % 60
+      if (hours > 0) {
+        return minutes === 0 ? t('durationHour', { h: hours }) : t('durationHourMin', { h: hours, m: minutes })
+      }
+      if (minutes > 0) {
+        return seconds === 0 ? t('durationMin', { n: minutes }) : t('durationMinSec', { m: minutes, s: seconds })
+      }
+      return t('durationSec', { n: seconds })
+    }
+
+    function formatDateTime(ms, lang) {
+      const value = Number(ms)
+      const date = new Date(value)
+      if (!Number.isFinite(value) || Number.isNaN(date.getTime())) return '—'
+      try {
+        return new Intl.DateTimeFormat(localeTag(lang), {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(date)
+      } catch {
+        try { return date.toLocaleString(localeTag(lang)) } catch { return date.toISOString() }
+      }
+    }
+
+    function stampForFile(date = new Date()) {
+      return `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}-${pad2(date.getHours())}${pad2(date.getMinutes())}${pad2(date.getSeconds())}`
+    }
+
+    // ------------------------------------------------------------------ session / mode helpers
+    function isFlowSession(session) {
+      if (!session || session.kind !== 'focus') return false
+      return session.flow === true || (session.plannedMs == null && session.endsAt == null)
+    }
+
+    function isFlowEvent(event) {
+      return Boolean(event) && event.flow === true
+    }
+
+    function isFlowRecord(record) {
+      return Boolean(record) && record.flow === true
+    }
+
+    function remainingOf(session, now) {
+      if (!session) return 0
+      if (session.pausedAt != null) return Math.max(0, Number(session.remainingMs) || 0)
+      return Math.max(0, Number(session.endsAt || 0) - now)
+    }
+
+    // Live focus elapsed time (interpolated between Host snapshots).
+    function liveElapsedOf(session, now, snapshotNow) {
+      if (!session || session.kind !== 'focus') return 0
+      const base = Math.max(0, Number(session.elapsedMs) || 0)
+      if (session.pausedAt != null) return base
+      const since = Math.max(0, Number(now) - (Number.isFinite(Number(snapshotNow)) ? Number(snapshotNow) : Number(now)))
+      return base + since
+    }
+
+    // Fixed sessions never count beyond their plan; Flowtime is open-ended.
+    function focusedOf(session, now, snapshotNow) {
+      const raw = liveElapsedOf(session, now, snapshotNow)
+      if (!session || session.kind !== 'focus') return 0
+      if (isFlowSession(session)) return raw
+      const plan = Number(session.plannedMs)
+      return Number.isFinite(plan) ? Math.min(Math.max(0, plan), raw) : raw
+    }
+
+    function rateFor(snapshot) {
+      const state = snapshot?.state
+      if (!state?.session) return snapshot?.content?.rules?.growthRates?.idle ?? 0.5
+      if (state.session.pausedAt != null) return 0
+      return state.session.kind === 'focus'
+        ? (snapshot?.content?.rules?.growthRates?.focus ?? 1)
+        : (snapshot?.content?.rules?.growthRates?.break ?? 0.25)
+    }
+
+    function cropStage(cropId, growthMs, crop) {
+      const ratio = clamp(growthMs / crop.growMs, 0, 1)
+      if (ratio >= 1) return 'ripe'
+      if (ratio >= 0.34) return 'young'
+      return 'seed'
+    }
+
+    function cropArt(cropId, stage) {
+      return `crop-${cropId}-${stage}.svg`
+    }
+
+    function modeCopy(state, t) {
+      const session = state?.session
+      if (session?.kind === 'focus') {
+        const flow = isFlowSession(session)
+        if (session.pausedAt != null) {
+          return {
+            kicker: t(flow ? 'modeFlowPausedKicker' : 'modePausedKicker'),
+            title: t('modePausedTitle'),
+            short: t('modePausedShort'),
+          }
+        }
+        return {
+          kicker: t(flow ? 'modeFlowKicker' : 'modeFocusKicker'),
+          title: t('modeFocusTitle'),
+          short: t('modeFocusShort'),
+        }
+      }
+      if (session?.kind === 'break') {
+        return { kicker: t('modeBreakKicker'), title: t('modeBreakTitle'), short: t('modeBreakShort') }
+      }
+      return { kicker: t('modeIdleKicker'), title: t('modeIdleTitle'), short: t('modeIdleShort') }
+    }
+
+    function reportTitle(events, t) {
+      const list = Array.isArray(events) ? events.filter(Boolean) : []
+      const focusEvents = list.filter(event => event.type === 'focus')
+      if (focusEvents.length === 0) return t('reportWelcomeBack')
+      const anyCompleted = focusEvents.some(event => event.status === 'completed')
+      if (focusEvents.length > 1 || list.length > focusEvents.length) return t('reportAway')
+      if (anyCompleted) return t('reportGrew')
+      const gained = focusEvents.some(event => (
+        (event.harvestGold || 0) > 0
+        || (event.duplicateGold || 0) > 0
+        || (Array.isArray(event.harvest) && event.harvest.length > 0)
+        || (Array.isArray(event.discoveries) && event.discoveries.length > 0)
+      ))
+      const allFlow = focusEvents.every(isFlowEvent)
+      if (allFlow) return gained ? t('reportFlowGained') : t('reportFlowKept')
+      return gained ? t('reportEarlyGained') : t('reportEarlyKept')
+    }
+
+    function journalFoundCount(state, destinationId, discoveries) {
+      let found = 0
+      const map = state?.world?.discoveries || {}
+      for (const item of discoveries || []) {
+        if (item && item.destinationId === destinationId && map[item.id]) found += 1
+      }
+      return found
+    }
+
+    // ------------------------------------------------------------------ content localization
+    function nonEmpty(value) {
+      return typeof value === 'string' && value.trim() !== '' ? value : ''
+    }
+
+    function localizedContent(snapshot, lang) {
+      const c = snapshot?.content
+      if (!c || typeof c !== 'object') return null
+      const en = lang === 'en' && c.en && typeof c.en === 'object' ? c.en : null
+      const enGroup = name => (en && en[name] && typeof en[name] === 'object' ? en[name] : null)
+      const enCrops = enGroup('crops')
+      const enDestinations = enGroup('destinations')
+      const enUpgrades = enGroup('upgrades')
+      const enDiscoveries = enGroup('discoveries')
+
+      const crops = {}
+      for (const [id, raw] of Object.entries(c.crops || {})) {
+        const base = raw && typeof raw === 'object' ? raw : {}
+        const e = enCrops ? enCrops[id] : null
+        crops[id] = {
+          ...base,
+          name: (e && nonEmpty(e.name)) || base.name || id,
+          blurb: (e && nonEmpty(e.blurb)) || base.blurb || '',
+        }
+      }
+
+      const destinations = {}
+      for (const [id, raw] of Object.entries(c.destinations || {})) {
+        const base = raw && typeof raw === 'object' ? raw : {}
+        const e = enDestinations ? enDestinations[id] : null
+        destinations[id] = {
+          ...base,
+          name: (e && nonEmpty(e.name)) || base.name || id,
+          blurb: (e && nonEmpty(e.blurb)) || base.blurb || '',
+        }
+      }
+
+      const upgrades = {}
+      // Host content sends upgrades as an array (rules.js order); older/test
+      // fixtures may send an id-keyed object. Normalize both into a map keyed
+      // by the upgrade id so localizedUpgradeView/content.upgrades[id] works.
+      const upgradeEntries = Array.isArray(c.upgrades)
+        ? c.upgrades.map(raw => [raw && raw.id, raw])
+        : Object.entries(c.upgrades || {})
+      for (const [id, raw] of upgradeEntries) {
+        if (!id) continue
+        const base = raw && typeof raw === 'object' ? raw : {}
+        const e = enUpgrades ? enUpgrades[id] : null
+        upgrades[id] = {
+          ...base,
+          name: (e && nonEmpty(e.name)) || base.name || id,
+          desc: (e && nonEmpty(e.desc)) || base.desc || '',
+        }
+      }
+
+      const discoveryById = {}
+      const sourceDiscoveries = Array.isArray(c.discoveries) ? c.discoveries : []
+      const discoveries = sourceDiscoveries.map(raw => {
+        const base = raw && typeof raw === 'object' ? raw : {}
+        const e = enDiscoveries && base.id ? enDiscoveries[base.id] : null
+        const item = {
+          ...base,
+          title: (e && nonEmpty(e.title)) || base.title || '',
+          text: (e && nonEmpty(e.text)) || base.text || '',
+        }
+        if (base.id) discoveryById[base.id] = item
+        return item
+      })
+
+      return {
+        ...c,
+        crops,
+        destinations,
+        upgrades,
+        discoveries,
+        discoveryById,
+        cropOrder: Array.isArray(c.cropOrder) ? c.cropOrder : Object.keys(crops),
+        destinationOrder: Array.isArray(c.destinationOrder) ? c.destinationOrder : Object.keys(destinations),
+        upgradeOrder: Array.isArray(c.upgradeOrder) ? c.upgradeOrder : Object.keys(upgrades),
+      }
+    }
+
+    function destinationName(localized, destinationId, fallbackName, t) {
+      const item = destinationId && localized?.destinations ? localized.destinations[destinationId] : null
+      if (item && nonEmpty(item.name)) return item.name
+      if (nonEmpty(fallbackName)) return fallbackName
+      const fallback = localized?.destinations?.['near-forest']
+      if (fallback && nonEmpty(fallback.name)) return fallback.name
+      return t ? t('destFallback') : 'near-forest'
+    }
+
+    function localizedDiscovery(localized, item) {
+      if (!item || typeof item !== 'object') return null
+      const def = (item.id && localized?.discoveryById && localized.discoveryById[item.id]) || null
+      return {
+        ...item,
+        title: (def && nonEmpty(def.title)) || item.title || '',
+        text: (def && nonEmpty(def.text)) || item.text || '',
+        rarity: item.rarity || (def && def.rarity) || 'common',
+      }
+    }
+
+    function localizedCropName(localized, cropId, fallbackName) {
+      const item = cropId && localized?.crops ? localized.crops[cropId] : null
+      return (item && nonEmpty(item.name)) || fallbackName || cropId || ''
+    }
+
+    function localizedUpgradeView(localized, upgrade) {
+      const def = upgrade && localized?.upgrades ? localized.upgrades[upgrade.id] : null
+      return {
+        ...upgrade,
+        name: (def && nonEmpty(def.name)) || upgrade.name || upgrade.id || '',
+        desc: (def && nonEmpty(def.desc)) || upgrade.desc || '',
+      }
+    }
+
+    // ------------------------------------------------------------------ season / weather (offline, deterministic)
+    const SEASON_LABEL_KEYS = { spring: 'seasonSpring', summer: 'seasonSummer', autumn: 'seasonAutumn', winter: 'seasonWinter' }
+    const WEATHER_LABEL_KEYS = { clear: 'weatherClear', rain: 'weatherRain', snow: 'weatherSnow' }
+    const SEASON_ASSETS = {
+      spring: 'season-petal.svg',
+      summer: 'season-firefly.svg',
+      autumn: 'season-leaf.svg',
+      winter: 'season-snow.svg',
+    }
+    const WEATHER_ASSETS = { rain: 'weather-rain.svg', snow: 'season-snow.svg' }
+
+    function deriveSeasonWeather(date) {
+      const day = date && typeof date.getTime === 'function' && !Number.isNaN(date.getTime()) ? date : new Date()
+      const month = day.getMonth()
+      const season = month >= 2 && month <= 4
+        ? 'spring'
+        : month >= 5 && month <= 7
+          ? 'summer'
+          : month >= 8 && month <= 10
+            ? 'autumn'
+            : 'winter'
+      // Same local calendar day -> same result on every render/launch, no network.
+      const year = day.getFullYear()
+      let h = (year * 372 + (month + 1) * 31 + day.getDate()) >>> 0
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0
+      h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0
+      h = (h ^ (h >>> 15)) >>> 0
+      const wet = h % 100 < 32
+      const weather = wet ? (season === 'winter' ? 'snow' : 'rain') : 'clear'
+      return {
+        season,
+        weather,
+        dayKey: `${year}-${pad2(month + 1)}-${pad2(day.getDate())}`,
+      }
+    }
+
+    // ------------------------------------------------------------------ capsule geometry
+    const CAPSULE_EDGE = 8
+
+    function capsuleLayout(viewport) {
+      const compact = Number(viewport?.width) <= 1024
+      const width = compact ? 294 : 314
+      const height = 72
+      const edge = compact ? 12 : 18
+      return { width, height, edge }
+    }
+
+    function defaultCapsuleCenter(viewport) {
+      const { width, height, edge } = capsuleLayout(viewport)
+      return {
+        x: Number(viewport.width) - edge - width / 2,
+        y: Number(viewport.height) - edge - height / 2,
+      }
+    }
+
+    function clampCapsuleCenter(center, viewport) {
+      const { width, height } = capsuleLayout(viewport)
+      const minX = CAPSULE_EDGE + width / 2
+      const maxX = Number(viewport.width) - CAPSULE_EDGE - width / 2
+      const minY = CAPSULE_EDGE + height / 2
+      const maxY = Number(viewport.height) - CAPSULE_EDGE - height / 2
+      const axis = (value, min, max, fallback) => {
+        if (!Number.isFinite(Number(value))) return fallback
+        if (max < min) return (min + max) / 2
+        return Math.min(max, Math.max(min, Number(value)))
+      }
+      return {
+        x: axis(center?.x, minX, maxX, Number(viewport.width) / 2),
+        y: axis(center?.y, minY, maxY, Number(viewport.height) / 2),
+      }
+    }
+
+    function validCapsulePos(pos) {
+      return Boolean(pos) && typeof pos === 'object'
+        && Number.isFinite(pos.x) && Number.isFinite(pos.y)
+        && pos.x >= 0 && pos.x <= 1 && pos.y >= 0 && pos.y <= 1
+    }
+
+    function effectiveCapsuleCenter(pos, viewport) {
+      if (!validCapsulePos(pos)) return defaultCapsuleCenter(viewport)
+      return clampCapsuleCenter({ x: pos.x * Number(viewport.width), y: pos.y * Number(viewport.height) }, viewport)
+    }
+
+    // Corner preset in normalized viewport coordinates; bottom-right is the
+    // default layout (capsulePos = null) so it can share the original CSS.
+    function capsulePresetPosition(corner, viewport) {
+      const { width, height, edge } = capsuleLayout(viewport)
+      const W = Number(viewport.width)
+      const H = Number(viewport.height)
+      const left = edge + width / 2
+      const right = W - edge - width / 2
+      const top = edge + height / 2
+      const bottom = H - edge - height / 2
+      let center
+      if (corner === 'bl') center = { x: left, y: bottom }
+      else if (corner === 'tl') center = { x: left, y: top }
+      else if (corner === 'tr') center = { x: right, y: top }
+      else return null
+      const clamped = clampCapsuleCenter(center, viewport)
+      return {
+        x: Math.round(clamp(clamped.x / W, 0, 1) * 100000) / 100000,
+        y: Math.round(clamp(clamped.y / H, 0, 1) * 100000) / 100000,
+      }
+    }
+
+    function activeCapsuleCorner(pos, viewport) {
+      if (pos == null) return 'br'
+      if (!validCapsulePos(pos)) return null
+      for (const corner of ['bl', 'tl', 'tr']) {
+        const preset = capsulePresetPosition(corner, viewport)
+        if (preset && Math.abs(preset.x - pos.x) < 0.01 && Math.abs(preset.y - pos.y) < 0.01) return corner
+      }
+      return null
+    }
+
+    // ------------------------------------------------------------------ import / export helpers
+    function errorFromBody(body, status) {
+      const raw = body && typeof body === 'object' ? body.error : null
+      const code = raw && typeof raw === 'object' && typeof raw.code === 'string' && raw.code
+        ? raw.code
+        : (typeof raw === 'string' && raw ? raw : null)
+      const message = raw && typeof raw === 'object' && typeof raw.message === 'string'
+        ? raw.message
+        : (typeof raw === 'string' ? raw : '')
+      return { code, message, status }
+    }
+
+    function hostFailure(info) {
+      const failure = new Error(info.message || 'focus-world request failed')
+      failure.focusWorldHost = true
+      failure.code = info.code || null
+      failure.hostMessage = info.message || ''
+      failure.status = info.status
+      return failure
+    }
+
+    function toastText(toast, t) {
+      if (!toast) return ''
+      if (typeof toast === 'string') return toast
+      if (toast.key) return t(toast.key, toast.params)
+      if (toast.code && Object.prototype.hasOwnProperty.call(ERROR_KEYS, toast.code)) {
+        return t(ERROR_KEYS[toast.code], toast.params)
+      }
+      if (toast.message) return toast.message
+      return t(toast.fallbackKey || 'errorGeneric')
+    }
+
+    // Local shape/size validation for an import file. The Host remains the
+    // authority for strict save validation (including v1 -> v2 migration).
+    function validateImportText(text) {
+      if (typeof text !== 'string' || text.trim() === '') return { ok: false, key: 'importEmpty' }
+      let data = null
+      try {
+        data = JSON.parse(text)
+      } catch {
+        return { ok: false, key: 'importInvalidJson' }
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, key: 'importInvalidFormat' }
+      if (data.format !== 'focus-world-save' || data.formatVersion !== 1) return { ok: false, key: 'importInvalidFormat' }
+      const save = data.state
+      if (!save || typeof save !== 'object' || Array.isArray(save)) return { ok: false, key: 'importInvalidFormat' }
+      if (save.schemaVersion !== 1 && save.schemaVersion !== 2) return { ok: false, key: 'importInvalidFormat' }
+      return { ok: true, envelope: data }
+    }
+
+    function readFileText(file) {
+      if (file && typeof file.text === 'function') return file.text()
+      return new Promise((resolve, reject) => {
+        try {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result || ''))
+          reader.onerror = () => reject(reader.error || new Error('read failed'))
+          reader.readAsText(file)
+        } catch (error) {
+          reject(error)
+        }
+      })
+    }
+
+    function decorationAsset(id) {
+      if (typeof id !== 'string') return null
+      if (!/^deco-[a-z0-9-]+$/.test(id)) return null
+      if (!['deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox'].includes(id)) return null
+      return `${id}.svg`
+    }
+
+    function decorationList(upgrades) {
+      const list = Array.isArray(upgrades) ? upgrades : []
+      return list
+        .filter(item => item && item.kind === 'decoration' && item.owned && decorationAsset(item.id))
+        .map(item => ({ id: item.id, asset: decorationAsset(item.id), name: item.name || item.id }))
+    }
+
+    const AMBIENT_TRACKS = ['off', 'rain', 'breeze', 'stream']
+    const AMBIENT_LABEL_KEYS = { off: 'ambientOff', rain: 'ambientRain', breeze: 'ambientBreeze', stream: 'ambientStream' }
+    const AMBIENT_ASSETS = { rain: 'ambient-rain.wav', breeze: 'ambient-breeze.wav', stream: 'ambient-stream.wav' }
+
+
+    // ------------------------------------------------------------------ audio (chime + ambient)
+    let audioContext = null
+
+    function unlockAudio() {
+      try {
+        const Ctor = window.AudioContext || window.webkitAudioContext
+        if (!Ctor) return
+        if (!audioContext) audioContext = new Ctor()
+        if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
+      } catch {
+        // Audio is optional; never let it block starting a focus session.
+      }
+    }
+
+    function playChime() {
+      try {
+        const Ctor = window.AudioContext || window.webkitAudioContext
+        if (!Ctor) return
+        if (!audioContext) audioContext = new Ctor()
+        if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
+        const t = audioContext.currentTime
+        const notes = [
+          [783.99, 0, 0.18, 0.045],
+          [1046.5, 0.12, 0.36, 0.04],
+        ]
+        for (const [frequency, at, duration, volume] of notes) {
+          const oscillator = audioContext.createOscillator()
+          const gain = audioContext.createGain()
+          oscillator.type = 'sine'
+          oscillator.frequency.value = frequency
+          gain.gain.setValueAtTime(0.0001, t + at)
+          gain.gain.exponentialRampToValueAtTime(volume, t + at + 0.025)
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + at + duration)
+          oscillator.connect(gain)
+          gain.connect(audioContext.destination)
+          oscillator.start(t + at)
+          oscillator.stop(t + at + duration + 0.05)
+        }
+      } catch {
+        // Optional nice-to-have.
+      }
+    }
+
+    // Ambient loops live at Overlay level (so they survive tab switches) and
+    // only ever start from an explicit user gesture. Playback state is local
+    // to the mounted plugin, never persisted.
+    function useAmbientAudio(showError, audioElementRef) {
+      const audioRef = useRef(null)
+      const tokenRef = useRef(0)
+      const volumeRef = useRef(0.35)
+      const [playing, setPlaying] = useState(null)
+      const [pending, setPending] = useState(null)
+      const getAudio = useCallback(() => {
+        if (audioElementRef && audioElementRef.current) return audioElementRef.current
+        return audioRef.current
+      }, [audioElementRef])
+
+      const stop = useCallback(() => {
+        tokenRef.current += 1
+        const audio = getAudio()
+        setPlaying(null)
+        setPending(null)
+        if (audio) {
+          try {
+            audio.pause()
+            audio.removeAttribute('src')
+            audio.load()
+          } catch {
+            // ignore teardown issues
+          }
+        }
+      }, [getAudio])
+
+      const fail = useCallback(() => {
+        stop()
+        showError({ key: 'errAmbientPlay' })
+      }, [showError, stop])
+
+      const play = useCallback(track => {
+        const asset = AMBIENT_ASSETS[track]
+        if (!asset) return
+        if (typeof Audio === 'undefined') {
+          fail()
+          return
+        }
+        const token = tokenRef.current + 1
+        tokenRef.current = token
+        setPending(track)
+        try {
+          let audio = getAudio()
+          if (!audio) {
+            audio = new Audio()
+            audio.loop = true
+            audio.preload = 'auto'
+            audio.setAttribute('data-fw', 'ambient-audio')
+            audioRef.current = audio
+          }
+          audio.pause()
+          audio.onerror = () => {
+            if (tokenRef.current === token) fail()
+          }
+          audio.src = ASSET(asset)
+          audio.volume = clamp(Number(volumeRef.current) || 0, 0, 1)
+          try { audio.currentTime = 0 } catch { /* not loaded yet */ }
+          const started = audio.play()
+          if (started && typeof started.then === 'function') {
+            started.then(() => {
+              if (tokenRef.current !== token) return
+              setPlaying(track)
+              setPending(null)
+            }).catch(error => {
+              if (tokenRef.current !== token) return
+              if (error && error.name === 'AbortError') {
+                setPending(null)
+                return
+              }
+              fail()
+            })
+          } else {
+            setPlaying(track)
+            setPending(null)
+          }
+        } catch {
+          fail()
+        }
+      }, [fail, getAudio])
+
+      const setVolume = useCallback(value => {
+        const next = clamp(Number(value), 0, 1)
+        volumeRef.current = Number.isFinite(next) ? next : 0
+        const audio = getAudio()
+        if (audio) {
+          try { audio.volume = volumeRef.current } catch { /* ignore */ }
+        }
+      }, [getAudio])
+
+      const release = useCallback(() => {
+        tokenRef.current += 1
+        const audio = getAudio()
+        audioRef.current = null
+        setPlaying(null)
+        setPending(null)
+        if (audio) {
+          try {
+            audio.onerror = null
+            audio.pause()
+            audio.removeAttribute('src')
+            audio.load()
+          } catch {
+            // ignore teardown issues
+          }
+        }
+      }, [getAudio])
+
+      return { playing, pending, play, stop, release, setVolume }
+    }
+
+    // ------------------------------------------------------------------ icons
+    const ICON_PATHS = {
+      play: [['path', { d: 'M8 5.4v13.2l10.2-6.6z', fill: 'currentColor', stroke: 'none' }]],
+      pause: [
+        ['rect', { x: 7, y: 5.5, width: 3.4, height: 13, rx: 1, fill: 'currentColor', stroke: 'none' }],
+        ['rect', { x: 13.6, y: 5.5, width: 3.4, height: 13, rx: 1, fill: 'currentColor', stroke: 'none' }],
+      ],
+      close: [
+        ['path', { d: 'M6 6l12 12' }],
+        ['path', { d: 'M18 6L6 18' }],
+      ],
+      lock: [
+        ['rect', { x: 5.5, y: 10.5, width: 13, height: 9.5, rx: 2.2 }],
+        ['path', { d: 'M8.3 10.5V8.2a3.7 3.7 0 017.4 0v2.3' }],
+      ],
+      check: [['path', { d: 'M5 12.5l4.2 4.2L19 6.9' }]],
+      chevron: [['path', { d: 'M9 5.5l6.5 6.5L9 18.5' }]],
+      gear: [
+        ['path', { d: 'M12 8.6a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z' }],
+        ['path', { d: 'M19.2 13.3l1.6 1.2-1.5 2.6-1.9-.6a7 7 0 01-1.6 1l-.3 2h-3l-.3-2a7 7 0 01-1.6-1l-1.9.6-1.5-2.6 1.6-1.2a7 7 0 010-1.9L5.2 9.2l1.5-2.6 1.9.6a7 7 0 011.6-1l.3-2h3l.3 2a7 7 0 011.6 1l1.9-.6 1.5 2.6-1.6 1.2a7 7 0 010 1.9z' }],
+      ],
+      leaf: [
+        ['path', { d: 'M19.5 5.2c-7.9-.8-12.8 2.6-12.8 8.2 0 2 .7 3.5 1.7 4.7 1.2 1 2.8 1.6 4.7 1.6 5.6 0 8.8-5 6.4-14.5z' }],
+        ['path', { d: 'M6.2 19.3c2.5-4.8 5.4-7.5 9.6-9.5' }],
+      ],
+      compass: [
+        ['circle', { cx: 12, cy: 12, r: 8.1 }],
+        ['path', { d: 'M15.6 8.4l-1.9 5.3-5.3 1.9 1.9-5.3z' }],
+      ],
+      clock: [
+        ['circle', { cx: 12, cy: 12, r: 7.6 }],
+        ['path', { d: 'M12 7.5V12l3 1.8' }],
+      ],
+      spark: [
+        ['path', { d: 'M12 3.2l1.7 5.1 5.1 1.7-5.1 1.7L12 16.8l-1.7-5.1L5.2 10l5.1-1.7z' }],
+        ['path', { d: 'M18.3 15.4l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z' }],
+      ],
+      arrow: [
+        ['path', { d: 'M5 12h13' }],
+        ['path', { d: 'M13 6.5l5.5 5.5L13 17.5' }],
+      ],
+      refresh: [
+        ['path', { d: 'M19 8.2V4.5m0 0h-3.7' }],
+        ['path', { d: 'M19 4.5l-2.7 2.7A7.2 7.2 0 105.4 13' }],
+      ],
+      download: [
+        ['path', { d: 'M12 4v11' }],
+        ['path', { d: 'M7.5 10.5L12 15l4.5-4.5' }],
+        ['path', { d: 'M5 19.5h14' }],
+      ],
+      upload: [
+        ['path', { d: 'M12 16V5' }],
+        ['path', { d: 'M7.5 9.5L12 5l4.5 4.5' }],
+        ['path', { d: 'M5 19.5h14' }],
+      ],
+      stop: [['rect', { x: 6.5, y: 6.5, width: 11, height: 11, rx: 2, fill: 'currentColor', stroke: 'none' }]],
+      sound: [
+        ['path', { d: 'M5 9.5h3.2L12 6v12l-3.8-3.5H5z' }],
+        ['path', { d: 'M15.2 9a4.2 4.2 0 010 6' }],
+        ['path', { d: 'M17.6 6.6a7.6 7.6 0 010 10.8' }],
+      ],
+    }
+
+    function Icon({ name, size = 18, className }) {
+      const paths = ICON_PATHS[name] || ICON_PATHS.leaf
+      return h(
+        'svg',
+        {
+          width: size,
+          height: size,
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.8,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          className,
+          'aria-hidden': 'true',
+          focusable: 'false',
+        },
+        paths.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })),
+      )
+    }
+
+    function Art({ name, alt = '', className, style, ...rest }) {
+      return h('img', {
+        src: ASSET(name),
+        alt,
+        draggable: false,
+        className,
+        style,
+        onError: event => {
+          // A missing optional illustration must never leave a broken-image
+          // glyph in the middle of the extraction layer.
+          event.currentTarget.style.visibility = 'hidden'
+        },
+        ...rest,
+      })
+    }
+
+    function Button({ variant = 'ghost', size = 'md', className, children, type = 'button', ...rest }) {
+      return h(
+        'button',
+        {
+          type,
+          className: cx('fw-btn', `fw-btn--${variant}`, `fw-btn--${size}`, className),
+          ...rest,
+        },
+        children,
+      )
+    }
+
+    function IconButton({ icon, label, className, size = 16, ...rest }) {
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: cx('fw-icon-btn', className),
+          'aria-label': label,
+          title: label,
+          ...rest,
+        },
+        h(Icon, { name: icon, size }),
+      )
+    }
+
+    function Modal({ title, eyebrow, onClose, children, footer, className, dataFw, width = 460, labelledBy, t }) {
+      const ref = useRef(null)
+      const translate = typeof t === 'function' ? t : activeT
+      useEffect(() => {
+        const node = ref.current
+        if (!node) return undefined
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        const focusable = () => Array.from(node.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )).filter(element => element.getClientRects().length > 0)
+        const focusInitial = () => {
+          const preferred = node.querySelector('[data-autofocus]')
+          const target = (preferred instanceof HTMLElement && !preferred.disabled ? preferred : null)
+            || focusable()[0]
+            || node
+          if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+        }
+        const frame = requestAnimationFrame(focusInitial)
+        const onFocusIn = event => {
+          const owner = node.closest('.fw-backdrop')
+          if (!owner || owner !== Array.from(document.querySelectorAll('.fw-backdrop')).pop()) return
+          if (node.contains(event.target)) return
+          focusInitial()
+        }
+        const onKeyDown = event => {
+          if (event.key !== 'Tab') return
+          const items = focusable()
+          if (items.length === 0) {
+            event.preventDefault()
+            node.focus({ preventScroll: true })
+            return
+          }
+          const first = items[0]
+          const last = items[items.length - 1]
+          const current = document.activeElement
+          if (!node.contains(current)) {
+            event.preventDefault()
+            ;(event.shiftKey ? last : first).focus()
+          } else if (event.shiftKey && current === first) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && current === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+        node.addEventListener('keydown', onKeyDown)
+        document.addEventListener('focusin', onFocusIn)
+        let restoreFrame = 0
+        return () => {
+          cancelAnimationFrame(frame)
+          cancelAnimationFrame(restoreFrame)
+          node.removeEventListener('keydown', onKeyDown)
+          document.removeEventListener('focusin', onFocusIn)
+          restoreFrame = requestAnimationFrame(() => {
+            // A modal may replace another modal in the same render; the new
+            // dialog will manage its own focus. Never steal it back.
+            if (document.querySelector('.fw-backdrop')) return
+            const canRestore = previous
+              && previous !== document.body
+              && previous !== document.documentElement
+              && document.contains(previous)
+              && !previous.disabled
+            if (canRestore) {
+              previous.focus({ preventScroll: true })
+              return
+            }
+            const fallback = document.querySelector('[data-fw="panel"], [data-fw="open-panel"], [data-fw="open-panel-mini"]')
+            if (fallback instanceof HTMLElement) fallback.focus({ preventScroll: true })
+          })
+        }
+      }, [])
+      return h(
+        'div',
+        {
+          className: 'fw-backdrop',
+          role: 'presentation',
+          onMouseDown: event => {
+            if (event.target === event.currentTarget && onClose) onClose()
+          },
+        },
+        h(
+          'section',
+          {
+            ref,
+            tabIndex: -1,
+            className: cx('fw-modal', className),
+            style: { width: `min(${width}px, 100%)` },
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': title || eyebrow || translate('appName'),
+            'aria-labelledby': labelledBy,
+            'data-fw': dataFw,
+          },
+          h(
+            'header',
+            { className: 'fw-modal-head' },
+            h(
+              'div',
+              { className: 'fw-modal-headtext' },
+              eyebrow ? h('div', { className: 'fw-eyebrow' }, eyebrow) : null,
+              title ? h('h2', { className: 'fw-modal-title', id: labelledBy }, title) : null,
+            ),
+            onClose
+              ? h(IconButton, { icon: 'close', label: translate('close'), className: 'fw-modal-close', onClick: onClose })
+              : null,
+          ),
+          h('div', { className: 'fw-modal-body' }, children),
+          footer ? h('footer', { className: 'fw-modal-foot' }, footer) : null,
+        ),
+      )
+    }
+
+    function Switch({ checked, onChange, label, hint, disabled, dataFw }) {
+      return h(
+        'div',
+        { className: 'fw-settings-row' },
+        h(
+          'div',
+          { className: 'fw-setting-copy' },
+          h('div', { className: 'fw-setting-label' }, label),
+          hint ? h('div', { className: 'fw-setting-hint' }, hint) : null,
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'switch',
+            'aria-checked': checked ? 'true' : 'false',
+            'aria-label': label,
+            disabled,
+            className: cx('fw-switch', checked && 'is-on'),
+            onClick: () => onChange(!checked),
+            'data-fw': dataFw,
+          },
+          h('span', { className: 'fw-switch-knob' }),
+        ),
+      )
+    }
+
+    function Coin({ children, className }) {
+      return h(
+        'span',
+        { className: cx('fw-coin', className) },
+        h(Art, { name: 'coin.svg', className: 'fw-coin-icon', alt: '' }),
+        children,
+      )
+    }
+
+    function Pill({ children, tone = 'default', className }) {
+      return h('span', { className: cx('fw-pill', `fw-pill--${tone}`, className) }, children)
+    }
+
+    function Toast({ children, tone }) {
+      return h('div', { className: cx('fw-toast', tone === 'success' && 'fw-toast--success'), role: 'status', 'aria-live': 'polite' }, children)
+    }
+
+    // ------------------------------------------------------------------ hooks
+    function useMediaQuery(query) {
+      const [matches, setMatches] = useState(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+        return window.matchMedia(query).matches
+      })
+      useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+        const media = window.matchMedia(query)
+        const onChange = () => setMatches(media.matches)
+        onChange()
+        if (typeof media.addEventListener === 'function') {
+          media.addEventListener('change', onChange)
+          return () => media.removeEventListener('change', onChange)
+        }
+        media.addListener(onChange)
+        return () => media.removeListener(onChange)
+      }, [query])
+      return matches
+    }
+
+    function useViewportSize() {
+      const [size, setSize] = useState(() => ({
+        width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+        height: typeof window !== 'undefined' ? window.innerHeight : 800,
+      }))
+      useEffect(() => {
+        if (typeof window === 'undefined') return undefined
+        const update = () => setSize(prev => (
+          prev.width === window.innerWidth && prev.height === window.innerHeight
+            ? prev
+            : { width: window.innerWidth, height: window.innerHeight }
+        ))
+        update()
+        window.addEventListener('resize', update)
+        return () => window.removeEventListener('resize', update)
+      }, [])
+      return size
+    }
+
+    function readActiveLocale(getActiveLocale) {
+      try {
+        const value = typeof getActiveLocale === 'function' ? getActiveLocale() : ''
+        return typeof value === 'string' && value ? value : 'zh'
+      } catch {
+        return 'zh'
+      }
+    }
+
+    // Re-renders the overlay on a DSH language change (in addition to the
+    // reactive `t` seat that `locale: NS` provides).
+    function useActiveLocale(getActiveLocale, subscribeLocale) {
+      const [active, setActive] = useState(() => readActiveLocale(getActiveLocale))
+      useEffect(() => {
+        let unsubscribe = null
+        const sync = () => {
+          const next = readActiveLocale(getActiveLocale)
+          setActive(prev => (prev === next ? prev : next))
+        }
+        sync()
+        if (typeof subscribeLocale === 'function') {
+          try {
+            unsubscribe = subscribeLocale(sync)
+          } catch {
+            unsubscribe = null
+          }
+        }
+        return () => {
+          if (typeof unsubscribe === 'function') {
+            try { unsubscribe() } catch { /* ignore */ }
+          }
+        }
+      }, [getActiveLocale, subscribeLocale])
+      return active
+    }
+
+    // ------------------------------------------------------------------ data hook
+    function useFocusWorld() {
+      const [snapshot, setSnapshot] = useState(null)
+      const [now, setNow] = useState(() => Date.now())
+      const [loaded, setLoaded] = useState(false)
+      const [loadFailed, setLoadFailed] = useState(false)
+      const [toast, setToast] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const lockRef = useRef(false)
+      const snapshotRef = useRef(null)
+      const requestQueueRef = useRef(Promise.resolve())
+      const pendingActionsRef = useRef(0)
+
+      useEffect(() => {
+        snapshotRef.current = snapshot
+      }, [snapshot])
+
+      const showToast = useCallback(input => {
+        const base = typeof input === 'string' ? { key: input } : (input || { key: 'errorGeneric' })
+        setToast({ ...base, id: `${Date.now()}-${Math.random()}` })
+      }, [])
+      const showError = showToast
+      const dismissToast = useCallback(() => setToast(null), [])
+
+      // All state reading and mutating requests go through one chain. The Host
+      // processes them in send order, so responses can never overwrite a newer
+      // world with an older snapshot — and ordering does not depend on the
+      // wall clock, which may be rolled back.
+      const enqueueRequest = useCallback(task => {
+        const next = requestQueueRef.current.then(task, task)
+        requestQueueRef.current = next.then(() => undefined, () => undefined)
+        return next
+      }, [])
+
+      const refresh = useCallback((options = {}) => {
+        const quiet = options.quiet !== false
+        if (lockRef.current) return Promise.resolve()
+        lockRef.current = true
+        return enqueueRequest(async () => {
+          try {
+            const response = await fetch(`${API}/snapshot`, {
+              headers: { accept: 'application/json' },
+              cache: 'no-store',
+            })
+            let body = null
+            try {
+              body = await response.json()
+            } catch {
+              body = null
+            }
+            if (!response.ok || !body || body.ok !== true) {
+              throw hostFailure(errorFromBody(body, response.status))
+            }
+            setSnapshot(body.snapshot)
+            setLoaded(true)
+            setLoadFailed(false)
+          } catch (err) {
+            setLoaded(true)
+            if (!snapshotRef.current) setLoadFailed(true)
+            if (!quiet) {
+              if (err && err.focusWorldHost) {
+                showError({ code: err.code, message: err.hostMessage, fallbackKey: 'errorConnect' })
+              } else {
+                showError({ key: 'errorConnect' })
+              }
+            }
+          } finally {
+            lockRef.current = false
+          }
+        })
+      }, [enqueueRequest, showError])
+
+      const act = useCallback((type, payload = {}) => {
+        pendingActionsRef.current += 1
+        setBusy(true)
+        const run = async () => {
+          try {
+            const response = await fetch(`${API}/action`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', accept: 'application/json' },
+              body: JSON.stringify({ type, ...payload }),
+            })
+            let body = null
+            try {
+              body = await response.json()
+            } catch {
+              body = null
+            }
+            if (!response.ok || !body || body.ok !== true) {
+              throw hostFailure(errorFromBody(body, response.status))
+            }
+            setSnapshot(body.snapshot)
+            setLoaded(true)
+            setLoadFailed(false)
+            return { ok: true, result: body.result ?? null }
+          } catch (err) {
+            if (err && err.focusWorldHost) {
+              showError({ code: err.code, message: err.hostMessage, fallbackKey: 'errorGeneric' })
+            } else {
+              showError({ key: 'errorGeneric' })
+            }
+            refresh({ quiet: true })
+            return { ok: false }
+          }
+        }
+        return enqueueRequest(run).finally(() => {
+          pendingActionsRef.current -= 1
+          if (pendingActionsRef.current === 0) setBusy(false)
+        })
+      }, [enqueueRequest, refresh, showError])
+
+      // Import replaces the whole save. On failure the local snapshot is left
+      // untouched; on success it comes straight from the Host response.
+      const importSave = useCallback(envelope => {
+        pendingActionsRef.current += 1
+        setBusy(true)
+        const run = async () => {
+          try {
+            const response = await fetch(`${API}/import`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', accept: 'application/json' },
+              cache: 'no-store',
+              body: JSON.stringify(envelope),
+            })
+            let body = null
+            try {
+              body = await response.json()
+            } catch {
+              body = null
+            }
+            if (response.status === 413) {
+              throw hostFailure({ code: 'import-too-large', message: '', status: 413 })
+            }
+            if (!response.ok || !body || body.ok !== true || !body.snapshot) {
+              throw hostFailure(errorFromBody(body, response.status))
+            }
+            setSnapshot(body.snapshot)
+            setLoaded(true)
+            setLoadFailed(false)
+            return { ok: true, snapshot: body.snapshot }
+          } catch (err) {
+            if (err && err.focusWorldHost) {
+              showError({ code: err.code || null, message: err.hostMessage || '', fallbackKey: 'importFailed' })
+            } else {
+              showError({ key: 'importFailed' })
+            }
+            return { ok: false }
+          }
+        }
+        return enqueueRequest(run).finally(() => {
+          pendingActionsRef.current -= 1
+          if (pendingActionsRef.current === 0) setBusy(false)
+        })
+      }, [enqueueRequest, showError])
+
+      // Export only reads the authenticated export route; it never touches the
+      // local world. The caller downloads the returned text as a local file.
+      const exportSave = useCallback(() => {
+        return enqueueRequest(async () => {
+          try {
+            const response = await fetch(`${API}/export`, {
+              headers: { accept: 'application/json' },
+              cache: 'no-store',
+            })
+            let text = ''
+            try {
+              text = await response.text()
+            } catch {
+              text = ''
+            }
+            let body = null
+            try {
+              body = JSON.parse(text)
+            } catch {
+              body = null
+            }
+            if (!response.ok) {
+              throw hostFailure(errorFromBody(body, response.status))
+            }
+            if (!body || typeof body !== 'object' || body.format !== 'focus-world-save' || body.formatVersion !== 1 || !body.state || typeof body.state !== 'object') {
+              const failure = new Error('invalid export envelope')
+              failure.focusWorldInvalidExport = true
+              throw failure
+            }
+            return {
+              ok: true,
+              text,
+              filename: `focus-world-save-${stampForFile(new Date())}.json`,
+            }
+          } catch (err) {
+            if (err && err.focusWorldHost) {
+              showError({ code: err.code || null, message: err.hostMessage || '', fallbackKey: 'exportFailed' })
+            } else if (err && err.focusWorldInvalidExport) {
+              showError({ key: 'exportInvalid' })
+            } else {
+              showError({ key: 'exportFailed' })
+            }
+            return { ok: false }
+          }
+        })
+      }, [enqueueRequest, showError])
+
+      useEffect(() => {
+        refresh({ quiet: false })
+      }, [refresh])
+
+      const mode = snapshot?.derived?.mode || 'idle'
+      useEffect(() => {
+        const interval = mode === 'idle' ? 20000 : 5000
+        const timer = setInterval(() => {
+          // Pausing polls while the window/tab is away is what lets the Host
+          // observe a real absence (>= 30 s) and produce its welcome-back
+          // report, instead of silently harvesting every 20 s in the background.
+          if (document.visibilityState === 'visible' && document.hasFocus()) refresh({ quiet: true })
+        }, interval)
+        return () => clearInterval(timer)
+      }, [mode, refresh])
+
+      useEffect(() => {
+        const onFocus = () => {
+          if (document.visibilityState === 'visible') refresh({ quiet: true })
+        }
+        const onVisibility = () => {
+          if (document.visibilityState === 'visible' && document.hasFocus()) refresh({ quiet: true })
+        }
+        document.addEventListener('visibilitychange', onVisibility)
+        window.addEventListener('focus', onFocus)
+        return () => {
+          document.removeEventListener('visibilitychange', onVisibility)
+          window.removeEventListener('focus', onFocus)
+        }
+      }, [refresh])
+
+      useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 500)
+        return () => clearInterval(timer)
+      }, [])
+
+      const sessionId = snapshot?.state?.session?.id
+      const sessionEndsAt = snapshot?.state?.session?.endsAt
+      const sessionPausedAt = snapshot?.state?.session?.pausedAt
+      const sessionFlow = isFlowSession(snapshot?.state?.session)
+      useEffect(() => {
+        if (!sessionId || sessionPausedAt != null || sessionFlow) return undefined
+        const endsAt = Number(sessionEndsAt)
+        if (!Number.isFinite(endsAt)) return undefined
+        const delay = Math.max(0, endsAt - Date.now()) + 300
+        const timer = setTimeout(() => refresh({ quiet: true }), delay)
+        return () => clearTimeout(timer)
+      }, [sessionId, sessionEndsAt, sessionPausedAt, sessionFlow, refresh])
+
+      useEffect(() => {
+        if (!toast) return undefined
+        const timer = setTimeout(() => setToast(null), 5000)
+        return () => clearTimeout(timer)
+      }, [toast])
+
+      return {
+        snapshot,
+        now,
+        loaded,
+        loadFailed,
+        toast,
+        busy,
+        act,
+        refresh,
+        showError,
+        showToast,
+        dismissToast,
+        importSave,
+        exportSave,
+      }
+    }
+
+
+    // ------------------------------------------------------------------ styles
+    const CSS = `
+.fw-root {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  pointer-events: none;
+  font-family: inherit;
+  color: var(--dsw-alias-label-primary, #2b2620);
+}
+.fw-root * { box-sizing: border-box; }
+.fw-root button, .fw-modal button, .fw-backdrop button, .fw-backdrop input { font: inherit; }
+.fw-root :focus-visible, .fw-modal :focus-visible, .fw-backdrop :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 2px; }
+
+.fw-capsule {
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  width: 314px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  box-shadow: 0 14px 38px rgba(38, 31, 22, .18), 0 2px 5px rgba(38, 31, 22, .06);
+  overflow: hidden;
+  animation: fw-rise .22s ease-out both;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fw-capsule.is-placed { position: fixed; margin: 0; animation: none; z-index: 2; }
+.fw-capsule.is-dragging { cursor: grabbing; animation: none; box-shadow: 0 20px 48px rgba(38, 31, 22, .26), 0 2px 6px rgba(38, 31, 22, .08); }
+.fw-capsule-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 14px;
+}
+.fw-capsule-main:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #f3ede0) 55%, transparent); }
+.fw-capsule-art {
+  width: 86px;
+  height: 58px;
+  flex: 0 0 86px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #c9dce3;
+  position: relative;
+}
+.fw-capsule-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fw-capsule-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fw-capsule-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--dsw-alias-label-secondary, #746a5a);
+}
+.fw-capsule-kicker .fw-live-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--dsw-alias-brand-primary, #4d8a73); }
+.fw-capsule-kicker .fw-live-dot.is-break { background: var(--dsw-alias-state-warn-primary, #c49a62); }
+.fw-capsule-kicker .fw-live-dot.is-paused { background: var(--dsw-alias-state-idle-primary, #b8ad99); }
+.fw-capsule-time { font-size: 21px; line-height: 1.05; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.fw-capsule-desc { font-size: 11px; line-height: 1.25; color: var(--dsw-alias-label-secondary, #746a5a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-capsule-action { display: flex; align-items: center; justify-content: center; padding: 0 2px 0 0; }
+.fw-capsule-play {
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-bg-base, #fff);
+  background: var(--dsw-alias-brand-primary, #4d7a67);
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(47, 86, 69, .25);
+  transition: transform .15s ease, filter .15s ease;
+}
+.fw-capsule-play:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.fw-capsule-play:active { transform: translateY(0); }
+.fw-capsule-chevron { width: 32px; height: 32px; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-mini {
+  pointer-events: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  color: var(--dsw-alias-label-primary, #2b2620);
+  box-shadow: 0 8px 20px rgba(38, 31, 22, .14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fw-mini:hover { background: var(--dsw-alias-bg-layer-2, #f3ede0); }
+
+.fw-panel {
+  pointer-events: auto;
+  width: 430px;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100vh - 36px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  box-shadow: 0 24px 70px rgba(31, 25, 18, .24), 0 3px 10px rgba(31, 25, 18, .08);
+  overflow: hidden;
+  animation: fw-rise .2s ease-out both;
+}
+.fw-panel:focus, .fw-panel:focus-visible { outline: none; }
+.fw-panel * { box-sizing: border-box; }
+.fw-panel-top { position: relative; padding: 12px 12px 0; flex: 0 0 auto; }
+.fw-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 560 / 260;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #c9dce3;
+  isolation: isolate;
+}
+.fw-scene-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fw-scene-title {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .9);
+  color: #3e372c;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .03em;
+  box-shadow: 0 2px 8px rgba(70, 54, 32, .12);
+  backdrop-filter: blur(6px);
+}
+.fw-scene-title-icon, .fw-inline-icon { width: 15px; height: 15px; object-fit: contain; display: block; }
+.fw-panel-close {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  z-index: 6;
+  background: rgba(255, 250, 240, .9);
+  color: #3e372c;
+  box-shadow: 0 2px 8px rgba(70, 54, 32, .12);
+  backdrop-filter: blur(6px);
+}
+.fw-panel-close:hover { background: #fff7e8; color: #2b231a; }
+.fw-helper {
+  position: absolute;
+  left: 16px;
+  bottom: 8px;
+  z-index: 4;
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgba(40, 33, 22, .2));
+  animation: fw-bob 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.fw-scene-status {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .9);
+  color: #3e372c;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(70, 54, 32, .12);
+  backdrop-filter: blur(6px);
+}
+.fw-season-chip {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .84);
+  color: #3e372c;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(70, 54, 32, .1);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.fw-deco {
+  position: absolute;
+  z-index: 3;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(40, 33, 22, .22));
+}
+.fw-deco--lantern { left: 64%; top: 45%; width: 5.6%; animation: fw-sway 4.4s ease-in-out infinite; }
+.fw-deco--birdhouse { left: 20%; top: 21%; width: 7%; animation: fw-bob 3.4s ease-in-out infinite; }
+.fw-deco--swing { left: 21%; top: 54%; width: 9%; transform-origin: top center; animation: fw-swing 3.8s ease-in-out infinite; }
+.fw-deco--mailbox { left: 73.5%; top: 60%; width: 5.8%; }
+.fw-season-tint { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .3s ease; }
+.fw-season-tint.is-spring { background: linear-gradient(180deg, rgba(255, 214, 224, .14), rgba(176, 216, 164, .07)); }
+.fw-season-tint.is-summer { background: linear-gradient(180deg, rgba(255, 236, 160, .14), rgba(120, 190, 168, .08)); }
+.fw-season-tint.is-autumn { background: linear-gradient(180deg, rgba(255, 190, 112, .17), rgba(196, 144, 84, .07)); }
+.fw-season-tint.is-winter { background: linear-gradient(180deg, rgba(200, 224, 244, .20), rgba(150, 184, 206, .09)); }
+.fw-season-tint.is-rain { background: linear-gradient(180deg, rgba(86, 116, 138, .20), rgba(66, 96, 116, .11)); }
+.fw-season-tint.is-snow { background: linear-gradient(180deg, rgba(214, 230, 244, .18), rgba(170, 196, 214, .09)); }
+.fw-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-repeat: repeat;
+  opacity: .5;
+}
+.fw-particles--weather { z-index: 2; opacity: .45; }
+.fw-particles--season { animation: fw-tile-down 18s linear infinite; }
+.fw-particles--season.is-summer { animation-name: fw-tile-up; animation-duration: 22s; opacity: .52; }
+.fw-particles--season.is-autumn { animation-duration: 15s; }
+.fw-particles--season.is-winter { animation-duration: 26s; opacity: .36; }
+.fw-particles--weather.is-rain { animation: fw-tile-rain .95s linear infinite; opacity: .36; }
+.fw-particles--weather.is-snow { animation: fw-tile-snow 17s linear infinite; opacity: .55; }
+.fw-panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 18px; }
+.fw-panel-scroll::-webkit-scrollbar { width: 8px; }
+.fw-panel-scroll::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+.fw-resource-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 11px 2px 0; }
+.fw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-2, rgba(128, 110, 84, .1));
+  color: var(--dsw-alias-label-primary, #2b2620);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fw-chip img { width: 16px; height: 16px; display: block; object-fit: contain; }
+.fw-chip--muted { color: var(--dsw-alias-label-secondary, #746a5a); font-weight: 500; }
+.fw-chip--mode { color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-focusbar {
+  margin-top: 12px;
+  padding: 13px 13px 12px;
+  border-radius: 17px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .14));
+  background: var(--dsw-alias-bg-layer-2, #f6f0e4);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fw-focusbar-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fw-focusbar-kicker { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-focusbar-title { font-size: 15px; line-height: 1.25; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-focusbar-time { font-size: 25px; line-height: 1; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.fw-focusbar-sub { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); line-height: 1.35; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-focusbar-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+.fw-focusbar-row { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.fw-focusbar-confirm { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); max-width: 160px; line-height: 1.4; text-align: right; }
+
+.fw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease, filter .15s ease;
+}
+.fw-btn:hover:not(:disabled):not([aria-disabled="true"]) { filter: brightness(1.03); }
+.fw-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }
+.fw-btn:disabled, .fw-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.fw-btn--sm { height: 28px; padding: 0 10px; font-size: 11.5px; }
+.fw-btn--md { height: 34px; padding: 0 14px; font-size: 12.5px; }
+.fw-btn--lg { height: 42px; padding: 0 18px; font-size: 13.5px; border-radius: 14px; }
+.fw-btn--primary { background: var(--dsw-alias-brand-primary, #4d7a67); color: var(--dsw-alias-bg-base, #fff); box-shadow: 0 3px 8px rgba(41, 82, 63, .16); }
+.fw-btn--primary:hover:not(:disabled) { background: var(--dsw-alias-brand-primary, #4d7a67); filter: brightness(1.06); }
+.fw-btn--secondary { background: var(--dsw-alias-bg-layer-1, #fffdf7); border-color: var(--dsw-alias-border-l1, rgba(80, 65, 45, .16)); color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-btn--secondary:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-btn--ghost { background: transparent; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-btn--ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2, rgba(128, 110, 84, .1)); color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-btn--quiet { background: transparent; color: var(--dsw-alias-label-secondary, #746a5a); padding-left: 6px; padding-right: 6px; }
+.fw-btn--danger { background: transparent; color: var(--dsw-alias-state-error-primary, #b55242); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 30%, transparent); }
+.fw-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 8%, transparent); }
+.fw-btn--block { width: 100%; }
+.fw-icon-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #746a5a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fw-icon-btn:hover { background: var(--dsw-alias-bg-layer-2, rgba(128, 110, 84, .1)); color: var(--dsw-alias-label-primary, #2b2620); }
+
+.fw-tabs { display: flex; gap: 3px; padding: 4px; margin: 13px 0 12px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-tab {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #746a5a);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.fw-tab:hover { color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-tab.is-active { background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); box-shadow: 0 1px 4px rgba(38, 31, 22, .08); }
+
+.fw-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 2px 8px; }
+.fw-section-title { font-size: 12px; font-weight: 650; letter-spacing: .04em; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-section-hint { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-section-copy { margin: 0 2px 10px; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fw-plot {
+  position: relative;
+  height: 116px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .14));
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-2, #f6f0e4);
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  text-align: left;
+  isolation: isolate;
+}
+.fw-plot:hover:not(:disabled) { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 45%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .14))); }
+.fw-plot:disabled { cursor: default; }
+.fw-plot-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: .95; }
+.fw-plot-art {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 56px;
+  height: 56px;
+  transform: translateX(-50%);
+  object-fit: contain;
+  z-index: -1;
+  filter: drop-shadow(0 2px 2px rgba(35, 30, 20, .25));
+}
+.fw-plot-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 7px 8px;
+  background: linear-gradient(to top, rgba(35, 30, 20, .76), rgba(35, 30, 20, .35) 70%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.fw-plot-name { font-size: 11px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-plot-meta { font-size: 9.5px; line-height: 1.25; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-plot-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .28); z-index: 2; }
+.fw-plot-progress-fill { height: 100%; background: var(--dsw-alias-brand-primary, #5d9279); border-radius: 0 99px 99px 0; transition: width .35s linear; }
+.fw-plot.is-empty .fw-plot-info { background: linear-gradient(to top, rgba(35, 30, 20, .5), transparent); }
+.fw-plot.is-locked { color: rgba(255, 255, 255, .8); }
+.fw-plot.is-locked .fw-plot-bg { filter: grayscale(.55) brightness(.72); }
+.fw-plot-lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #fff; font-size: 10px; font-weight: 600; text-align: center; padding: 0 4px; text-shadow: 0 1px 3px rgba(0,0,0,.35); background: rgba(38, 31, 22, .18); }
+.fw-plot.is-selected { border-color: var(--dsw-alias-brand-primary, #4d7a67); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 22%, transparent); }
+
+.fw-picker { margin-top: 9px; padding: 10px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); }
+.fw-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-picker-title { font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-picker-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.fw-picker-option { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .15)); background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.fw-picker-option:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-picker-option:disabled { opacity: .45; cursor: not-allowed; }
+.fw-picker-option img { width: 24px; height: 24px; object-fit: contain; display: block; }
+.fw-picker-cost { font-weight: 500; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-upgrades { display: flex; flex-direction: column; gap: 7px; }
+.fw-upgrade { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 14px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-upgrade.is-owned { background: transparent; border-style: dashed; }
+.fw-upgrade-thumb { width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain; display: block; }
+.fw-upgrade-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fw-upgrade-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fw-upgrade-title .fw-owned-mark { display: inline-flex; align-items: center; gap: 3px; color: var(--dsw-alias-state-success-primary, #4f8562); font-size: 10.5px; font-weight: 600; }
+.fw-upgrade-desc { font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-upgrade-meta { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-upgrade-action { flex: 0 0 auto; }
+.fw-upgrade-locked { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); text-align: right; max-width: 104px; line-height: 1.4; }
+.fw-subhead { margin-top: 16px; }
+
+.fw-journal-group + .fw-journal-group { margin-top: 17px; }
+.fw-journal-header { display: flex; align-items: center; gap: 7px; margin: 0 2px 8px; }
+.fw-journal-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-journal-count { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-journal-list { display: flex; flex-direction: column; gap: 7px; }
+.fw-discovery { padding: 10px 11px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .13)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-discovery.is-rare { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 45%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .13))); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 9%, var(--dsw-alias-bg-layer-2, #f6f0e4)); }
+.fw-discovery.is-unknown { border-style: dashed; background: transparent; }
+.fw-discovery-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fw-discovery-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; }
+.fw-discovery-title img { width: 16px; height: 16px; object-fit: contain; display: block; }
+.fw-discovery-text { margin-top: 5px; font-size: 11.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-discovery.is-unknown .fw-discovery-title, .fw-discovery.is-unknown .fw-discovery-text { color: var(--dsw-alias-label-secondary, #746a5a); opacity: .72; font-weight: 500; }
+.fw-journal-locked { padding: 14px 13px; border: 1px dashed var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 14px; display: flex; gap: 9px; align-items: flex-start; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.fw-stat-card { padding: 9px 10px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .10)); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fw-stat-label { font-size: 10px; color: var(--dsw-alias-label-secondary, #746a5a); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-stat-value { font-size: 14px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-round-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.fw-round { padding: 10px 11px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); display: flex; flex-direction: column; gap: 5px; }
+.fw-round-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fw-round-time { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-round-duration { font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-primary, #2b2620); white-space: nowrap; }
+.fw-round-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-round-label { font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-primary, #2b2620); word-break: break-word; }
+.fw-round-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-round-finds { font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-empty { padding: 18px 14px; border: 1px dashed var(--dsw-alias-border-l1, rgba(80, 65, 45, .2)); border-radius: 14px; text-align: center; }
+.fw-empty-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-empty-text { margin-top: 4px; font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-settings-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.fw-minute-chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .15)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.fw-minute-chip.is-active { background: var(--dsw-alias-brand-primary, #4d7a67); border-color: transparent; color: var(--dsw-alias-bg-base, #fff); }
+.fw-minute-chip:disabled { opacity: .5; cursor: not-allowed; }
+.fw-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .1)); }
+.fw-settings-row:last-child { border-bottom: 0; }
+.fw-setting-copy { flex: 1; min-width: 0; }
+.fw-setting-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-setting-hint { margin-top: 3px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-number { width: 64px; height: 30px; border-radius: 9px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16)); background: var(--dsw-alias-bg-layer-1, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); text-align: center; font-size: 12px; padding: 0 4px; }
+.fw-number:focus { outline: 2px solid var(--dsw-alias-brand-primary, #4d7a67); outline-offset: 1px; }
+.fw-toggle-inline { display: flex; align-items: center; gap: 6px; }
+.fw-switch { width: 36px; height: 21px; border-radius: 999px; border: 0; padding: 2px; background: var(--dsw-alias-border-l2, rgba(92, 78, 58, .28)); cursor: pointer; display: inline-flex; align-items: center; transition: background .18s ease; flex: 0 0 auto; }
+.fw-switch.is-on { background: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-switch:disabled { opacity: .45; cursor: not-allowed; }
+.fw-switch-knob { width: 17px; height: 17px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .18s ease; }
+.fw-switch.is-on .fw-switch-knob { transform: translateX(15px); background: var(--dsw-alias-bg-base, #fff); }
+.fw-block { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); background: var(--dsw-alias-bg-layer-2, rgba(128, 110, 84, .06)); }
+.fw-block-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: flex; align-items: center; gap: 6px; }
+.fw-block-hint { margin-top: 3px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.fw-ambient-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.fw-ambient-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.fw-range { flex: 1; min-width: 110px; accent-color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-range-value { min-width: 38px; text-align: right; font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); font-variant-numeric: tabular-nums; }
+.fw-ambient-status { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); margin-top: 8px; line-height: 1.4; }
+.fw-ambient-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--dsw-alias-border-l2, rgba(92, 78, 58, .35)); flex: 0 0 auto; }
+.fw-ambient-dot.is-playing { background: var(--dsw-alias-state-success-primary, #4f8562); }
+.fw-ambient-dot.is-pending { background: var(--dsw-alias-state-warn-primary, #c49a62); }
+.fw-import-confirm { margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 30%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 5%, transparent); }
+.fw-import-confirm-title { font-size: 11.5px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-import-confirm-text { margin-top: 4px; font-size: 10.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-import-file { margin-top: 4px; font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); word-break: break-all; }
+.fw-import-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fw-import-error { margin-top: 8px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-state-error-primary, #b55242); }
+.fw-file-input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; }
+.fw-danger-zone { margin-top: 16px; padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 25%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 4%, transparent); }
+.fw-danger-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); margin-bottom: 4px; }
+.fw-danger-copy { font-size: 10.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); margin-bottom: 9px; }
+.fw-danger-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.fw-about { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .1)); font-size: 10.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-about strong { color: var(--dsw-alias-label-primary, #2b2620); font-weight: 600; }
+
+.fw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(31, 26, 19, .42);
+  animation: fw-fade .16s ease-out both;
+}
+.fw-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  pointer-events: auto;
+  background: rgba(31, 26, 19, .30);
+  animation: fw-fade .16s ease-out both;
+}
+.fw-modal {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 780px);
+  overflow: hidden;
+  padding: 19px 20px 18px;
+  border-radius: 24px;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  box-shadow: 0 28px 80px rgba(20, 16, 10, .32), 0 3px 10px rgba(20, 16, 10, .1);
+  color: var(--dsw-alias-label-primary, #2b2620);
+  animation: fw-rise .2s ease-out both;
+  position: relative;
+  font-family: inherit;
+}
+.fw-modal-head { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.fw-modal-headtext { min-width: 0; }
+.fw-eyebrow { font-size: 10.5px; font-weight: 650; letter-spacing: .09em; color: var(--dsw-alias-label-secondary, #746a5a); margin-bottom: 5px; }
+.fw-modal-title { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; color: var(--dsw-alias-label-primary, #2b2620); padding-right: 30px; }
+.fw-modal-close { flex: 0 0 auto; margin: -4px -6px 0 0; }
+.fw-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; padding-right: 2px; }
+.fw-modal-body::-webkit-scrollbar { width: 8px; }
+.fw-modal-body::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+.fw-modal-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.fw-modal-foot .fw-grow { flex: 1; }
+.fw-modal-foot-note { font-size: 10.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-hero { position: relative; width: 100%; aspect-ratio: 560 / 260; border-radius: 17px; overflow: hidden; background: #c9dce3; margin-bottom: 14px; }
+.fw-hero .fw-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fw-hero-helper { position: absolute; left: 18px; bottom: 10px; width: 68px; height: 68px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(40, 33, 22, .2)); animation: fw-bob 2.8s ease-in-out infinite; }
+.fw-intro { font-size: 13px; line-height: 1.7; color: var(--dsw-alias-label-primary, #2b2620); margin: 0 0 12px; }
+.fw-intro strong { font-weight: 650; }
+.fw-bullets { display: flex; flex-direction: column; gap: 7px; margin: 0 0 14px; }
+.fw-bullet { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .09)); }
+.fw-bullet-icon { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 12%, transparent); color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-bullet-icon img { width: 17px; height: 17px; object-fit: contain; display: block; }
+.fw-bullet-copy { font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-bullet-copy span { display: block; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); margin-top: 2px; }
+.fw-private-note { display: flex; gap: 8px; align-items: flex-start; font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); margin: 4px 0 0; }
+.fw-private-note .fw-dot { flex: 0 0 auto; width: 6px; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--dsw-alias-state-success-primary, #4f8562); }
+
+.fw-field { margin-bottom: 13px; }
+.fw-field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11.5px; font-weight: 600; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-field-label small { font-weight: 500; color: var(--dsw-alias-label-secondary, #746a5a); font-size: 10.5px; }
+.fw-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fw-choice { height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .15)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-primary, #2b2620); font-size: 12px; font-weight: 600; cursor: pointer; }
+.fw-choice:hover { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-choice.is-active { background: var(--dsw-alias-brand-primary, #4d7a67); border-color: transparent; color: var(--dsw-alias-bg-base, #fff); }
+.fw-mode-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); margin-bottom: 8px; }
+.fw-mode-switch .fw-choice { border-color: transparent; background: transparent; height: 32px; }
+.fw-mode-switch .fw-choice.is-active { background: var(--dsw-alias-brand-primary, #4d7a67); color: var(--dsw-alias-bg-base, #fff); }
+.fw-mode-help { margin: 0 0 12px; padding: 9px 11px; border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 7%, transparent); font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-text-input, .fw-number-input { box-sizing: border-box; width: 100%; height: 36px; padding: 0 11px; border-radius: 11px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16)); background: var(--dsw-alias-bg-layer-1, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); font-size: 12.5px; }
+.fw-text-input::placeholder { color: var(--dsw-alias-label-secondary, #746a5a); opacity: .7; }
+.fw-text-input:focus, .fw-number-input:focus { outline: 2px solid var(--dsw-alias-brand-primary, #4d7a67); outline-offset: 1px; }
+.fw-number-inline { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); flex-wrap: wrap; }
+.fw-number-inline .fw-number-input { width: 86px; height: 32px; }
+.fw-destinations { display: flex; flex-direction: column; gap: 7px; }
+.fw-destination { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 11px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .14)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-primary, #2b2620); text-align: left; cursor: pointer; }
+.fw-destination:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-destination.is-active { border-color: var(--dsw-alias-brand-primary, #4d7a67); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 16%, transparent); }
+.fw-destination:disabled { opacity: .55; cursor: not-allowed; }
+.fw-destination-icon { width: 30px; height: 30px; border-radius: 10px; background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 10%, transparent); display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-brand-primary, #4d7a67); flex: 0 0 auto; }
+.fw-destination-icon img { width: 21px; height: 21px; object-fit: contain; display: block; }
+.fw-destination-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fw-destination-name { font-size: 12px; font-weight: 650; }
+.fw-destination-blurb { font-size: 10.5px; line-height: 1.45; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-plan-line { display: flex; align-items: flex-start; gap: 7px; padding: 10px 11px; margin-top: 4px; border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 7%, transparent); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; line-height: 1.55; }
+.fw-plan-line .fw-plan-icon { flex: 0 0 auto; margin-top: 1px; color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-plan-line strong { font-weight: 650; }
+.fw-dsh-picker { padding: 10px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); }
+.fw-dsh-hint { margin: 0 0 7px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-dsh-list { display: flex; flex-direction: column; gap: 7px; max-height: 170px; overflow-y: auto; padding-right: 2px; }
+.fw-dsh-session { display: flex; flex-direction: column; gap: 4px; }
+.fw-dsh-session-btn { display: block; width: 100%; text-align: left; padding: 6px 9px; border-radius: 9px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .14)); background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11px; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-dsh-session-btn:hover { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
+.fw-dsh-todos { display: flex; flex-direction: column; gap: 3px; padding-left: 8px; }
+.fw-dsh-todos-title { font-size: 10px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-dsh-todo { display: block; width: 100%; text-align: left; padding: 4px 8px; border-radius: 7px; border: 1px dashed var(--dsw-alias-border-l1, rgba(80, 65, 45, .16)); background: transparent; color: var(--dsw-alias-label-secondary, #746a5a); font-size: 10.5px; line-height: 1.4; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-dsh-todo:hover { color: var(--dsw-alias-label-primary, #2b2620); border-color: var(--dsw-alias-brand-primary, #4d7a67); }
+
+.fw-report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fw-report-event + .fw-report-event { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); }
+.fw-report-event-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.fw-report-event-title { font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-report-meta { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); margin-bottom: 8px; }
+.fw-report-quote { margin: 0 0 9px; padding: 8px 10px; border-left: 2px solid var(--dsw-alias-brand-primary, #4d7a67); background: var(--dsw-alias-bg-layer-2, #f6f0e4); border-radius: 0 10px 10px 0; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-harvest { display: flex; flex-direction: column; gap: 5px; margin: 8px 0; padding: 10px 11px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .08)); }
+.fw-harvest-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-harvest-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-harvest-row b { color: var(--dsw-alias-label-primary, #2b2620); font-weight: 600; }
+.fw-report-finds { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.fw-report-dupe { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 11px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); font-size: 11.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-report-dupe b { color: var(--dsw-alias-label-primary, #2b2620); font-weight: 600; }
+.fw-break-note { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--dsw-alias-label-secondary, #746a5a); margin-right: auto; }
+.fw-break-note strong { color: var(--dsw-alias-label-primary, #2b2620); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.fw-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  max-width: min(90vw, 560px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .18));
+  box-shadow: 0 12px 32px rgba(31, 25, 18, .22);
+  color: var(--dsw-alias-label-primary, #2b2620);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+  text-align: center;
+  animation: fw-fade .16s ease-out both;
+}
+.fw-toast--success { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #4f8562) 42%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .18))); }
+.fw-error-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  box-shadow: 0 10px 26px rgba(31, 25, 18, .16);
+  color: var(--dsw-alias-label-primary, #2b2620);
+  font-size: 12px;
+  cursor: pointer;
+}
+.fw-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 650; letter-spacing: .02em; white-space: nowrap; }
+.fw-pill--default { background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-pill--success { background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #4f8562) 14%, transparent); color: var(--dsw-alias-state-success-primary, #4f8562); }
+.fw-pill--warm { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 18%, transparent); color: var(--dsw-alias-state-warn-primary, #9d6c37); }
+.fw-pill--rare { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 26%, transparent); color: var(--dsw-alias-state-warn-primary, #8d6420); }
+.fw-pill--muted { background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.fw-coin-icon { width: 16px; height: 16px; object-fit: contain; display: block; }
+
+@keyframes fw-bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
+@keyframes fw-rise { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes fw-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fw-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes fw-swing { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes fw-tile-down { from { background-position: 0 0; } to { background-position: var(--fw-tile, 64px) calc(var(--fw-tile, 64px) * 4); } }
+@keyframes fw-tile-up { from { background-position: 0 0; } to { background-position: calc(var(--fw-tile, 96px) * -1) calc(var(--fw-tile, 96px) * -3); } }
+@keyframes fw-tile-rain { from { background-position: 0 0; } to { background-position: var(--fw-tile, 34px) calc(var(--fw-tile, 34px) * 6); } }
+@keyframes fw-tile-snow { from { background-position: 0 0; } to { background-position: var(--fw-tile, 50px) calc(var(--fw-tile, 50px) * 4); } }
+@media (max-width: 1024px) {
+  .fw-root { right: 12px; bottom: 12px; }
+  .fw-capsule { width: 294px; }
+  .fw-panel { width: 404px; }
+}
+@media (max-width: 760px) {
+  .fw-capsule { display: none; }
+  .fw-panel { width: calc(100vw - 20px); max-height: calc(100vh - 20px); border-radius: 20px; }
+  .fw-scene { aspect-ratio: 16 / 8; }
+  .fw-backdrop { padding: 10px; align-items: flex-end; }
+  .fw-modal { max-height: 90vh; border-radius: 20px; padding: 16px; }
+  .fw-season-chip { top: 8px; }
+}
+@media (max-width: 420px) {
+  .fw-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-root *, .fw-backdrop *, .fw-backdrop, .fw-panel-backdrop { animation: none !important; transition: none !important; }
+  .fw-capsule { animation: none !important; }
+}
+`
+
+
+    // ------------------------------------------------------------------ small views
+    function WelcomeModal({ snapshot, busy, onStart, onExplore, onDismiss, t }) {
+      const state = snapshot.state
+      const minutes = state.settings.defaultFocusMin
+      if (!snapshot) return null
+      return h(
+        Modal,
+        {
+          title: t('welcomeTitle'),
+          eyebrow: t('appName'),
+          t,
+          dataFw: 'onboarding',
+          width: 500,
+          onClose: onDismiss,
+          className: 'fw-welcome',
+        },
+        h(
+          'div',
+          { className: 'fw-hero' },
+          h(Art, { name: 'island.svg', alt: '', className: 'fw-hero-img' }),
+          h(Art, { name: 'helper-idle.svg', alt: '', className: 'fw-hero-helper' }),
+        ),
+        h('p', { className: 'fw-intro' }, t('welcomeIntro')),
+        h(
+          'div',
+          { className: 'fw-bullets' },
+          h(
+            'div',
+            { className: 'fw-bullet' },
+            h('span', { className: 'fw-bullet-icon' }, h(Art, { name: 'leaf.svg', alt: '' })),
+            h(
+              'div',
+              { className: 'fw-bullet-copy' },
+              t('welcomeBullet1'),
+              h('span', null, t('welcomeBullet1Sub')),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'fw-bullet' },
+            h('span', { className: 'fw-bullet-icon' }, h(Art, { name: 'compass.svg', alt: '' })),
+            h(
+              'div',
+              { className: 'fw-bullet-copy' },
+              t('welcomeBullet2'),
+              h('span', null, t('welcomeBullet2Sub')),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'fw-bullet' },
+            h('span', { className: 'fw-bullet-icon' }, h(Art, { name: 'spark.svg', alt: '' })),
+            h(
+              'div',
+              { className: 'fw-bullet-copy' },
+              t('welcomeBullet3'),
+              h('span', null, t('welcomeBullet3Sub')),
+            ),
+          ),
+        ),
+        h(
+          'p',
+          { className: 'fw-private-note' },
+          h('span', { className: 'fw-dot' }),
+          h('span', null, t('welcomePrivacy')),
+        ),
+        h(
+          'div',
+          { className: 'fw-modal-foot' },
+          h(Button, { variant: 'ghost', size: 'md', onClick: onExplore, disabled: busy, 'data-fw': 'onboarding-explore' }, t('welcomeExplore')),
+          h(Button, { variant: 'primary', size: 'md', onClick: onStart, disabled: busy, 'data-autofocus': 'true', 'data-fw': 'onboarding-start' }, t('welcomeStart', { minutes })),
+        ),
+      )
+    }
+
+    // Rendered only while settings.linkDshSession is true, so no session data
+    // is read (the hook never runs) when the setting is off. It is a manual
+    // picker: nothing is injected into the label without a click.
+    const DSH_PICKER_LIMITS = Object.freeze({ sessions: 8, todosPerSession: 4, todosTotal: 12 })
+
+    /**
+     * Privacy-minimized picker rows. The first pass inspects only non-content
+     * metadata (id, updatedAt, origin, blank), sorts and slices to the displayed
+     * sessions. Only those rows' titles and at most the displayed todo budget
+     * are then read from the useSessions snapshot.
+     */
+    function pickDshSessions(sessionState) {
+      const byId = sessionState?.byId && typeof sessionState.byId === 'object' ? sessionState.byId : {}
+      const ids = Array.isArray(sessionState?.ids) ? sessionState.ids : Object.keys(byId)
+      const candidates = []
+      for (const id of ids) {
+        const session = byId[id]
+        if (!session || session.origin === 'subagent' || session.blank) continue
+        candidates.push({ id, updatedAt: Number(session.updatedAt) || 0 })
+      }
+      candidates.sort((a, b) => b.updatedAt - a.updatedAt)
+
+      const rows = []
+      let todoBudget = DSH_PICKER_LIMITS.todosTotal
+      for (const candidate of candidates.slice(0, DSH_PICKER_LIMITS.sessions)) {
+        const session = byId[candidate.id]
+        const title = String(session.displayTitle || session.title || '').trim()
+        if (!title) continue
+        const take = Math.max(0, Math.min(DSH_PICKER_LIMITS.todosPerSession, todoBudget))
+        let todos = []
+        if (take > 0) {
+          const rawTodos = sessionState?.projectionsBySession?.[candidate.id]?.values?.todos
+          if (Array.isArray(rawTodos)) {
+            todos = rawTodos
+              .filter(todo => todo && typeof todo.content === 'string' && todo.content.trim() !== '' && todo.status !== 'completed')
+              .slice(0, take)
+              .map(todo => todo.content.trim())
+            todoBudget -= todos.length
+          }
+        }
+        rows.push({ id: candidate.id, title, updatedAt: candidate.updatedAt, todos })
+      }
+      return rows
+    }
+
+    function DshSessionPicker({ t, useSessions, onPick }) {
+      let sessionState = null
+      try {
+        sessionState = useSessions(snapshot => snapshot)
+      } catch {
+        sessionState = null
+      }
+      const rows = pickDshSessions(sessionState)
+      return h(
+        'div',
+        { className: 'fw-field fw-dsh-picker', 'data-fw': 'dsh-picker' },
+        h('div', { className: 'fw-field-label' }, h('span', null, t('dshPickerTitle')), h('small', null, t('dshPickerSessions'))),
+        h('p', { className: 'fw-dsh-hint' }, t('dshPickerHint')),
+        rows.length === 0
+          ? h('div', { className: 'fw-setting-hint' }, t('dshPickerEmpty'))
+          : h(
+            'div',
+            { className: 'fw-dsh-list', role: 'group', 'aria-label': t('dshPickerSessions') },
+            rows.map(session => h(
+              'div',
+              { key: session.id, className: 'fw-dsh-session' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'fw-dsh-session-btn',
+                  title: session.title,
+                  'aria-label': t('dshPickerPickSession', { title: session.title }),
+                  onClick: () => onPick(session.title),
+                  'data-fw': 'dsh-session',
+                },
+                session.title,
+              ),
+              session.todos.length > 0
+                ? h(
+                  'div',
+                  { className: 'fw-dsh-todos' },
+                  h('div', { className: 'fw-dsh-todos-title' }, t('dshPickerTodos')),
+                  session.todos.map((todo, index) => h(
+                    'button',
+                    {
+                      key: `${session.id}-todo-${index}`,
+                      type: 'button',
+                      className: 'fw-dsh-todo',
+                      title: todo,
+                      'aria-label': t('dshPickerPickTodo', { todo }),
+                      onClick: () => onPick(todo),
+                      'data-fw': 'dsh-todo',
+                    },
+                    todo,
+                  )),
+                )
+                : null,
+            )),
+          ),
+      )
+    }
+
+    function StartSheet({ snapshot, busy, onStart, onClose, t, content, useSessions }) {
+      const state = snapshot.state
+      const presets = content.focusPresets || [15, 25, 50]
+      const defaultMinutes = state.settings.defaultFocusMin
+      const initialCustom = !presets.includes(defaultMinutes)
+      const [mode, setMode] = useState('fixed')
+      const [duration, setDuration] = useState(initialCustom ? 'custom' : String(defaultMinutes))
+      const [custom, setCustom] = useState(String(defaultMinutes))
+      const [label, setLabel] = useState('')
+      const destinationOrder = content.destinationOrder || []
+      const [destinationId, setDestinationId] = useState(state.world.lastDestinationId || destinationOrder[0])
+      const minutes = duration === 'custom' ? Number(custom) : Number(duration)
+      const minutesValid = Number.isInteger(minutes) && minutes >= content.minFocusMinutes && minutes <= content.maxFocusMinutes
+      const preview = snapshot.derived?.startPreview || { enabled: false, count: 0, skipped: [], costGold: 0 }
+      const unlockedDest = new Set(state.world.unlockedDestinations || [])
+      const linkEnabled = state.settings.linkDshSession === true
+
+      useEffect(() => {
+        if (!destinationOrder.includes(destinationId)) setDestinationId(destinationOrder[0])
+      }, [])
+
+      const submit = () => {
+        if (busy) return
+        if (mode === 'flow') {
+          onStart({ mode: 'flow', label, destinationId })
+          return
+        }
+        if (!minutesValid) return
+        onStart({ mode: 'fixed', minutes, label, destinationId })
+      }
+
+      const submitLabel = busy
+        ? t('startBusy')
+        : mode === 'flow'
+          ? t('startCtaFlow')
+          : t('startCta', { minutes: minutesValid ? minutes : '–' })
+      const submitDisabled = busy || (mode === 'fixed' && !minutesValid)
+
+      return h(
+        Modal,
+        {
+          title: t('startTitle'),
+          eyebrow: t('appName'),
+          t,
+          dataFw: 'start-sheet',
+          width: 480,
+          onClose,
+          footer: h(
+            React.Fragment,
+            null,
+            h(
+              'span',
+              { className: 'fw-grow fw-modal-foot-note' },
+              mode === 'flow' ? t('startFootFlow') : t('startFootFixed'),
+            ),
+            h(Button, { variant: 'ghost', size: 'md', onClick: onClose, disabled: busy }, t('startLater')),
+            h(Button, { variant: 'primary', size: 'lg', onClick: submit, disabled: submitDisabled, 'data-fw': 'start-submit' }, submitLabel),
+          ),
+        },
+        h(
+          'div',
+          { className: 'fw-field' },
+          h('div', { className: 'fw-field-label' }, h('span', null, t('modeLabel'))),
+          h(
+            'div',
+            { className: 'fw-mode-switch', role: 'group', 'aria-label': t('modeLabel') },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: cx('fw-choice', mode === 'fixed' && 'is-active'),
+                'aria-pressed': mode === 'fixed' ? 'true' : 'false',
+                onClick: () => setMode('fixed'),
+                disabled: busy,
+                'data-autofocus': 'true',
+                'data-fw': 'mode-fixed',
+              },
+              t('modeFixed'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: cx('fw-choice', mode === 'flow' && 'is-active'),
+                'aria-pressed': mode === 'flow' ? 'true' : 'false',
+                onClick: () => setMode('flow'),
+                disabled: busy,
+                'data-fw': 'mode-flow',
+              },
+              t('modeFlow'),
+            ),
+          ),
+          mode === 'flow' ? h('p', { className: 'fw-mode-help', 'data-fw': 'flow-help' }, t('modeFlowHelp')) : null,
+        ),
+        mode === 'fixed'
+          ? h(
+            'div',
+            { className: 'fw-field' },
+            h('div', { className: 'fw-field-label' }, h('span', null, t('durationLabel')), h('small', null, t('durationRange', { min: content.minFocusMinutes, max: content.maxFocusMinutes }))),
+            h(
+              'div',
+              { className: 'fw-chips' },
+              presets.map(value => h('button', {
+                key: value,
+                type: 'button',
+                className: cx('fw-choice', duration === String(value) && 'is-active'),
+                'aria-pressed': duration === String(value) ? 'true' : 'false',
+                onClick: () => setDuration(String(value)),
+                'data-fw': `duration-${value}`,
+              }, t('minutesN', { value }))),
+              h('button', {
+                type: 'button',
+                className: cx('fw-choice', duration === 'custom' && 'is-active'),
+                'aria-pressed': duration === 'custom' ? 'true' : 'false',
+                onClick: () => setDuration('custom'),
+                'data-fw': 'duration-custom',
+              }, t('custom')),
+            ),
+            duration === 'custom'
+              ? h(
+                'div',
+                { className: 'fw-number-inline' },
+                h('span', null, t('minutesUnit')),
+                h('input', {
+                  type: 'number',
+                  className: 'fw-number-input',
+                  min: content.minFocusMinutes,
+                  max: content.maxFocusMinutes,
+                  step: 1,
+                  value: custom,
+                  onChange: event => setCustom(event.target.value),
+                  'aria-label': t('customAria'),
+                  'aria-invalid': minutesValid ? undefined : 'true',
+                  'aria-describedby': 'fw-custom-minutes-help',
+                  'data-fw': 'custom-minutes',
+                }),
+                minutesValid
+                  ? h('span', { id: 'fw-custom-minutes-help', role: 'status' }, t('customPreview', { minutes }))
+                  : h('span', { id: 'fw-custom-minutes-help', role: 'status' }, t('customInvalid', { min: content.minFocusMinutes, max: content.maxFocusMinutes })),
+              )
+              : null,
+          )
+          : null,
+        h(
+          'div',
+          { className: 'fw-field' },
+          h('div', { className: 'fw-field-label' }, h('span', null, t('labelTitle')), h('small', null, t('labelHint'))),
+          h('input', {
+            type: 'text',
+            className: 'fw-text-input',
+            value: label,
+            maxLength: 40,
+            placeholder: t('labelPlaceholder'),
+            onChange: event => setLabel(event.target.value),
+            'aria-label': t('labelAria'),
+            'data-fw': 'focus-label',
+          }),
+        ),
+        linkEnabled
+          ? (typeof useSessions === 'function'
+            ? h(DshSessionPicker, {
+              t,
+              useSessions,
+              onPick: value => setLabel(String(value || '').slice(0, 40)),
+            })
+            : h(
+              'div',
+              { className: 'fw-field fw-dsh-picker', 'data-fw': 'dsh-picker' },
+              h('div', { className: 'fw-field-label' }, h('span', null, t('dshPickerTitle'))),
+              h('p', { className: 'fw-dsh-hint' }, t('dshPickerUnavailable')),
+            ))
+          : null,
+        h(
+          'div',
+          { className: 'fw-field' },
+          h('div', { className: 'fw-field-label' }, h('span', null, t('destTitle')), h('small', null, t('destHint'))),
+          h(
+            'div',
+            { className: 'fw-destinations' },
+            destinationOrder.map(id => {
+              const destination = content.destinations[id] || { name: id, blurb: '' }
+              const unlocked = unlockedDest.has(id)
+              const active = destinationId === id
+              return h(
+                'button',
+                {
+                  key: id,
+                  type: 'button',
+                  className: cx('fw-destination', active && 'is-active'),
+                  'aria-pressed': active ? 'true' : 'false',
+                  disabled: !unlocked || busy,
+                  onClick: () => setDestinationId(id),
+                  'data-fw': `destination-${id}`,
+                },
+                h('span', { className: 'fw-destination-icon' }, h(Art, { name: unlocked ? 'compass.svg' : 'spark.svg', alt: '' })),
+                h(
+                  'span',
+                  { className: 'fw-destination-copy' },
+                  h('span', { className: 'fw-destination-name' }, destination.name, ' ', unlocked ? null : h(Pill, { tone: 'muted' }, t('destLocked'))),
+                  h('span', { className: 'fw-destination-blurb' }, unlocked ? destination.blurb : t('destLockedBlurb')),
+                ),
+              )
+            }),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'fw-plan-line' },
+          h('span', { className: 'fw-plan-icon' }, h(Art, { name: 'leaf.svg', alt: '', className: 'fw-inline-icon' })),
+          h(
+            'span',
+            null,
+            preview.enabled
+              ? preview.count > 0
+                ? t('planSeeding', { count: preview.count, cost: preview.costGold })
+                : (Array.isArray(preview.skipped) && preview.skipped.length > 0 ? t('planNonePoor') : t('planAllPlanted'))
+              : t('planAutoOff'),
+            preview.enabled && Array.isArray(preview.skipped) && preview.skipped.length > 0 && preview.count > 0
+              ? h('span', { className: 'fw-setting-hint', style: { display: 'block', marginTop: 3 } }, t('planSkipped', { count: preview.skipped.length }))
+              : null,
+          ),
+        ),
+      )
+    }
+
+    function HarvestBlock({ harvest, totalGold, title, content, t }) {
+      if (!harvest || harvest.length === 0) return null
+      return h(
+        'div',
+        { className: 'fw-harvest' },
+        h(
+          'div',
+          { className: 'fw-harvest-title' },
+          h('span', null, title || t('harvestTitle')),
+          h(Coin, null, `+${totalGold}`),
+        ),
+        harvest.map(item => h(
+          'div',
+          { key: item.cropId || item.name, className: 'fw-harvest-row' },
+          h('span', null, `${localizedCropName(content, item.cropId, item.name)} ×${item.count}`),
+          h('b', null, `+${item.gold}`),
+        )),
+      )
+    }
+
+    function DiscoveryCard({ discovery, variant = 'journal', t }) {
+      if (!discovery) return null
+      const rare = discovery.rarity === 'rare'
+      return h(
+        'div',
+        { className: cx('fw-discovery', rare && 'is-rare', variant === 'report' && 'is-report') },
+        h(
+          'div',
+          { className: 'fw-discovery-head' },
+          h('div', { className: 'fw-discovery-title' }, h(Art, { name: 'spark.svg', alt: '' }), discovery.title),
+          h(Pill, { tone: rare ? 'rare' : 'default' }, rare ? t('rarityRare') : t('rarityCommon')),
+        ),
+        h('div', { className: 'fw-discovery-text' }, discovery.text),
+      )
+    }
+
+    function ReportEventView({ event, content, destinationName: fallbackDestination, t }) {
+      if (!event) return null
+      if (event.type === 'harvest') {
+        return h(
+          'section',
+          { className: 'fw-report-event' },
+          h(
+            'div',
+            { className: 'fw-report-event-head' },
+            h('span', { className: 'fw-report-event-title' }, t('reportHarvestTitle')),
+            h(Pill, { tone: 'warm' }, t('reportHarvestPill')),
+          ),
+          h(HarvestBlock, { harvest: event.harvest, totalGold: event.harvestGold, title: t('harvestTitle'), content, t }),
+        )
+      }
+      if (event.type !== 'focus') return null
+      const completed = event.status === 'completed'
+      const flow = isFlowEvent(event)
+      const destination = destinationName(content, event.destinationId, fallbackDestination || event.destinationName, t)
+      const finds = Array.isArray(event.discoveries) ? event.discoveries.map(item => localizedDiscovery(content, item)).filter(Boolean) : []
+      const newFinds = finds.filter(item => item.isNew)
+      const dupes = finds.filter(item => !item.isNew)
+      const focusedMs = Number.isFinite(Number(event.focusedMs)) ? Number(event.focusedMs) : 0
+      const shortEarly = !completed && focusedMs < 5 * 60 * 1000
+      const eventTitle = flow
+        ? (completed ? t('reportEventFlowDone') : t('reportEventFlowEarly'))
+        : (completed ? t('reportEventDone') : t('reportEventEarly'))
+      const pillText = flow
+        ? (completed ? t('reportPillFlowDone') : t('reportPillFlowEarly'))
+        : (completed ? t('reportPillDone') : t('reportPillEarly'))
+      const meta = flow
+        ? t('reportMetaFlow', { duration: fmtDuration(focusedMs, t), destination })
+        : t('reportMeta', { duration: fmtDuration(focusedMs, t), destination })
+      return h(
+        'section',
+        { className: 'fw-report-event' },
+        h(
+          'div',
+          { className: 'fw-report-event-head' },
+          h('span', { className: 'fw-report-event-title' }, eventTitle),
+          h(Pill, { tone: completed ? 'success' : 'warm' }, pillText),
+        ),
+        h('div', { className: 'fw-report-meta' }, meta),
+        event.label ? h('p', { className: 'fw-report-quote' }, `“${event.label}”`) : null,
+        h(HarvestBlock, { harvest: event.harvest, totalGold: event.harvestGold, title: t('harvestTitle'), content, t }),
+        h(
+          'div',
+          { className: 'fw-report-finds' },
+          newFinds.map(item => h(DiscoveryCard, { key: item.id, discovery: item, variant: 'report', t })),
+          dupes.map(item => h(
+            'div',
+            { key: item.id, className: 'fw-report-dupe' },
+            h('span', null, t('reportDupe', { title: item.title })),
+            h('b', null, t('reportDupeGold', { gold: item.convertedGold || 0 })),
+          )),
+          shortEarly
+            ? h('div', { className: 'fw-report-dupe' }, h('span', null, t('reportTooShort')), h('b', null, t('reportTooShortNext')))
+            : null,
+        ),
+      )
+    }
+
+    function ReportModal({ snapshot, now, busy, onAccept, onContinue, t, content }) {
+      const state = snapshot.state
+      const report = state.pendingReport
+      const session = state.session
+      if (!report) return null
+      const events = Array.isArray(report.events) ? report.events : []
+      const isBreak = session?.kind === 'break'
+      const isFocus = session?.kind === 'focus'
+      const breakRemaining = isBreak ? remainingOf(session, now) : 0
+      const canContinue = !isFocus
+      return h(
+        Modal,
+        {
+          title: reportTitle(events, t),
+          eyebrow: t('appName'),
+          t,
+          dataFw: 'report',
+          width: 500,
+          onClose: onAccept,
+          footer: h(
+            React.Fragment,
+            null,
+            isBreak
+              ? h(
+                'div',
+                { className: 'fw-break-note' },
+                h(Icon, { name: 'clock', size: 15 }),
+                h('span', null, `${t('reportBreakNote')} `, h('strong', null, fmtClock(breakRemaining))),
+              )
+              : null,
+            h(Button, { variant: 'secondary', size: 'md', onClick: onAccept, disabled: busy, 'data-autofocus': 'true', 'data-fw': 'report-accept' }, t('reportAccept')),
+            canContinue
+              ? h(Button, { variant: 'primary', size: 'md', onClick: onContinue, disabled: busy, 'data-fw': 'report-continue' }, isBreak ? t('reportContinueBreak') : t('reportContinue'))
+              : null,
+          ),
+        },
+        h(
+          'div',
+          { className: 'fw-report-summary' },
+          h(Pill, { tone: 'success' }, t('reportSummaryGrow')),
+          h(Pill, { tone: 'default' }, t('reportSummaryFound', { found: snapshot.derived?.uniqueDiscoveries ?? 0, total: snapshot.derived?.totalDiscoveries ?? 0 })),
+        ),
+        events.map((event, index) => h(ReportEventView, {
+          key: `${report.id || 'report'}-${index}`,
+          event,
+          content,
+          destinationName: event?.destinationName,
+          t,
+        })),
+      )
+    }
+
+
+    // ------------------------------------------------------------------ panel
+    function Panel({
+      snapshot,
+      now,
+      busy,
+      act,
+      onClose,
+      onOpenStart,
+      requestNotifyPermission,
+      showError,
+      t,
+      content,
+      lang,
+      ambient,
+      seasonInfo,
+      seasonEffects,
+      viewport,
+      capsuleCorner,
+      onCapsulePreset,
+      onResetCapsule,
+      onImport,
+      onExport,
+      useSessions,
+    }) {
+      const state = snapshot.state
+      const derived = snapshot.derived || {}
+      const [tab, setTab] = useState('island')
+      const [pickerPlot, setPickerPlot] = useState(null)
+      const [confirmEnd, setConfirmEnd] = useState(false)
+      const [confirmReset, setConfirmReset] = useState(false)
+      const [defaultDraft, setDefaultDraft] = useState(String(state.settings.defaultFocusMin))
+      const [volumeDraft, setVolumeDraft] = useState(() => {
+        const raw = Number(state.settings.ambientVolume)
+        return Number.isFinite(raw) ? clamp(raw, 0, 1) : 0.35
+      })
+      const [importCandidate, setImportCandidate] = useState(null)
+      const [importErrorKey, setImportErrorKey] = useState(null)
+      const [importing, setImporting] = useState(false)
+      const [exportBusy, setExportBusy] = useState(false)
+      const panelRef = useRef(null)
+      const lastPanelControlRef = useRef(null)
+      const wasBusyRef = useRef(false)
+      const volumeTimerRef = useRef(null)
+      const sentVolumeRef = useRef(0.35)
+      const fileInputRef = useRef(null)
+      const exportingBusyRef = useRef(false)
+      const session = state.session
+      const mode = session?.kind || 'idle'
+      const flow = isFlowSession(session)
+      const remaining = remainingOf(session, now)
+      const snapshotNow = Number.isFinite(Number(snapshot.now)) ? Number(snapshot.now) : now
+      const elapsedSince = Math.max(0, now - snapshotNow)
+      const liveElapsed = liveElapsedOf(session, now, snapshotNow)
+      const focusedLive = focusedOf(session, now, snapshotNow)
+      const rate = rateFor(snapshot)
+      const copy = modeCopy(state, t)
+      const presetMinutes = content.focusPresets || [15, 25, 50]
+      const destinationOrder = content.destinationOrder || []
+      const unlockedDestinations = Array.isArray(state.world.unlockedDestinations) ? state.world.unlockedDestinations : []
+      const settings = state.settings || {}
+      const ambientTrack = AMBIENT_TRACKS.includes(settings.ambientTrack) ? settings.ambientTrack : 'off'
+      const ambientVolume = clamp(Number.isFinite(Number(settings.ambientVolume)) ? Number(settings.ambientVolume) : 0.35, 0, 1)
+      const linkDsh = settings.linkDshSession === true
+      sentVolumeRef.current = ambientVolume
+
+      useEffect(() => {
+        setDefaultDraft(String(state.settings.defaultFocusMin))
+      }, [state.settings.defaultFocusMin])
+
+      // Keep the volume draft in sync when the persisted value changes, unless
+      // a local drag is in flight (the timer commits it shortly after).
+      useEffect(() => {
+        if (volumeTimerRef.current) return
+        setVolumeDraft(ambientVolume)
+      }, [ambientVolume])
+
+      useEffect(() => () => {
+        if (volumeTimerRef.current) {
+          clearTimeout(volumeTimerRef.current)
+          volumeTimerRef.current = null
+        }
+      }, [])
+
+      useEffect(() => {
+        const node = panelRef.current
+        if (!node) return undefined
+        const hasModalAbove = () => Boolean(document.querySelector('.fw-backdrop'))
+        const focusables = () => Array.from(node.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )).filter(element => element.getClientRects().length > 0)
+        const focusPanel = () => {
+          // If a modal (start sheet, report, onboarding) is layered on top, its
+          // own focus management wins. Otherwise put focus into the panel.
+          if (!node.isConnected || hasModalAbove()) return
+          if (!node.contains(document.activeElement)) node.focus({ preventScroll: true })
+        }
+        const frame = requestAnimationFrame(focusPanel)
+        const onFocusIn = event => {
+          if (hasModalAbove() || node.contains(event.target)) return
+          focusPanel()
+        }
+        const onKeyDown = event => {
+          if (event.key !== 'Tab' || hasModalAbove()) return
+          const items = focusables()
+          if (items.length === 0) {
+            event.preventDefault()
+            node.focus({ preventScroll: true })
+            return
+          }
+          const first = items[0]
+          const last = items[items.length - 1]
+          const current = document.activeElement
+          if (current === node) {
+            if (event.shiftKey) {
+              event.preventDefault()
+              last.focus()
+            }
+            return
+          }
+          if (!node.contains(current)) {
+            event.preventDefault()
+            ;(event.shiftKey ? last : first).focus()
+          } else if (event.shiftKey && current === first) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && current === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+        document.addEventListener('focusin', onFocusIn)
+        node.addEventListener('keydown', onKeyDown)
+        return () => {
+          cancelAnimationFrame(frame)
+          document.removeEventListener('focusin', onFocusIn)
+          node.removeEventListener('keydown', onKeyDown)
+        }
+      }, [])
+
+      useEffect(() => {
+        if (session?.kind === 'focus' && session.pausedAt == null) setConfirmEnd(false)
+      }, [session?.id, session?.pausedAt])
+
+      // Native `disabled` on the control being activated moves focus to
+      // <body> while the request is in flight. Once the request settles, put
+      // focus back on that control (or the panel) so a keyboard user does not
+      // lose their place after pause / resume / toggling a setting.
+      useEffect(() => {
+        const wasBusy = wasBusyRef.current
+        wasBusyRef.current = busy
+        if (!wasBusy || busy) return
+        const node = panelRef.current
+        if (!node || !node.isConnected || document.querySelector('.fw-backdrop')) return
+        const active = document.activeElement
+        if (active instanceof HTMLElement && active !== document.body && node.contains(active)) return
+        const previous = lastPanelControlRef.current
+        if (previous instanceof HTMLElement && previous.isConnected && !previous.disabled && node.contains(previous)) {
+          previous.focus({ preventScroll: true })
+          return
+        }
+        node.focus({ preventScroll: true })
+      }, [busy])
+
+      // ---- derived data for the panel
+      const plotTotal = Math.max(8, Array.isArray(state.world.plots) ? state.world.plots.length : 0, Number(state.world.plotCount) || 0)
+      const plots = []
+      for (let index = 0; index < plotTotal; index += 1) {
+        const unlocked = index < (Number(state.world.plotCount) || 0)
+        const plot = state.world.plots[index] || { cropId: null, growthMs: 0 }
+        const crop = plot.cropId ? content.crops[plot.cropId] : null
+        let progress = 0
+        let stage = 'seed'
+        let displayed = 0
+        if (crop) {
+          displayed = Math.min(crop.growMs, (Number(plot.growthMs) || 0) + elapsedSince * rate)
+          progress = clamp(displayed / crop.growMs, 0, 1)
+          stage = cropStage(plot.cropId, displayed, crop)
+        }
+        plots.push({ index, unlocked, plot, crop, progress, stage, mature: crop ? progress >= 1 : false })
+      }
+
+      const upgradeSource = Array.isArray(derived.upgrades) && derived.upgrades.length > 0
+        ? derived.upgrades
+        : (content.upgradeOrder || []).map(id => {
+          const def = content.upgrades[id] || { id, name: id, desc: '' }
+          const owned = Array.isArray(state.world.purchasedUpgrades) && state.world.purchasedUpgrades.includes(id)
+          return { ...def, id, owned, available: false, reason: owned ? null : 'prerequisite' }
+        })
+      const upgrades = upgradeSource.map(upgrade => localizedUpgradeView(content, upgrade))
+      const growthUpgrades = upgrades.filter(upgrade => upgrade.kind !== 'decoration')
+      const decoUpgrades = upgrades.filter(upgrade => upgrade.kind === 'decoration')
+      const ownedUpgrades = upgrades.filter(upgrade => upgrade.owned).length
+      const ownedDecos = decoUpgrades.filter(upgrade => upgrade.owned).length
+      const decorations = decorationList(upgrades)
+
+      const focusMinutesChip = Math.round(((Number(state.world.stats?.totalFocusMs) || 0) + focusedLive) / 60000)
+
+      // ---- history (local only; never sent anywhere)
+      const historySource = Array.isArray(state.history) ? state.history : []
+      const rounds = historySource
+        .filter(item => item && typeof item === 'object' && (item.kind === undefined || item.kind === 'focus'))
+        .slice(0, HISTORY_VIEW_LIMIT)
+      const completedRounds = rounds.filter(item => item.status === 'completed').length
+      const earlyRounds = rounds.length - completedRounds
+      const totalFocusedMs = rounds.reduce((sum, item) => {
+        const value = Number(item.focusedMs)
+        return sum + (Number.isFinite(value) && value > 0 ? value : 0)
+      }, 0)
+      const averageMs = rounds.length ? totalFocusedMs / rounds.length : 0
+      const completionRate = rounds.length ? Math.round((completedRounds / rounds.length) * 100) : 0
+
+      // ---- handlers
+      const handlePlant = async cropId => {
+        if (pickerPlot == null) return
+        const result = await act('plant', { plotIndex: pickerPlot, cropId })
+        if (result && result.ok) setPickerPlot(null)
+      }
+
+      const handleSetting = (key, value) => act('updateSettings', { patch: { [key]: value } })
+
+      const handleNotifyChange = async next => {
+        if (next) {
+          const allowed = await requestNotifyPermission()
+          if (!allowed) return
+        }
+        handleSetting('notify', next)
+      }
+
+      const commitDefaultDraft = () => {
+        const value = Number(defaultDraft)
+        if (!Number.isInteger(value) || value < content.minFocusMinutes || value > content.maxFocusMinutes) {
+          showError({ key: 'defaultDurationError', params: { min: content.minFocusMinutes, max: content.maxFocusMinutes } })
+          setDefaultDraft(String(state.settings.defaultFocusMin))
+          return
+        }
+        if (value !== state.settings.defaultFocusMin) handleSetting('defaultFocusMin', value)
+      }
+
+      const handleTrack = async nextTrack => {
+        if (!AMBIENT_TRACKS.includes(nextTrack) || nextTrack === ambientTrack) return
+        if (nextTrack === 'off') ambient.stop()
+        else if (ambient.playing || ambient.pending) ambient.play(nextTrack)
+        const result = await handleSetting('ambientTrack', nextTrack)
+        if (result && result.ok === false) ambient.stop()
+      }
+
+      const commitVolume = nextValue => {
+        if (volumeTimerRef.current) {
+          clearTimeout(volumeTimerRef.current)
+          volumeTimerRef.current = null
+        }
+        const rounded = Math.round(clamp(nextValue, 0, 1) * 100) / 100
+        if (Math.abs(rounded - sentVolumeRef.current) < 0.0001) return
+        sentVolumeRef.current = rounded
+        handleSetting('ambientVolume', rounded)
+      }
+
+      const handleVolumeChange = event => {
+        const next = clamp(Number(event.target.value), 0, 1)
+        setVolumeDraft(next)
+        ambient.setVolume(next)
+        if (volumeTimerRef.current) clearTimeout(volumeTimerRef.current)
+        volumeTimerRef.current = setTimeout(() => {
+          volumeTimerRef.current = null
+          commitVolume(next)
+        }, 350)
+      }
+
+      const flushVolume = () => {
+        if (volumeTimerRef.current) commitVolume(volumeDraft)
+      }
+
+      const openFilePicker = () => {
+        setImportErrorKey(null)
+        const input = fileInputRef.current
+        if (!input) return
+        try { input.value = '' } catch { /* ignore */ }
+        input.click()
+      }
+
+      const handleFileChosen = async event => {
+        const input = event.target
+        const file = input && input.files ? input.files[0] : null
+        if (input) {
+          try { input.value = '' } catch { /* ignore */ }
+        }
+        setImportErrorKey(null)
+        if (!file) return
+        if (Number(file.size) > MAX_IMPORT_BYTES) {
+          setImportCandidate(null)
+          setImportErrorKey('importTooLarge')
+          return
+        }
+        if (Number(file.size) === 0) {
+          setImportCandidate(null)
+          setImportErrorKey('importEmpty')
+          return
+        }
+        try {
+          const text = await readFileText(file)
+          const parsed = validateImportText(text)
+          if (!parsed.ok) {
+            setImportCandidate(null)
+            setImportErrorKey(parsed.key)
+            return
+          }
+          setImportCandidate({ fileName: String(file.name || 'focus-world-save.json'), envelope: parsed.envelope })
+        } catch {
+          setImportCandidate(null)
+          setImportErrorKey('importReadError')
+        }
+      }
+
+      const confirmImport = async () => {
+        if (!importCandidate || importing) return
+        setImporting(true)
+        const result = await onImport(importCandidate.envelope)
+        // On success the parent closes the panel and shows the success toast.
+        if (!result || !result.ok) setImporting(false)
+      }
+
+      const cancelImport = () => {
+        if (importing) return
+        setImportCandidate(null)
+        setImportErrorKey(null)
+      }
+
+      const handleExportClick = async () => {
+        if (exportBusy || exportingBusyRef.current) return
+        exportingBusyRef.current = true
+        setExportBusy(true)
+        try {
+          await onExport()
+        } finally {
+          exportingBusyRef.current = false
+          setExportBusy(false)
+        }
+      }
+
+      const moveTab = (nextId, focus) => {
+        setTab(nextId)
+        if (focus) {
+          requestAnimationFrame(() => {
+            const element = document.getElementById(`fw-tab-${nextId}`)
+            if (element instanceof HTMLElement) element.focus({ preventScroll: true })
+          })
+        }
+      }
+
+      const tabOrder = ['island', 'journal', 'stats', 'settings']
+      const tabLabels = {
+        island: t('tabIsland'),
+        journal: t('tabJournal'),
+        stats: t('tabStats'),
+        settings: t('tabSettings'),
+      }
+      const onTabKeyDown = (event, id) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        event.preventDefault()
+        const index = tabOrder.indexOf(id)
+        let nextIndex = index
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabOrder.length
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabOrder.length) % tabOrder.length
+        else if (event.key === 'Home') nextIndex = 0
+        else if (event.key === 'End') nextIndex = tabOrder.length - 1
+        moveTab(tabOrder[nextIndex], true)
+      }
+
+      const renderUpgrade = upgrade => {
+        const isDeco = upgrade.kind === 'decoration'
+        const thumb = isDeco ? decorationAsset(upgrade.id) : null
+        const reason = upgrade.reason
+        const meta = reason === 'prerequisite'
+          ? t('upgradePrereq')
+          : reason === 'insufficient-discoveries'
+            ? t('upgradeNeedDiscoveries', { n: upgrade.missingDiscoveries ?? 0 })
+            : reason === 'insufficient-gold'
+              ? t('upgradeNeedGold', { n: upgrade.missingGold ?? 0 })
+              : t('upgradeCost', { n: upgrade.costGold ?? 0 })
+        const lockedText = reason === 'prerequisite'
+          ? t('upgradeWaitingPrereq')
+          : reason === 'insufficient-discoveries'
+            ? t('upgradeWaitingDiscoveries')
+            : t('upgradeWaitingGold')
+        return h(
+          'div',
+          { key: upgrade.id, className: cx('fw-upgrade', upgrade.owned && 'is-owned'), 'data-fw': `upgrade-row-${upgrade.id}` },
+          thumb ? h(Art, { name: thumb, alt: '', className: 'fw-upgrade-thumb' }) : null,
+          h(
+            'div',
+            { className: 'fw-upgrade-copy' },
+            h(
+              'div',
+              { className: 'fw-upgrade-title' },
+              upgrade.name,
+              upgrade.owned
+                ? h('span', { className: 'fw-owned-mark' }, h(Icon, { name: 'check', size: 12 }), isDeco ? t('decoOwned') : t('upgradeOwned'))
+                : null,
+            ),
+            h('div', { className: 'fw-upgrade-desc' }, upgrade.desc),
+            !upgrade.owned ? h('div', { className: 'fw-upgrade-meta' }, meta) : null,
+          ),
+          h(
+            'div',
+            { className: 'fw-upgrade-action' },
+            upgrade.owned
+              ? h(Icon, { name: 'check', size: 18 })
+              : upgrade.available
+                ? h(Button, {
+                  variant: 'secondary',
+                  size: 'sm',
+                  onClick: () => act('buyUpgrade', { upgradeId: upgrade.id }),
+                  disabled: busy || mode === 'focus',
+                  'data-fw': `upgrade-${upgrade.id}`,
+                }, isDeco ? t('placeCost', { cost: upgrade.costGold }) : t('unlockCost', { cost: upgrade.costGold }))
+                : h('span', { className: 'fw-upgrade-locked' }, lockedText),
+          ),
+        )
+      }
+
+      const statCard = (key, label, value) => h(
+        'div',
+        { key, className: 'fw-stat-card', 'data-fw': `stat-${key}` },
+        h('div', { className: 'fw-stat-label' }, label),
+        h('div', { className: 'fw-stat-value' }, value),
+      )
+
+      const renderRound = (record, index) => {
+        const flowRound = isFlowRecord(record)
+        const completed = record.status === 'completed'
+        const actualMs = Number(record.focusedMs)
+        const hasDuration = Number.isFinite(actualMs) && actualMs >= 0
+        const destination = destinationName(content, record.destinationId, typeof record.destinationName === 'string' ? record.destinationName : '', t)
+        const statusLabel = completed ? t('roundStatusCompleted') : (flowRound ? t('roundStatusFlowEarly') : t('roundStatusEarly'))
+        const modeLabel = flowRound ? t('roundModeFlow') : t('roundModeFixed')
+        const label = typeof record.label === 'string' ? record.label.trim() : ''
+        const finds = Array.isArray(record.discoveries)
+          ? record.discoveries.map(item => localizedDiscovery(content, item)).filter(Boolean)
+          : []
+        const newTitles = finds.filter(item => item.isNew).map(item => item.title).filter(Boolean)
+        const repeatTitles = finds.filter(item => !item.isNew).map(item => item.title).filter(Boolean)
+        const harvestGold = Number(record.harvestGold) || (Array.isArray(record.harvest)
+          ? record.harvest.reduce((sum, part) => sum + (Number(part?.gold) || 0), 0)
+          : 0)
+        const separator = lang === 'zh' ? '、' : ', '
+        const summary = []
+        if (harvestGold > 0) summary.push(h(Pill, { key: 'harvest', tone: 'warm' }, t('statsHarvestGold', { gold: harvestGold })))
+        if (newTitles.length > 0) summary.push(h(Pill, { key: 'new', tone: 'success' }, t('statsNewFinds', { n: newTitles.length })))
+        if (repeatTitles.length > 0) summary.push(h(Pill, { key: 'repeat', tone: 'default' }, t('statsDupeFinds', { n: repeatTitles.length })))
+        const endedAt = Number(record.endedAt)
+        const startedAt = Number(record.startedAt)
+        const when = Number.isFinite(endedAt) && endedAt > 0 ? endedAt : startedAt
+        return h(
+          'li',
+          { key: record.id || `round-${index}`, className: 'fw-round', 'data-fw': 'stats-round' },
+          h(
+            'div',
+            { className: 'fw-round-head' },
+            h('span', { className: 'fw-round-time' }, formatDateTime(when, lang)),
+            h('span', { className: 'fw-round-duration' }, hasDuration ? fmtDuration(actualMs, t) : '—'),
+          ),
+          h(
+            'div',
+            { className: 'fw-round-meta' },
+            h(Pill, { tone: completed ? 'success' : 'warm' }, statusLabel),
+            h(Pill, { tone: 'default' }, modeLabel),
+            h('span', { className: 'fw-round-dest' }, destination),
+          ),
+          label ? h('div', { className: 'fw-round-label' }, t('statsLabel', { label })) : null,
+          summary.length > 0
+            ? h('div', { className: 'fw-round-summary' }, summary)
+            : h('div', { className: 'fw-round-summary' }, t('statsNoRewards')),
+          newTitles.length > 0 ? h('div', { className: 'fw-round-finds' }, t('statsNewList', { titles: newTitles.join(separator) })) : null,
+          repeatTitles.length > 0 ? h('div', { className: 'fw-round-finds' }, t('statsRepeatList', { titles: repeatTitles.join(separator) })) : null,
+        )
+      }
+
+      const ambientTrackLabel = track => t(AMBIENT_LABEL_KEYS[track] || 'ambientOff')
+      let ambientStatus = t('ambientOffState')
+      let ambientDotClass = ''
+      if (ambient.pending) {
+        ambientStatus = t('ambientStarting', { track: ambientTrackLabel(ambient.pending) })
+        ambientDotClass = 'is-pending'
+      } else if (ambient.playing) {
+        ambientStatus = t('ambientPlaying', { track: ambientTrackLabel(ambient.playing) })
+        ambientDotClass = 'is-playing'
+      } else if (ambientTrack !== 'off') {
+        ambientStatus = t('ambientStopped', { track: ambientTrackLabel(ambientTrack) })
+      }
+      const playUnavailable = ambientTrack === 'off'
+        || ambient.pending === ambientTrack
+        || ambient.playing === ambientTrack
+      const stopUnavailable = !ambient.playing && !ambient.pending
+
+      const capsuleCorners = [
+        { id: 'br', labelKey: 'capsuleCornerBR' },
+        { id: 'bl', labelKey: 'capsuleCornerBL' },
+      ]
+
+
+      const helperAsset = mode === 'focus' && session?.pausedAt == null
+        ? 'helper-work.svg'
+        : mode === 'break' || (mode === 'focus' && session?.pausedAt != null)
+          ? 'helper-rest.svg'
+          : 'helper-idle.svg'
+      const statusLabel = mode === 'focus'
+        ? (session?.pausedAt != null ? t('statusPaused') : t('statusFocusing'))
+        : mode === 'break'
+          ? t('statusBreak')
+          : t('statusIdle')
+      const startPreview = derived.startPreview || { enabled: false, count: 0, skipped: [], costGold: 0 }
+      const fieldsCopy = startPreview.enabled
+        ? startPreview.count > 0
+          ? t('fieldsAuto', { count: startPreview.count, cost: startPreview.costGold })
+          : (Array.isArray(startPreview.skipped) && startPreview.skipped.length > 0 ? t('fieldsPartial') : t('fieldsAllPlanted'))
+        : t('fieldsOff')
+      const destinationNow = mode === 'focus' ? destinationName(content, session.destinationId, '', t) : ''
+      const seasonLabel = t(SEASON_LABEL_KEYS[seasonInfo?.season] || 'seasonSpring')
+      const weatherLabel = t(WEATHER_LABEL_KEYS[seasonInfo?.weather] || 'weatherClear')
+
+      return h(
+        'section',
+        {
+          ref: panelRef,
+          tabIndex: -1,
+          className: 'fw-panel',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'data-fw': 'panel',
+          'aria-label': t('appName'),
+          onClickCapture: event => {
+            const target = event.target instanceof Element
+              ? event.target.closest('button, [role="switch"], input, select, textarea')
+              : null
+            if (target) lastPanelControlRef.current = target
+          },
+        },
+        h(
+          'div',
+          { className: 'fw-panel-top' },
+          h(
+            'div',
+            { className: 'fw-scene', 'data-fw': 'scene' },
+            h(Art, { name: 'island.svg', alt: '', className: 'fw-scene-img' }),
+            seasonEffects ? h(SeasonLayer, { seasonInfo, t }) : null,
+            decorations.map(deco => h(Art, {
+              key: deco.id,
+              name: deco.asset,
+              alt: '',
+              className: cx('fw-deco', `fw-deco--${deco.id.replace(/^deco-/, '')}`),
+              'data-fw': deco.id,
+            })),
+            h(Art, { name: helperAsset, alt: '', className: 'fw-helper' }),
+            h(
+              'div',
+              { className: 'fw-scene-title' },
+              h(Art, { name: 'leaf.svg', alt: '', className: 'fw-scene-title-icon' }),
+              t('appName'),
+            ),
+            seasonEffects
+              ? h('div', { className: 'fw-season-chip', 'data-fw': 'season-label', 'aria-hidden': 'true' }, t('seasonWeather', { season: seasonLabel, weather: weatherLabel }))
+              : null,
+            h('div', { className: 'fw-scene-status', 'data-fw': 'scene-status' }, statusLabel),
+            h(IconButton, { icon: 'close', label: t('closePanelAria'), className: 'fw-panel-close', onClick: onClose }),
+          ),
+          h(
+            'div',
+            { className: 'fw-resource-row' },
+            h('span', { className: 'fw-chip', 'data-fw': 'chip-coins' }, h(Art, { name: 'coin.svg', alt: '' }), t('chipCoins', { coins: state.world.coins })),
+            h('span', { className: 'fw-chip', 'data-fw': 'chip-focus' }, h(Art, { name: 'leaf.svg', alt: '' }), t('chipFocusMin', { minutes: Math.max(0, focusMinutesChip) })),
+            h('span', { className: 'fw-chip', 'data-fw': 'chip-found' }, h(Art, { name: 'compass.svg', alt: '' }), t('chipFound', { found: derived.uniqueDiscoveries ?? 0, total: derived.totalDiscoveries ?? 0 })),
+            h('span', { className: 'fw-chip fw-chip--mode', 'data-fw': 'chip-mode' }, copy.short),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'fw-panel-scroll' },
+          h(
+            'div',
+            { className: 'fw-focusbar', 'data-fw': 'focusbar' },
+            h(
+              'div',
+              { className: 'fw-focusbar-main' },
+              h('div', { className: 'fw-focusbar-kicker', 'data-fw': 'focusbar-kicker' }, copy.kicker),
+              mode === 'idle'
+                ? h('div', { className: 'fw-focusbar-title' }, copy.title)
+                : h(
+                  React.Fragment,
+                  null,
+                  h(
+                    'div',
+                    {
+                      className: 'fw-focusbar-time',
+                      'data-fw': 'focusbar-time',
+                      'aria-label': mode === 'focus'
+                        ? (flow ? t('elapsedAria', { time: fmtElapsed(liveElapsed) }) : t('remainingAria', { time: fmtClock(remaining) }))
+                        : t('remainingAria', { time: fmtClock(remaining) }),
+                    },
+                    mode === 'focus' ? (flow ? fmtElapsed(liveElapsed) : fmtClock(remaining)) : fmtClock(remaining),
+                  ),
+                  h(
+                    'div',
+                    { className: 'fw-focusbar-sub' },
+                    mode === 'focus'
+                      ? `${session.label ? `${session.label} · ` : ''}${destinationNow}`
+                      : t('breakSub'),
+                  ),
+                ),
+            ),
+            h(
+              'div',
+              { className: 'fw-focusbar-actions' },
+              mode === 'idle'
+                ? h(Button, { variant: 'primary', size: 'md', onClick: onOpenStart, disabled: busy, 'data-fw': 'open-start' }, t('startFocus'))
+                : mode === 'focus'
+                  ? h(
+                    React.Fragment,
+                    null,
+                    h(
+                      'div',
+                      { className: 'fw-focusbar-row' },
+                      session.pausedAt != null
+                        ? h(Button, { variant: 'secondary', size: 'sm', onClick: () => act('resumeFocus'), disabled: busy, 'data-fw': 'resume-focus' }, t('resumeButton'))
+                        : h(Button, { variant: 'secondary', size: 'sm', onClick: () => act('pauseFocus'), disabled: busy, 'data-fw': 'pause-focus' }, t('pauseButton')),
+                      h(
+                        Button,
+                        {
+                          variant: 'ghost',
+                          size: 'sm',
+                          onClick: () => setConfirmEnd(value => !value),
+                          disabled: busy,
+                          'aria-expanded': confirmEnd ? 'true' : 'false',
+                          'data-fw': 'end-focus-open',
+                        },
+                        confirmEnd ? t('cancelEnd') : (flow ? t('endFlow') : t('endEarly')),
+                      ),
+                    ),
+                    confirmEnd
+                      ? h(
+                        'div',
+                        { className: 'fw-focusbar-row' },
+                        h('span', { className: 'fw-focusbar-confirm', 'data-fw': 'end-focus-copy' }, t('confirmEndDuration', { duration: fmtDuration(focusedLive, t) })),
+                        h(
+                          Button,
+                          {
+                            variant: 'danger',
+                            size: 'sm',
+                            onClick: () => { setConfirmEnd(false); act('endFocusEarly') },
+                            disabled: busy,
+                            'aria-label': flow ? t('endFlowConfirmAria') : t('endConfirmAria'),
+                            'data-fw': 'end-focus-confirm',
+                          },
+                          flow ? t('endFlowConfirmButton') : t('endConfirmButton'),
+                        ),
+                      )
+                      : null,
+                  )
+                  : h(Button, { variant: 'ghost', size: 'sm', onClick: () => act('skipBreak'), disabled: busy, 'data-fw': 'skip-break' }, t('skipBreak')),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'fw-tabs', role: 'tablist', 'aria-label': t('panelTabsAria') },
+            tabOrder.map(id => h(
+              'button',
+              {
+                key: id,
+                id: `fw-tab-${id}`,
+                type: 'button',
+                role: 'tab',
+                'aria-selected': tab === id,
+                'aria-controls': tab === id ? `fw-tabpanel-${id}` : undefined,
+                tabIndex: tab === id ? 0 : -1,
+                className: cx('fw-tab', tab === id && 'is-active'),
+                onClick: () => setTab(id),
+                onKeyDown: event => onTabKeyDown(event, id),
+                'data-fw': `tab-${id}`,
+              },
+              tabLabels[id],
+            )),
+          ),
+          h(
+            'div',
+            {
+              id: `fw-tabpanel-${tab}`,
+              role: 'tabpanel',
+              'aria-labelledby': `fw-tab-${tab}`,
+              className: 'fw-tabpanel',
+              tabIndex: 0,
+              'data-fw': `tabpanel-${tab}`,
+            },
+            tab === 'island'
+              ? h(
+                React.Fragment,
+                null,
+                h(
+                  'div',
+                  { className: 'fw-section-head' },
+                  h('div', { className: 'fw-section-title' }, t('fieldsTitle')),
+                  h('div', { className: 'fw-section-hint' }, session?.kind === 'focus' ? t('fieldsHintFocus') : t('fieldsHintIdle')),
+                ),
+                h('p', { className: 'fw-section-copy' }, fieldsCopy),
+                h(
+                  'div',
+                  { className: 'fw-plots' },
+                  plots.map(plot => h(
+                    'button',
+                    {
+                      key: plot.index,
+                      type: 'button',
+                      className: cx('fw-plot', !plot.unlocked && 'is-locked', plot.crop && 'is-planted', !plot.crop && plot.unlocked && 'is-empty', pickerPlot === plot.index && 'is-selected'),
+                      disabled: !plot.unlocked || Boolean(plot.crop) || mode === 'focus' || busy,
+                      onClick: () => setPickerPlot(pickerPlot === plot.index ? null : plot.index),
+                      title: !plot.unlocked ? t('plotLocked') : plot.crop ? plot.crop.name : t('plotTapTitle'),
+                      'aria-label': !plot.unlocked
+                        ? t('plotAriaLocked', { index: plot.index + 1 })
+                        : plot.crop
+                          ? t('plotAriaCrop', { index: plot.index + 1, crop: plot.crop.name, percent: Math.round(plot.progress * 100) })
+                          : t('plotAriaEmpty', { index: plot.index + 1 }),
+                      'data-fw': 'plot',
+                      'data-plot-index': plot.index,
+                    },
+                    h(Art, { name: 'plot-empty.svg', alt: '', className: 'fw-plot-bg' }),
+                    plot.crop ? h(Art, { name: cropArt(plot.plot.cropId, plot.stage), alt: '', className: 'fw-plot-art' }) : null,
+                    !plot.unlocked
+                      ? h('div', { className: 'fw-plot-lock' }, h(Icon, { name: 'lock', size: 18 }), t('plotLocked'))
+                      : h(
+                        React.Fragment,
+                        null,
+                        h(
+                          'div',
+                          { className: 'fw-plot-info' },
+                          h('div', { className: 'fw-plot-name' }, plot.crop ? plot.crop.name : t('plotEmpty')),
+                          h('div', { className: 'fw-plot-meta' }, plot.crop
+                            ? plot.mature
+                              ? t('plotMature')
+                              : t('plotGrowing', { percent: Math.round(plot.progress * 100) })
+                            : t('plotTapHint')),
+                        ),
+                        plot.crop
+                          ? h('div', { className: 'fw-plot-progress' }, h('div', { className: 'fw-plot-progress-fill', style: { width: `${Math.round(plot.progress * 100)}%` } }))
+                          : null,
+                      ),
+                  )),
+                ),
+                pickerPlot != null
+                  ? h(
+                    'div',
+                    { className: 'fw-picker' },
+                    h(
+                      'div',
+                      { className: 'fw-picker-head' },
+                      h('span', { className: 'fw-picker-title' }, t('pickerTitle', { index: pickerPlot + 1 })),
+                      h(Button, { variant: 'quiet', size: 'sm', onClick: () => setPickerPlot(null) }, t('cancel')),
+                    ),
+                    h(
+                      'div',
+                      { className: 'fw-picker-options' },
+                      (content.cropOrder || []).filter(cropId => Array.isArray(state.world.unlockedCrops) && state.world.unlockedCrops.includes(cropId)).map(cropId => {
+                        const crop = content.crops[cropId]
+                        if (!crop) return null
+                        const affordable = state.world.coins >= crop.seedCost
+                        return h(
+                          'button',
+                          {
+                            key: cropId,
+                            type: 'button',
+                            className: 'fw-picker-option',
+                            disabled: !affordable || busy,
+                            onClick: () => handlePlant(cropId),
+                            title: affordable ? t('pickTitle', { cost: crop.seedCost, name: crop.name }) : t('pickTitlePoor', { cost: crop.seedCost }),
+                            'data-fw': `pick-${cropId}`,
+                          },
+                          h(Art, { name: cropArt(cropId, 'young'), alt: '' }),
+                          crop.name,
+                          h('span', { className: 'fw-picker-cost' }, t('coinsAmount', { coins: crop.seedCost })),
+                        )
+                      }),
+                    ),
+                  )
+                  : null,
+                h(
+                  'div',
+                  { className: 'fw-section-head' },
+                  h('div', { className: 'fw-section-title' }, t('upgradesTitle')),
+                  h('div', { className: 'fw-section-hint' }, t('upgradesOwned', { owned: ownedUpgrades, total: upgrades.length })),
+                ),
+                h(
+                  'div',
+                  { className: 'fw-upgrades', 'data-fw': 'growth-upgrades' },
+                  growthUpgrades.map(renderUpgrade),
+                ),
+                decoUpgrades.length > 0
+                  ? h(
+                    React.Fragment,
+                    null,
+                    h(
+                      'div',
+                      { className: 'fw-section-head fw-subhead' },
+                      h('div', { className: 'fw-section-title' }, t('decoTitle')),
+                      h('div', { className: 'fw-section-hint' }, t('decoOwnedCount', { owned: ownedDecos, total: decoUpgrades.length })),
+                    ),
+                    h(
+                      'div',
+                      { className: 'fw-upgrades', 'data-fw': 'deco-upgrades' },
+                      decoUpgrades.map(renderUpgrade),
+                    ),
+                  )
+                  : null,
+              )
+              : null,
+            tab === 'journal'
+              ? h(
+                React.Fragment,
+                null,
+                h('p', { className: 'fw-section-copy' }, t('journalIntro')),
+                destinationOrder.map(destinationId => {
+                  const destination = content.destinations[destinationId] || { name: destinationId, blurb: '' }
+                  const unlocked = unlockedDestinations.includes(destinationId)
+                  const items = content.discoveries.filter(item => item.destinationId === destinationId)
+                  const found = journalFoundCount(state, destinationId, content.discoveries)
+                  const routeUpgrade = upgrades.find(item => item.destinationId === destinationId)
+                  let lockedDetail = ''
+                  if (!unlocked) {
+                    if (routeUpgrade && routeUpgrade.reason === 'insufficient-discoveries') {
+                      lockedDetail = ` ${t('journalLockedDiscoveries', { n: routeUpgrade.discoveriesRequired ?? 0 })}`
+                    } else if (routeUpgrade && routeUpgrade.reason === 'insufficient-gold') {
+                      lockedDetail = ` ${t('journalLockedGold', { n: routeUpgrade.missingGold ?? 0 })}`
+                    } else {
+                      lockedDetail = ` ${t('journalLockedSoon', { count: items.length })}`
+                    }
+                  }
+                  return h(
+                    'section',
+                    { key: destinationId, className: 'fw-journal-group', 'data-fw': 'journal-group' },
+                    h(
+                      'div',
+                      { className: 'fw-journal-header' },
+                      h('span', { className: 'fw-journal-title' }, destination.name),
+                      h('span', { className: 'fw-journal-count' }, unlocked ? `${found}/${items.length}` : t('journalLocked')),
+                      unlocked ? null : h(Icon, { name: 'lock', size: 13 }),
+                    ),
+                    !unlocked
+                      ? h(
+                        'div',
+                        { className: 'fw-journal-locked' },
+                        h(Icon, { name: 'compass', size: 17 }),
+                        h('span', null, `${t('journalLockedTitle', { destination: destination.name })}${lockedDetail}`),
+                      )
+                      : h(
+                        'div',
+                        { className: 'fw-journal-list' },
+                        items.map(item => {
+                          const discovered = state.world.discoveries ? state.world.discoveries[item.id] : null
+                          if (!discovered) {
+                            return h(
+                              'div',
+                              { key: item.id, className: 'fw-discovery is-unknown' },
+                              h('div', { className: 'fw-discovery-head' }, h('div', { className: 'fw-discovery-title' }, h(Art, { name: 'spark.svg', alt: '' }), t('journalUnknownTitle')), null),
+                              h('div', { className: 'fw-discovery-text' }, t('journalUnknownText')),
+                            )
+                          }
+                          return h(
+                            'div',
+                            { key: item.id },
+                            h(DiscoveryCard, { discovery: item, t }),
+                            Number(discovered.count) > 1
+                              ? h('div', { className: 'fw-journal-count', style: { marginTop: 4, paddingLeft: 2 } }, t('journalSeenAgain', { n: Number(discovered.count) - 1 }))
+                              : null,
+                          )
+                        }),
+                      ),
+                  )
+                }),
+              )
+              : null,
+            tab === 'stats'
+              ? h(
+                React.Fragment,
+                null,
+                h('p', { className: 'fw-section-copy' }, t('statsIntro', { count: HISTORY_VIEW_LIMIT })),
+                rounds.length === 0
+                  ? h(
+                    'div',
+                    { className: 'fw-empty', 'data-fw': 'stats-empty' },
+                    h('div', { className: 'fw-empty-title' }, t('statsEmptyTitle')),
+                    h('div', { className: 'fw-empty-text' }, t('statsEmptyText')),
+                  )
+                  : h(
+                    React.Fragment,
+                    null,
+                    h(
+                      'div',
+                      { className: 'fw-stats-grid', 'data-fw': 'stats-summary' },
+                      statCard('rounds', t('statsRounds'), String(rounds.length)),
+                      statCard('completed', t('statsCompleted'), String(completedRounds)),
+                      statCard('early', t('statsEarly'), String(earlyRounds)),
+                      statCard('total', t('statsTotalFocus'), fmtDuration(totalFocusedMs, t)),
+                      statCard('average', t('statsAverage'), fmtDuration(averageMs, t)),
+                      statCard('rate', t('statsCompletionRate'), `${completionRate}%`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'fw-section-head' },
+                      h('div', { className: 'fw-section-title' }, t('statsListTitle')),
+                      h('div', { className: 'fw-section-hint' }, `${rounds.length}/${HISTORY_VIEW_LIMIT}`),
+                    ),
+                    h('ul', { className: 'fw-round-list', 'data-fw': 'stats-list' }, rounds.map(renderRound)),
+                  ),
+              )
+              : null,
+            tab === 'settings'
+              ? h(
+                React.Fragment,
+                null,
+                h('p', { className: 'fw-section-copy' }, t('settingsIntro')),
+                h(
+                  'div',
+                  { className: 'fw-settings-row' },
+                  h(
+                    'div',
+                    { className: 'fw-setting-copy' },
+                    h('div', { className: 'fw-setting-label' }, t('settingDefaultLabel')),
+                    h('div', { className: 'fw-setting-hint' }, t('settingDefaultHint')),
+                  ),
+                  h(
+                    'div',
+                    { className: 'fw-toggle-inline', style: { flexWrap: 'wrap', justifyContent: 'flex-end' } },
+                    presetMinutes.map(value => h('button', {
+                      key: value,
+                      type: 'button',
+                      className: cx('fw-minute-chip', state.settings.defaultFocusMin === value && 'is-active'),
+                      'aria-pressed': state.settings.defaultFocusMin === value ? 'true' : 'false',
+                      'aria-label': t('settingDefaultAria', { value }),
+                      onClick: () => handleSetting('defaultFocusMin', value),
+                      disabled: busy,
+                      'data-fw': `setting-default-${value}`,
+                    }, `${value}`)),
+                  ),
+                ),
+                h(
+                  'div',
+                  { className: 'fw-settings-row' },
+                  h(
+                    'div',
+                    { className: 'fw-setting-copy' },
+                    h('div', { className: 'fw-setting-label' }, t('settingCustomLabel')),
+                    h('div', { className: 'fw-setting-hint' }, t('settingCustomHint', { min: content.minFocusMinutes, max: content.maxFocusMinutes })),
+                  ),
+                  h('input', {
+                    type: 'number',
+                    className: 'fw-number',
+                    min: content.minFocusMinutes,
+                    max: content.maxFocusMinutes,
+                    step: 1,
+                    value: defaultDraft,
+                    onChange: event => setDefaultDraft(event.target.value),
+                    onBlur: commitDefaultDraft,
+                    onKeyDown: event => { if (event.key === 'Enter') commitDefaultDraft() },
+                    'aria-label': t('settingCustomAria'),
+                    'data-fw': 'setting-default-custom',
+                  }),
+                ),
+                h(Switch, {
+                  checked: state.settings.autoBreak !== false,
+                  onChange: next => handleSetting('autoBreak', next),
+                  label: t('autoBreakLabel'),
+                  hint: t('autoBreakHint'),
+                  disabled: busy,
+                  dataFw: 'setting-auto-break',
+                }),
+                h(Switch, {
+                  checked: state.settings.autoReplant !== false,
+                  onChange: next => handleSetting('autoReplant', next),
+                  label: t('autoReplantLabel'),
+                  hint: t('autoReplantHint'),
+                  disabled: busy,
+                  dataFw: 'setting-auto-replant',
+                }),
+                h(Switch, {
+                  checked: state.settings.sound !== false,
+                  onChange: next => handleSetting('sound', next),
+                  label: t('soundLabel'),
+                  hint: t('soundHint'),
+                  disabled: busy,
+                  dataFw: 'setting-sound',
+                }),
+                h(Switch, {
+                  checked: state.settings.notify === true,
+                  onChange: handleNotifyChange,
+                  label: t('notifyLabel'),
+                  hint: t('notifyHint'),
+                  disabled: busy,
+                  dataFw: 'setting-notify',
+                }),
+                h(Switch, {
+                  checked: state.settings.showCapsule !== false,
+                  onChange: next => handleSetting('showCapsule', next),
+                  label: t('showCapsuleLabel'),
+                  hint: t('showCapsuleHint'),
+                  disabled: busy,
+                  dataFw: 'setting-show-capsule',
+                }),
+                h(
+                  'div',
+                  { className: 'fw-block', 'data-fw': 'ambient-block' },
+                  h('div', { className: 'fw-block-title' }, h(Icon, { name: 'sound', size: 15 }), t('ambientTitle')),
+                  h('div', { className: 'fw-block-hint' }, t('ambientHint')),
+                  h(
+                    'div',
+                    { className: 'fw-chip-row', role: 'group', 'aria-label': t('ambientGroupAria') },
+                    AMBIENT_TRACKS.map(track => h(
+                      'button',
+                      {
+                        key: track,
+                        type: 'button',
+                        className: cx('fw-minute-chip', ambientTrack === track && 'is-active'),
+                        'aria-pressed': ambientTrack === track ? 'true' : 'false',
+                        onClick: () => handleTrack(track),
+                        disabled: busy,
+                        'data-fw': `ambient-track-${track}`,
+                      },
+                      t(AMBIENT_LABEL_KEYS[track]),
+                    )),
+                  ),
+                  h(
+                    'div',
+                    { className: 'fw-ambient-row' },
+                    h('span', { className: 'fw-setting-label', style: { flex: '0 0 auto' } }, t('ambientVolumeLabel')),
+                    h('input', {
+                      type: 'range',
+                      className: 'fw-range',
+                      min: 0,
+                      max: 1,
+                      step: 0.05,
+                      value: volumeDraft,
+                      onChange: handleVolumeChange,
+                      onPointerUp: flushVolume,
+                      onTouchEnd: flushVolume,
+                      onKeyUp: flushVolume,
+                      onBlur: flushVolume,
+                      'aria-label': t('ambientVolumeLabel'),
+                      'aria-valuetext': `${Math.round(volumeDraft * 100)}%`,
+                      'data-fw': 'ambient-volume',
+                    }),
+                    h('span', { className: 'fw-range-value' }, `${Math.round(volumeDraft * 100)}%`),
+                  ),
+                  h(
+                    'div',
+                    { className: 'fw-ambient-actions' },
+                    h(
+                      Button,
+                      {
+                        variant: 'secondary',
+                        size: 'sm',
+                        onClick: () => { if (!playUnavailable) ambient.play(ambientTrack) },
+                        'aria-disabled': playUnavailable ? 'true' : undefined,
+                        'aria-label': t('ambientPlayAria'),
+                        'data-fw': 'ambient-play',
+                      },
+                      h(Icon, { name: 'play', size: 12 }),
+                      t('ambientPlay'),
+                    ),
+                    h(
+                      Button,
+                      {
+                        variant: 'ghost',
+                        size: 'sm',
+                        onClick: () => { if (!stopUnavailable) ambient.stop() },
+                        'aria-disabled': stopUnavailable ? 'true' : undefined,
+                        'aria-label': t('ambientStopAria'),
+                        'data-fw': 'ambient-stop',
+                      },
+                      h(Icon, { name: 'stop', size: 11 }),
+                      t('ambientStop'),
+                    ),
+                    h(
+                      'span',
+                      { className: 'fw-ambient-status', role: 'status', 'aria-live': 'polite', 'data-fw': 'ambient-status', style: { marginTop: 0 } },
+                      h('span', { className: cx('fw-ambient-dot', ambientDotClass) }),
+                      ambientStatus,
+                    ),
+                  ),
+                ),
+                h(Switch, {
+                  checked: settings.seasonEffects !== false,
+                  onChange: next => handleSetting('seasonEffects', next),
+                  label: t('seasonEffectsLabel'),
+                  hint: t('seasonEffectsHint'),
+                  disabled: busy,
+                  dataFw: 'setting-season-effects',
+                }),
+                h(
+                  'div',
+                  { className: 'fw-block', 'data-fw': 'capsule-position' },
+                  h('div', { className: 'fw-block-title' }, t('capsuleLabel')),
+                  h('div', { className: 'fw-block-hint' }, t('capsuleHint')),
+                  h(
+                    'div',
+                    { className: 'fw-chip-row', role: 'group', 'aria-label': t('capsuleLabel') },
+                    capsuleCorners.map(corner => h(
+                      'button',
+                      {
+                        key: corner.id,
+                        type: 'button',
+                        className: cx('fw-minute-chip', capsuleCorner === corner.id && 'is-active'),
+                        'aria-pressed': capsuleCorner === corner.id ? 'true' : 'false',
+                        'aria-label': t('capsuleMoveTo', { corner: t(corner.labelKey) }),
+                        title: t('capsuleMoveTo', { corner: t(corner.labelKey) }),
+                        disabled: busy,
+                        onClick: () => onCapsulePreset(corner.id),
+                        'data-fw': `capsule-preset-${corner.id}`,
+                      },
+                      t(corner.labelKey),
+                    )),
+                  ),
+                  h(
+                    'div',
+                    { className: 'fw-import-actions' },
+                    h(
+                      Button,
+                      {
+                        variant: 'secondary',
+                        size: 'sm',
+                        onClick: onResetCapsule,
+                        disabled: busy || settings.capsulePos == null,
+                        'data-fw': 'capsule-reset',
+                      },
+                      h(Icon, { name: 'refresh', size: 14 }),
+                      t('capsuleReset'),
+                    ),
+                  ),
+                ),
+                h(Switch, {
+                  checked: linkDsh,
+                  onChange: next => handleSetting('linkDshSession', next),
+                  label: t('linkLabel'),
+                  hint: t('linkHint'),
+                  disabled: busy,
+                  dataFw: 'setting-link-dsh',
+                }),
+                h(
+                  'div',
+                  { className: 'fw-block', 'data-fw': 'data-block' },
+                  h('div', { className: 'fw-block-title' }, h(Icon, { name: 'download', size: 15 }), t('dataTitle')),
+                  h('div', { className: 'fw-block-hint' }, t('dataCopy')),
+                  h(
+                    'div',
+                    { className: 'fw-import-actions' },
+                    h(
+                      Button,
+                      {
+                        variant: 'secondary',
+                        size: 'sm',
+                        onClick: handleExportClick,
+                        disabled: exportBusy || importing,
+                        'data-fw': 'export-save',
+                      },
+                      h(Icon, { name: 'download', size: 14 }),
+                      exportBusy ? t('exporting') : t('exportButton'),
+                    ),
+                    h(
+                      Button,
+                      {
+                        variant: 'secondary',
+                        size: 'sm',
+                        onClick: openFilePicker,
+                        disabled: importing,
+                        'data-fw': 'import-open',
+                      },
+                      h(Icon, { name: 'upload', size: 14 }),
+                      t('importButton'),
+                    ),
+                    h('input', {
+                      ref: fileInputRef,
+                      type: 'file',
+                      accept: '.json,application/json',
+                      className: 'fw-file-input',
+                      tabIndex: -1,
+                      'aria-hidden': 'true',
+                      onChange: handleFileChosen,
+                      'data-fw': 'import-file',
+                    }),
+                  ),
+                  importErrorKey
+                    ? h('div', { className: 'fw-import-error', role: 'alert', 'data-fw': 'import-error' }, t(importErrorKey))
+                    : null,
+                  importCandidate
+                    ? h(
+                      'div',
+                      { className: 'fw-import-confirm', role: 'group', 'aria-label': t('importConfirmTitle'), 'data-fw': 'import-confirm-box' },
+                      h('div', { className: 'fw-import-confirm-title' }, t('importConfirmTitle')),
+                      h('div', { className: 'fw-import-file' }, t('importFile', { name: importCandidate.fileName })),
+                      h('div', { className: 'fw-import-confirm-text' }, t('importConfirmWarning')),
+                      h(
+                        'div',
+                        { className: 'fw-import-actions' },
+                        h(
+                          Button,
+                          {
+                            variant: 'danger',
+                            size: 'sm',
+                            onClick: confirmImport,
+                            disabled: importing,
+                            'data-fw': 'import-confirm',
+                          },
+                          importing ? t('importing') : t('importConfirmButton'),
+                        ),
+                        h(
+                          Button,
+                          {
+                            variant: 'ghost',
+                            size: 'sm',
+                            onClick: cancelImport,
+                            disabled: importing,
+                            'data-fw': 'import-cancel',
+                          },
+                          t('cancel'),
+                        ),
+                      ),
+                    )
+                    : null,
+                ),
+                h(
+                  'div',
+                  { className: 'fw-danger-zone' },
+                  h('div', { className: 'fw-danger-title' }, t('dangerTitle')),
+                  h('div', { className: 'fw-danger-copy' }, t('dangerCopy')),
+                  h(
+                    'div',
+                    { className: 'fw-danger-actions' },
+                    confirmReset
+                      ? h(
+                        React.Fragment,
+                        null,
+                        h(Button, { variant: 'danger', size: 'sm', onClick: () => { setConfirmReset(false); act('resetSave') }, disabled: busy, 'data-fw': 'reset-confirm' }, t('resetConfirm')),
+                        h(Button, { variant: 'ghost', size: 'sm', onClick: () => setConfirmReset(false) }, t('cancel')),
+                      )
+                      : h(Button, { variant: 'danger', size: 'sm', onClick: () => setConfirmReset(true), disabled: busy, 'data-fw': 'reset-open' }, t('resetOpen')),
+                  ),
+                ),
+                h(
+                  'div',
+                  { className: 'fw-about' },
+                  h('div', null, h('strong', null, t('appName')), ` ${t('aboutLine', { version: VERSION })}`),
+                  h('div', null, t('aboutPrivacy')),
+                  h('div', null, t('aboutPrivacyLink')),
+                ),
+              )
+              : null,
+          ),
+        ),
+      )
+    }
+
+
+    // ------------------------------------------------------------------ season overlay
+    // Particle assets are small transparent sprites; they are tiled through CSS
+    // backgrounds (silently invisible if an asset is missing) and animated via
+    // background-position. Reduced motion is handled by the CSS media query.
+    function SeasonLayer({ seasonInfo, t }) {
+      const season = seasonInfo?.season || 'spring'
+      const weather = seasonInfo?.weather || 'clear'
+      const seasonAsset = SEASON_ASSETS[season] || SEASON_ASSETS.spring
+      const seasonTile = season === 'spring' ? 72 : season === 'summer' ? 104 : season === 'autumn' ? 84 : 56
+      // Winter snow is the seasonal particle itself; for other seasons clear
+      // skies carry a light seasonal drift (petals/fireflies/leaves). Rain is
+      // always an extra layer. This keeps "Clear" and "Snow" visually honest.
+      const showSeasonParticles = season !== 'winter' || weather === 'snow'
+      const weatherAsset = weather === 'rain' ? WEATHER_ASSETS.rain : null
+      const weatherTile = 56
+      return h(
+        React.Fragment,
+        null,
+        h('div', {
+          className: cx('fw-season-tint', `is-${season}`, weather === 'rain' && 'is-rain', weather === 'snow' && 'is-snow'),
+          'aria-hidden': 'true',
+          'data-fw': 'season-tint',
+        }),
+        showSeasonParticles
+          ? h('div', {
+            className: cx('fw-particles fw-particles--season', `is-${season}`),
+            'aria-hidden': 'true',
+            'data-fw': 'season-overlay',
+            style: {
+              backgroundImage: `url("${ASSET(seasonAsset)}")`,
+              backgroundSize: `${seasonTile}px ${seasonTile}px`,
+              '--fw-tile': `${seasonTile}px`,
+            },
+          })
+          : null,
+        weatherAsset
+          ? h('div', {
+            className: cx('fw-particles fw-particles--weather', `is-${weather}`),
+            'aria-hidden': 'true',
+            'data-fw': 'weather-overlay',
+            style: {
+              backgroundImage: `url("${ASSET(weatherAsset)}")`,
+              backgroundSize: `${weatherTile}px ${weatherTile}px`,
+              '--fw-tile': `${weatherTile}px`,
+            },
+          })
+          : null,
+      )
+    }
+
+    // ------------------------------------------------------------------ overlay root
+    function Overlay(props) {
+      const t = typeof props.t === 'function' ? props.t : activeT
+      const getActiveLocale = props.getActiveLocale
+      const subscribeLocale = props.subscribeLocale
+      const useSessions = props.useSessions
+      const activeLocale = useActiveLocale(getActiveLocale, subscribeLocale)
+      const lang = langOf(activeLocale)
+      const world = useFocusWorld()
+      const {
+        snapshot,
+        now,
+        loaded,
+        loadFailed,
+        toast,
+        busy,
+        act,
+        refresh,
+        showError,
+        showToast,
+        importSave,
+        exportSave,
+      } = world
+      const [panelOpen, setPanelOpen] = useState(false)
+      const [startOpen, setStartOpen] = useState(false)
+      const [reportDismissedId, setReportDismissedId] = useState(null)
+      const [posOverride, setPosOverride] = useState(null)
+      const [dragPreview, setDragPreview] = useState(null)
+      const narrow = useMediaQuery('(max-width: 760px)')
+      const viewport = useViewportSize()
+      const lastReportRef = useRef(null)
+      const firstReportRef = useRef(true)
+      const notifiedRef = useRef(new Set())
+      const snapshotRef = useRef(snapshot)
+      const wasPanelOpenRef = useRef(false)
+      const capsuleRef = useRef(null)
+      const capsuleDragRef = useRef(null)
+      const suppressClickRef = useRef(false)
+      const posOverrideTimerRef = useRef(null)
+      const ambientAudioRef = useRef(null)
+      const ambient = useAmbientAudio(showError, ambientAudioRef)
+
+      useEffect(() => {
+        snapshotRef.current = snapshot
+      }, [snapshot])
+
+      // ---- settings derived values (all optional / defaulted for old hosts)
+      const state = snapshot?.state
+      const derived = snapshot?.derived
+      const session = state?.session
+      const mode = derived?.mode || 'idle'
+      const pendingReport = state?.pendingReport || null
+      const settings = state?.settings || {}
+      const selectedTrack = AMBIENT_TRACKS.includes(settings.ambientTrack) ? settings.ambientTrack : 'off'
+      const ambientVolume = clamp(Number.isFinite(Number(settings.ambientVolume)) ? Number(settings.ambientVolume) : 0.35, 0, 1)
+      const seasonEffects = settings.seasonEffects !== false
+      const seasonInfo = deriveSeasonWeather(new Date(now))
+      const content = (snapshot ? localizedContent(snapshot, lang) : null) || {
+        crops: {},
+        cropOrder: [],
+        destinations: {},
+        destinationOrder: [],
+        upgrades: {},
+        upgradeOrder: [],
+        discoveries: [],
+        discoveryById: {},
+        focusPresets: [15, 25, 50],
+        minFocusMinutes: 5,
+        maxFocusMinutes: 120,
+        rules: { growthRates: { idle: 0.5, focus: 1, break: 0.25 } },
+      }
+
+      // ---- ambient playback: explicit gesture only, stops when turned off,
+      // when the plugin unmounts, or when the page is left.
+      useEffect(() => {
+        ambient.setVolume(ambientVolume)
+      }, [ambientVolume, ambient.setVolume])
+
+      useEffect(() => {
+        if (selectedTrack === 'off') ambient.stop()
+      }, [selectedTrack, ambient.stop])
+
+      useEffect(() => {
+        const onPageHide = () => ambient.stop()
+        window.addEventListener('pagehide', onPageHide)
+        return () => {
+          window.removeEventListener('pagehide', onPageHide)
+          ambient.release()
+        }
+      }, [ambient.stop, ambient.release])
+
+      // ---- capsule position override reconciles once the Host snapshot agrees
+      useEffect(() => {
+        if (!posOverride) return
+        const saved = state?.settings?.capsulePos
+        if (validCapsulePos(saved) && Math.abs(saved.x - posOverride.x) < 0.003 && Math.abs(saved.y - posOverride.y) < 0.003) {
+          setPosOverride(null)
+          if (posOverrideTimerRef.current) {
+            clearTimeout(posOverrideTimerRef.current)
+            posOverrideTimerRef.current = null
+          }
+        }
+      }, [posOverride, state?.settings?.capsulePos])
+
+      useEffect(() => () => {
+        if (capsuleDragRef.current && typeof capsuleDragRef.current.cleanup === 'function') {
+          capsuleDragRef.current.cleanup()
+        }
+        capsuleDragRef.current = null
+        if (posOverrideTimerRef.current) {
+          clearTimeout(posOverrideTimerRef.current)
+          posOverrideTimerRef.current = null
+        }
+      }, [])
+
+      // When the panel closes, return focus to the capsule / mini entry that
+      // launched it, as long as no modal is layered above the page.
+      useEffect(() => {
+        const wasOpen = wasPanelOpenRef.current
+        wasPanelOpenRef.current = panelOpen
+        if (!wasOpen || panelOpen) return undefined
+        const frame = requestAnimationFrame(() => {
+          if (document.querySelector('.fw-backdrop')) return
+          const target = document.querySelector('[data-fw="open-panel"], [data-fw="open-panel-mini"]')
+          if (target instanceof HTMLElement && !target.disabled) target.focus({ preventScroll: true })
+        })
+        return () => cancelAnimationFrame(frame)
+      }, [panelOpen])
+
+      const requestNotifyPermission = useCallback(async () => {
+        if (typeof Notification === 'undefined') {
+          showError({ key: 'errNotifyUnsupported' })
+          return false
+        }
+        if (Notification.permission === 'granted') return true
+        if (Notification.permission === 'denied') {
+          showError({ key: 'errNotifyDenied' })
+          return false
+        }
+        try {
+          const permission = await Notification.requestPermission()
+          if (permission !== 'granted') {
+            showError({ key: 'errNotifyNotGranted' })
+            return false
+          }
+          return true
+        } catch {
+          showError({ key: 'errNotifyNotGranted' })
+          return false
+        }
+      }, [showError])
+
+      const notifyIfNeeded = useCallback(() => {
+        const current = snapshotRef.current
+        if (!current?.state?.settings?.notify) return
+        if (typeof Notification === 'undefined') return
+        if (Notification.permission === 'granted') return
+        const disableNotify = () => {
+          showError({ key: 'errNotifyAutoOff' })
+          act('updateSettings', { patch: { notify: false } })
+        }
+        if (Notification.permission === 'denied') {
+          disableNotify()
+          return
+        }
+        Notification.requestPermission().then(permission => {
+          if (permission !== 'granted') disableNotify()
+        }).catch(disableNotify)
+      }, [act, showError])
+
+      const quickStart = useCallback(async (minutes, destinationId) => {
+        const current = snapshotRef.current
+        if (!current) return
+        unlockAudio()
+        notifyIfNeeded()
+        const result = await act('startFocus', {
+          mode: 'fixed',
+          minutes: minutes ?? current.state.settings.defaultFocusMin,
+          destinationId: destinationId ?? current.state.world.lastDestinationId ?? 'near-forest',
+          label: '',
+        })
+        if (result && result.ok) {
+          setStartOpen(false)
+          setPanelOpen(false)
+        }
+      }, [act, notifyIfNeeded])
+
+      const openPanel = useCallback(() => {
+        setPanelOpen(true)
+        refresh({ quiet: true })
+      }, [refresh])
+
+      const openStart = useCallback(() => {
+        setStartOpen(true)
+        openPanel()
+      }, [openPanel])
+
+      const dismissOnboarding = useCallback(async () => {
+        await act('dismissOnboarding')
+      }, [act])
+
+      const explore = useCallback(async () => {
+        await act('dismissOnboarding')
+        setPanelOpen(true)
+        setStartOpen(false)
+      }, [act])
+
+      const handleStart = useCallback(async params => {
+        unlockAudio()
+        notifyIfNeeded()
+        const result = await act('startFocus', params)
+        if (result && result.ok) {
+          setStartOpen(false)
+          setPanelOpen(false)
+        }
+      }, [act, notifyIfNeeded])
+
+      const acceptReport = useCallback(async () => {
+        if (!pendingReport) return
+        const accepted = await act('markReportSeen')
+        if (accepted && accepted.ok) setReportDismissedId(pendingReport.id)
+      }, [act, pendingReport])
+
+      const continueFromReport = useCallback(async () => {
+        if (!pendingReport) return
+        const accepted = await act('markReportSeen')
+        if (!accepted || !accepted.ok) return
+        setReportDismissedId(pendingReport.id)
+        const current = snapshotRef.current
+        if (current?.state?.session?.kind === 'break') {
+          await act('skipBreak')
+        }
+        setStartOpen(true)
+      }, [act, pendingReport])
+
+      const handleExport = useCallback(async () => {
+        const result = await exportSave()
+        if (!result || !result.ok) return { ok: false }
+        try {
+          const blob = new Blob([result.text], { type: 'application/json' })
+          const url = URL.createObjectURL(blob)
+          const anchor = document.createElement('a')
+          anchor.href = url
+          anchor.download = result.filename
+          anchor.style.display = 'none'
+          document.body.appendChild(anchor)
+          anchor.click()
+          anchor.remove()
+          window.setTimeout(() => {
+            try { URL.revokeObjectURL(url) } catch { /* ignore */ }
+          }, 4000)
+        } catch {
+          showError({ key: 'exportFailed' })
+          return { ok: false }
+        }
+        showToast({ key: 'exportSuccess', tone: 'success' })
+        return { ok: true }
+      }, [exportSave, showError, showToast])
+
+      const handleImport = useCallback(async envelope => {
+        const result = await importSave(envelope)
+        if (!result || !result.ok) return { ok: false }
+        // The imported snapshot takes over: silence the chime for any report it
+        // carries, stop ambient playback, and let onboarding/report follow it.
+        lastReportRef.current = result.snapshot?.state?.pendingReport?.id ?? null
+        firstReportRef.current = false
+        ambient.stop()
+        setPosOverride(null)
+        if (posOverrideTimerRef.current) {
+          clearTimeout(posOverrideTimerRef.current)
+          posOverrideTimerRef.current = null
+        }
+        setPanelOpen(false)
+        setStartOpen(false)
+        setReportDismissedId(null)
+        showToast({ key: 'importSuccess', tone: 'success' })
+        return { ok: true }
+      }, [ambient.stop, importSave, showToast])
+
+      // ---- completion notification (fixed sessions only; Flowtime has no end)
+      useEffect(() => {
+        if (!session || session.kind !== 'focus' || session.pausedAt != null) return undefined
+        if (isFlowSession(session)) return undefined
+        if (!snapshot?.state?.settings?.notify) return undefined
+        const endsAt = Number(session.endsAt)
+        if (!Number.isFinite(endsAt)) return undefined
+        const key = `${session.id}:${endsAt}`
+        if (notifiedRef.current.has(key)) return undefined
+        const delay = Math.max(0, endsAt - Date.now()) + 200
+        const timer = setTimeout(() => {
+          if (notifiedRef.current.has(key)) return
+          notifiedRef.current.add(key)
+          const foreground = document.visibilityState === 'visible' && (typeof document.hasFocus === 'function' ? document.hasFocus() : true)
+          if (foreground) return
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              const notification = new Notification(activeT('notifyTitle'), {
+                body: activeT('notifyBody'),
+                tag: `focus-world-complete-${session.id}`,
+              })
+              notification.onclick = () => {
+                try { window.focus() } catch { /* focus is best-effort */ }
+                notification.close()
+              }
+            }
+          } catch {
+            // Notification is a nice-to-have; the in-app report still appears.
+          }
+        }, delay)
+        return () => clearTimeout(timer)
+      }, [session?.id, session?.endsAt, session?.pausedAt, session?.flow, snapshot?.state?.settings?.notify])
+
+      // ---- chime when a new report appears (not on first load, not on import)
+      const reportId = snapshot?.state?.pendingReport?.id
+      useEffect(() => {
+        if (!snapshot) return
+        if (firstReportRef.current) {
+          firstReportRef.current = false
+          lastReportRef.current = reportId
+          return
+        }
+        if (!reportId || reportId === lastReportRef.current) return
+        lastReportRef.current = reportId
+        if (snapshotRef.current?.state?.settings?.sound) playChime()
+      }, [reportId])
+
+      // ---- keyboard close: close the topmost layer
+      useEffect(() => {
+        const onKeyDown = event => {
+          if (event.key !== 'Escape') return
+          if (snapshot && !snapshot.state.onboardingDone) {
+            event.preventDefault()
+            dismissOnboarding()
+          } else if (pendingReport && pendingReport.id !== reportDismissedId) {
+            event.preventDefault()
+            acceptReport()
+          } else if (startOpen) {
+            event.preventDefault()
+            setStartOpen(false)
+          } else if (panelOpen) {
+            event.preventDefault()
+            setPanelOpen(false)
+          }
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+      }, [snapshot, startOpen, panelOpen, pendingReport, reportDismissedId, dismissOnboarding, acceptReport])
+
+      const onboardingVisible = Boolean(snapshot && !snapshot.state.onboardingDone)
+      const reportVisible = Boolean(snapshot && !onboardingVisible && pendingReport && pendingReport.id !== reportDismissedId)
+      // If the host reports no active report after we accepted it, forget the
+      // local dismissal marker so a future report opens normally.
+      useEffect(() => {
+        if (!pendingReport && reportDismissedId) setReportDismissedId(null)
+      }, [pendingReport, reportDismissedId])
+
+      // ---- capsule placement / dragging
+      const savedCapsulePos = validCapsulePos(settings.capsulePos) ? settings.capsulePos : null
+      const effectivePos = posOverride || savedCapsulePos
+      const placedCenter = effectivePos
+        ? clampCapsuleCenter({ x: effectivePos.x * viewport.width, y: effectivePos.y * viewport.height }, viewport)
+        : null
+      const capsuleCorner = activeCapsuleCorner(savedCapsulePos, viewport)
+      const capsuleCenterNow = dragPreview || placedCenter || defaultCapsuleCenter(viewport)
+      const capsuleStyle = dragPreview
+        ? { left: `${dragPreview.x}px`, top: `${dragPreview.y}px`, transform: 'translate(-50%, -50%)' }
+        : placedCenter
+          ? { left: `${placedCenter.x}px`, top: `${placedCenter.y}px`, transform: 'translate(-50%, -50%)' }
+          : undefined
+      const capsulePlaced = Boolean(dragPreview || placedCenter)
+
+      const onCapsulePointerDown = useCallback(event => {
+        if (event.button != null && event.button !== 0) return
+        if (capsuleDragRef.current) return
+        const drag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          originX: capsuleCenterNow.x,
+          originY: capsuleCenterNow.y,
+          dragging: false,
+          last: null,
+          cleanup: () => {},
+        }
+        const onMove = moveEvent => {
+          if (!capsuleDragRef.current || moveEvent.pointerId !== drag.pointerId) return
+          const dx = moveEvent.clientX - drag.startX
+          const dy = moveEvent.clientY - drag.startY
+          if (!drag.dragging) {
+            if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+            drag.dragging = true
+          }
+          if (moveEvent.cancelable) moveEvent.preventDefault()
+          const next = clampCapsuleCenter({ x: drag.originX + dx, y: drag.originY + dy }, viewport)
+          drag.last = next
+          setDragPreview(next)
+        }
+        const finish = (endEvent, cancelled) => {
+          if (!capsuleDragRef.current) return
+          if (endEvent && Number.isFinite(endEvent.pointerId) && endEvent.pointerId !== drag.pointerId) return
+          drag.cleanup()
+          capsuleDragRef.current = null
+          if (cancelled || !drag.dragging) {
+            setDragPreview(null)
+            return
+          }
+          suppressClickRef.current = true
+          window.setTimeout(() => { suppressClickRef.current = false }, 120)
+          const endX = endEvent && Number.isFinite(endEvent.clientX) ? endEvent.clientX : drag.startX
+          const endY = endEvent && Number.isFinite(endEvent.clientY) ? endEvent.clientY : drag.startY
+          const center = drag.last || clampCapsuleCenter({
+            x: drag.originX + (endX - drag.startX),
+            y: drag.originY + (endY - drag.startY),
+          }, viewport)
+          setDragPreview(null)
+          if (!(viewport.width > 0) || !(viewport.height > 0)) return
+          const normalized = {
+            x: Math.round(clamp(center.x / viewport.width, 0, 1) * 100000) / 100000,
+            y: Math.round(clamp(center.y / viewport.height, 0, 1) * 100000) / 100000,
+          }
+          setPosOverride(normalized)
+          if (posOverrideTimerRef.current) clearTimeout(posOverrideTimerRef.current)
+          posOverrideTimerRef.current = setTimeout(() => {
+            posOverrideTimerRef.current = null
+            setPosOverride(null)
+          }, 1600)
+          act('updateSettings', { patch: { capsulePos: normalized } }).then(result => {
+            if (!result || result.ok !== true) {
+              if (posOverrideTimerRef.current) {
+                clearTimeout(posOverrideTimerRef.current)
+                posOverrideTimerRef.current = null
+              }
+              setPosOverride(null)
+            }
+          })
+        }
+        const onUp = upEvent => finish(upEvent, false)
+        const onCancel = cancelEvent => finish(cancelEvent, true)
+        drag.cleanup = () => {
+          window.removeEventListener('pointermove', onMove)
+          window.removeEventListener('pointerup', onUp)
+          window.removeEventListener('pointercancel', onCancel)
+          window.removeEventListener('blur', onCancel)
+        }
+        capsuleDragRef.current = drag
+        window.addEventListener('pointermove', onMove, { passive: false })
+        window.addEventListener('pointerup', onUp)
+        window.addEventListener('pointercancel', onCancel)
+        window.addEventListener('blur', onCancel)
+      }, [act, capsuleCenterNow.x, capsuleCenterNow.y, viewport.width, viewport.height])
+
+      const onCapsuleClickCapture = useCallback(event => {
+        if (!suppressClickRef.current) return
+        suppressClickRef.current = false
+        event.preventDefault()
+        event.stopPropagation()
+      }, [])
+
+      const setCapsuleCorner = useCallback(async corner => {
+        if (corner !== 'br') {
+          const preset = capsulePresetPosition(corner, viewport)
+          if (!preset) return
+          setPosOverride(null)
+          await act('updateSettings', { patch: { capsulePos: preset } })
+          return
+        }
+        setPosOverride(null)
+        await act('updateSettings', { patch: { capsulePos: null } })
+      }, [act, viewport])
+
+      const resetCapsule = useCallback(async () => {
+        setPosOverride(null)
+        if (posOverrideTimerRef.current) {
+          clearTimeout(posOverrideTimerRef.current)
+          posOverrideTimerRef.current = null
+        }
+        await act('updateSettings', { patch: { capsulePos: null } })
+      }, [act])
+
+      if (!snapshot) {
+        if (!loaded) return null
+        return h(
+          React.Fragment,
+          null,
+          h('style', null, CSS),
+          h(
+            'div',
+            { className: 'fw-root' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'fw-error-pill',
+                onClick: () => refresh({ quiet: false }),
+                'data-fw': 'retry',
+              },
+              h(Icon, { name: 'refresh', size: 15 }),
+              loadFailed ? t('errorPillRetry') : t('errorPillLoading'),
+            ),
+          ),
+        )
+      }
+
+      const copy = modeCopy(state, t)
+      const remaining = remainingOf(session, now)
+      const flow = isFlowSession(session)
+      const liveElapsed = liveElapsedOf(session, now, snapshot.now)
+      const capsuleTime = mode === 'focus'
+        ? (flow ? fmtElapsed(liveElapsed) : fmtClock(remaining))
+        : fmtClock(remaining)
+      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen)
+
+      return h(
+        React.Fragment,
+        null,
+        h('style', null, CSS),
+        h('audio', {
+          ref: ambientAudioRef,
+          'data-fw': 'ambient-audio',
+          preload: 'none',
+          loop: true,
+          'aria-hidden': 'true',
+          style: { display: 'none' },
+        }),
+        panelOpen && !startOpen && !onboardingVisible && !reportVisible
+          ? h('div', {
+            className: 'fw-panel-backdrop',
+            'aria-hidden': 'true',
+            onMouseDown: event => {
+              if (event.target === event.currentTarget) setPanelOpen(false)
+            },
+          })
+          : null,
+        h(
+          'div',
+          {
+            className: 'fw-root',
+            'data-fw': 'root',
+            // While a report/start/onboarding dialog is on top, the capsule,
+            // leaf entry and panel are background UI: hide them from AT and
+            // make them inert so only the topmost modal is exposed.
+            'aria-hidden': overlayModalOpen ? 'true' : undefined,
+            inert: overlayModalOpen || undefined,
+          },
+          !panelOpen && settings.showCapsule !== false && !narrow
+            ? h(
+              'div',
+              {
+                ref: capsuleRef,
+                className: cx('fw-capsule', capsulePlaced && 'is-placed', dragPreview && 'is-dragging'),
+                style: capsuleStyle,
+                'data-fw': 'capsule',
+                onPointerDown: onCapsulePointerDown,
+                onClickCapture: onCapsuleClickCapture,
+              },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'fw-capsule-main',
+                  onClick: openPanel,
+                  'aria-label': t('openPanelAria'),
+                  'data-fw': 'open-panel',
+                },
+                h('span', { className: 'fw-capsule-art' }, h(Art, { name: 'island.svg', alt: '' })),
+                h(
+                  'span',
+                  { className: 'fw-capsule-body' },
+                  h(
+                    'span',
+                    { className: 'fw-capsule-kicker' },
+                    h('span', { className: cx('fw-live-dot', mode === 'break' && 'is-break', mode === 'focus' && session?.pausedAt != null && 'is-paused') }),
+                    copy.kicker,
+                  ),
+                  mode === 'idle'
+                    ? h('span', { className: 'fw-capsule-desc', style: { fontSize: 12.5, color: 'var(--dsw-alias-label-primary, #2b2620)', fontWeight: 600 } }, t('capsuleQuickStart', { minutes: state.settings.defaultFocusMin }))
+                    : h('span', { className: 'fw-capsule-time', 'data-fw': 'capsule-time' }, capsuleTime),
+                  mode === 'idle'
+                    ? null
+                    : h('span', { className: 'fw-capsule-desc' }, mode === 'focus' ? (session.label || destinationName(content, session.destinationId, '', t)) : t('capsuleBreakDesc')),
+                ),
+              ),
+              h(
+                'span',
+                { className: 'fw-capsule-action' },
+                mode === 'idle'
+                  ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'fw-capsule-play',
+                      onClick: () => quickStart(),
+                      disabled: busy,
+                      'aria-label': t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
+                      title: t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
+                      'data-fw': 'quick-start',
+                    },
+                    h(Icon, { name: 'play', size: 19 }),
+                  )
+                  : h(IconButton, { icon: 'chevron', label: t('openPanelFullAria'), className: 'fw-capsule-chevron', onClick: openPanel }),
+              ),
+            )
+            : null,
+          !panelOpen && (settings.showCapsule === false || narrow)
+            ? h(
+              'button',
+              {
+                type: 'button',
+                className: 'fw-mini',
+                onClick: openPanel,
+                'aria-label': t('openPanelAria'),
+                title: t('appName'),
+                'data-fw': 'open-panel-mini',
+              },
+              h(Icon, { name: 'leaf', size: 18 }),
+            )
+            : null,
+          panelOpen
+            ? h(Panel, {
+              snapshot,
+              now,
+              busy,
+              act,
+              onClose: () => setPanelOpen(false),
+              onOpenStart: openStart,
+              requestNotifyPermission,
+              showError,
+              t,
+              content,
+              lang,
+              ambient,
+              seasonInfo,
+              seasonEffects,
+              viewport,
+              capsuleCorner,
+              onCapsulePreset: setCapsuleCorner,
+              onResetCapsule: resetCapsule,
+              onImport: handleImport,
+              onExport: handleExport,
+              useSessions,
+            })
+            : null,
+        ),
+        onboardingVisible
+          ? h(WelcomeModal, {
+            snapshot,
+            busy,
+            onStart: () => quickStart(snapshot.state.settings.defaultFocusMin, snapshot.state.world.lastDestinationId || 'near-forest'),
+            onExplore: explore,
+            onDismiss: dismissOnboarding,
+            t,
+          })
+          : reportVisible
+            ? h(ReportModal, {
+              snapshot,
+              now,
+              busy,
+              onAccept: acceptReport,
+              onContinue: continueFromReport,
+              t,
+              content,
+            })
+            : startOpen
+              ? h(StartSheet, {
+                snapshot,
+                busy,
+                onClose: () => setStartOpen(false),
+                onStart: handleStart,
+                t,
+                content,
+                useSessions,
+              })
+              : null,
+        toast
+          ? h(Toast, { tone: toast.tone }, toastText(toast, t))
+          : null,
+      )
+    }
+
+    // ------------------------------------------------------------------ entry
+    /**
+     * @param {object} ctx - Client context (slots + locale).
+     */
+    function apply(ctx) {
+      const locale = ctx.locale
+      if (locale && typeof locale.register === 'function') {
+        ctx.effect(() => {
+          try {
+            return locale.register(NS, { zh: DICT_ZH, en: DICT_EN })
+          } catch (error) {
+            // Never let a dictionary clash take the whole overlay down; the
+            // fallback translator still renders Chinese.
+            console.warn('[focus-world] locale registration failed:', error)
+            return undefined
+          }
+        }, 'focus-world: dictionaries')
+        if (typeof locale.bind === 'function') {
+          try {
+            const bound = locale.bind(NS)
+            if (typeof bound === 'function') activeT = bound
+          } catch {
+            // keep the built-in fallback translator
+          }
+        }
+      }
+      const getActiveLocale = () => {
+        try {
+          const snap = locale && typeof locale.getLocale === 'function' ? locale.getLocale() : null
+          return snap && typeof snap.active === 'string' && snap.active ? snap.active : 'zh'
+        } catch {
+          return 'zh'
+        }
+      }
+      const subscribeLocale = fn => {
+        if (locale && typeof locale.subscribe === 'function') return locale.subscribe(fn)
+        return () => {}
+      }
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay',
+        id: 'focus-world.overlay',
+        order: 72,
+        locale: NS,
+        inject: () => ({ getActiveLocale, subscribeLocale }),
+      }, Overlay))
+    }
+
+    return {
+      inject: ['slots', 'locale'],
+      apply,
+      // Read-only handles for offline checks (dictionary parity, pure helpers).
+      __testing: {
+        NS,
+        VERSION,
+        zh: DICT_ZH,
+        en: DICT_EN,
+        errorKeys: ERROR_KEYS,
+        ambientAssets: AMBIENT_ASSETS,
+        seasonAssets: SEASON_ASSETS,
+        weatherAssets: WEATHER_ASSETS,
+        deriveSeasonWeather,
+        fmtClock,
+        fmtElapsed,
+        fmtDuration,
+        formatDateTime,
+        stampForFile,
+        validateImportText,
+        validateImportEnvelopeShape: validateImportText,
+        reportTitle,
+        isFlowSession,
+        isFlowEvent,
+        localizedContent,
+        pickDshSessions,
+        destinationName,
+        localizedDiscovery,
+        decorationAsset,
+        decorationList,
+        defaultCapsuleCenter,
+        clampCapsuleCenter,
+        capsulePresetPosition,
+        activeCapsuleCorner,
+        toastText,
+        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, WelcomeModal, DshSessionPicker, SeasonLayer, Modal, Toast, HarvestBlock, DiscoveryCard },
+        hooks: { useFocusWorld, useAmbientAudio, useActiveLocale },
+      },
+    }
+  },
+})

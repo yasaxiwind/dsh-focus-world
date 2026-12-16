@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="晨芽 · 幼苗阶段">
+  <!-- 专注小世界 · 原创作物「晨芽」：young 幼苗阶段（48×48，透明背景） -->
+  <!-- 嫩茎 -->
+  <path d="M22 38V21h4v17z" fill="#3E4F3A"/>
+  <rect x="23" y="22" width="2" height="16" fill="#6F9465"/>
+  <rect x="23" y="25" width="1" height="8" fill="#8FAF7C"/>
+  <!-- 四片舒展的叶子 -->
+  <path d="M23 25L19 22L15 19L11 14L9 11L13 10L17 13L20 17L22 21L24 24z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M12 12h4v2h2v2h-3v-1h-2z" fill="#D9E7C3"/>
+  <path d="M25 23L29 19L33 16L37 13L40 13L40 16L37 19L33 21L29 23L26 24z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M31 16h4v2h-3z" fill="#C9DDAD"/>
+  <path d="M25 22L30 17L34 14L38 12L41 13L40 16L37 18L33 20L29 21Z" fill="none"/>
+  <!-- 中心的新芽 -->
+  <path d="M23 24L21 21L20 17L22 15L24 13L26 15L28 17L27 21L25 24Z" fill="#C4D9A9" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M23 17h2v3h-2z" fill="#E7F0D5"/>
+  <!-- 下方两片叶子 -->
+  <path d="M23 32L19 29L15 28L10 28L7 30L6 33L9 35L14 35L19 34L23 34z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M10 30h4v2h-4z" fill="#C4D9A9"/>
+  <path d="M25 34L29 31L33 30L37 30L40 32L40 35L37 37L32 37L28 36L25 36z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M31 32h4v2h-4z" fill="#D9E7C3"/>
+  <!-- 一点清晨的露水 -->
+  <path d="M36 21h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="37" y="22" width="1" height="2" fill="#F4FBFA"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

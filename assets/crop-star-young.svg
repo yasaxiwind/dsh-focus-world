@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="星蓝花 · 抽茎阶段">
+  <!-- 专注小世界 · 原创作物「星蓝花」：young 抽茎阶段（48×48，透明背景） -->
+  <!-- 纤细的青绿茎 -->
+  <path d="M24 38V19" fill="none" stroke="#3A5350" stroke-width="2.6"/>
+  <path d="M24 32H20V27H16V21" fill="none" stroke="#3A5350" stroke-width="2.6" stroke-linejoin="miter"/>
+  <path d="M24 29H29V25H33V22" fill="none" stroke="#3A5350" stroke-width="2.6" stroke-linejoin="miter"/>
+  <!-- 细长的叶子 -->
+  <path d="M21 30L17 29L13 30L10 33L14 34L18 33L21 32z" fill="#8FAF8C" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M29 27L33 24L37 24L38 27L34 29L30 30z" fill="#A9C58F" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M19 24L15 21L12 21L10 24L14 26L18 26z" fill="#A9C58F" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M31 23L34 20L38 20L39 23L35 25L31 25z" fill="#8FAF8C" stroke="#3A5350" stroke-width="1.6" stroke-linejoin="miter"/>
+  <!-- 三枚尚未开放的小花苞（蓝紫色） -->
+  <path d="M23 10H25V12H26V14H27V18H26V19H22V18H21V14H22V12H23Z" fill="#7C8FC2" stroke="#3F4B66" stroke-width="1.8" stroke-linejoin="miter"/>
+  <rect x="23" y="13" width="2" height="3" fill="#B2C2E4"/>
+  <rect x="24" y="11" width="1" height="2" fill="#DCE6F6"/>
+  <rect x="26" y="15" width="1" height="2" fill="#566A9E"/>
+  <path d="M15 15h2v1h1v3h-1v1h-2v-1h-1v-3h1z" fill="#9DAED6" stroke="#3F4B66" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="15" y="17" width="1" height="2" fill="#DCE6F6"/>
+  <path d="M33 16h2v1h1v3h-1v1h-2v-1h-1v-3h1z" fill="#7C8FC2" stroke="#3F4B66" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="33" y="18" width="1" height="2" fill="#B2C2E4"/>
+  <!-- 花苞下的小萼片 -->
+  <path d="M22 19L19 17L18 19L21 20z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="1.2" stroke-linejoin="miter"/>
+  <path d="M26 19L29 17L30 19L27 20z" fill="#8FAF8C" stroke="#3E4F3A" stroke-width="1.2" stroke-linejoin="miter"/>
+  <!-- 星点微光 -->
+  <path d="M37 10h1v2h2v1h-2v2h-1v-2h-2v-1h2z" fill="#F3D68A"/>
+  <rect x="9" y="16" width="2" height="2" fill="#B2C2E4"/>
+  <!-- 土地 -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+</svg>
