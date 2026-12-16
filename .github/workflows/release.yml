@@ -43,12 +43,12 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           exists=false
-          for attempt in $(seq 1 6); do
+          for attempt in $(seq 1 48); do
             if npm view "dsh-focus-world@${version}" version >/dev/null 2>&1; then
               exists=true
               break
             fi
-            echo "Version ${version} is not visible on npm yet (attempt ${attempt}/6)..."
+            echo "Version ${version} is not visible on npm yet (attempt ${attempt}/48)..."
             sleep 5
           done
           echo "exists=${exists}" >> "$GITHUB_OUTPUT"
@@ -73,13 +73,13 @@ jobs:
           tarball="release-asset/dsh-focus-world-${version}.tgz"
           mkdir -p release-asset
           downloaded=0
-          for attempt in $(seq 1 15); do
+          for attempt in $(seq 1 36); do
             rm -f "$tarball"
             if npm pack "$pkg_spec" --pack-destination release-asset >/dev/null 2>&1 && [ -f "$tarball" ]; then
               downloaded=1
               break
             fi
-            echo "Waiting for ${pkg_spec} to appear on the registry (attempt ${attempt}/15)..."
+            echo "Waiting for ${pkg_spec} to appear on the registry (attempt ${attempt}/36)..."
             sleep 5
           done
           if [ "$downloaded" != 1 ]; then

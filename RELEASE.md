@@ -87,6 +87,14 @@ range changes.
 
 3. Continue to sections 5–7.
 
+New npm versions can report "being processed" for a few minutes before
+`npm view` and downloads show them. Wait until
+`npm view dsh-focus-world@<version> version` returns the version before pushing
+the release tag. The tag workflow retries npm visibility for a few minutes; if a
+tag is pushed before the registry is ready and the workflow fails, rerun the
+failed Release workflow after the version appears (or after configuring
+`NPM_TOKEN`).
+
 ### Workflow path
 
 If the `NPM_TOKEN` repository secret is configured, pushing the release tag in
@@ -125,7 +133,10 @@ The tag workflow checks that the tag equals `v<package.json version>`, runs the
 tests and package verification, verifies the registry tarball against npm's
 `dist.integrity` and `dist.shasum`, and creates or completes the GitHub Release
 with the registry tarball attached. Release creation is not conditional on
-whether npm had to publish the version.
+whether npm had to publish the version. It retries npm visibility for a few
+minutes, so a fresh manual publish may still be processing; if the tag was
+pushed before the version became visible and the run failed, rerun it after
+checking `npm view dsh-focus-world@<version> version`.
 
 If Actions is unavailable, perform the same steps manually: download the registry
 tarball with `npm pack dsh-focus-world@<version> --pack-destination release-asset`,
