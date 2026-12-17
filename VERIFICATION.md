@@ -29,19 +29,19 @@ contains no local paths, credentials, or personal data.
 
 | Check | Result |
 |---|---|
-| Candidate tarball clean-profile install (pre-publication) | Passed (17/17 checks) on a pre-publication candidate built from the release tree. It installed into a clean profile with an independent DSH_HOME; Settings and the plugin page showed v0.2.3; the panel loaded the 4×4 field with 12 notice boards and the six-row growth list with no plot rows; locked-board dialog, `autoSeedRare` switch, a fixed 25-minute session started and ended early with report, Journal, and Statistics all worked. The final artifact was re-packed after final documentation/screenshot corrections; its hashes are recorded in the repository copy of this file. The Web UI exposes no live agent-tool registry, so `focus_world_status` registration/response is covered by the host tests rather than this smoke test. |
-| Fresh DSH profile and independent DSH_HOME, install `dsh-focus-world@0.2.3` from npm | Pending |
+| Candidate tarball clean-profile install (pre-publication) | Passed. A pre-publication candidate built from the release tree passed 17/17 checks in a clean profile with an independent DSH_HOME. After final documentation/screenshot corrections the artifact was re-packed and re-smoked (6/6 focused checks). Final candidate: 1,696,911 bytes, 65 files, SHA-256 `b79143e36715dc063fa6f7f5c607ff020a727514c537204f5df180b24ae3507e`, SHA-1 `d89eedb255bfeed39e7cda558cd1856e93a20610`, SHA-512 `sha512-hdWrA33E87qblb7lAEI4uQ0dWBywJcezBMYyK6Du6V60HpBQWmIMBVImxOM6ZIG+1yKcR4VtcelZPWWGhqAQ8Q==`; it matches the registry tarball. Clean-profile install showed v0.2.3 in Settings and the plugin page, the 4×4 field with 12 notice boards, the six-row growth list with no plot rows, and the `autoSeedRare` switch; a fixed session started/ended early with report, Journal, and Statistics. The Web UI exposes no live agent-tool registry, so `focus_world_status` registration/response is covered by the host tests rather than this smoke test. |
+| Fresh DSH profile and independent DSH_HOME, install `dsh-focus-world@0.2.3` from npm | Passed (5/5 checks). `dsh plugin --profile finalnpm023 add dsh-focus-world@0.2.3` resolved from `registry.npmjs.org` (`0.2.3`, integrity matching `dist.integrity`, 65 files SHA-256-identical to the final tarball); the plugin page showed `dsh-focus-world@0.2.3`. Settings showed v0.2.3; the panel loaded the 4×4 field with 12 notice boards and the six-row growth list with no plot rows; a fixed 25-minute session started, ended early, was shown in the report, and appeared in Statistics. Journal, board dialog, and the `autoSeedRare` switch were not re-run in this npm smoke (covered in candidate and 2A QA runs) |
 | Host suite coverage | Read-only `focus_world_status` registration/response, authenticated routes, assets, import/export, schema 1/2/3 validation and migration, `autoSeedRare`, rare-discovery gating, and save failure paths are covered by the 88 automated tests; no LLM session was invoked during this verification |
 
 ## Distribution
 
 | Check | Result |
 |---|---|
-| npm version and registry tarball | Pending publication |
-| GitHub `main` | Pending commit and push |
-| GitHub tag `v0.2.3` and Release | Pending publication |
-| Release workflow | Pending publication |
-| npm mirror | Pending publication |
+| npm version and registry tarball | `0.2.3`; `latest` = `0.2.3`; published `2026-12-17T10:13:03Z`; registry SHA-1 `d89eedb255bfeed39e7cda558cd1856e93a20610`; `dist.integrity` = `sha512-hdWrA33E87qblb7lAEI4uQ0dWBywJcezBMYyK6Du6V60HpBQWmIMBVImxOM6ZIG+1yKcR4VtcelZPWWGhqAQ8Q==`; downloaded tarball is 1,696,911 bytes, 65 files, SHA-256 `b79143e36715dc063fa6f7f5c607ff020a727514c537204f5df180b24ae3507e`; byte-identical to the tested final candidate and checksums match. Registry `gitHead` is `62072eb67ecd7b9e138fcddbacd19e7daf438e98` |
+| GitHub `main` | `62072eb` pushed; CI run 50029025957 succeeded. The post-publication verification record is committed to `main` separately |
+| GitHub tag `v0.2.3` and Release | Tag `v0.2.3` at `62072eb`; Release 486173338 published `2026-12-17T10:14:00Z` with `dsh-focus-world-0.2.3.tgz` (1,696,911 bytes, GitHub asset digest `sha256:b79143e36715dc063fa6f7f5c607ff020a727514c537204f5df180b24ae3507e`), created by the release workflow from the checksum-verified registry tarball |
+| Release workflow | Run 50029037840 succeeded. Because `0.2.3` was already published to npm manually, it skipped only `npm publish`, verified the registry tarball against `dist.integrity` and `dist.shasum`, and created the GitHub Release |
+| npm mirror | `0.2.3` available on `registry.npmmirror.com` (`latest` = `0.2.3`) |
 | Community catalog | Not submitted in this release; handled separately by the maintainer |
 
 ## Notes
