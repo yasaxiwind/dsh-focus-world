@@ -66,6 +66,8 @@ const V3_NEW_UPGRADE_IDS = [
 const V3_NEW_CROPS = ['radish', 'berry', 'glowgrass']
 // 当前 2A 升级总数：12 个地块 + 4 个种子 + 2 条路线 + 4 个装饰。
 const V3_UPGRADE_COUNT = 12 + 4 + 2 + 4
+// 2B 鲸鱼伙伴的四个正式 SVG（3 个场景姿态 + 1 个胶囊/贴边把手图标）。
+const WHALE_ASSET_NAMES = ['whale-idle.svg', 'whale-away.svg', 'whale-back.svg', 'whale-icon.svg']
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -396,6 +398,42 @@ function listFiles(dir, pattern) {
   return readdirSync(dir).filter(name => pattern.test(name)).sort()
 }
 
+/** 2B 鲸鱼 SVG 静态安全检查：无脚本/事件/外部嵌入/文字/动画/外部字体。 */
+function assertSafeWhaleSvg(name, source) {
+  assert.doesNotMatch(source, /<(?:\w+:)?script\b/i, `${name} 不应含 <script>`)
+  assert.doesNotMatch(source, /(?:\s|\/)on[a-z]+\s*=/i, `${name} 不应含事件属性`)
+  assert.doesNotMatch(source, /<(?:\w+:)?foreignObject\b/i, `${name} 不应含 <foreignObject>`)
+  assert.doesNotMatch(source, /<(?:\w+:)?image\b/i, `${name} 不应含位图 <image>`)
+  assert.doesNotMatch(source, /<!DOCTYPE|<!ENTITY/i, `${name} 不应含 DOCTYPE/ENTITY`)
+
+  // 所有 href/xlink:href 只能是内部 #id；外部 URL、协议相对、data: 与 javascript: 一律拒绝。
+  const hrefValues = [...source.matchAll(/\b(?:xlink:)?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
+    .map(match => match[1] ?? match[2] ?? match[3])
+  for (const href of hrefValues) {
+    assert.match(href, /^#/, `${name} 的 href 只允许内部 #id 引用：${href}`)
+  }
+  assert.doesNotMatch(
+    source,
+    /(?:xlink:)?href\s*=\s*["']?\s*(?:https?:|\/\/|data:)/i,
+    `${name} 不应含外部或内嵌 href`,
+  )
+  assert.doesNotMatch(
+    source,
+    /url\(\s*["']?\s*(?:https?:|\/\/|data:)/i,
+    `${name} 不应含外部或内嵌 url() 资源`,
+  )
+
+  // 无文字、无嵌入动画（SMIL/CSS）、无外部字体或样式导入。
+  assert.doesNotMatch(source, /<(?:\w+:)?text\b/i, `${name} 不应含 <text>`)
+  assert.doesNotMatch(
+    source,
+    /<(?:\w+:)?(?:animate|animateMotion|animateTransform|animateColor|set|discard)\b/i,
+    `${name} 不应含 SMIL 动画`,
+  )
+  assert.doesNotMatch(source, /@keyframes\b|\banimation(?:-name)?\s*:/i, `${name} 不应含 CSS 动画`)
+  assert.doesNotMatch(source, /@font-face\b|@import\b/i, `${name} 不应含外部字体或样式导入`)
+}
+
 /** Windows 上临时目录/文件偶发被扫描器短暂占用，递归删除需要重试。 */
 function removePath(target) {
   rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
@@ -501,7 +539,7 @@ const postImportText = (host, text) => callRoute(host, 'POST', '/api/focus-world
 
 test('1. 校验与迁移：有效 v3 通过；v2→v3 与 v1→v3 保留全部用户数据并补齐 16 格', () => {
   assert.equal(T.STATE_VERSION, 3)
-  assert.equal(T.APP_VERSION, '0.2.3')
+  assert.equal(T.APP_VERSION, '0.2.4')
   assert.equal(MAX_PLOT_COUNT, 16)
   const current = engine.createInitialState(T0)
   assert.equal(current.schemaVersion, 3)
@@ -2004,6 +2042,10 @@ test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、�
     assert.equal(T.assetContentType('crop-radish-seed.svg'), 'image/svg+xml; charset=utf-8')
     assert.equal(T.assetContentType('crop-berry-ripe.svg'), 'image/svg+xml; charset=utf-8')
     assert.equal(T.assetContentType('crop-glowgrass-young.svg'), 'image/svg+xml; charset=utf-8')
+    for (const name of WHALE_ASSET_NAMES) {
+      assert.equal(T.assetContentType(name), 'image/svg+xml; charset=utf-8', `鲸鱼 SVG MIME：${name}`)
+      assert.equal(T.ASSET_NAME.test(name), true, `鲸鱼 SVG 应通过资产名规则：${name}`)
+    }
     assert.equal(T.assetContentType('ambient-rain.wav'), 'audio/wav')
     assert.equal(T.assetContentType('ambient-breeze.ogg'), 'audio/ogg')
     for (const name of ['other.json', 'notes.txt', 'UPPER.svg', 'sub/nested.wav', '../outside.wav', 'coin.mp3', '', null, 1]) {
@@ -2625,7 +2667,7 @@ test('15. import 失败不改状态/存档并返回稳定 code；前置备份只
 // 16. asset 路由
 // ---------------------------------------------------------------------------
 
-test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），遍历/未知/非白名单 404', async () => {
+test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），鲸鱼 SVG 安全，遍历/未知/非白名单 404', async () => {
   await withProfile(async () => {
     const host = createHost()
     const coin = await callRoute(host, 'GET', '/api/focus-world/asset?name=coin.svg')
@@ -2643,6 +2685,21 @@ test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），遍历/未
         assert.equal(res.response.headers.get('cache-control'), 'no-store')
         assert.match(res.text, /<svg/)
       }
+    }
+    // 2B 四个鲸鱼 SVG：真实文件必须存在（缺失时 Art 会静默隐藏，不能放过）。
+    // 同时校验路由返回、MIME/no-store、内容以 <svg 开头，以及静态安全扫描。
+    for (const name of WHALE_ASSET_NAMES) {
+      const file = T.resolveAsset(name)
+      assert.ok(file && existsSync(file), `鲸鱼资产文件应存在：assets/${name}`)
+      const source = readFileSync(file, 'utf8')
+      assert.equal(source.replace(/^\uFEFF/, '').trimStart().startsWith('<svg'), true, `鲸鱼 SVG 应以 <svg 开头：${name}`)
+      assertSafeWhaleSvg(name, source)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${name}`)
+      assert.equal(res.response.status, 200, `鲸鱼资产应可获取：${name}`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8')
+      assert.equal(res.response.headers.get('cache-control'), 'no-store')
+      assert.match(res.text, /^<svg\b/, `鲸鱼资产响应应以 <svg 开头：${name}`)
+      assert.equal(res.text, source, `鲸鱼资产响应应与磁盘文件一致：${name}`)
     }
     for (const name of [
       '../package.json', '..%2Fpackage.json', 'missing.svg', 'package.json', 'index.js',

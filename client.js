@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.2.3'
+    const VERSION = '0.2.4'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -85,7 +85,7 @@ const BUBBLE_LEAVE_MS = 180
       harvestTitle: '收成',
       reportDupe: '又遇见《{title}》',
       reportDupeGold: '+{gold} 金币',
-      reportTooShort: '这一轮不到 5 分钟，旅者空着手回来了。',
+      reportTooShort: '这一轮不到 5 分钟，云舟空着手回来了。',
       reportTooShortNext: '下次见',
       reportBreakNote: '休息中',
       reportAccept: '收下',
@@ -102,7 +102,7 @@ const BUBBLE_LEAVE_MS = 180
 
       welcomeTitle: '小岛在等你',
       welcomeIntro: '专注时，小岛替你生长；结束时，它带着新发现回来。',
-      welcomeBullet1: '开始专注，小苔替你照看田地，旅者会自动出发。',
+      welcomeBullet1: '开始专注，小苔照看田地，鲸鱼云舟会替你出门。',
       welcomeBullet1Sub: '你只需要专注，不必照料或盯着它。',
       welcomeBullet2: '结束时收成、读见闻；休息时再种下一轮。',
       welcomeBullet2Sub: '作物会变成金币，小岛会慢慢变丰富。',
@@ -135,8 +135,8 @@ const BUBBLE_LEAVE_MS = 180
       labelHint: '可选，只用于本轮显示与结算',
       labelPlaceholder: '例如：写完周报 / 读完这一章',
       labelAria: '这一轮想做什么',
-      destTitle: '旅者去哪里？',
-      destHint: '会陪你走完这一轮',
+      destTitle: '云舟去哪里？',
+      destHint: '云舟会陪你走完这一轮',
       destLocked: '未解锁',
       destLockedBlurb: '在成长中解锁这条路线。',
       planSeeding: '开始时会自动补种：{crops}，共 {cost} 金币。',
@@ -183,12 +183,13 @@ const BUBBLE_LEAVE_MS = 180
       endConfirmAria: '确认提前结束这轮专注',
       endFlowConfirmButton: '结束并结算',
       endFlowConfirmAria: '确认结束本轮 Flowtime 并结算',
-      breakSub: '小岛慢下来，旅者也回来了',
+      breakSub: '小岛慢下来，云舟也回来了',
       skipBreak: '跳过休息',
 
       fieldsTitle: '田地',
-      fieldsHintFocus: '专注中，小岛自己照料',
-      fieldsHintIdle: '点空地可以种下一轮',
+      fieldsHintFocus: '专注中，小苔在田边照料',
+      fieldsHintPaused: '已暂停，小苔也在歇脚',
+      fieldsHintIdle: '点空地，小苔来种下一轮',
       fieldsAuto: '下次开始会自动补种：{crops}，共 {cost} 金币。',
       fieldsPartial: '金币不够，下次开始时不会自动补种。',
       fieldsAllPlanted: '地块都已种下；专注结束时，成熟作物会自动收成并换成金币。',
@@ -240,8 +241,8 @@ const BUBBLE_LEAVE_MS = 180
       upgradeRareDiscoveryFound: '已遇见稀有发现「{name}」',
       upgradeWaitingRareDiscovery: '还没遇见「{name}」',
 
-      journalIntro: '旅者带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。',
-      journalLockedTitle: '旅者还没有去过{destination}。',
+      journalIntro: '旅者云舟带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。',
+      journalLockedTitle: '云舟还没有去过{destination}。',
       journalLockedNote: '等路通了，手记会自己多出几页。',
       journalEmptyUnlocked: '这一带还很安静。下一趟回来，也许会多出点什么。',
       journalSeenAgain: '又遇见了它。',
@@ -341,12 +342,13 @@ const BUBBLE_LEAVE_MS = 180
       openPanelFullAria: '打开小岛面板',
       capsuleBreakDesc: '小岛正在歇一会儿',
       helperRoleLabel: '小苔 · 照看田地',
+      whaleAlt: '云舟，一只带着星光灯笼的小鲸鱼',
       capsuleWorldCropRipe: '{crop}已经熟了',
       capsuleWorldCropGrowing: '{crop}正在长',
       capsuleWorldCropEmpty: '田里空着',
       capsuleWorldIdle: '{crop} · 小苔在田边',
-      capsuleWorldFocus: '{crop} · 旅者在{destination}',
-      capsuleWorldBreak: '{crop} · 旅者回来了',
+      capsuleWorldFocus: '{crop} · 云舟在{destination}',
+      capsuleWorldBreak: '{crop} · 云舟回来了',
       capsuleOpenAria: '打开小岛面板。{kicker}。{detail}。{world}',
       capsuleExpandAria: '展开小岛胶囊。{kicker}。{detail}。{world}',
       capsuleUnreadReport: '有新的结算',
@@ -384,7 +386,7 @@ const BUBBLE_LEAVE_MS = 180
       aboutPrivacyLink: 'DSH 会话关联默认关闭；只有你开启关联并打开开始面板时，才读取最近会话的标题与未完成待办，且不会保存会话 ID 或会话正文。',
 
       notifyTitle: '专注完成',
-      notifyBody: '小岛收下了这一轮，旅者也回来了。',
+      notifyBody: '小岛收下了这一轮，云舟也回来了。',
       errNotifyUnsupported: '这个环境不支持系统通知。',
       errNotifyDenied: '系统通知权限被拒绝了，可以在系统或应用的通知设置里重新允许。',
       errNotifyNotGranted: '没有拿到通知权限，之后可以再开启。',
@@ -471,7 +473,7 @@ const BUBBLE_LEAVE_MS = 180
       harvestTitle: 'Harvest',
       reportDupe: 'Saw “{title}” again',
       reportDupeGold: '+{gold} coins',
-      reportTooShort: 'Under 5 minutes, so the traveler came back empty-handed.',
+      reportTooShort: 'Under 5 minutes, so Yunzhou came back empty-handed.',
       reportTooShortNext: 'Maybe next time',
       reportBreakNote: 'On a break',
       reportAccept: 'Keep it',
@@ -488,7 +490,7 @@ const BUBBLE_LEAVE_MS = 180
 
       welcomeTitle: 'Your island is waiting',
       welcomeIntro: 'While you focus, the island grows for you. When you finish, it comes back with new discoveries.',
-      welcomeBullet1: 'Start a session: Xiaotai tends the fields and the traveler sets off.',
+      welcomeBullet1: 'Start a session: Xiaotai tends the fields, and Yunzhou the whale sets off.',
       welcomeBullet1Sub: 'You just focus — no tending or watching needed.',
       welcomeBullet2: 'Collect the harvest and read the finds when you finish; plant the next round during a break.',
       welcomeBullet2Sub: 'Crops turn into coins, and the island slowly fills with life.',
@@ -521,8 +523,8 @@ const BUBBLE_LEAVE_MS = 180
       labelHint: 'Optional; shown for this round and its report',
       labelPlaceholder: 'e.g. Finish the weekly report / Read this chapter',
       labelAria: 'What are you working on this round',
-      destTitle: 'Where should the traveler go?',
-      destHint: 'They’ll stay with you for the whole round',
+      destTitle: 'Where should Yunzhou go?',
+      destHint: 'Yunzhou will be with you for the whole round',
       destLocked: 'Locked',
       destLockedBlurb: 'Unlock this route as your island grows.',
       planSeeding: 'Auto-seed: {crops} · {cost} coins total.',
@@ -569,12 +571,13 @@ const BUBBLE_LEAVE_MS = 180
       endConfirmAria: 'Confirm ending this focus session early',
       endFlowConfirmButton: 'End & settle',
       endFlowConfirmAria: 'Confirm ending this Flowtime session and settling',
-      breakSub: 'The island slows down, and the traveler is back',
+      breakSub: 'The island slows down, and Yunzhou is back',
       skipBreak: 'Skip break',
 
       fieldsTitle: 'Fields',
-      fieldsHintFocus: 'Focusing — the island tends itself',
-      fieldsHintIdle: 'Tap an empty plot to plant for the next round',
+      fieldsHintFocus: 'Focusing — Xiaotai is tending the fields',
+      fieldsHintPaused: 'Paused — Xiaotai is taking a breather too',
+      fieldsHintIdle: 'Tap an empty plot — Xiaotai will plant the next round',
       fieldsAuto: 'Next session will auto-seed: {crops} · {cost} coins total.',
       fieldsPartial: 'Not enough coins, so the next session won’t auto-seed.',
       fieldsAllPlanted: 'All plots are planted; ripe crops are harvested for coins when a focus session ends.',
@@ -626,8 +629,8 @@ const BUBBLE_LEAVE_MS = 180
       upgradeRareDiscoveryFound: 'Rare discovery found: “{name}”',
       upgradeWaitingRareDiscovery: 'Not found yet: “{name}”',
 
-      journalIntro: 'Little things the traveler brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.',
-      journalLockedTitle: 'The traveler hasn’t been to {destination} yet.',
+      journalIntro: 'Little things the traveler Yunzhou brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.',
+      journalLockedTitle: 'Yunzhou hasn’t been to {destination} yet.',
       journalLockedNote: 'When the road opens, a few pages will find their way here.',
       journalEmptyUnlocked: 'This place is still quiet. Another trip might bring something back.',
       journalSeenAgain: 'Met it again.',
@@ -727,12 +730,13 @@ const BUBBLE_LEAVE_MS = 180
       openPanelFullAria: 'Open island panel',
       capsuleBreakDesc: 'The island is taking a short break',
       helperRoleLabel: 'Xiaotai · tending the fields',
+      whaleAlt: 'Yunzhou, a little whale carrying a star lantern',
       capsuleWorldCropRipe: '{crop} is ripe',
       capsuleWorldCropGrowing: '{crop} is growing',
       capsuleWorldCropEmpty: 'The fields are empty',
       capsuleWorldIdle: '{crop} · Xiaotai by the fields',
-      capsuleWorldFocus: '{crop} · traveler in {destination}',
-      capsuleWorldBreak: '{crop} · the traveler is back',
+      capsuleWorldFocus: '{crop} · Yunzhou in {destination}',
+      capsuleWorldBreak: '{crop} · Yunzhou is back',
       capsuleOpenAria: 'Open the island panel. {kicker}. {detail}. {world}',
       capsuleExpandAria: 'Expand the island capsule. {kicker}. {detail}. {world}',
       capsuleUnreadReport: 'New report ready',
@@ -770,7 +774,7 @@ const BUBBLE_LEAVE_MS = 180
       aboutPrivacyLink: 'DSH session linking is off by default; only when you turn it on and open the start sheet are recent session titles and open todos read. Conversation content is never read or saved, and session IDs are never saved.',
 
       notifyTitle: 'Focus complete',
-      notifyBody: 'The island has received this session, and the traveler is back.',
+      notifyBody: 'The island has received this session, and Yunzhou is back.',
       errNotifyUnsupported: 'This environment doesn’t support system notifications.',
       errNotifyDenied: 'Notification permission was denied; you can allow it again in your system or app notification settings.',
       errNotifyNotGranted: 'Notification permission wasn’t granted; you can turn it on again later.',
@@ -1137,6 +1141,26 @@ const BUBBLE_LEAVE_MS = 180
       }
       if (!best) return { key: 'empty' }
       return { key: best.mature ? 'ripe' : 'growing', cropName: best.crop.name || best.crop.id || '' }
+    }
+
+    // 2B whale companion: pose and scene asset derive only from the existing
+    // session shape (no new save/snapshot fields). Paused and Flowtime focus
+    // share the away pose; break is back; null/idle/unknown is idle.
+    const WHALE_ASSETS = Object.freeze({
+      idle: 'whale-idle.svg',
+      away: 'whale-away.svg',
+      back: 'whale-back.svg',
+      icon: 'whale-icon.svg',
+    })
+
+    function whalePoseForSession(session) {
+      if (session?.kind === 'focus') return 'away'
+      if (session?.kind === 'break') return 'back'
+      return 'idle'
+    }
+
+    function whaleSceneAsset(session) {
+      return WHALE_ASSETS[whalePoseForSession(session)]
     }
 
     function capsuleWorldText(snapshot, content, now, t) {
@@ -2467,7 +2491,23 @@ const BUBBLE_LEAVE_MS = 180
   position: relative;
 }
 .fw-capsule-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.fw-capsule-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.fw-capsule-art::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit; }
+.fw-capsule-whale {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .94);
+  border: 1px solid rgba(80, 65, 45, .16);
+  box-shadow: 0 2px 6px rgba(38, 31, 22, .14);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.fw-capsule-whale img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .fw-capsule-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .fw-capsule-kicker {
   display: inline-flex;
@@ -2679,6 +2719,18 @@ const BUBBLE_LEAVE_MS = 180
   backdrop-filter: blur(6px);
   pointer-events: none;
 }
+.fw-whale {
+  position: absolute;
+  left: 65%;
+  top: 5%;
+  width: min(20%, 90px);
+  height: auto;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(40, 33, 22, .18));
+  animation: fw-whale-bob 4.9s ease-in-out infinite;
+}
+.fw-whale.is-away { animation: fw-whale-drift 4.6s ease-in-out infinite; }
 .fw-scene-status {
   position: absolute;
   right: 12px;
@@ -3091,6 +3143,16 @@ const BUBBLE_LEAVE_MS = 180
 .fw-hero { position: relative; width: 100%; aspect-ratio: 560 / 260; border-radius: 17px; overflow: hidden; background: #c9dce3; margin-bottom: 14px; }
 .fw-hero .fw-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fw-hero-helper { position: absolute; left: 18px; bottom: 10px; width: 68px; height: 68px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(40, 33, 22, .2)); animation: fw-bob 2.8s ease-in-out infinite; }
+.fw-hero-whale {
+  position: absolute;
+  right: 8%;
+  top: 6%;
+  width: min(26%, 100px);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(40, 33, 22, .18));
+  animation: fw-whale-bob 5.1s ease-in-out infinite;
+}
 .fw-intro { font-size: 13px; line-height: 1.7; color: var(--dsw-alias-label-primary, #2b2620); margin: 0 0 12px; }
 .fw-intro strong { font-weight: 650; }
 .fw-bullets { display: flex; flex-direction: column; gap: 7px; margin: 0 0 14px; }
@@ -3209,6 +3271,8 @@ const BUBBLE_LEAVE_MS = 180
 @keyframes fw-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fw-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 @keyframes fw-swing { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes fw-whale-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes fw-whale-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
 @keyframes fw-tile-down { from { background-position: 0 0; } to { background-position: var(--fw-tile, 64px) calc(var(--fw-tile, 64px) * 4); } }
 @keyframes fw-tile-up { from { background-position: 0 0; } to { background-position: calc(var(--fw-tile, 96px) * -1) calc(var(--fw-tile, 96px) * -3); } }
 @keyframes fw-tile-rain { from { background-position: 0 0; } to { background-position: var(--fw-tile, 34px) calc(var(--fw-tile, 34px) * 6); } }
@@ -3228,6 +3292,7 @@ const BUBBLE_LEAVE_MS = 180
 }
 @media (max-width: 420px) {
   .fw-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fw-whale { left: 64%; top: 42%; width: clamp(46px, 20%, 72px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fw-root *, .fw-backdrop *, .fw-toast, .fw-toast *, .fw-backdrop, .fw-panel-backdrop { animation: none !important; transition: none !important; }
@@ -3257,6 +3322,7 @@ const BUBBLE_LEAVE_MS = 180
           { className: 'fw-hero' },
           h(Art, { name: 'island.svg', alt: '', className: 'fw-hero-img' }),
           h(Art, { name: 'helper-idle.svg', alt: '', className: 'fw-hero-helper' }),
+          h(Art, { name: WHALE_ASSETS.idle, alt: '', className: 'fw-hero-whale', 'data-fw': 'welcome-whale' }),
         ),
         h('p', { className: 'fw-intro' }, t('welcomeIntro')),
         h(
@@ -4474,6 +4540,8 @@ const BUBBLE_LEAVE_MS = 180
         : mode === 'break' || (mode === 'focus' && session?.pausedAt != null)
           ? 'helper-rest.svg'
           : 'helper-idle.svg'
+      const whalePose = whalePoseForSession(session)
+      const whaleAsset = whaleSceneAsset(session)
       const statusLabel = mode === 'focus'
         ? (session?.pausedAt != null ? t('statusPaused') : t('statusFocusing'))
         : mode === 'break'
@@ -4530,6 +4598,13 @@ const BUBBLE_LEAVE_MS = 180
               className: cx('fw-deco', `fw-deco--${deco.id.replace(/^deco-/, '')}`),
               'data-fw': deco.id,
             })),
+            h(Art, {
+              name: whaleAsset,
+              alt: t('whaleAlt'),
+              className: cx('fw-whale', `is-${whalePose}`),
+              'data-fw': 'whale',
+              'data-whale-pose': whalePose,
+            }),
             h(Art, { name: helperAsset, alt: '', className: 'fw-helper' }),
             h('div', { className: 'fw-helper-role', 'data-fw': 'helper-role', title: t('helperRoleLabel') }, t('helperRoleLabel')),
             h(
@@ -4688,7 +4763,7 @@ const BUBBLE_LEAVE_MS = 180
                   'div',
                   { className: 'fw-section-head' },
                   h('div', { className: 'fw-section-title' }, t('fieldsTitle')),
-                  h('div', { className: 'fw-section-hint' }, session?.kind === 'focus' ? t('fieldsHintFocus') : t('fieldsHintIdle')),
+                  h('div', { className: 'fw-section-hint' }, session?.kind === 'focus' ? (session?.pausedAt != null ? t('fieldsHintPaused') : t('fieldsHintFocus')) : t('fieldsHintIdle')),
                 ),
                 h('p', { className: 'fw-section-copy' }, fieldsCopy),
                 h(
@@ -6211,7 +6286,7 @@ const BUBBLE_LEAVE_MS = 180
                     title: dockAria,
                     'data-fw': 'dock-handle',
                   },
-                  h('span', { className: 'fw-dock-art' }, h(Art, { name: 'island.svg', alt: '' })),
+                  h('span', { className: 'fw-dock-art' }, h(Art, { name: WHALE_ASSETS.icon, alt: '' })),
                   h('span', { className: cx('fw-dock-live', mode === 'break' && 'is-break', mode === 'focus' && session?.pausedAt != null && 'is-paused'), 'aria-hidden': 'true' }),
                   pendingReportVisible ? h('span', { className: 'fw-unread-dot', 'data-fw': 'unread-dot', 'aria-hidden': 'true' }) : null,
                 ),
@@ -6236,7 +6311,16 @@ const BUBBLE_LEAVE_MS = 180
                     title: capsuleWorld,
                     'data-fw': 'open-panel',
                   },
-                  h('span', { className: cx('fw-capsule-art', seasonEffects && `is-${timeOfDay}`) }, h(Art, { name: 'island.svg', alt: '' })),
+                  h(
+                    'span',
+                    { className: cx('fw-capsule-art', seasonEffects && `is-${timeOfDay}`) },
+                    h(Art, { name: 'island.svg', alt: '' }),
+                    h(
+                      'span',
+                      { className: 'fw-capsule-whale', 'aria-hidden': 'true', 'data-fw': 'capsule-whale' },
+                      h(Art, { name: WHALE_ASSETS.icon, alt: '' }),
+                    ),
+                  ),
                   h(
                     'span',
                     { className: 'fw-capsule-body' },
@@ -6461,6 +6545,9 @@ const BUBBLE_LEAVE_MS = 180
         ambientAssets: AMBIENT_ASSETS,
         seasonAssets: SEASON_ASSETS,
         weatherAssets: WEATHER_ASSETS,
+        WHALE_ASSETS,
+        whalePoseForSession,
+        whaleSceneAsset,
         deriveSeasonWeather,
         deriveTimeOfDay,
         validCapsuleDock,

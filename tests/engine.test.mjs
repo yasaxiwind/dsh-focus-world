@@ -12,6 +12,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 
 import {
   ENGINE_CONSTANTS,
@@ -4179,5 +4180,89 @@ test('47. 2A 16 块地：plot-9..16 顺序/价格/前置/边界，16 块自动�
   assert.equal(mixed.world.stats.totalHarvestGold, expectedGold)
   for (let index = 0; index < 16; index += 1) {
     assert.equal(mixed.world.plots[index].cropId, null)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// 48. 2B 文案边界：旧 24 条发现正文冻结，升级描述改用云舟
+// ---------------------------------------------------------------------------
+
+test('48. 2B 文案边界：旧 24 条发现正文/标题冻结（旅者保留），3 条升级描述改用云舟', () => {
+  // 明确列出 2B 之前的 24 个旧 ID；未来 3A 新增发现不应让这份冻结基线失效。
+  const frozenIds = [
+    'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+    'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+    'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+    'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+    'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+    'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+  ]
+  const frozenZhTitles = [
+    '卷起的蕨', '空橡果壳', '雨后菇伞', '苔藓小岛', '歪斜路标', '溪畔脚印', '树皮刻痕', '溪湾微光',
+    '檐下风铃', '墙头蓝藤', '旧风车', '山谷回声', '纸风车', '云影过坡', '夜光种子', '石阶尽头',
+    '水面灯河', '芦苇迷宫', '蛙声合唱', '浮木小桥', '月亮倒影', '夜开花', '萤火约定', '沉在泥里的星',
+  ]
+  const frozenEnTitles = [
+    'The Curled Fern', 'The Empty Acorn Shell', 'Mushroom Caps After Rain', 'The Little Moss Island',
+    'The Crooked Signpost', 'Tracks by the Stream', 'Marks in the Bark', 'A Glimmer in the Creek Bend',
+    'Wind Chime Under the Eaves', 'Blue Vines on the Wall', 'The Old Windmill', 'Echo in the Valley',
+    'Paper Pinwheel', 'Cloud Shadows on the Slope', 'Luminous Seeds', 'The End of the Stone Steps',
+    'The Lantern River', 'The Reed Maze', 'The Frog Chorus', 'The Driftwood Bridge',
+    'Moon on the Water', 'Night-Blooming Flowers', "The Firefly's Promise", 'A Star in the Mud',
+  ]
+  assert.equal(frozenIds.length, 24)
+  assert.equal(new Set(frozenIds).size, 24)
+  assert.equal(frozenZhTitles.length, 24)
+  assert.equal(frozenEnTitles.length, 24)
+
+  const zhById = Object.fromEntries(DISCOVERIES.map(item => [item.id, item]))
+  for (const id of frozenIds) assert.ok(zhById[id], `旧发现应仍存在：${id}`)
+  for (const id of frozenIds) assert.ok(EN_CONTENT.discoveries[id], `旧发现英文应仍存在：${id}`)
+  const zhBodies = frozenIds.map(id => zhById[id].text)
+  const enBodies = frozenIds.map(id => EN_CONTENT.discoveries[id].text)
+  assert.deepEqual(frozenIds.map(id => zhById[id].title), frozenZhTitles)
+  assert.deepEqual(frozenIds.map(id => EN_CONTENT.discoveries[id].title), frozenEnTitles)
+
+  // 逐字冻结：正文按固定 ID 顺序取数组后做 SHA-256（中/英/组合）。
+  const sha256 = value => createHash('sha256').update(value).digest('hex')
+  assert.equal(sha256(JSON.stringify(zhBodies)), '57c5370e08ad3aef3bea8c4278a2af94ada68545623a44832727ceac87eef566')
+  assert.equal(sha256(JSON.stringify(enBodies)), '7bcaeafe7b0b92d7029267fa5394fc843f3763cf42244cd29a1a2eb597cbf679')
+  assert.equal(
+    sha256(JSON.stringify({ zh: zhBodies, en: enBodies })),
+    '75d1bb59c022425ec65ec26211e36d4ca13cdd991ee1488ccc6d89e07aba1e0b',
+  )
+
+  // 旧正文保留“旅者/traveler”：24 条都有，合计各 25 次（firefly-marsh-07 中英各出现 2 次）。
+  assert.equal(zhBodies.filter(body => body.includes('旅者')).length, 24)
+  assert.equal(zhBodies.join('').split('旅者').length - 1, 25)
+  assert.equal(enBodies.filter(body => body.includes('traveler')).length, 24)
+  assert.equal(enBodies.join('').split('traveler').length - 1, 25)
+  for (const body of zhBodies) assert.doesNotMatch(body, /云舟|鲸/)
+  for (const body of enBodies) assert.doesNotMatch(body, /Yunzhou|whale/i)
+  // 旧英文发现正文仍保留 traveler，不做“旅者→云舟”替换。
+  assert.match(enBodies[0], /The traveler/)
+  assert.match(enBodies[22], /traveler/)
+
+  // 3 条升级描述（非发现正文）改用云舟/Yunzhou，不再出现旅者/traveler。
+  const zhUpgrades = Object.fromEntries(UPGRADES.map(item => [item.id, item]))
+  const zhUpgradeDescs = {
+    glowgrass: '云舟在风铃谷溪滩带回的一点微光，在岛上的土里发了芽。解锁需要 80 生长分钟的夜光草。',
+    'windbell-valley': '收集 4 个独特发现后，云舟可以前往风铃谷。',
+    'firefly-marsh': '收集 12 个独特发现后，云舟可以前往萤火湿地。',
+  }
+  const enUpgradeDescs = {
+    glowgrass: 'The faint glow Yunzhou carried back from the creek bank in Windbell Valley has taken root on the island. Unlocks glowgrass, which needs 80 growth minutes.',
+    'windbell-valley': 'With 4 unique discoveries gathered, Yunzhou can set out for Windbell Valley.',
+    'firefly-marsh': 'With 12 unique discoveries gathered, Yunzhou can set out for Firefly Marsh.',
+  }
+  for (const id of Object.keys(zhUpgradeDescs)) {
+    assert.ok(zhUpgrades[id], `升级应存在：${id}`)
+    assert.ok(EN_CONTENT.upgrades[id], `升级英文应存在：${id}`)
+    assert.equal(zhUpgrades[id].desc, zhUpgradeDescs[id], `中文升级描述：${id}`)
+    assert.match(zhUpgrades[id].desc, /云舟/)
+    assert.doesNotMatch(zhUpgrades[id].desc, /旅者/)
+    assert.equal(EN_CONTENT.upgrades[id].desc, enUpgradeDescs[id], `英文升级描述：${id}`)
+    assert.match(EN_CONTENT.upgrades[id].desc, /Yunzhou/)
+    assert.doesNotMatch(EN_CONTENT.upgrades[id].desc, /traveler/i)
   }
 })

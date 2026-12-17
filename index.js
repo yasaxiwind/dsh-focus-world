@@ -71,7 +71,7 @@ export const inject = ['connection', 'tools']
 const STATE_VERSION = SCHEMA_VERSION
 const LEGACY_STATE_VERSION = 1
 const PREVIOUS_STATE_VERSION = 2
-const APP_VERSION = '0.2.3'
+const APP_VERSION = '0.2.4'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 

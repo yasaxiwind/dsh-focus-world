@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.4 — 2026-12-17
+
+Early test build update: an original sky-whale companion, Yunzhou (云舟), joins the island, and the traveler now has a name and a face. This release is presentation and copy only, with no new gameplay, settings, or save changes.
+
+### Companion
+
+- New original companion Yunzhou the whale (云舟), following a lantern-glider direction: a dusk-teal cloud cap, back, and wings; an oat-cream face and belly; a coral neck ribbon; a hanging gold star lantern; and a gold star-over-wave mark on the back. The design carries no satchel and uses no DeepSeek or DSH logo.
+- Three scene poses share a 160×96 canvas — idle, away while a focus session runs or is paused, and back for a break — plus a 64×64 icon: `whale-idle.svg`, `whale-away.svg`, `whale-back.svg`, and `whale-icon.svg`.
+- Yunzhou appears in the island panel scene, the welcome page hero, as a small badge on the capsule thumbnail, and as the side-tab/dock icon. The scene adds no visible name tag for the whale; the role tag stays “Xiaotai · tending the fields.” The start sheet, the settlement report, and the journal pages add no new illustration.
+- The capsule keeps its size and docking geometry. Its world line reads “{crop} · Xiaotai by the fields” when idle (with the whale badge always present), “{crop} · Yunzhou in {destination}” during focus and pause, and “{crop} · Yunzhou is back” during a break.
+- The scene's whale image has descriptive alternative text, “Yunzhou, a little whale carrying a star lantern”; its capsule badge, side-tab icon, and welcome illustration are decorative and hidden from assistive technology. Reduced-motion styles also calm the whale's gentle bobbing and drift.
+
+### Clearer roles and copy
+
+- Xiaotai's field role is clearer: the role tag remains “Xiaotai · tending the fields,” and the welcome page's first bullet now reads “Start a session: Xiaotai tends the fields, and Yunzhou the whale sets off.” Field hints name Xiaotai while idle, focusing, and paused.
+- The start sheet asks “Where should Yunzhou go?” and says “Yunzhou will be with you for the whole round.” The short report under 5 minutes, the system notification, the journal introduction and locked-route line, and the Glowgrass, Windbell Valley, and Firefly Marsh upgrade descriptions name Yunzhou.
+- The 24 existing discovery entries keep their original titles and “traveler” wording. The journal introduction bridges the old wording and the name as “the traveler Yunzhou”; new interface copy uses Yunzhou, and older journal entries are not rewritten.
+
+### Unchanged
+
+- No new gameplay, settings, save fields, or scoring. Saves remain schema version 3 (16 plot slots and `settings.autoSeedRare`); 0.2.3 saves load without migration, and no new save migration is added. The 24 discoveries across three destinations, 16 plots, six crops, growth and focus rates, and coin economy are unchanged; no daily tasks, rewards, or KPI tracking are added.
+- The DSH compatibility range remains `^0.3.0-rc.2` (verified with `0.3.0-rc.2`); Node.js 20 or newer is required. The package remains dependency-free and local-only.
+- The automated suite covers 90 tests, including the whale pose and asset mapping and the frozen 24 discovery entries.
+
 ## 0.2.3 — 2026-12-17
 
 Early test build update: the island's field now spans a 4×4 grid of 16 plots with six crops, rare-seed automation gains a switch, and older saves migrate to schema version 3 without losing progress.

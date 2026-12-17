@@ -60,7 +60,11 @@ test('client 字典：中英键一一对应、无中文泄漏、占位符一致'
   const zhKeys = Object.keys(T.zh).sort()
   const enKeys = Object.keys(T.en).sort()
   assert.deepEqual(enKeys, zhKeys)
-  assert.equal(zhKeys.length, 364)
+  assert.equal(zhKeys.length, 366)
+  for (const key of ['whaleAlt', 'fieldsHintPaused']) {
+    assert.equal(typeof T.zh[key], 'string', `应新增中文 key：${key}`)
+    assert.equal(typeof T.en[key], 'string', `应新增英文 key：${key}`)
+  }
   for (const key of enKeys) {
     assert.equal(typeof T.en[key], 'string', key)
     assert.equal(typeof T.zh[key], 'string', key)
@@ -152,6 +156,56 @@ test('文案回归：补种预报、手记口径、重置与英文单复数', ()
   assert.match(T.en.fieldsRareFallback, /next session/)
   assert.match(T.zh.pickerRareHint, /设置/)
   assert.match(T.en.pickerRareHint, /Settings/)
+
+  // 2B：新增鲸鱼/暂停提示 key，角色分工与云舟文案；旧规则“5 分钟”口径保持不变。
+  assert.equal(T.zh.whaleAlt, '云舟，一只带着星光灯笼的小鲸鱼')
+  assert.equal(T.en.whaleAlt, 'Yunzhou, a little whale carrying a star lantern')
+  assert.equal(T.zh.fieldsHintPaused, '已暂停，小苔也在歇脚')
+  assert.equal(T.en.fieldsHintPaused, 'Paused — Xiaotai is taking a breather too')
+  assert.equal(T.zh.helperRoleLabel, '小苔 · 照看田地')
+  assert.equal(T.en.helperRoleLabel, 'Xiaotai · tending the fields')
+  assert.equal(T.zh.capsuleWorldIdle, '{crop} · 小苔在田边')
+  assert.equal(T.en.capsuleWorldIdle, '{crop} · Xiaotai by the fields')
+  assert.equal(T.zh.welcomeBullet1, '开始专注，小苔照看田地，鲸鱼云舟会替你出门。')
+  assert.equal(T.en.welcomeBullet1, 'Start a session: Xiaotai tends the fields, and Yunzhou the whale sets off.')
+  assert.equal(T.zh.destTitle, '云舟去哪里？')
+  assert.equal(T.en.destTitle, 'Where should Yunzhou go?')
+  assert.equal(T.zh.destHint, '云舟会陪你走完这一轮')
+  assert.equal(T.en.destHint, 'Yunzhou will be with you for the whole round')
+  assert.equal(T.zh.breakSub, '小岛慢下来，云舟也回来了')
+  assert.equal(T.en.breakSub, 'The island slows down, and Yunzhou is back')
+  assert.equal(T.zh.reportTooShort, '这一轮不到 5 分钟，云舟空着手回来了。')
+  assert.equal(T.en.reportTooShort, 'Under 5 minutes, so Yunzhou came back empty-handed.')
+  assert.match(T.zh.reportTooShort, /不到 5 分钟/)
+  assert.match(T.en.reportTooShort, /Under 5 minutes/)
+  assert.equal(T.zh.journalIntro, '旅者云舟带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。')
+  assert.equal(T.en.journalIntro, 'Little things the traveler Yunzhou brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.')
+  assert.equal(T.zh.journalLockedTitle, '云舟还没有去过{destination}。')
+  assert.equal(T.en.journalLockedTitle, 'Yunzhou hasn’t been to {destination} yet.')
+  assert.equal(T.zh.notifyBody, '小岛收下了这一轮，云舟也回来了。')
+  assert.equal(T.en.notifyBody, 'The island has received this session, and Yunzhou is back.')
+  assert.equal(T.zh.capsuleWorldFocus, '{crop} · 云舟在{destination}')
+  assert.equal(T.en.capsuleWorldFocus, '{crop} · Yunzhou in {destination}')
+  assert.equal(T.zh.capsuleWorldBreak, '{crop} · 云舟回来了')
+  assert.equal(T.en.capsuleWorldBreak, '{crop} · Yunzhou is back')
+  assert.equal(T.zh.fieldsHintIdle, '点空地，小苔来种下一轮')
+  assert.equal(T.en.fieldsHintIdle, 'Tap an empty plot — Xiaotai will plant the next round')
+  assert.equal(T.zh.fieldsHintFocus, '专注中，小苔在田边照料')
+  assert.equal(T.en.fieldsHintFocus, 'Focusing — Xiaotai is tending the fields')
+
+  // 2B 文案边界：除手记介绍的桥接词外，客户端 UI 词典不再出现“旅者/traveler”。
+  for (const [key, value] of Object.entries(T.zh)) {
+    if (key === 'journalIntro') continue
+    assert.doesNotMatch(value, /旅者/, `中文 UI 文案不应含“旅者”：${key}`)
+  }
+  for (const [key, value] of Object.entries(T.en)) {
+    if (key === 'journalIntro') continue
+    assert.doesNotMatch(value, /traveler/i, `英文 UI 文案不应含 traveler：${key}`)
+  }
+  assert.match(T.zh.journalIntro, /旅者云舟/)
+  assert.match(T.en.journalIntro, /traveler Yunzhou/)
+  assert.match(T.zh.journalIntro, /专注满 5 分钟后收工/)
+  assert.match(T.en.journalIntro, /Finishing after at least 5 minutes of focus/)
 })
 
 test('deriveTimeOfDay：本机时间四段与边界', () => {
@@ -198,15 +252,24 @@ test('capsuleWorldText：空地/生长/成熟、专注/休息与锁定地块', (
   assert.equal(T.capsuleWorldText(snapshot({ plots: growing }), content, now, zh), '金穗正在长 · 小苔在田边')
   assert.equal(
     T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } }), content, now, zh),
-    '金穗正在长 · 旅者在近郊林径',
+    '金穗正在长 · 云舟在近郊林径',
   )
   assert.equal(
     T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'windbell-valley', pausedAt: now } }), content, now, zh),
-    '金穗正在长 · 旅者在风铃谷',
+    '金穗正在长 · 云舟在风铃谷',
+  )
+  // Flowtime 专注与暂停共用 away 文案；文案只由 mode/destination/crop 决定。
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', flow: true, destinationId: 'windbell-valley' } }), content, now, zh),
+    '金穗正在长 · 云舟在风铃谷',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', flow: true, destinationId: 'firefly-marsh', pausedAt: now } }), content, now, zh),
+    '金穗正在长 · 云舟在萤火湿地',
   )
   assert.equal(
     T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'break' } }), content, now, zh),
-    '金穗正在长 · 旅者回来了',
+    '金穗正在长 · 云舟回来了',
   )
   const ripe = emptyPlots.map((plot, index) => (index === 0 ? { ...plot, cropId: 'gold', growthMs: crops.gold.growMs } : plot))
   assert.equal(T.capsuleWorldText(snapshot({ plots: ripe }), content, now, zh), '金穗已经熟了 · 小苔在田边')
@@ -220,12 +283,12 @@ test('capsuleWorldText：空地/生长/成熟、专注/休息与锁定地块', (
   // Live interpolation: snapshot.now + elapsed * rateFor(snapshot). Focus
   // grows at x1, idle at x0.25, and a paused focus session is frozen.
   const focusGrowing = snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } })
-  assert.equal(T.capsuleWorldText(focusGrowing, content, now + crops.gold.growMs - 1, zh), '金穗正在长 · 旅者在近郊林径')
-  assert.equal(T.capsuleWorldText(focusGrowing, content, now + crops.gold.growMs, zh), '金穗已经熟了 · 旅者在近郊林径')
+  assert.equal(T.capsuleWorldText(focusGrowing, content, now + crops.gold.growMs - 1, zh), '金穗正在长 · 云舟在近郊林径')
+  assert.equal(T.capsuleWorldText(focusGrowing, content, now + crops.gold.growMs, zh), '金穗已经熟了 · 云舟在近郊林径')
   assert.equal(T.capsuleWorldText(snapshot({ plots: growing }), content, now + crops.gold.growMs, zh), '金穗正在长 · 小苔在田边')
   assert.equal(
     T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest', pausedAt: now } }), content, now + crops.gold.growMs * 4, zh),
-    '金穗正在长 · 旅者在近郊林径',
+    '金穗正在长 · 云舟在近郊林径',
   )
   // Equal progress keeps the lower plot index; unknown crop ids are skipped.
   const tied = emptyPlots.map((plot, index) => {
@@ -260,13 +323,75 @@ test('capsuleWorldText：空地/生长/成熟、专注/休息与锁定地块', (
   )
   assert.equal(
     T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } }), enContent, now, translateWith(T.en)),
-    'Golden Ear is growing · traveler in Edgewood Trail',
+    'Golden Ear is growing · Yunzhou in Edgewood Trail',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'windbell-valley', pausedAt: now } }), enContent, now, translateWith(T.en)),
+    'Golden Ear is growing · Yunzhou in Windbell Valley',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', flow: true, destinationId: 'firefly-marsh' } }), enContent, now, translateWith(T.en)),
+    'Golden Ear is growing · Yunzhou in Firefly Marsh',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', flow: true, destinationId: 'windbell-valley', pausedAt: now } }), enContent, now, translateWith(T.en)),
+    'Golden Ear is growing · Yunzhou in Windbell Valley',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'break' } }), enContent, now, translateWith(T.en)),
+    'Golden Ear is growing · Yunzhou is back',
   )
   // Without content.rules (older/partial snapshots), the idle fallback is
   // x0.25 too: at 2x growMs the crop is still growing, and ripens at 4x.
   const noRules = { now, state: { session: null, world: { plotCount: 4, plots: growing } } }
   assert.equal(T.capsuleWorldText(noRules, content, now + crops.gold.growMs * 2, zh), '金穗正在长 · 小苔在田边')
   assert.equal(T.capsuleWorldText(noRules, content, now + crops.gold.growMs * 4, zh), '金穗已经熟了 · 小苔在田边')
+})
+
+test('2B 鲸鱼姿态与场景资产：WHALE_ASSETS、whalePoseForSession、whaleSceneAsset', () => {
+  // 三个纯函数/常量都必须通过 __testing 暴露，防止场景/胶囊/把手引用不一致。
+  assert.equal(typeof T.WHALE_ASSETS, 'object')
+  assert.equal(typeof T.whalePoseForSession, 'function')
+  assert.equal(typeof T.whaleSceneAsset, 'function')
+
+  const ASSET_NAME = /^[a-z0-9-]+\.(svg|wav|ogg)$/
+  assert.deepEqual({ ...T.WHALE_ASSETS }, {
+    idle: 'whale-idle.svg',
+    away: 'whale-away.svg',
+    back: 'whale-back.svg',
+    icon: 'whale-icon.svg',
+  })
+  assert.equal(Object.isFrozen(T.WHALE_ASSETS), true, 'WHALE_ASSETS 应冻结')
+  assert.equal(Object.keys(T.WHALE_ASSETS).length, 4)
+  assert.equal(new Set(Object.values(T.WHALE_ASSETS)).size, 4, '四个鲸鱼资产文件名应互不相同')
+  for (const [role, name] of Object.entries(T.WHALE_ASSETS)) {
+    assert.equal(ASSET_NAME.test(name), true, `资产名应为 Host 允许的形状（${role}）：${name}`)
+    assert.match(name, /^whale-[a-z]+\.svg$/, `鲸鱼资产应为 whale-*.svg：${name}`)
+  }
+  assert.equal(T.WHALE_ASSETS.icon, 'whale-icon.svg')
+
+  // null/undefined/idle/focus（含暂停与 Flowtime）/break/未知 kind → idle/away/back。
+  const cases = [
+    [null, 'idle', 'whale-idle.svg'],
+    [undefined, 'idle', 'whale-idle.svg'],
+    [{ kind: 'idle' }, 'idle', 'whale-idle.svg'],
+    [{ kind: 'focus' }, 'away', 'whale-away.svg'],
+    [{ kind: 'focus', destinationId: 'near-forest' }, 'away', 'whale-away.svg'],
+    [{ kind: 'focus', pausedAt: 1_800_000_000_000 }, 'away', 'whale-away.svg'],
+    [{ kind: 'focus', flow: true }, 'away', 'whale-away.svg'],
+    [{ kind: 'focus', flow: true, pausedAt: 1_800_000_000_000 }, 'away', 'whale-away.svg'],
+    [{ kind: 'break' }, 'back', 'whale-back.svg'],
+    [{ kind: 'unknown' }, 'idle', 'whale-idle.svg'],
+    [{}, 'idle', 'whale-idle.svg'],
+    ['focus', 'idle', 'whale-idle.svg'],
+  ]
+  for (const [session, pose, asset] of cases) {
+    assert.equal(T.whalePoseForSession(session), pose, `姿态：${JSON.stringify(session)}`)
+    assert.equal(T.whaleSceneAsset(session), asset, `场景资产：${JSON.stringify(session)}`)
+    assert.equal(T.whaleSceneAsset(session), T.WHALE_ASSETS[pose])
+  }
+  // 场景姿态只用 idle/away/back，不误用胶囊图标。
+  assert.equal(cases.every(([, , asset]) => asset !== T.WHALE_ASSETS.icon), true)
 })
 
 test('plotBoardCopy / plotUpgradeForIndex / plotUnlockAvailability：告示牌与确认窗状态', () => {
