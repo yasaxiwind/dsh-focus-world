@@ -139,10 +139,10 @@ function upgradeView(state, upgradeId) {
 // 1. 新存档形状
 // ---------------------------------------------------------------------------
 
-test('1. 新存档形状：4 块地、2 块预种晨芽、30 金币与初始解锁', () => {
+test('1. 新存档形状（v3）：16 格田地、4 块初始地、2 块预种晨芽、30 金币与初始解锁', () => {
   const state = fresh()
 
-  assert.equal(state.schemaVersion, 2)
+  assert.equal(state.schemaVersion, 3)
   assert.equal(state.schemaVersion, SCHEMA_VERSION)
   assert.equal(state.createdAt, T0)
   assert.equal(state.lastSettledAt, T0)
@@ -154,6 +154,7 @@ test('1. 新存档形状：4 块地、2 块预种晨芽、30 金币与初始解�
   assert.deepEqual(state.settings, DEFAULT_SETTINGS)
   assert.equal(state.settings.autoBreak, true)
   assert.equal(state.settings.autoReplant, true)
+  assert.equal(state.settings.autoSeedRare, false)
   assert.equal(state.settings.defaultFocusMin, 25)
   // P1 新设置默认值
   assert.equal(state.settings.ambientTrack, 'off')
@@ -163,7 +164,7 @@ test('1. 新存档形状：4 块地、2 块预种晨芽、30 金币与初始解�
   assert.equal(state.settings.capsuleDock, null)
   assert.equal(state.settings.linkDshSession, false)
   assert.deepEqual(Object.keys(state.settings).sort(), [
-    'ambientTrack', 'ambientVolume', 'autoBreak', 'autoReplant', 'capsuleDock', 'capsulePos', 'defaultFocusMin',
+    'ambientTrack', 'ambientVolume', 'autoBreak', 'autoReplant', 'autoSeedRare', 'capsuleDock', 'capsulePos', 'defaultFocusMin',
     'linkDshSession', 'notify', 'seasonEffects', 'showCapsule', 'sound',
   ])
   assert.deepEqual([...FOCUS_MODES], ['fixed', 'flow'])
@@ -174,9 +175,10 @@ test('1. 新存档形状：4 块地、2 块预种晨芽、30 金币与初始解�
   assert.equal(world.coins, INITIAL_COINS)
   assert.equal(world.plotCount, 4)
   assert.equal(world.plotCount, INITIAL_PLOT_COUNT)
-  // 内部保留到最大地块数，但当前只解锁 4 块
+  assert.equal(MAX_PLOT_COUNT, 16)
+  // 内部保留到最大地块数（16 格），但当前只解锁 4 块
   assert.equal(world.plots.length, MAX_PLOT_COUNT)
-  assert.equal(world.plots.length, 8)
+  assert.equal(world.plots.length, 16)
 
   assert.deepEqual(INITIAL_PLANTED_PLOTS.map(entry => ({ index: entry.index, cropId: entry.cropId })), [
     { index: 0, cropId: 'sprout' },
@@ -194,7 +196,9 @@ test('1. 新存档形状：4 块地、2 块预种晨芽、30 金币与初始解�
   assert.deepEqual(world.unlockedCrops, [...INITIAL_UNLOCKED_CROPS])
   assert.equal(world.unlockedCrops.includes('sprout'), true)
   assert.equal(world.unlockedCrops.includes('gold'), true)
-  assert.equal(world.unlockedCrops.includes('star'), false)
+  for (const id of ['star', 'radish', 'berry', 'glowgrass']) {
+    assert.equal(world.unlockedCrops.includes(id), false, `${id} 不应初始解锁`)
+  }
 
   assert.deepEqual(world.unlockedDestinations, ['near-forest'])
   assert.deepEqual(world.unlockedDestinations, [...INITIAL_UNLOCKED_DESTINATIONS])
@@ -242,6 +246,7 @@ test('2. 开始 25 分钟专注：自动补种扣款、4 块地有作物、预�
     { plotIndex: 3, cropId: 'sprout', seedCost: 5 },
   ])
   assert.deepEqual(preview.skipped, [])
+  assert.deepEqual(preview.rareFallbacks, [])
 
   const result = startFocus(state, T0, { minutes: 25, label: '  写测试  ' })
   assert.deepEqual(result, { ok: true, planted: 2 })
@@ -755,15 +760,15 @@ test('7. 暂停与继续：暂停期间不计入生长与已专注时长，完�
 // 8. 空闲生长与 8 小时上限 / 成熟封顶
 // ---------------------------------------------------------------------------
 
-test('8. 空闲生长：倍率 ×0.5、自动收获、10 小时后不重复收获与成熟封顶', () => {
+test('8. 空闲生长：倍率 ×0.25、自动收获、10 小时后不重复收获与成熟封顶', () => {
   // 规则常量
   assert.equal(IDLE_CAP_MS, 8 * HOUR_MS)
   assert.equal(ENGINE_CONSTANTS.IDLE_CAP_MS, 8 * HOUR_MS)
-  assert.equal(GROWTH_RATES.idle, 0.5)
+  assert.equal(GROWTH_RATES.idle, 0.25)
   assert.equal(GROWTH_RATES.focus, 1)
   assert.equal(GROWTH_RATES.break, 0.25)
 
-  // 新存档（2 块晨芽）完全空闲 10 小时：按 8h ×0.5 计，晨芽早已成熟并被收进仓
+  // 新存档（2 块晨芽）完全空闲 10 小时：按 8h ×0.25 计，晨芽早已成熟并被收进仓
   const state = fresh()
   assert.equal(settle(state, T0 + 10 * HOUR_MS), true)
   assert.equal(state.lastSettledAt, T0 + 10 * HOUR_MS)
@@ -795,14 +800,14 @@ test('8. 空闲生长：倍率 ×0.5、自动收获、10 小时后不重复收�
     { cropId: null, growthMs: 0, lastCropId: 'sprout' },
   ])
 
-  // 未成熟的金穗：空闲 40 分钟 → 20 分钟生长（仍不足 25 分钟）；空闲到 10 小时 → 成熟并收进仓
+  // 未成熟的金穗：空闲 40 分钟 → 10 分钟生长（仍不足 25 分钟）；空闲到 10 小时 → 成熟并收进仓
   const gold = fresh()
   assert.deepEqual(plant(gold, T0, { plotIndex: 2, cropId: 'gold' }), { ok: true })
   assert.equal(gold.world.coins, 20)
   settle(gold, T0 + 40 * MIN)
   assert.equal(gold.world.plots[2].cropId, 'gold')
-  assert.equal(gold.world.plots[2].growthMs, 20 * MIN)
-  // 晨芽在空闲 40 分钟 ×0.5 = 20 分钟中已成熟并被自动收进仓
+  assert.equal(gold.world.plots[2].growthMs, 10 * MIN)
+  // 晨芽在空闲 40 分钟 ×0.25 = 10 分钟中已成熟并被自动收进仓
   assert.deepEqual(gold.world.plots[0], { cropId: null, growthMs: 0, lastCropId: 'sprout' })
   assert.equal(gold.world.coins, 20 + 24)
   assert.equal(gold.world.stats.totalHarvestGold, 24)
@@ -832,7 +837,7 @@ test('8. 空闲生长：倍率 ×0.5、自动收获、10 小时后不重复收�
   assert.equal(capped.world.plots[2].growthMs, 25 * MIN)
   assert.equal(capped.world.plots[2].growthMs, CROPS.gold.growMs)
   assert.equal(capped.world.stats.totalHarvestGold, 0)
-  // 说明：内置作物最长生长时间为 50 分钟，空闲 8 小时上限 ×0.5 远超全部作物成熟所需时间，
+  // 说明：内置作物最长生长时间为 50 分钟，空闲 8 小时上限 ×0.25 远超全部作物成熟所需时间，
   // 因此公开状态无法区分“计满 8 小时”与“无限计满”；以上验证了倍率、自动收获、无重复收获与成熟封顶。
 })
 
@@ -1112,7 +1117,8 @@ test('12. 升级购买：plot-5/plot-6 前置、star 解锁、windbell 金币与
 test('13. pendingReport 合并多事件、markReportSeen 清空、dismissOnboarding 只改 onboardingDone', () => {
   const state = fresh()
   assert.deepEqual(plant(state, T0, { plotIndex: 2, cropId: 'gold' }), { ok: true })
-  settle(state, T0 + 30 * MIN)
+  // 空闲 40 分钟 ×0.25 = 10 分钟生长：两块晨芽成熟并被收进仓
+  settle(state, T0 + 40 * MIN)
   assert.notEqual(state.pendingReport, null)
   const reportId = state.pendingReport.id
   assert.equal(state.pendingReport.events.length, 1)
@@ -1120,10 +1126,10 @@ test('13. pendingReport 合并多事件、markReportSeen 清空、dismissOnboard
   assert.equal(state.pendingReport.events[0].harvestGold, 24)
   assert.equal(state.world.coins, 44)
 
-  beginFocus(state, T0 + 30 * MIN)
+  beginFocus(state, T0 + 40 * MIN)
   assert.equal(state.world.coins, 29)
-  settle(state, T0 + 55 * MIN)
-  const endedAt = T0 + 55 * MIN
+  settle(state, T0 + 65 * MIN)
+  const endedAt = T0 + 65 * MIN
 
   // 多次事件合并进同一个 pendingReport
   assert.equal(state.pendingReport.id, reportId, '多次事件应合并到同一份报告')
@@ -1196,6 +1202,8 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   // content
   assert.deepEqual(snap.content.crops, CROPS)
   assert.deepEqual(snap.content.cropOrder, CROP_ORDER)
+  assert.equal(snap.content.maxPlotCount, MAX_PLOT_COUNT)
+  assert.equal(snap.content.maxPlotCount, 16)
   assert.deepEqual(snap.content.destinations, DESTINATIONS)
   assert.deepEqual(snap.content.destinationOrder, DESTINATION_ORDER)
   assert.deepEqual(snap.content.upgrades, UPGRADES)
@@ -1212,7 +1220,7 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(snap.content.rules.longBreakThresholdMinutes, LONG_BREAK_THRESHOLD_MINUTES)
   assert.equal(snap.content.rules.minEarlyDiscoveryMs, MIN_EARLY_DISCOVERY_MS)
   assert.equal(snap.content.rules.idleCapMs, IDLE_CAP_MS)
-  assert.deepEqual(snap.content.rules.growthRates, { focus: 1, break: 0.25, idle: 0.5 })
+  assert.deepEqual(snap.content.rules.growthRates, { focus: 1, break: 0.25, idle: 0.25 })
   assert.deepEqual(snap.content.rules.duplicateGold, { common: 2, rare: 12 })
 
   // derived：空闲初始状态
@@ -1227,6 +1235,7 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(derived.startPreview.enabled, true)
   assert.equal(derived.startPreview.count, 2)
   assert.equal(derived.startPreview.costGold, 10)
+  assert.deepEqual(derived.startPreview.rareFallbacks, [])
   assert.deepEqual(derived.upgrades, getUpgradeViews(state))
   assert.deepEqual(derived.upgrades.map(item => item.id), [...UPGRADE_ORDER])
   for (const upgrade of derived.upgrades) {
@@ -1235,6 +1244,7 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
     assert.equal(typeof upgrade.missingGold, 'number')
     assert.equal(typeof upgrade.missingDiscoveries, 'number')
     assert.ok(upgrade.reason === null || typeof upgrade.reason === 'string')
+    assert.ok(upgrade.requiredDiscoveryId === null || typeof upgrade.requiredDiscoveryId === 'string')
   }
   const byId = Object.fromEntries(derived.upgrades.map(item => [item.id, item]))
   assert.equal(byId['plot-5'].available, false)
@@ -1242,6 +1252,14 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(byId['plot-5'].missingGold, 50)
   assert.equal(byId['plot-6'].reason, 'prerequisite')
   assert.equal(byId.star.reason, 'insufficient-gold')
+  assert.equal(byId.radish.reason, 'prerequisite')
+  assert.equal(byId.berry.reason, 'prerequisite')
+  assert.equal(byId.glowgrass.reason, 'prerequisite')
+  assert.equal(byId.glowgrass.missingGold, 0)
+  assert.equal(byId.glowgrass.requiredDiscoveryId, 'windbell-valley-07')
+  assert.equal(byId.glowgrass.missingDiscoveries, 0)
+  assert.equal(byId['plot-9'].reason, 'prerequisite')
+  assert.equal(byId['plot-16'].reason, 'prerequisite')
   assert.equal(byId['windbell-valley'].reason, 'insufficient-discoveries')
 
   // 运行中的专注：remainingMs 随 now 减少，且读取快照不修改状态
@@ -1292,9 +1310,9 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
 
 test('15. 时间回拨：不回退基线、不改状态、不产生负生长或重复累计，重新越过原基线后正常推进', () => {
   const state = fresh()
-  settle(state, T0 + 10 * MIN)
-  assert.equal(state.lastSettledAt, T0 + 10 * MIN)
-  // 空闲 10 分钟 ×0.5 = 5 分钟生长
+  settle(state, T0 + 20 * MIN)
+  assert.equal(state.lastSettledAt, T0 + 20 * MIN)
+  // 空闲 20 分钟 ×0.25 = 5 分钟生长
   assert.equal(state.world.plots[0].growthMs, 5 * MIN)
   assert.equal(state.world.plots[1].growthMs, 5 * MIN)
   assert.equal(state.world.plots[2].growthMs, 0)
@@ -1305,7 +1323,7 @@ test('15. 时间回拨：不回退基线、不改状态、不产生负生长或�
   const atTen = clone(state)
   assert.equal(settle(state, T0 + 2 * MIN), false)
   assert.deepEqual(state, atTen, '回拨不应修改任何状态')
-  assert.equal(state.lastSettledAt, T0 + 10 * MIN, '回拨不应回退 lastSettledAt')
+  assert.equal(state.lastSettledAt, T0 + 20 * MIN, '回拨不应回退 lastSettledAt')
   for (const plot of state.world.plots) {
     assert.ok(plot.growthMs >= 0, '回拨不应产生负生长')
   }
@@ -1316,20 +1334,20 @@ test('15. 时间回拨：不回退基线、不改状态、不产生负生长或�
   assert.equal(state.pendingReport, null)
   assert.equal(state.world.plots[0].cropId, 'sprout')
   // 重新到达旧基线仍不重复结算
-  assert.equal(settle(state, T0 + 10 * MIN), false)
+  assert.equal(settle(state, T0 + 20 * MIN), false)
   assert.deepEqual(state, atTen)
 
   // 越过旧基线后再正常推进：从旧基线继续，不重复累计、不崩溃
-  assert.equal(settle(state, T0 + 20 * MIN), true)
-  assert.equal(state.lastSettledAt, T0 + 20 * MIN)
+  assert.equal(settle(state, T0 + 40 * MIN), true)
+  assert.equal(state.lastSettledAt, T0 + 40 * MIN)
   assert.equal(state.world.plots[0].cropId, null)
   assert.equal(state.world.plots[0].growthMs, 0)
   assert.equal(state.world.coins, 30 + 24)
   assert.equal(state.world.stats.totalHarvestGold, 24)
   assert.equal(state.pendingReport.events.length, 1)
   assert.equal(state.pendingReport.events[0].type, 'harvest')
-  assert.equal(state.pendingReport.events[0].at, T0 + 20 * MIN)
-  assert.equal(settle(state, T0 + 20 * MIN), false)
+  assert.equal(state.pendingReport.events[0].at, T0 + 40 * MIN)
+  assert.equal(settle(state, T0 + 40 * MIN), false)
 
   // 专注进行中回拨：进度不为负、金币不变，随后仍能正常完成
   const focus = fresh()
@@ -1675,10 +1693,10 @@ test('19. endFocusEarly 恰好到终点时不重复结算，按完成处理并�
 
 test('20. 每次 20 秒的在场空闲收割静默入账，长时间离开后的收割才生成待展示报告', () => {
   const state = fresh()
-  for (let step = 1; step <= 60; step += 1) {
+  for (let step = 1; step <= 120; step += 1) {
     settle(state, T0 + step * 20 * 1000)
   }
-  // 两块初始晨芽经过 20 分钟空闲（×0.5）成熟，金币应已入账，但每段都 <30 秒，
+  // 两块初始晨芽经过 40 分钟空闲（×0.25）成熟，金币应已入账，但每段都 <30 秒，
   // 所以不应生成一张会在用户眼前弹出的“欢迎回来”。
   assert.equal(state.world.stats.totalHarvestGold, 24)
   assert.equal(state.world.coins, 54)
@@ -1688,12 +1706,12 @@ test('20. 每次 20 秒的在场空闲收割静默入账，长时间离开后的
     { cropId: null, growthMs: 0, lastCropId: 'sprout' },
   ])
 
-  // 种下金穗后离开 60 分钟：空闲生长 30 分钟，成熟收割并进入待展示报告。
-  assert.deepEqual(plant(state, T0 + 20 * MIN, { plotIndex: 2, cropId: 'gold' }), { ok: true })
+  // 种下金穗后离开 100 分钟：空闲生长 25 分钟，成熟收割并进入待展示报告。
+  assert.deepEqual(plant(state, T0 + 40 * MIN, { plotIndex: 2, cropId: 'gold' }), { ok: true })
   assert.equal(state.world.coins, 44)
   assert.equal(state.pendingReport, null)
 
-  settle(state, T0 + 80 * MIN)
+  settle(state, T0 + 140 * MIN)
   assert.equal(state.world.coins, 76)
   assert.notEqual(state.pendingReport, null)
   assert.equal(state.pendingReport.events.length, 1)
@@ -1726,10 +1744,10 @@ test('21. 休息中成熟的作物会在休息期间的结算点收获，而不�
 })
 
 // ---------------------------------------------------------------------------
-// 22. P1 内容与规则：24 条发现、第三目的地、8 块地、11 项升级与装饰
+// 22. 2A 内容与规则：24 条发现、6 种作物、16 块地（12 项扩建）、22 项升级与装饰
 // ---------------------------------------------------------------------------
 
-test('22. P1 内容：24 条发现按 3 个目的地分布、萤火湿地与 8 块地上限、11 项升级与 4 个装饰', () => {
+test('22. 2A 内容：24 条发现不变、6 种作物、16 格上限、22 项升级（12 扩建 + 4 作物 + 2 路线 + 4 装饰）', () => {
   assert.equal(DISCOVERIES.length, 24)
   assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 24)
   assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh'])
@@ -1748,21 +1766,83 @@ test('22. P1 内容：24 条发现按 3 个目的地分布、萤火湿地与 8 �
   assert.equal(DESTINATIONS['firefly-marsh'].name, '萤火湿地')
   assert.equal(DESTINATIONS['firefly-marsh'].rareChance, 0.42)
 
-  assert.equal(MAX_PLOT_COUNT, 8)
-  assert.equal(UPGRADES.length, 11)
+  assert.equal(MAX_PLOT_COUNT, 16)
+  assert.equal(INITIAL_PLOT_COUNT, 4)
+  assert.equal(UPGRADES.length, 22)
   assert.deepEqual([...UPGRADE_ORDER], [
-    'plot-5', 'plot-6', 'plot-7', 'plot-8', 'star', 'windbell-valley', 'firefly-marsh',
+    'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+    'plot-13', 'plot-14', 'plot-15', 'plot-16',
+    'star', 'radish', 'berry', 'glowgrass', 'windbell-valley', 'firefly-marsh',
     'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
   ])
   const byId = Object.fromEntries(UPGRADES.map(upgrade => [upgrade.id, upgrade]))
-  assert.equal(byId['plot-7'].kind, 'plot')
-  assert.equal(byId['plot-7'].costGold, 280)
-  assert.equal(byId['plot-7'].plotCount, 7)
-  assert.deepEqual([...byId['plot-7'].requires], ['plot-6'])
-  assert.equal(byId['plot-8'].kind, 'plot')
-  assert.equal(byId['plot-8'].costGold, 480)
-  assert.equal(byId['plot-8'].plotCount, 8)
-  assert.deepEqual([...byId['plot-8'].requires], ['plot-7'])
+
+  // 12 个地块扩建：顺序、价格、plotCount、前置与上限 16
+  const plotCosts = [80, 160, 280, 480, 650, 850, 1100, 1400, 1750, 2150, 2600, 3100]
+  assert.equal(plotCosts.length, 12)
+  for (let offset = 0; offset < 12; offset += 1) {
+    const number = offset + 5
+    const id = `plot-${number}`
+    assert.equal(byId[id].kind, 'plot', `${id} 应为地块升级`)
+    assert.equal(byId[id].name, `扩建地块 ${number}`)
+    assert.equal(byId[id].costGold, plotCosts[offset], `${id} 价格`)
+    assert.equal(byId[id].plotCount, number, `${id} plotCount`)
+    assert.deepEqual([...byId[id].requires], number === 5 ? [] : [`plot-${number - 1}`])
+    assert.equal(byId[id].requiresDiscoveryId, undefined)
+  }
+  assert.equal(byId['plot-7'].desc, '再整出一块松软的新土，慢慢种成自己喜欢的样子。')
+  assert.equal(byId['plot-8'].desc, '多一块地，就多一种想种的作物。')
+  assert.equal(byId['plot-16'].plotCount, MAX_PLOT_COUNT)
+  assert.equal(UPGRADES.some(upgrade => upgrade.id === 'plot-17'), false)
+
+  // 6 种作物：生长/种子/收获与稀有度（旧作物不变，新作物按 2A 规格）
+  assert.deepEqual([...CROP_ORDER], ['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
+  assert.deepEqual(Object.keys(CROPS).sort(), [...CROP_ORDER].sort())
+  const expectedCrops = {
+    sprout: { grow: 10, seed: 5, harvest: 12 },
+    radish: { grow: 20, seed: 16, harvest: 52 },
+    gold: { grow: 25, seed: 10, harvest: 32 },
+    berry: { grow: 35, seed: 20, harvest: 90 },
+    star: { grow: 50, seed: 24, harvest: 85 },
+    glowgrass: { grow: 80, seed: 40, harvest: 200 },
+  }
+  for (const [id, stats] of Object.entries(expectedCrops)) {
+    assert.equal(CROPS[id].id, id)
+    assert.equal(CROPS[id].growMs, stats.grow * MINUTE_MS, `${id} 生长`)
+    assert.equal(CROPS[id].seedCost, stats.seed, `${id} 种子`)
+    assert.equal(CROPS[id].harvestGold, stats.harvest, `${id} 收获`)
+  }
+  assert.equal(CROPS.glowgrass.rarity, 'rare')
+  for (const id of ['sprout', 'radish', 'gold', 'berry', 'star']) {
+    assert.equal(CROPS[id].rarity, undefined, `${id} 不应是稀有作物`)
+  }
+  assert.equal(CROPS.sprout.unlockedByDefault, true)
+  assert.equal(CROPS.gold.unlockedByDefault, true)
+  for (const id of ['radish', 'star', 'berry', 'glowgrass']) {
+    assert.equal(CROPS[id].unlockedByDefault, false, `${id} 不应默认解锁`)
+  }
+
+  // 4 个作物升级：解锁价、前置与稀有发现门槛
+  for (const [id, cropId, cost] of [
+    ['radish', 'radish', 100],
+    ['star', 'star', 120],
+    ['berry', 'berry', 180],
+    ['glowgrass', 'glowgrass', 260],
+  ]) {
+    assert.equal(byId[id].kind, 'crop', `${id} 应为作物升级`)
+    assert.equal(byId[id].cropId, cropId)
+    assert.equal(byId[id].costGold, cost)
+  }
+  assert.deepEqual([...byId.star.requires], [])
+  assert.deepEqual([...byId.radish.requires], ['star'])
+  assert.deepEqual([...byId.berry.requires], ['star'])
+  assert.deepEqual([...byId.glowgrass.requires], ['radish', 'berry'])
+  assert.equal(byId.glowgrass.requiresDiscoveryId, 'windbell-valley-07')
+  for (const id of ['radish', 'star', 'berry']) {
+    assert.equal(byId[id].requiresDiscoveryId, undefined)
+  }
+  assert.equal(DISCOVERIES.find(item => item.id === byId.glowgrass.requiresDiscoveryId).title, '夜光种子')
+
   assert.equal(byId['firefly-marsh'].kind, 'destination')
   assert.equal(byId['firefly-marsh'].name, '萤火湿地路线')
   assert.equal(byId['firefly-marsh'].costGold, 180)
@@ -2311,6 +2391,7 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
   assert.equal(state.settings.capsulePos, null)
   assert.equal(state.settings.capsuleDock, null)
   assert.equal(state.settings.linkDshSession, false)
+  assert.equal(state.settings.autoSeedRare, false)
 
   // 合法更新一次性生效
   assert.deepEqual(updateSettings(state, {
@@ -2320,6 +2401,7 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
     capsulePos: { x: 0.25, y: 0.75 },
     capsuleDock: 'left',
     linkDshSession: true,
+    autoSeedRare: true,
   }), { ok: true })
   assert.equal(state.settings.ambientTrack, 'rain')
   assert.equal(state.settings.ambientVolume, 0.8)
@@ -2327,6 +2409,7 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
   assert.deepEqual(state.settings.capsulePos, { x: 0.25, y: 0.75 })
   assert.equal(state.settings.capsuleDock, 'left')
   assert.equal(state.settings.linkDshSession, true)
+  assert.equal(state.settings.autoSeedRare, true)
   // P0 设置不被这次更新影响
   assert.equal(state.settings.defaultFocusMin, 25)
   assert.equal(state.settings.autoBreak, true)
@@ -2354,6 +2437,13 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
     assert.deepEqual(updateSettings(state, { ambientTrack: track }), { ok: true })
     assert.equal(state.settings.ambientTrack, track)
   }
+  // autoSeedRare 可来回切换，默认/关闭均为布尔值
+  assert.deepEqual(updateSettings(state, { autoSeedRare: false }), { ok: true })
+  assert.equal(state.settings.autoSeedRare, false)
+  assert.deepEqual(updateSettings(state, { autoSeedRare: true }), { ok: true })
+  assert.equal(state.settings.autoSeedRare, true)
+  assert.deepEqual(updateSettings(state, { autoSeedRare: false }), { ok: true })
+  assert.equal(state.settings.autoSeedRare, false)
   assert.deepEqual(updateSettings(state, {
     ambientTrack: 'off', ambientVolume: 0.35, seasonEffects: true, capsulePos: null, capsuleDock: null, linkDshSession: false,
   }), { ok: true })
@@ -2375,6 +2465,11 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
     { ambientVolume: null },
     { seasonEffects: 'yes' },
     { seasonEffects: 0 },
+    { autoSeedRare: 'yes' },
+    { autoSeedRare: 0 },
+    { autoSeedRare: 1 },
+    { autoSeedRare: null },
+    { autoSeedRare: [] },
     { linkDshSession: 1 },
     { linkDshSession: null },
     { capsulePos: 'bottom-right' },
@@ -2930,6 +3025,7 @@ test('35. getElapsedMs / getRemainingMs：固定专注、暂停、休息、Flowt
 // ---------------------------------------------------------------------------
 
 test('36. 作物成熟文案：中英文均写明实际生长分钟，不出现“日/一轮/两轮/focus session”误导', () => {
+  assert.deepEqual([...CROP_ORDER], ['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
   for (const id of CROP_ORDER) {
     const crop = CROPS[id]
     const minutes = crop.growMs / MINUTE_MS
@@ -2956,9 +3052,18 @@ test('36. 作物成熟文案：中英文均写明实际生长分钟，不出现�
   assert.equal(CROPS.sprout.blurb, '10 生长分钟就能成芽，清甜可口。')
   assert.equal(CROPS.gold.blurb, '需要 25 生长分钟成熟的麦穗。')
   assert.equal(CROPS.star.blurb, '需要 50 生长分钟才开的星蓝花。')
+  assert.equal(CROPS.radish.blurb, '需要 20 生长分钟就露出白肩膀的白露萝，脆生生带一点甜。')
+  assert.equal(CROPS.berry.blurb, '需要 35 生长分钟才红透的山莓，酸里带一点甜。')
+  assert.equal(CROPS.glowgrass.blurb, '需要 80 生长分钟才肯在夜里亮起来的夜光草。')
   assert.equal(EN_CONTENT.crops.sprout.blurb, 'Needs 10 growth minutes to sprout; crisp and sweet.')
   assert.equal(EN_CONTENT.crops.gold.blurb, 'An ear of wheat that needs 25 growth minutes to ripen.')
   assert.equal(EN_CONTENT.crops.star.blurb, 'A star-blue flower that needs 50 growth minutes to bloom.')
+  assert.equal(
+    EN_CONTENT.crops.radish.blurb,
+    'A dew radish that needs 20 growth minutes to show its white shoulders; crisp with a trace of sweetness.',
+  )
+  assert.equal(EN_CONTENT.crops.berry.blurb, 'Wild berries that need 35 growth minutes to turn red; a little tart, a little sweet.')
+  assert.equal(EN_CONTENT.crops.glowgrass.blurb, 'Glowgrass that needs 80 growth minutes before it will glow at night.')
 })
 
 // ---------------------------------------------------------------------------
@@ -3112,26 +3217,26 @@ test('38. 固定专注记住上次选择：成功开始固定专注更新 defaul
 test('39. 回拨回归：重复回拨与前跳不重复累计空闲生长、Flowtime 已专注时长与暂停基线', () => {
   // 空闲生长：每段真实经过的时间只累计一次
   const idle = fresh()
-  assert.equal(settle(idle, T0 + 10 * MIN), true)
+  assert.equal(settle(idle, T0 + 20 * MIN), true)
   const idleAt10 = clone(idle)
   assert.equal(idle.world.plots[0].growthMs, 5 * MIN)
   for (const earlier of [T0 + 9 * MIN, T0 + 5 * MIN, T0 + 2 * MIN, T0]) {
     assert.equal(settle(idle, earlier), false, '回拨应返回 false')
     assert.deepEqual(idle, idleAt10, '回拨不应修改任何状态')
   }
-  assert.equal(settle(idle, T0 + 10 * MIN), false, '回到旧基线不重复结算')
+  assert.equal(settle(idle, T0 + 20 * MIN), false, '回到旧基线不重复结算')
   assert.deepEqual(idle, idleAt10)
-  // 超过旧基线 2 分钟：只新增 2 分钟空闲（×0.5 = +1 分钟生长）
-  assert.equal(settle(idle, T0 + 12 * MIN), true)
-  assert.equal(idle.lastSettledAt, T0 + 12 * MIN)
+  // 超过旧基线 4 分钟：只新增 4 分钟空闲（×0.25 = +1 分钟生长）
+  assert.equal(settle(idle, T0 + 24 * MIN), true)
+  assert.equal(idle.lastSettledAt, T0 + 24 * MIN)
   assert.equal(idle.world.plots[0].growthMs, 6 * MIN)
   // 再次反复回拨 / 前跳：仍不重复累计
   const idleAt12 = clone(idle)
-  assert.equal(settle(idle, T0 + 3 * MIN), false)
-  assert.equal(settle(idle, T0 + 11 * MIN), false)
-  assert.equal(settle(idle, T0 + 12 * MIN), false)
+  assert.equal(settle(idle, T0 + 6 * MIN), false)
+  assert.equal(settle(idle, T0 + 22 * MIN), false)
+  assert.equal(settle(idle, T0 + 24 * MIN), false)
   assert.deepEqual(idle, idleAt12)
-  assert.equal(settle(idle, T0 + 14 * MIN), true)
+  assert.equal(settle(idle, T0 + 28 * MIN), true)
   assert.equal(idle.world.plots[0].growthMs, 7 * MIN)
   assert.equal(idle.world.coins, 30)
   assert.equal(idle.pendingReport, null)
@@ -3364,4 +3469,715 @@ test('42. capsuleDock：默认 null；仅接受 left/right/null；旧设置缺�
   const snap = getClientSnapshot(state, T0)
   assert.equal(snap.state, state)
   assert.equal(snap.state.settings.capsuleDock, 'left')
+})
+
+// ---------------------------------------------------------------------------
+// 43. 生长倍率回归：空闲/离线 ×0.25、休息 ×0.25、专注 ×1.0
+// ---------------------------------------------------------------------------
+
+test('43. 生长倍率回归：同样 4 分钟，专注 ×1.0、休息 ×0.25、空闲/离线 ×0.25', () => {
+  assert.deepEqual({ ...GROWTH_RATES }, { focus: 1, break: 0.25, idle: 0.25 })
+  const period = 4 * MIN
+
+  // 专注：4 分钟 ×1.0 = 4 分钟生长
+  const focus = fresh()
+  focus.world.plots[2] = { cropId: 'gold', growthMs: 0, lastCropId: 'gold' }
+  assert.equal(startFocus(focus, T0, { minutes: 25 }).ok, true)
+  assert.equal(settle(focus, T0 + period), true)
+  assert.equal(focus.session.kind, 'focus')
+  assert.equal(focus.world.plots[2].growthMs, 4 * MIN)
+
+  // 休息：先完整专注 5 分钟（×1.0），再休息 4 分钟（×0.25 = 1 分钟），累计 6 分钟
+  const rest = fresh()
+  rest.world.plots[2] = { cropId: 'gold', growthMs: 0, lastCropId: 'gold' }
+  assert.equal(startFocus(rest, T0, { minutes: 5 }).ok, true)
+  assert.equal(settle(rest, T0 + 5 * MIN), true)
+  assert.equal(rest.session.kind, 'break')
+  assert.equal(rest.world.plots[2].growthMs, 5 * MIN)
+  assert.equal(settle(rest, T0 + 5 * MIN + period), true)
+  assert.equal(rest.session.kind, 'break')
+  assert.equal(rest.world.plots[2].growthMs, 6 * MIN)
+
+  // 空闲：4 分钟 ×0.25 = 1 分钟生长
+  const idle = fresh()
+  assert.equal(settle(idle, T0 + period), true)
+  assert.equal(idle.session, null)
+  assert.equal(idle.world.plots[0].growthMs, 1 * MIN)
+  assert.equal(idle.world.plots[1].growthMs, 1 * MIN)
+  assert.equal(idle.world.plots[2].growthMs, 0)
+})
+
+// ---------------------------------------------------------------------------
+// 44. 2A 稀有解锁：glowgrass 前置（star→radish/berry）+ 发现 windbell-valley-07 门槛
+// ---------------------------------------------------------------------------
+
+test('44. 2A 稀有种解锁：glowgrass 需要 star→radish/berry 前置与发现 windbell-valley-07，缺失时 discovery-required 先于金币', () => {
+  const gateId = 'windbell-valley-07'
+  const state = fresh()
+  const view = upgradeView(state, 'glowgrass')
+  assert.equal(view.kind, 'crop')
+  assert.equal(view.cropId, 'glowgrass')
+  assert.equal(view.costGold, 260)
+  assert.deepEqual([...view.requires], ['radish', 'berry'])
+  assert.equal(view.requiresDiscoveryId, gateId)
+  assert.equal(view.requiredDiscoveryId, gateId)
+  assert.equal(view.owned, false)
+  assert.equal(view.available, false)
+  // 前置（radish/berry）先于发现门槛与金币
+  assert.equal(view.reason, 'prerequisite')
+  assert.equal(view.missingGold, 0)
+  assert.equal(view.missingDiscoveries, 0)
+  assert.deepEqual(buyUpgrade(state, T0, 'glowgrass'), { ok: false, error: 'upgrade-locked' })
+  assert.equal(state.world.coins, INITIAL_COINS)
+  assert.equal(state.world.unlockedCrops.includes('glowgrass'), false)
+  assert.deepEqual(state.world.purchasedUpgrades, [])
+
+  // 前置齐但缺发现：缺失发现时 discovery-required 先于金币
+  const gated = fresh()
+  gated.world.unlockedCrops.push('star', 'radish', 'berry')
+  const gatedView = upgradeView(gated, 'glowgrass')
+  assert.equal(gatedView.reason, 'discovery-required')
+  assert.equal(gatedView.available, false)
+  assert.equal(gatedView.missingGold, 260 - INITIAL_COINS)
+  assert.equal(gatedView.missingDiscoveries, 0)
+  assert.deepEqual(buyUpgrade(gated, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
+  assert.equal(gated.world.coins, INITIAL_COINS)
+  assert.equal(gated.world.unlockedCrops.includes('glowgrass'), false)
+  assert.deepEqual(gated.world.purchasedUpgrades, [])
+
+  // 即使金币充足，缺发现时也拒绝，且不扣款/不解锁/不写 purchasedUpgrades
+  gated.world.coins = 5000
+  const richBefore = clone(gated)
+  assert.equal(upgradeView(gated, 'glowgrass').reason, 'discovery-required')
+  assert.equal(upgradeView(gated, 'glowgrass').missingGold, 0)
+  assert.deepEqual(buyUpgrade(gated, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
+  assert.deepEqual(gated, richBefore)
+
+  // 其它 23 条发现都已拥有，只缺 windbell-valley-07 → 仍是 discovery-required
+  const others = fresh()
+  others.world.unlockedCrops.push('star', 'radish', 'berry')
+  others.world.coins = 1000
+  for (const discovery of DISCOVERIES) {
+    if (discovery.id === gateId) continue
+    others.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  }
+  assert.equal(getUniqueDiscoveryCount(others), 23)
+  assert.equal(upgradeView(others, 'glowgrass').reason, 'discovery-required')
+  assert.equal(upgradeView(others, 'glowgrass').missingGold, 0)
+  assert.deepEqual(buyUpgrade(others, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
+  assert.equal(others.world.coins, 1000)
+  assert.equal(others.world.unlockedCrops.includes('glowgrass'), false)
+
+  // 正常购买链：star → radish / berry（互不依赖）；只差 berry 时即使发现+金币充足仍是 prerequisite
+  const found = fresh()
+  found.world.coins = 1000
+  assert.equal(upgradeView(found, 'radish').reason, 'prerequisite')
+  assert.equal(upgradeView(found, 'berry').reason, 'prerequisite')
+  assert.deepEqual(buyUpgrade(found, T0, 'star'), { ok: true })
+  assert.equal(found.world.coins, 1000 - 120)
+  assert.equal(upgradeView(found, 'radish').available, true)
+  assert.equal(upgradeView(found, 'berry').available, true)
+  assert.deepEqual(buyUpgrade(found, T0, 'radish'), { ok: true })
+  assert.equal(found.world.coins, 1000 - 120 - 100)
+  found.world.discoveries[gateId] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  found.world.coins = 5000
+  assert.equal(upgradeView(found, 'glowgrass').reason, 'prerequisite', '已有发现也先看前置')
+  assert.deepEqual(buyUpgrade(found, T0, 'glowgrass'), { ok: false, error: 'upgrade-locked' })
+  assert.deepEqual(buyUpgrade(found, T0, 'berry'), { ok: true })
+  assert.equal(found.world.coins, 5000 - 180)
+  assert.deepEqual(found.world.unlockedCrops, ['sprout', 'gold', 'star', 'radish', 'berry'])
+
+  // 前置齐、已发现该发现后按金币判定：还差 N 金币 → insufficient-gold；够了 → 可买
+  found.world.coins = INITIAL_COINS
+  const foundView = upgradeView(found, 'glowgrass')
+  assert.equal(foundView.reason, 'insufficient-gold')
+  assert.equal(foundView.missingGold, 260 - INITIAL_COINS)
+  assert.equal(foundView.missingDiscoveries, 0)
+  assert.equal(foundView.requiredDiscoveryId, gateId)
+  assert.equal(foundView.available, false)
+  assert.deepEqual(buyUpgrade(found, T0, 'glowgrass'), { ok: false, error: 'insufficient-gold' })
+  found.world.coins = 259
+  assert.equal(upgradeView(found, 'glowgrass').reason, 'insufficient-gold')
+  assert.equal(upgradeView(found, 'glowgrass').missingGold, 1)
+  assert.deepEqual(buyUpgrade(found, T0, 'glowgrass'), { ok: false, error: 'insufficient-gold' })
+  assert.equal(found.world.coins, 259)
+  found.world.coins = 260
+  const buyableView = upgradeView(found, 'glowgrass')
+  assert.equal(buyableView.available, true)
+  assert.equal(buyableView.reason, null)
+  assert.equal(buyableView.missingGold, 0)
+  assert.equal(buyableView.requiredDiscoveryId, gateId)
+  assert.deepEqual(buyUpgrade(found, T0, 'glowgrass'), { ok: true })
+  assert.equal(found.world.coins, 0)
+  assert.deepEqual(found.world.unlockedCrops, ['sprout', 'gold', 'star', 'radish', 'berry', 'glowgrass'])
+  assert.deepEqual(found.world.purchasedUpgrades, ['star', 'radish', 'berry', 'glowgrass'])
+  const ownedView = upgradeView(found, 'glowgrass')
+  assert.equal(ownedView.owned, true)
+  assert.equal(ownedView.available, false)
+  assert.equal(ownedView.reason, 'owned')
+  assert.equal(ownedView.requiredDiscoveryId, gateId)
+  assert.deepEqual(buyUpgrade(found, T0, 'glowgrass'), { ok: false, error: 'upgrade-owned' })
+  // owned 先于发现门槛：已拥有的升级即使发现缺失也返回 owned
+  delete found.world.discoveries[gateId]
+  assert.equal(upgradeView(found, 'glowgrass').owned, true)
+  assert.equal(upgradeView(found, 'glowgrass').reason, 'owned')
+  assert.deepEqual(buyUpgrade(found, T0, 'glowgrass'), { ok: false, error: 'upgrade-owned' })
+
+  // 解锁后可手动种植稀有作物：扣 40 金币并更新 lastCropId
+  found.world.coins = 40
+  assert.deepEqual(plant(found, T0, { plotIndex: 2, cropId: 'glowgrass' }), { ok: true })
+  assert.equal(found.world.coins, 0)
+  assert.deepEqual(found.world.plots[2], { cropId: 'glowgrass', growthMs: 0, lastCropId: 'glowgrass' })
+  assert.deepEqual(plant(found, T0, { plotIndex: 3, cropId: 'glowgrass' }), { ok: false, error: 'insufficient-gold' })
+
+  // 普通作物升级不带 requiredDiscoveryId（非门控项）
+  const star = fresh()
+  assert.equal(upgradeView(star, 'star').requiresDiscoveryId, undefined)
+  assert.equal(upgradeView(star, 'star').requiredDiscoveryId, null)
+  assert.equal(upgradeView(star, 'star').reason, 'insufficient-gold')
+})
+
+// ---------------------------------------------------------------------------
+// 45. 2A autoSeedRare：默认关闭时稀有候选改种晨芽并保留稀有偏好
+// ---------------------------------------------------------------------------
+
+test('45. 2A autoSeedRare：关闭时稀有候选改种晨芽且保留 lastCropId，开启后恢复稀有补种', () => {
+  const state = fresh()
+  assert.equal(DEFAULT_SETTINGS.autoSeedRare, false)
+  assert.equal(state.settings.autoSeedRare, false)
+  // 准备：已解锁 glowgrass；两块空地上次种的是夜光草
+  state.world.unlockedCrops.push('glowgrass')
+  state.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  state.world.plots[3] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+
+  const beforePreview = clone(state)
+  const preview = getStartPreview(state)
+  assert.deepEqual(state, beforePreview, 'getStartPreview 不应修改 state')
+  assert.deepEqual(preview, {
+    enabled: true,
+    plantings: [
+      { plotIndex: 2, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+      { plotIndex: 3, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+    ],
+    count: 2,
+    costGold: 2 * CROPS.sprout.seedCost,
+    skipped: [],
+    rareFallbacks: [
+      { plotIndex: 2, cropId: 'glowgrass' },
+      { plotIndex: 3, cropId: 'glowgrass' },
+    ],
+    remainingGold: INITIAL_COINS - 2 * CROPS.sprout.seedCost,
+  })
+  assert.deepEqual(state, beforePreview, 'getStartPreview 只读（含 rareFallbacks 路径）')
+
+  // 开始专注：按晨芽扣款/种植，但保留 lastCropId 的稀有偏好
+  assert.deepEqual(startFocus(state, T0, { minutes: 25 }), { ok: true, planted: 2 })
+  assert.equal(state.world.coins, INITIAL_COINS - 2 * CROPS.sprout.seedCost)
+  for (const index of [2, 3]) {
+    assert.deepEqual(state.world.plots[index], { cropId: 'sprout', growthMs: 0, lastCropId: 'glowgrass' })
+  }
+  // 非兜底地块照常更新 lastCropId
+  for (const index of [0, 1]) {
+    assert.deepEqual(state.world.plots[index], { cropId: 'sprout', growthMs: 0, lastCropId: 'sprout' })
+  }
+
+  // 25 分钟晨芽成熟收获后，2/3 的 lastCropId 仍保留 glowgrass
+  settle(state, T0 + 25 * MIN)
+  assert.deepEqual(state.history[0].harvest, [{ cropId: 'sprout', name: '晨芽', count: 4, gold: 48 }])
+  for (const index of [2, 3]) {
+    assert.deepEqual(state.world.plots[index], { cropId: null, growthMs: 0, lastCropId: 'glowgrass' })
+  }
+  assert.deepEqual(skipBreak(state, T0 + 25 * MIN), { ok: true })
+
+  // 开启 autoSeedRare：上次的稀有作物恢复为自动补种（按 40 金币计）
+  state.world.coins = 200
+  assert.deepEqual(updateSettings(state, { autoSeedRare: true }), { ok: true })
+  const rarePreview = getStartPreview(state)
+  assert.deepEqual(rarePreview, {
+    enabled: true,
+    plantings: [
+      { plotIndex: 0, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+      { plotIndex: 1, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+      { plotIndex: 2, cropId: 'glowgrass', seedCost: CROPS.glowgrass.seedCost },
+      { plotIndex: 3, cropId: 'glowgrass', seedCost: CROPS.glowgrass.seedCost },
+    ],
+    count: 4,
+    costGold: 2 * CROPS.sprout.seedCost + 2 * CROPS.glowgrass.seedCost,
+    skipped: [],
+    rareFallbacks: [],
+    remainingGold: 200 - 2 * CROPS.sprout.seedCost - 2 * CROPS.glowgrass.seedCost,
+  })
+  assert.deepEqual(startFocus(state, T0 + 25 * MIN, { minutes: 25 }), { ok: true, planted: 4 })
+  assert.equal(state.world.coins, 110)
+  for (const index of [0, 1]) {
+    assert.deepEqual(state.world.plots[index], { cropId: 'sprout', growthMs: 0, lastCropId: 'sprout' })
+  }
+  for (const index of [2, 3]) {
+    assert.deepEqual(state.world.plots[index], { cropId: 'glowgrass', growthMs: 0, lastCropId: 'glowgrass' })
+  }
+
+  // autoReplant 关闭时返回空预览、无 rareFallbacks，也不种下晨芽
+  const off = fresh()
+  off.world.unlockedCrops.push('glowgrass')
+  off.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  assert.deepEqual(updateSettings(off, { autoReplant: false }), { ok: true })
+  const offPreview = getStartPreview(off)
+  assert.deepEqual(offPreview, {
+    enabled: false,
+    plantings: [],
+    count: 0,
+    costGold: 0,
+    skipped: [],
+    rareFallbacks: [],
+    remainingGold: off.world.coins,
+  })
+  assert.deepEqual(startFocus(off, T0, { minutes: 25 }), { ok: true, planted: 0 })
+  assert.equal(off.world.plots[2].cropId, null)
+  assert.equal(off.world.plots[2].lastCropId, 'glowgrass')
+  assert.equal(off.world.coins, INITIAL_COINS)
+
+  // 未解锁的稀有 lastCropId：先按不可用退回晨芽，不计入 rareFallbacks
+  const lockedRare = fresh()
+  lockedRare.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  const lockedPreview = getStartPreview(lockedRare)
+  assert.deepEqual(lockedPreview.plantings, [
+    { plotIndex: 2, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+    { plotIndex: 3, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+  ])
+  assert.deepEqual(lockedPreview.rareFallbacks, [])
+  assert.deepEqual(startFocus(lockedRare, T0, { minutes: 25 }), { ok: true, planted: 2 })
+  assert.deepEqual(lockedRare.world.plots[2], { cropId: 'sprout', growthMs: 0, lastCropId: 'sprout' })
+
+  // 金币不足：只够部分晨芽时，一块种下、一块 skipped；晨芽价不被稀有价替换；
+  // 只有实际种下的兜底才进入 rareFallbacks（skipped 的兜底不计入）
+  const poor = fresh()
+  poor.world.unlockedCrops.push('glowgrass')
+  poor.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  poor.world.plots[3] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  poor.world.coins = 9
+  const poorPreview = getStartPreview(poor)
+  assert.deepEqual(poorPreview.plantings, [{ plotIndex: 2, cropId: 'sprout', seedCost: CROPS.sprout.seedCost }])
+  assert.deepEqual(poorPreview.skipped, [{ plotIndex: 3, cropId: 'sprout', seedCost: CROPS.sprout.seedCost }])
+  assert.equal(poorPreview.count, 1)
+  assert.equal(poorPreview.costGold, CROPS.sprout.seedCost)
+  assert.equal(poorPreview.remainingGold, 4)
+  assert.deepEqual(poorPreview.rareFallbacks, [{ plotIndex: 2, cropId: 'glowgrass' }])
+  assert.deepEqual(startFocus(poor, T0, { minutes: 25 }), { ok: true, planted: 1 })
+  assert.equal(poor.world.coins, 4)
+  assert.deepEqual(poor.world.plots[2], { cropId: 'sprout', growthMs: 0, lastCropId: 'glowgrass' })
+  assert.deepEqual(poor.world.plots[3], { cropId: null, growthMs: 0, lastCropId: 'glowgrass' })
+
+  // 连兜底晨芽都买不起：全部 skipped，rareFallbacks 为空（不会出现“会改种晨芽”的说明）
+  const broke = fresh()
+  broke.world.unlockedCrops.push('glowgrass')
+  broke.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  broke.world.plots[3] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  broke.world.coins = 4
+  const brokePreview = getStartPreview(broke)
+  assert.deepEqual(brokePreview.plantings, [])
+  assert.deepEqual(brokePreview.skipped, [
+    { plotIndex: 2, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+    { plotIndex: 3, cropId: 'sprout', seedCost: CROPS.sprout.seedCost },
+  ])
+  assert.deepEqual(brokePreview.rareFallbacks, [])
+  assert.equal(brokePreview.count, 0)
+  assert.equal(brokePreview.costGold, 0)
+  assert.equal(brokePreview.remainingGold, 4)
+  assert.deepEqual(startFocus(broke, T0, { minutes: 25 }), { ok: true, planted: 0 })
+  for (const index of [2, 3]) {
+    assert.deepEqual(broke.world.plots[index], { cropId: null, growthMs: 0, lastCropId: 'glowgrass' })
+  }
+  assert.equal(broke.world.coins, 4)
+
+  // 开启 autoSeedRare 但金币不足买稀有种子：按原跳过逻辑 skip（不退回晨芽、不计 rareFallbacks）
+  const rarePoor = fresh()
+  rarePoor.world.unlockedCrops.push('glowgrass')
+  rarePoor.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  rarePoor.world.plots[3] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  assert.deepEqual(updateSettings(rarePoor, { autoSeedRare: true }), { ok: true })
+  rarePoor.world.coins = 39
+  const rarePoorPreview = getStartPreview(rarePoor)
+  assert.deepEqual(rarePoorPreview.plantings, [])
+  assert.deepEqual(rarePoorPreview.skipped, [
+    { plotIndex: 2, cropId: 'glowgrass', seedCost: CROPS.glowgrass.seedCost },
+    { plotIndex: 3, cropId: 'glowgrass', seedCost: CROPS.glowgrass.seedCost },
+  ])
+  assert.deepEqual(rarePoorPreview.rareFallbacks, [])
+  assert.equal(rarePoorPreview.count, 0)
+  assert.equal(rarePoorPreview.costGold, 0)
+  assert.equal(rarePoorPreview.remainingGold, 39)
+
+  // 手动种植会更新 lastCropId（只有自动补种的稀有兜底保留偏好）
+  const manual = fresh()
+  manual.world.plots[2] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  assert.deepEqual(plant(manual, T0, { plotIndex: 2, cropId: 'gold' }), { ok: true })
+  assert.deepEqual(manual.world.plots[2], { cropId: 'gold', growthMs: 0, lastCropId: 'gold' })
+  assert.deepEqual(getStartPreview(manual).rareFallbacks, [])
+
+  // 设置与预览字段进入客户端快照
+  const snap = getClientSnapshot(state, T0 + 25 * MIN)
+  assert.equal(snap.state.settings.autoSeedRare, true)
+  assert.deepEqual(snap.derived.startPreview, getStartPreview(state))
+  assert.deepEqual(snap.derived.startPreview.rareFallbacks, [])
+})
+
+// ---------------------------------------------------------------------------
+// 46. 2A 新作物：解锁、生长计时、收获、历史与报告
+// ---------------------------------------------------------------------------
+
+test('46. 2A 新作物：radish/star/berry/glowgrass 解锁、生长计时、收获与历史/报告', () => {
+  // radish：100 金币，需先拥有 star
+  const radish = fresh()
+  radish.world.coins = 1000
+  assert.equal(upgradeView(radish, 'radish').reason, 'prerequisite')
+  assert.equal(upgradeView(radish, 'radish').available, false)
+  assert.equal(upgradeView(radish, 'radish').missingGold, 0)
+  assert.deepEqual(buyUpgrade(radish, T0, 'radish'), { ok: false, error: 'upgrade-locked' })
+  assert.equal(radish.world.unlockedCrops.includes('radish'), false)
+  assert.deepEqual(buyUpgrade(radish, T0, 'star'), { ok: true })
+  assert.equal(radish.world.coins, 1000 - 120)
+  assert.equal(upgradeView(radish, 'radish').available, true)
+  assert.equal(upgradeView(radish, 'radish').reason, null)
+  assert.equal(upgradeView(radish, 'radish').missingGold, 0)
+  assert.deepEqual(buyUpgrade(radish, T0, 'radish'), { ok: true })
+  assert.equal(radish.world.coins, 1000 - 120 - 100)
+  assert.deepEqual(radish.world.unlockedCrops, ['sprout', 'gold', 'star', 'radish'])
+  assert.deepEqual(radish.world.purchasedUpgrades, ['star', 'radish'])
+  assert.equal(upgradeView(radish, 'radish').owned, true)
+  assert.equal(upgradeView(radish, 'radish').reason, 'owned')
+  assert.deepEqual(buyUpgrade(radish, T0, 'radish'), { ok: false, error: 'upgrade-owned' })
+  // 已有 star 但金币不足 100 时按 insufficient-gold 拒绝（差 1 金币边界）
+  const radishPoor = fresh()
+  radishPoor.world.unlockedCrops.push('star')
+  radishPoor.world.coins = 99
+  assert.equal(upgradeView(radishPoor, 'radish').reason, 'insufficient-gold')
+  assert.equal(upgradeView(radishPoor, 'radish').missingGold, 1)
+  assert.deepEqual(buyUpgrade(radishPoor, T0, 'radish'), { ok: false, error: 'insufficient-gold' })
+  assert.equal(radishPoor.world.unlockedCrops.includes('radish'), false)
+
+  // berry：180 金币，需先拥有 star
+  const berry = fresh()
+  berry.world.coins = 1000
+  assert.equal(upgradeView(berry, 'berry').reason, 'prerequisite')
+  assert.equal(upgradeView(berry, 'berry').available, false)
+  assert.equal(upgradeView(berry, 'berry').missingGold, 0)
+  assert.deepEqual(buyUpgrade(berry, T0, 'berry'), { ok: false, error: 'upgrade-locked' })
+  assert.equal(berry.world.unlockedCrops.includes('berry'), false)
+  assert.deepEqual(buyUpgrade(berry, T0, 'star'), { ok: true })
+  assert.equal(upgradeView(berry, 'berry').reason, null)
+  assert.equal(upgradeView(berry, 'berry').available, true)
+  assert.equal(upgradeView(berry, 'berry').missingGold, 0)
+  assert.deepEqual(buyUpgrade(berry, T0, 'berry'), { ok: true })
+  assert.equal(berry.world.coins, 1000 - 120 - 180)
+  assert.deepEqual(berry.world.unlockedCrops, ['sprout', 'gold', 'star', 'berry'])
+  assert.deepEqual(berry.world.purchasedUpgrades, ['star', 'berry'])
+  assert.equal(upgradeView(berry, 'berry').owned, true)
+  // 没有星蓝花时，即使金币足够也买不到山莓（前置优先）
+  const berryPoor = fresh()
+  berryPoor.world.coins = 180
+  assert.deepEqual(buyUpgrade(berryPoor, T0, 'berry'), { ok: false, error: 'upgrade-locked' })
+  assert.equal(berryPoor.world.coins, 180)
+  assert.equal(berryPoor.world.unlockedCrops.includes('berry'), false)
+  // 已有 star 时山莓价格边界：179 → 差 1 金币；180 → 可买
+  const berryBoundary = fresh()
+  berryBoundary.world.unlockedCrops.push('star')
+  berryBoundary.world.coins = 179
+  assert.equal(upgradeView(berryBoundary, 'berry').reason, 'insufficient-gold')
+  assert.equal(upgradeView(berryBoundary, 'berry').missingGold, 1)
+  assert.deepEqual(buyUpgrade(berryBoundary, T0, 'berry'), { ok: false, error: 'insufficient-gold' })
+  berryBoundary.world.coins = 180
+  assert.equal(upgradeView(berryBoundary, 'berry').available, true)
+  assert.deepEqual(buyUpgrade(berryBoundary, T0, 'berry'), { ok: true })
+  assert.equal(berryBoundary.world.coins, 0)
+  assert.deepEqual(berryBoundary.world.unlockedCrops, ['sprout', 'gold', 'star', 'berry'])
+
+  // 全部解锁后在前 4 块地验证新作物的生长/收获/历史/报告
+  const field = fresh()
+  field.world.coins = 5000
+  for (const id of ['star', 'radish', 'berry']) assert.deepEqual(buyUpgrade(field, T0, id), { ok: true })
+  field.world.discoveries['windbell-valley-07'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.deepEqual(buyUpgrade(field, T0, 'glowgrass'), { ok: true })
+  assert.deepEqual(field.world.unlockedCrops, ['sprout', 'gold', 'star', 'radish', 'berry', 'glowgrass'])
+  assert.equal(field.world.coins, 5000 - 120 - 100 - 180 - 260)
+  assert.equal(field.world.coins, 4340)
+  // 只读工具状态同步反映新解锁的作物
+  assert.deepEqual(getToolStatus(field, T0).unlockedCrops, ['sprout', 'gold', 'star', 'radish', 'berry', 'glowgrass'])
+  assert.equal(JSON.stringify(getToolStatus(field, T0)).length < 1024, true)
+
+  // 4 块地：0/1 初始晨芽，2 种白露萝，3 种山莓
+  assert.deepEqual(plant(field, T0, { plotIndex: 2, cropId: 'radish' }), { ok: true })
+  assert.deepEqual(plant(field, T0, { plotIndex: 3, cropId: 'berry' }), { ok: true })
+  assert.equal(field.world.coins, 4340 - 16 - 20)
+  assert.equal(field.world.coins, 4304)
+
+  // 第一轮 25 分钟：晨芽(10)与白露萝(20)成熟收获，山莓(35)仍差 10 分钟
+  assert.deepEqual(startFocus(field, T0, { minutes: 25 }), { ok: true, planted: 0 })
+  settle(field, T0 + 25 * MIN)
+  const event1 = focusEvent(field)
+  const entry1 = field.history[0]
+  assert.equal(entry1.status, 'completed')
+  assert.equal(entry1.focusedMs, 25 * MIN)
+  assert.equal(entry1.harvestGold, 2 * 12 + 52)
+  assert.deepEqual(entry1.harvest, [
+    { cropId: 'sprout', name: '晨芽', count: 2, gold: 24 },
+    { cropId: 'radish', name: '白露萝', count: 1, gold: 52 },
+  ])
+  assert.equal(event1.harvestGold, 76)
+  assert.deepEqual(event1.harvest, entry1.harvest)
+  assert.deepEqual(field.world.plots[2], { cropId: null, growthMs: 0, lastCropId: 'radish' })
+  assert.equal(field.world.plots[3].cropId, 'berry')
+  assert.equal(field.world.plots[3].growthMs, 25 * MIN)
+  assert.equal(field.world.coins, 4304 + 76 + event1.duplicateGold)
+  assert.equal(field.world.stats.totalHarvestGold, 76)
+  assert.equal(field.world.stats.totalFocusMs, 25 * MIN)
+
+  // 第二轮 25 分钟（关闭自动补种以便只观察山莓）：山莓累计 50 分钟 ≥ 35 分钟，成熟收获
+  assert.deepEqual(skipBreak(field, T0 + 25 * MIN), { ok: true })
+  assert.deepEqual(updateSettings(field, { autoReplant: false }), { ok: true })
+  const coinsBefore2 = field.world.coins
+  assert.deepEqual(startFocus(field, T0 + 25 * MIN, { minutes: 25 }), { ok: true, planted: 0 })
+  // 专注进行到 35 分钟：山莓生长恰好到 35 分钟上限，但专注中不自动收割
+  settle(field, T0 + 35 * MIN)
+  assert.equal(field.world.plots[3].cropId, 'berry')
+  assert.equal(field.world.plots[3].growthMs, CROPS.berry.growMs)
+  assert.equal(field.world.plots[3].growthMs, 35 * MIN)
+  assert.equal(field.world.stats.totalHarvestGold, 76)
+  settle(field, T0 + 50 * MIN)
+  const event2 = focusEvent(field)
+  const entry2 = field.history[0]
+  assert.equal(entry2.status, 'completed')
+  assert.equal(entry2.harvestGold, 90)
+  assert.deepEqual(entry2.harvest, [{ cropId: 'berry', name: '山莓', count: 1, gold: 90 }])
+  assert.equal(event2.harvestGold, 90)
+  assert.deepEqual(event2.harvest, entry2.harvest)
+  assert.deepEqual(field.world.plots[3], { cropId: null, growthMs: 0, lastCropId: 'berry' })
+  assert.equal(field.world.coins, coinsBefore2 + 90 + event2.duplicateGold)
+  assert.equal(field.world.stats.totalHarvestGold, 76 + 90)
+  assert.equal(field.world.stats.completedFocusCount, 2)
+  assert.equal(field.world.stats.totalFocusMs, 50 * MIN)
+
+  // 第三轮 120 分钟：夜光草 80 分钟才成熟，专注中封顶不收割，结束时收获 200
+  assert.deepEqual(skipBreak(field, T0 + 50 * MIN), { ok: true })
+  const coinsBefore3 = field.world.coins
+  assert.deepEqual(plant(field, T0 + 50 * MIN, { plotIndex: 2, cropId: 'glowgrass' }), { ok: true })
+  assert.equal(field.world.coins, coinsBefore3 - CROPS.glowgrass.seedCost)
+  assert.equal(field.world.coins, coinsBefore2 + 90 + event2.duplicateGold - 40)
+  assert.equal(field.world.plots[2].cropId, 'glowgrass')
+  assert.deepEqual(startFocus(field, T0 + 50 * MIN, { minutes: 120 }), { ok: true, planted: 0 })
+  settle(field, T0 + 110 * MIN) // 专注 60 分钟
+  assert.equal(field.world.plots[2].cropId, 'glowgrass')
+  assert.equal(field.world.plots[2].growthMs, 60 * MIN)
+  settle(field, T0 + 150 * MIN) // 专注 100 分钟：封顶 80 分钟
+  assert.equal(field.world.plots[2].cropId, 'glowgrass')
+  assert.equal(field.world.plots[2].growthMs, CROPS.glowgrass.growMs)
+  assert.equal(field.world.plots[2].growthMs, 80 * MIN)
+  assert.equal(field.world.stats.totalHarvestGold, 76 + 90)
+  settle(field, T0 + 170 * MIN) // 专注 120 分钟结束
+  const event3 = focusEvent(field)
+  const entry3 = field.history[0]
+  assert.equal(entry3.status, 'completed')
+  assert.equal(entry3.focusedMs, 120 * MIN)
+  assert.equal(entry3.harvestGold, 200)
+  assert.deepEqual(entry3.harvest, [{ cropId: 'glowgrass', name: '夜光草', count: 1, gold: 200 }])
+  assert.equal(event3.harvestGold, 200)
+  assert.deepEqual(event3.harvest, entry3.harvest)
+  assert.equal(event3.autoBreakMs, LONG_BREAK_MS)
+  assert.deepEqual(field.world.plots[2], { cropId: null, growthMs: 0, lastCropId: 'glowgrass' })
+  assert.equal(field.world.coins, coinsBefore3 - CROPS.glowgrass.seedCost + 200 + event3.duplicateGold)
+  assert.equal(field.world.stats.totalHarvestGold, 76 + 90 + 200)
+  assert.equal(field.world.stats.completedFocusCount, 3)
+  assert.equal(field.world.stats.earlyFocusCount, 0)
+  assert.equal(field.world.stats.totalFocusMs, (25 + 25 + 120) * MIN)
+  // 历史顺序：最新在前
+  assert.equal(field.history.length, 3)
+  assert.deepEqual(field.history.map(item => item.harvestGold), [200, 90, 76])
+})
+
+// ---------------------------------------------------------------------------
+// 47. 2A 16 块地：plot-9..16、上限与 16 块自动补种/收获
+// ---------------------------------------------------------------------------
+
+test('47. 2A 16 块地：plot-9..16 顺序/价格/前置/边界，16 块自动补种与 16 块混合收获（6 项）', () => {
+  const plotCosts = [80, 160, 280, 480, 650, 850, 1100, 1400, 1750, 2150, 2600, 3100]
+
+  // 从 4 块连续买到 16 块：每步校验前置、价格、plotCount 与不可重复
+  const state = fresh()
+  state.world.coins = 100_000
+  let spent = 0
+  for (let offset = 0; offset < 12; offset += 1) {
+    const id = `plot-${offset + 5}`
+    assert.equal(upgradeView(state, id).owned, false)
+    assert.equal(upgradeView(state, id).available, true)
+    assert.equal(upgradeView(state, id).reason, null)
+    if (offset < 11) {
+      const nextId = `plot-${offset + 6}`
+      assert.equal(upgradeView(state, nextId).reason, 'prerequisite')
+      assert.equal(upgradeView(state, nextId).available, false)
+      assert.deepEqual(buyUpgrade(state, T0, nextId), { ok: false, error: 'upgrade-locked' })
+    }
+    assert.deepEqual(buyUpgrade(state, T0, id), { ok: true })
+    spent += plotCosts[offset]
+    assert.equal(state.world.plotCount, offset + 5)
+    assert.equal(state.world.coins, 100_000 - spent)
+    assert.equal(upgradeView(state, id).owned, true)
+    assert.equal(upgradeView(state, id).reason, 'owned')
+    assert.deepEqual(buyUpgrade(state, T0, id), { ok: false, error: 'upgrade-owned' })
+  }
+  assert.equal(state.world.plotCount, MAX_PLOT_COUNT)
+  assert.equal(state.world.plotCount, 16)
+  assert.equal(state.world.coins, 100_000 - plotCosts.reduce((sum, cost) => sum + cost, 0))
+  assert.equal(state.world.purchasedUpgrades.length, 12)
+  assert.deepEqual(
+    state.world.purchasedUpgrades,
+    Array.from({ length: 12 }, (_, offset) => `plot-${offset + 5}`),
+  )
+  assert.equal(upgradeView(state, 'plot-16').owned, true)
+  assert.equal(upgradeView(state, 'plot-16').plotCount, 16)
+  assert.equal(UPGRADES.some(upgrade => upgrade.id === 'plot-17'), false)
+  assert.deepEqual(buyUpgrade(state, T0, 'plot-17'), { ok: false, error: 'invalid-upgrade' })
+  assert.equal(state.world.plotCount, 16)
+  // 只读工具状态同步反映 16 块地（不写死 4/8）
+  const status = getToolStatus(state, T0)
+  assert.equal(status.mode, 'idle')
+  assert.deepEqual(status.plots, { unlocked: 16, planted: 2 })
+  assert.deepEqual(status.unlockedCrops, ['sprout', 'gold'])
+
+  // 解锁后的边界：index 15 可种，index 16 不可用
+  assert.deepEqual(plant(state, T0, { plotIndex: 15, cropId: 'sprout' }), { ok: true })
+  assert.deepEqual(plant(state, T0, { plotIndex: 16, cropId: 'sprout' }), { ok: false, error: 'plot-unavailable' })
+  assert.deepEqual(plant(state, T0, { plotIndex: 4, cropId: 'sprout' }), { ok: true })
+  assert.equal(state.world.plots[15].cropId, 'sprout')
+  assert.equal(state.world.plots[4].cropId, 'sprout')
+  // 购买地块不改变作物/目的地解锁
+  assert.deepEqual(state.world.unlockedCrops, ['sprout', 'gold'])
+  assert.deepEqual(state.world.unlockedDestinations, ['near-forest'])
+
+  // 每块地的价格边界：差 1 金币 insufficient-gold，恰好够可买（用 plotCount 构造前置）
+  const boundary = fresh()
+  for (let offset = 0; offset < 12; offset += 1) {
+    const id = `plot-${offset + 5}`
+    boundary.world.plotCount = offset + 4
+    boundary.world.coins = plotCosts[offset] - 1
+    const view = upgradeView(boundary, id)
+    assert.equal(view.reason, 'insufficient-gold', `${id} 差 1 金币应为 insufficient-gold`)
+    assert.equal(view.available, false)
+    assert.equal(view.missingGold, 1, `${id} missingGold`)
+    assert.deepEqual(buyUpgrade(boundary, T0, id), { ok: false, error: 'insufficient-gold' })
+    assert.equal(boundary.world.plotCount, offset + 4)
+    assert.equal(boundary.world.coins, plotCosts[offset] - 1)
+    boundary.world.coins = plotCosts[offset]
+    assert.equal(upgradeView(boundary, id).available, true)
+    assert.equal(upgradeView(boundary, id).missingGold, 0)
+    assert.deepEqual(buyUpgrade(boundary, T0, id), { ok: true })
+    assert.equal(boundary.world.plotCount, offset + 5)
+    assert.equal(boundary.world.coins, 0)
+    assert.deepEqual(buyUpgrade(boundary, T0, id), { ok: false, error: 'upgrade-owned' })
+  }
+  assert.equal(boundary.world.plotCount, 16)
+
+  // 16 块全空时的自动补种：16 块晨芽、按 5 金币计价、只读预览
+  const full = fresh()
+  full.world.coins = 100_000
+  for (let offset = 0; offset < 12; offset += 1) {
+    assert.deepEqual(buyUpgrade(full, T0, `plot-${offset + 5}`), { ok: true })
+  }
+  assert.equal(full.world.plotCount, 16)
+  for (let index = 0; index < 16; index += 1) {
+    full.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: null }
+  }
+  full.world.coins = 100
+  const beforePreview = clone(full)
+  const preview = getStartPreview(full)
+  assert.deepEqual(full, beforePreview, 'getStartPreview 不应修改 state')
+  assert.deepEqual(preview, {
+    enabled: true,
+    plantings: Array.from({ length: 16 }, (_, index) => ({
+      plotIndex: index,
+      cropId: 'sprout',
+      seedCost: CROPS.sprout.seedCost,
+    })),
+    count: 16,
+    costGold: 16 * CROPS.sprout.seedCost,
+    skipped: [],
+    rareFallbacks: [],
+    remainingGold: 20,
+  })
+  assert.deepEqual(startFocus(full, T0, { minutes: 25 }), { ok: true, planted: 16 })
+  assert.equal(full.world.coins, 20)
+  for (let index = 0; index < 16; index += 1) {
+    assert.deepEqual(full.world.plots[index], { cropId: 'sprout', growthMs: 0, lastCropId: 'sprout' })
+  }
+  assert.deepEqual(getStartPreview(full).plantings, [])
+  assert.equal(getStartPreview(full).count, 0)
+  // 25 分钟后 16 块晨芽全部收获并合并为一项
+  settle(full, T0 + 25 * MIN)
+  const fullHarvest = [{ cropId: 'sprout', name: '晨芽', count: 16, gold: 16 * 12 }]
+  assert.deepEqual(full.history[0].harvest, fullHarvest)
+  assert.equal(full.history[0].harvestGold, 16 * 12)
+  const fullEvent = focusEvent(full)
+  assert.equal(fullEvent.harvestGold, 16 * 12)
+  assert.deepEqual(fullEvent.harvest, fullHarvest)
+  assert.equal(full.world.stats.totalHarvestGold, 16 * 12)
+  assert.equal(full.world.coins, 20 + 16 * 12 + fullEvent.duplicateGold)
+
+  // 16 块混合种植 6 种作物：120 分钟专注后按作物合并为 6 项收获，历史/报告一致
+  const mixed = fresh()
+  mixed.world.coins = 100_000
+  for (let offset = 0; offset < 12; offset += 1) {
+    assert.deepEqual(buyUpgrade(mixed, T0, `plot-${offset + 5}`), { ok: true })
+  }
+  for (const id of ['star', 'radish', 'berry']) assert.deepEqual(buyUpgrade(mixed, T0, id), { ok: true })
+  mixed.world.discoveries['windbell-valley-07'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.deepEqual(buyUpgrade(mixed, T0, 'glowgrass'), { ok: true })
+  assert.equal(mixed.world.plotCount, 16)
+  assert.deepEqual(updateSettings(mixed, { autoReplant: false }), { ok: true })
+  const layout = [
+    ...Array(3).fill('sprout'),
+    ...Array(3).fill('radish'),
+    ...Array(3).fill('gold'),
+    ...Array(3).fill('berry'),
+    ...Array(2).fill('star'),
+    ...Array(2).fill('glowgrass'),
+  ]
+  assert.equal(layout.length, 16)
+  for (let index = 0; index < 16; index += 1) {
+    mixed.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: null }
+  }
+  const seedCostSum = layout.reduce((sum, id) => sum + CROPS[id].seedCost, 0)
+  const coinsBeforePlant = mixed.world.coins
+  for (let index = 0; index < 16; index += 1) {
+    assert.deepEqual(plant(mixed, T0, { plotIndex: index, cropId: layout[index] }), { ok: true })
+  }
+  assert.equal(mixed.world.coins, coinsBeforePlant - seedCostSum)
+  assert.deepEqual(startFocus(mixed, T0, { minutes: 120 }), { ok: true, planted: 0 })
+  settle(mixed, T0 + 60 * MIN)
+  assert.equal(mixed.world.stats.totalHarvestGold, 0, '专注中不自动收割')
+  assert.equal(mixed.world.plots[0].growthMs, CROPS.sprout.growMs)
+  assert.equal(mixed.world.plots[8].growthMs, CROPS.gold.growMs)
+  assert.equal(mixed.world.plots[14].growthMs, 60 * MIN)
+  settle(mixed, T0 + 120 * MIN)
+  const expectedHarvest = [
+    { cropId: 'sprout', name: '晨芽', count: 3, gold: 3 * 12 },
+    { cropId: 'radish', name: '白露萝', count: 3, gold: 3 * 52 },
+    { cropId: 'gold', name: '金穗', count: 3, gold: 3 * 32 },
+    { cropId: 'berry', name: '山莓', count: 3, gold: 3 * 90 },
+    { cropId: 'star', name: '星蓝花', count: 2, gold: 2 * 85 },
+    { cropId: 'glowgrass', name: '夜光草', count: 2, gold: 2 * 200 },
+  ]
+  const expectedGold = 3 * 12 + 3 * 52 + 3 * 32 + 3 * 90 + 2 * 85 + 2 * 200
+  assert.equal(expectedGold, 1128)
+  const mixedEntry = mixed.history[0]
+  const mixedEvent = focusEvent(mixed)
+  assert.equal(mixedEntry.status, 'completed')
+  assert.equal(mixedEntry.focusedMs, 120 * MIN)
+  assert.deepEqual(mixedEntry.harvest, expectedHarvest)
+  assert.equal(mixedEntry.harvest.length, 6)
+  assert.equal(mixedEntry.harvestGold, expectedGold)
+  assert.equal(mixedEntry.harvest.reduce((sum, item) => sum + item.count, 0), 16)
+  assert.deepEqual(mixedEvent.harvest, expectedHarvest)
+  assert.equal(mixedEvent.harvestGold, expectedGold)
+  assert.equal(mixed.world.stats.totalHarvestGold, expectedGold)
+  for (let index = 0; index < 16; index += 1) {
+    assert.equal(mixed.world.plots[index].cropId, null)
+  }
 })

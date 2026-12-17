@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="白露萝 · 幼苗阶段">
+  <!-- 专注小世界 · 原创作物「白露萝」：young 幼苗阶段（48×48，透明背景） -->
+  <!-- 扇形展开的五片绿叶（后层两片） -->
+  <path d="M23 33L20 27L16 21L12 15L13 12L17 14L20 19L23 25L25 31Z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M25 33L28 27L32 21L36 15L35 12L31 14L28 19L25 25L23 31Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 中心直立叶 -->
+  <path d="M24 33L21 27L21 21L23 16L24 13L26 16L27 21L27 27L25 33Z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M22 21h2v5h-2z" fill="#C4D9A9"/>
+  <path d="M24 18h1v8h-1z" fill="#6F9465"/>
+  <!-- 两侧展开的低叶 -->
+  <path d="M23 35L18 32L13 31L8 31L4 33L6 36L11 37L17 36L23 36Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M25 35L30 32L35 31L40 31L44 33L42 36L37 37L31 36L25 36Z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 土面上探出的一截淡紫白根肩 -->
+  <path d="M18 39V34H19V32H21V31H27V32H29V34H30V39Z" fill="#F3ECDC" stroke="#5B4A5F" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M21 32h6v1h2v1H19v-1h2z" fill="#CDBBDD"/>
+  <path d="M21 35h4v3h-4z" fill="#FFF9EC"/>
+  <path d="M27 34h1v3h-1z" fill="#CDBBDD"/>
+  <path d="M26 35h1v2h-1z" fill="#9E86B5"/>
+  <rect x="22" y="35" width="1" height="2" fill="#FFFDF6"/>
+  <!-- 一点清晨的露水 -->
+  <path d="M36 24h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="36" y="25" width="1" height="2" fill="#F4FBFA"/>
+  <path d="M36 28h2v1h-2z" fill="#A9C6D2"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

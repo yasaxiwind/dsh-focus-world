@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.2.2'
+    const VERSION = '0.2.3'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -145,6 +145,7 @@ const BUBBLE_LEAVE_MS = 180
       planAllPlanted: '地块都已种下，本轮不需要补种。',
       planAutoOff: '自动补种已关闭，本轮的田地将保持现在的样子。',
       planSkipped: '金币不够，另有 {count} 块地暂时空着。',
+      planRareFallback: '稀有种子不会自动补种，本轮这些空地会改种晨芽。',
 
       dshPickerTitle: '从 DSH 会话中选一个标签',
       dshPickerHint: '这里的会话列表只用于显示最近会话的标题与未完成待办；不会保存会话 ID，也不读取会话正文。只有你点选的那一项会作为本轮标签。',
@@ -192,9 +193,19 @@ const BUBBLE_LEAVE_MS = 180
       fieldsPartial: '金币不够，下次开始时不会自动补种。',
       fieldsAllPlanted: '地块都已种下；专注结束时，成熟作物会自动收成并换成金币。',
       fieldsOff: '自动补种已关闭，田地将保持现在的样子。',
+      fieldsRareFallback: '稀有种子不会自动补种，下次开始时这些空地会改种晨芽。',
       plotLocked: '扩建后可用',
       plotTapTitle: '点这里种下一轮',
       plotAriaLocked: '第 {index} 块地，未开垦',
+      plotBoardEyebrow: '草地告示牌',
+      plotBoardView: '点击查看',
+      plotBoardName: '扩建地块 {index}',
+      plotBoardNeedGold: '还差 {n} 金币',
+      plotBoardAria: '第 {index} 块地，扩建告示牌：{name}，需要 {cost} 金币。{hint}',
+      plotUnlockTitle: '扩建第 {index} 块地？',
+      plotUnlockCoins: '你现在有 {coins} 金币',
+      plotUnlockConfirm: '花 {cost} 金币扩建',
+      plotUnlockPrereq: '先完成「{name}」',
       plotAriaCrop: '第 {index} 块地，{crop}，{percent}%',
       plotAriaEmpty: '第 {index} 块地，空地，点击种植',
       plotAriaEmptyFocus: '第 {index} 块地，空地，专注结束后可种',
@@ -207,6 +218,7 @@ const BUBBLE_LEAVE_MS = 180
       pickTitle: '花 {cost} 金币种下{name}',
       pickTitlePoor: '金币不足（需要 {cost}）',
       pickPoorTag: '金币不足',
+      pickerRareHint: '稀有种子不会自动补种（可在设置里开启）。',
       coinsAmount: '{coins} 金币',
       upgradesTitle: '慢慢长大',
       upgradesOwned: '已解锁 {owned}/{total}',
@@ -224,6 +236,9 @@ const BUBBLE_LEAVE_MS = 180
       upgradeWaitingDiscoveries: '发现还不够',
       upgradeWaitingGold: '金币还不够',
       upgradeFocusNote: '专注中，解锁和布置先等这一轮结束。',
+      upgradeNeedRareDiscovery: '需要稀有发现「{name}」',
+      upgradeRareDiscoveryFound: '已遇见稀有发现「{name}」',
+      upgradeWaitingRareDiscovery: '还没遇见「{name}」',
 
       journalIntro: '旅者带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。',
       journalLockedTitle: '旅者还没有去过{destination}。',
@@ -270,6 +285,8 @@ const BUBBLE_LEAVE_MS = 180
       autoBreakHint: '完成专注后自动休息 5–10 分钟；随时可以跳过，也可以直接开始下一轮。',
       autoReplantLabel: '自动补种',
       autoReplantHint: '开始专注时，自动为空地买种、种下（花金币）。',
+      autoSeedRareLabel: '稀有种子也自动补种',
+      autoSeedRareHint: '仅当「自动补种」开启时生效，默认关闭。关闭时，稀有种子不会自动买种；上次种稀有作物的空地会改种晨芽。',
       soundLabel: '完成提示音',
       soundHint: '结算时播放一声很轻的合成音，不加载音频文件。',
       notifyLabel: '系统通知',
@@ -345,7 +362,7 @@ const BUBBLE_LEAVE_MS = 180
       importTooLarge: '文件太大：存档不能超过 512 KiB。',
       importEmpty: '这个文件是空的。',
       importInvalidJson: '这个文件不是有效的 JSON。',
-      importInvalidFormat: '这不是专注小世界的存档文件（需要 focus-world-save 格式）。',
+      importInvalidFormat: '这不是可读取的专注小世界存档（需要 focus-world-save 格式，或存档版本过新）。',
       importReadError: '读取文件失败，请重试。',
       importConfirmTitle: '确认导入这份存档？',
       importConfirmWarning: '导入会替换当前存档和进行中的专注/休息，界面也会按新存档重置。导入前会自动备份当前存档；此操作不可撤销。',
@@ -386,6 +403,7 @@ const BUBBLE_LEAVE_MS = 180
       errInsufficientGold: '金币还不够。',
       errInvalidUpgrade: '没有这项解锁。',
       errUpgradeOwned: '已经解锁过了。',
+      errDiscoveryRequired: '还没遇见解锁它的稀有发现。',
       errUpgradeLocked: '需要先完成前面的解锁。',
       errInsufficientDiscoveries: '收集的独特发现还不够。',
       errInvalidSettings: '设置的值不合法。',
@@ -513,6 +531,7 @@ const BUBBLE_LEAVE_MS = 180
       planAllPlanted: 'Every plot is planted already; no seeding needed this round.',
       planAutoOff: 'Auto-seeding is off, so the fields stay as they are this round.',
       planSkipped: 'Not enough coins; plots left empty for now: {count}.',
+      planRareFallback: 'Rare seeds are not auto-seeded; those plots will be sown with Morning Sprout this round.',
 
       dshPickerTitle: 'Pick a label from a DSH session',
       dshPickerHint: 'This list is used only to show recent session titles and open todos; session IDs are never saved and conversation content is never read or saved. Only the item you click becomes this round’s label.',
@@ -560,9 +579,19 @@ const BUBBLE_LEAVE_MS = 180
       fieldsPartial: 'Not enough coins, so the next session won’t auto-seed.',
       fieldsAllPlanted: 'All plots are planted; ripe crops are harvested for coins when a focus session ends.',
       fieldsOff: 'Auto-seeding is off; the fields will stay as they are.',
+      fieldsRareFallback: 'Rare seeds are not auto-seeded; those plots will get Morning Sprout next session.',
       plotLocked: 'Expand to unlock',
       plotTapTitle: 'Tap to plant for the next round',
       plotAriaLocked: 'Plot {index}, not cleared yet',
+      plotBoardEyebrow: 'Meadow notice',
+      plotBoardView: 'View cost',
+      plotBoardName: 'Plot {index}',
+      plotBoardNeedGold: 'Need {n} more',
+      plotBoardAria: 'Plot {index}, expansion notice board: {name}, costs {cost} coins. {hint}',
+      plotUnlockTitle: 'Expand plot {index}?',
+      plotUnlockCoins: 'You have {coins} coins',
+      plotUnlockConfirm: 'Expand for {cost} coins',
+      plotUnlockPrereq: 'Unlock {name} first',
       plotAriaCrop: 'Plot {index}, {crop}, {percent}%',
       plotAriaEmpty: 'Plot {index}, empty, tap to plant',
       plotAriaEmptyFocus: 'Plot {index}, empty; available after this focus session',
@@ -575,6 +604,7 @@ const BUBBLE_LEAVE_MS = 180
       pickTitle: 'Plant {name} for {cost} coins',
       pickTitlePoor: 'Not enough coins (needs {cost})',
       pickPoorTag: 'Not enough coins',
+      pickerRareHint: 'Rare seeds are not auto-seeded (you can turn this on in Settings).',
       coinsAmount: '{coins} coins',
       upgradesTitle: 'Growing up',
       upgradesOwned: '{owned}/{total} unlocked',
@@ -592,6 +622,9 @@ const BUBBLE_LEAVE_MS = 180
       upgradeWaitingDiscoveries: 'Not enough discoveries',
       upgradeWaitingGold: 'Not enough coins',
       upgradeFocusNote: 'While focusing, unlocking and placing are paused until this round ends.',
+      upgradeNeedRareDiscovery: 'Requires the rare discovery “{name}”',
+      upgradeRareDiscoveryFound: 'Rare discovery found: “{name}”',
+      upgradeWaitingRareDiscovery: 'Not found yet: “{name}”',
 
       journalIntro: 'Little things the traveler brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.',
       journalLockedTitle: 'The traveler hasn’t been to {destination} yet.',
@@ -638,6 +671,8 @@ const BUBBLE_LEAVE_MS = 180
       autoBreakHint: 'After a completed focus session, take a 5–10 minute break; skip it anytime or start the next round directly.',
       autoReplantLabel: 'Auto-seed',
       autoReplantHint: 'When a focus session starts, buy and sow seeds on empty plots (costs coins).',
+      autoSeedRareLabel: 'Auto-seed rare seeds too',
+      autoSeedRareHint: 'Only applies while Auto-seed is on. Off by default. When off, rare seeds are never bought automatically; empty plots that last grew a rare crop get Morning Sprout instead.',
       soundLabel: 'Completion chime',
       soundHint: 'A faint synthesized chime on settlement; no audio files are loaded.',
       notifyLabel: 'System notifications',
@@ -713,7 +748,7 @@ const BUBBLE_LEAVE_MS = 180
       importTooLarge: 'The file is too large: saves must be 512 KiB or smaller.',
       importEmpty: 'This file is empty.',
       importInvalidJson: 'This file isn’t valid JSON.',
-      importInvalidFormat: 'This isn’t a Focus World save (expected the focus-world-save format).',
+      importInvalidFormat: 'This isn’t a readable Focus World save (it needs the focus-world-save format, or the save is from a newer version).',
       importReadError: 'Couldn’t read the file. Please try again.',
       importConfirmTitle: 'Import this save?',
       importConfirmWarning: 'Importing replaces the current save and any focus or break in progress, and resets the interface to the new save. Your current save is backed up automatically first; this can’t be undone.',
@@ -754,6 +789,7 @@ const BUBBLE_LEAVE_MS = 180
       errInsufficientGold: 'Not enough coins.',
       errInvalidUpgrade: 'That upgrade doesn’t exist.',
       errUpgradeOwned: 'Already unlocked.',
+      errDiscoveryRequired: 'The rare discovery that unlocks it hasn’t been found yet.',
       errUpgradeLocked: 'Unlock the previous item first.',
       errInsufficientDiscoveries: 'Not enough unique discoveries yet.',
       errInvalidSettings: 'That setting value isn’t valid.',
@@ -783,6 +819,7 @@ const BUBBLE_LEAVE_MS = 180
       'invalid-upgrade': 'errInvalidUpgrade',
       'upgrade-owned': 'errUpgradeOwned',
       'upgrade-locked': 'errUpgradeLocked',
+      'discovery-required': 'errDiscoveryRequired',
       'insufficient-discoveries': 'errInsufficientDiscoveries',
       'invalid-settings': 'errInvalidSettings',
       'invalid-request': 'errInvalidRequest',
@@ -979,7 +1016,7 @@ const BUBBLE_LEAVE_MS = 180
 
     function rateFor(snapshot) {
       const state = snapshot?.state
-      if (!state?.session) return snapshot?.content?.rules?.growthRates?.idle ?? 0.5
+      if (!state?.session) return snapshot?.content?.rules?.growthRates?.idle ?? 0.25
       if (state.session.pausedAt != null) return 0
       return state.session.kind === 'focus'
         ? (snapshot?.content?.rules?.growthRates?.focus ?? 1)
@@ -1229,6 +1266,94 @@ const BUBBLE_LEAVE_MS = 180
       }
     }
 
+    /** 「慢慢长大」列表：地块扩建改走告示牌，装饰另列。 */
+    function growthUpgradeList(upgrades) {
+      return (Array.isArray(upgrades) ? upgrades : [])
+        .filter(upgrade => upgrade && upgrade.kind !== 'decoration' && upgrade.kind !== 'plot')
+    }
+
+    /** 升级行的 meta / 锁定短句；前置与稀有发现同时未满足时，额外露出发现门槛。 */
+    function upgradeRequirementCopy(upgrade, state, t, content) {
+      if (!upgrade) return { meta: '', extraMeta: null, lockedText: '' }
+      const reason = upgrade.reason
+      const rareDiscoveryName = upgrade.requiresDiscoveryId
+        ? (content?.discoveryById?.[upgrade.requiresDiscoveryId]?.title || upgrade.requiresDiscoveryId)
+        : ''
+      const discoveryMissing = Boolean(upgrade.requiresDiscoveryId)
+        && !(state?.world?.discoveries && state.world.discoveries[upgrade.requiresDiscoveryId])
+      const meta = reason === 'prerequisite'
+        ? t('upgradePrereq')
+        : reason === 'discovery-required'
+          ? t('upgradeNeedRareDiscovery', { name: rareDiscoveryName })
+          : reason === 'insufficient-discoveries'
+            ? t('upgradeNeedDiscoveries', { n: upgrade.missingDiscoveries ?? 0 })
+            : reason === 'insufficient-gold'
+              ? t('upgradeNeedGold', { n: upgrade.missingGold ?? 0 })
+              : upgrade.requiresDiscoveryId
+                ? t('upgradeRareDiscoveryFound', { name: rareDiscoveryName })
+                : t('upgradeCost', { n: upgrade.costGold ?? 0 })
+      const extraMeta = reason === 'prerequisite' && discoveryMissing
+        ? t('upgradeNeedRareDiscovery', { name: rareDiscoveryName })
+        : null
+      const lockedText = reason === 'prerequisite'
+        ? t('upgradeWaitingPrereq')
+        : reason === 'discovery-required'
+          ? t('upgradeWaitingRareDiscovery', { name: rareDiscoveryName })
+          : reason === 'insufficient-discoveries'
+            ? t('upgradeWaitingDiscoveries')
+            : t('upgradeWaitingGold')
+      return { meta, extraMeta, lockedText }
+    }
+
+    /** 锁定地块对应的扩建项：plotCount 等于地块序号（1 起算）。 */
+    function plotUpgradeForIndex(upgrades, plotIndex) {
+      const index = Number(plotIndex)
+      if (!Number.isInteger(index) || index < 0 || !Array.isArray(upgrades)) return null
+      return upgrades.find(upgrade => upgrade && upgrade.kind === 'plot' && Number(upgrade.plotCount) === index + 1) || null
+    }
+
+    /** 告示牌上的状态短句与可访问名；无对应扩建项时退回旧锁定文案。 */
+    function plotBoardCopy(upgrade, plotIndex, t) {
+      if (!upgrade) {
+        return {
+          hint: t('plotLocked'),
+          aria: t('plotAriaLocked', { index: plotIndex + 1 }),
+          title: t('plotLocked'),
+          label: t('plotLocked'),
+        }
+      }
+      let hint
+      if (upgrade.reason === 'prerequisite') hint = t('upgradeWaitingPrereq')
+      else if (upgrade.reason === 'insufficient-gold') hint = t('plotBoardNeedGold', { n: Number(upgrade.missingGold) || 0 })
+      else if (upgrade.reason === 'insufficient-discoveries') hint = t('upgradeNeedDiscoveries', { n: Number(upgrade.missingDiscoveries) || 0 })
+      else if (upgrade.owned) hint = t('upgradeOwned')
+      else hint = t('plotBoardView')
+      const name = upgrade.name || upgrade.id || ''
+      const cost = Number.isFinite(Number(upgrade.costGold)) ? Number(upgrade.costGold) : 0
+      const aria = t('plotBoardAria', { index: plotIndex + 1, name, cost, hint })
+      return { hint, aria, title: aria, label: t('plotBoardName', { index: plotIndex + 1 }) }
+    }
+
+    /** 确认窗状态：不可购买时给出原因；专注中条件已够时给出专注提示。 */
+    function plotUnlockAvailability(upgrade, mode, prerequisiteName) {
+      if (!upgrade) return { confirmable: false, statusKey: 'plotLocked', statusParams: {} }
+      if (upgrade.owned) return { confirmable: false, statusKey: 'upgradeOwned', statusParams: {} }
+      if (upgrade.reason === 'prerequisite') {
+        return prerequisiteName
+          ? { confirmable: false, statusKey: 'plotUnlockPrereq', statusParams: { name: prerequisiteName } }
+          : { confirmable: false, statusKey: 'upgradePrereq', statusParams: {} }
+      }
+      if (upgrade.reason === 'insufficient-gold') {
+        return { confirmable: false, statusKey: 'upgradeNeedGold', statusParams: { n: Number(upgrade.missingGold) || 0 } }
+      }
+      if (upgrade.reason === 'insufficient-discoveries') {
+        return { confirmable: false, statusKey: 'upgradeNeedDiscoveries', statusParams: { n: Number(upgrade.missingDiscoveries) || 0 } }
+      }
+      if (!upgrade.available) return { confirmable: false, statusKey: null, statusParams: {} }
+      if (mode === 'focus') return { confirmable: false, statusKey: 'upgradeFocusNote', statusParams: {} }
+      return { confirmable: true, statusKey: null, statusParams: {} }
+    }
+
     // ------------------------------------------------------------------ season / weather (offline, deterministic)
     const SEASON_LABEL_KEYS = { spring: 'seasonSpring', summer: 'seasonSummer', autumn: 'seasonAutumn', winter: 'seasonWinter' }
     const WEATHER_LABEL_KEYS = { clear: 'weatherClear', rain: 'weatherRain', snow: 'weatherSnow' }
@@ -1412,7 +1537,7 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     // Local shape/size validation for an import file. The Host remains the
-    // authority for strict save validation (including v1 -> v2 migration).
+    // authority for strict save validation (including v1/v2 -> v3 migration).
     function validateImportText(text) {
       if (typeof text !== 'string' || text.trim() === '') return { ok: false, key: 'importEmpty' }
       let data = null
@@ -1425,7 +1550,7 @@ const BUBBLE_LEAVE_MS = 180
       if (data.format !== 'focus-world-save' || data.formatVersion !== 1) return { ok: false, key: 'importInvalidFormat' }
       const save = data.state
       if (!save || typeof save !== 'object' || Array.isArray(save)) return { ok: false, key: 'importInvalidFormat' }
-      if (save.schemaVersion !== 1 && save.schemaVersion !== 2) return { ok: false, key: 'importInvalidFormat' }
+      if (save.schemaVersion !== 1 && save.schemaVersion !== 2 && save.schemaVersion !== 3) return { ok: false, key: 'importInvalidFormat' }
       return { ok: true, envelope: data }
     }
 
@@ -1745,13 +1870,17 @@ const BUBBLE_LEAVE_MS = 180
       )
     }
 
-    function Modal({ title, eyebrow, onClose, children, footer, className, dataFw, width = 460, labelledBy, t }) {
+    function Modal({ title, eyebrow, onClose, children, footer, className, dataFw, width = 460, labelledBy, t, returnFocus }) {
       const ref = useRef(null)
       const translate = typeof t === 'function' ? t : activeT
       useEffect(() => {
         const node = ref.current
         if (!node) return undefined
-        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        // An explicitly captured trigger survives browsers that blur a focused
+        // descendant when its ancestor becomes inert in the same commit.
+        const previous = returnFocus instanceof HTMLElement
+          ? returnFocus
+          : (document.activeElement instanceof HTMLElement ? document.activeElement : null)
         const focusable = () => Array.from(node.querySelectorAll(
           'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
         )).filter(element => element.getClientRects().length > 0)
@@ -2736,7 +2865,7 @@ const BUBBLE_LEAVE_MS = 180
 .fw-section-hint { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-section-copy { margin: 0 2px 10px; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
 
-.fw-plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fw-plots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .fw-plot {
   position: relative;
   height: 116px;
@@ -2784,11 +2913,26 @@ const BUBBLE_LEAVE_MS = 180
 .fw-plot.is-locked { color: rgba(255, 255, 255, .8); }
 .fw-plot.is-locked .fw-plot-bg { filter: grayscale(.55) brightness(.72); }
 .fw-plot-lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #fff; font-size: 10px; font-weight: 600; text-align: center; padding: 0 4px; text-shadow: 0 1px 3px rgba(0,0,0,.35); background: rgba(38, 31, 22, .18); }
+.fw-plot.is-board { color: #fff; background: radial-gradient(circle at 16% 22%, rgba(255, 255, 255, .16) 0 2px, transparent 3px), radial-gradient(circle at 84% 34%, rgba(255, 255, 255, .12) 0 2px, transparent 3px), linear-gradient(180deg, #9bbd7b 0%, #82a569 48%, #6d8f59 100%); border-color: rgba(70, 99, 55, .42); }
+.fw-plot.is-board:hover:not(:disabled) { border-color: rgba(255, 255, 255, .62); }
+.fw-plot.is-board:focus-visible { outline-color: #fff; }
+.fw-plot.is-board:disabled { opacity: 1; }
+.fw-plot-board { position: absolute; left: 50%; top: 9px; width: calc(100% - 12px); max-width: 68px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 1; pointer-events: none; }
+.fw-plot-board-face { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 36px; border: 2px solid #8a6545; border-radius: 6px; background: linear-gradient(180deg, #f3dcae 0%, #dfbd86 55%, #cda56f 100%); box-shadow: 0 2px 0 #6f5139, inset 0 1px 0 rgba(255, 255, 255, .35); color: #4a3522; font-size: 15px; font-weight: 700; line-height: 1; box-sizing: border-box; text-shadow: none; }
+.fw-plot-board-face::before, .fw-plot-board-face::after { content: ''; position: absolute; top: 4px; width: 3px; height: 3px; border-radius: 50%; background: rgba(92, 63, 38, .55); }
+.fw-plot-board-face::before { left: 4px; }
+.fw-plot-board-face::after { right: 4px; }
+.fw-plot-board-coin { width: 16px; height: 16px; flex: none; }
+.fw-plot-board-cost { letter-spacing: .2px; font-variant-numeric: tabular-nums; }
+.fw-plot-board-post { width: 8px; height: 14px; background: linear-gradient(90deg, #7a573b 0 25%, #a17a53 25% 70%, #6e4d33 70% 100%); border-radius: 0 0 2px 2px; box-shadow: 0 1px 2px rgba(35, 30, 20, .25); }
+.fw-plot.is-board .fw-plot-info { background: linear-gradient(to top, rgba(35, 48, 28, .78), rgba(35, 48, 28, .38) 68%, transparent); }
 .fw-plot.is-selected { border-color: var(--dsw-alias-brand-primary, #4d7a67); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 22%, transparent); }
 
 .fw-picker { margin-top: 9px; padding: 10px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); scroll-margin-top: 180px; scroll-margin-bottom: 12px; }
 .fw-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-picker-title { font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-picker-hint { margin: 0 0 7px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-picker-rare { padding: 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 24%, transparent); color: var(--dsw-alias-state-warn-primary, #8d6420); font-size: 9.5px; font-weight: 650; }
 .fw-picker-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .fw-picker-option { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .15)); background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .fw-picker-option:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
@@ -2807,6 +2951,7 @@ const BUBBLE_LEAVE_MS = 180
 .fw-upgrade-title .fw-owned-mark { display: inline-flex; align-items: center; gap: 3px; color: var(--dsw-alias-state-success-primary, #4f8562); font-size: 10.5px; font-weight: 600; }
 .fw-upgrade-desc { font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-upgrade-meta { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-upgrade-meta-extra { margin-top: 2px; }
 .fw-upgrade-action { flex: 0 0 auto; }
 .fw-upgrade-locked { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); text-align: right; max-width: 104px; line-height: 1.4; }
 .fw-upgrade-focus-note { margin: -4px 2px 8px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
@@ -2936,6 +3081,12 @@ const BUBBLE_LEAVE_MS = 180
 .fw-modal-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .fw-modal-foot .fw-grow { flex: 1; }
 .fw-modal-foot-note { font-size: 10.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-plot-unlock-desc { margin: 0 0 12px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-plot-unlock-costs { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .14)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-plot-unlock-cost { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-plot-unlock-coin { width: 18px; height: 18px; flex: none; }
+.fw-plot-unlock-balance { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-plot-unlock-status { margin: 10px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
 
 .fw-hero { position: relative; width: 100%; aspect-ratio: 560 / 260; border-radius: 17px; overflow: hidden; background: #c9dce3; margin-bottom: 14px; }
 .fw-hero .fw-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -3276,7 +3427,8 @@ const BUBBLE_LEAVE_MS = 180
       const [destinationId, setDestinationId] = useState(state.world.lastDestinationId || destinationOrder[0])
       const minutes = duration === 'custom' ? Number(custom) : Number(duration)
       const minutesValid = Number.isInteger(minutes) && minutes >= content.minFocusMinutes && minutes <= content.maxFocusMinutes
-      const preview = snapshot.derived?.startPreview || { enabled: false, count: 0, plantings: [], skipped: [], costGold: 0 }
+      const preview = snapshot.derived?.startPreview || { enabled: false, count: 0, plantings: [], skipped: [], rareFallbacks: [], costGold: 0 }
+      const rareFallbackCount = Array.isArray(preview.rareFallbacks) ? preview.rareFallbacks.length : 0
       const seedCrops = preview.enabled && preview.count > 0
         ? formatSeedCrops(preview.plantings, content, t, lang)
         : ''
@@ -3487,6 +3639,9 @@ const BUBBLE_LEAVE_MS = 180
             preview.enabled && Array.isArray(preview.skipped) && preview.skipped.length > 0 && preview.count > 0
               ? h('span', { className: 'fw-setting-hint', style: { display: 'block', marginTop: 3 } }, t('planSkipped', { count: preview.skipped.length }))
               : null,
+            preview.enabled && rareFallbackCount > 0
+              ? h('span', { className: 'fw-setting-hint', style: { display: 'block', marginTop: 3 } }, t('planRareFallback'))
+              : null,
           ),
         ),
       )
@@ -3642,6 +3797,86 @@ const BUBBLE_LEAVE_MS = 180
       )
     }
 
+    function PlotUnlockModal({ upgrade, plotIndex, coins, mode, busy, onConfirm, onClose, prerequisiteName, returnFocus, t }) {
+      const availability = plotUnlockAvailability(upgrade, mode, prerequisiteName)
+      const cost = Number.isFinite(Number(upgrade?.costGold)) ? Number(upgrade.costGold) : 0
+      const balance = Number.isFinite(Number(coins)) ? Number(coins) : 0
+      const wasBusyRef = useRef(false)
+      const index = Number.isInteger(Number(plotIndex))
+        ? Number(plotIndex) + 1
+        : (Number(upgrade?.plotCount) || 1)
+      const statusText = availability.statusKey
+        ? t(availability.statusKey, availability.statusParams)
+        : ''
+      // Disabling the focused button while a purchase is in flight can drop
+      // focus to <body>, including in browsers that keep the dialog open on
+      // failure. Once the request settles, bring keyboard focus back inside.
+      useEffect(() => {
+        if (busy) {
+          wasBusyRef.current = true
+          return
+        }
+        if (!wasBusyRef.current) return
+        wasBusyRef.current = false
+        const dialog = document.querySelector('[data-fw="plot-unlock"]')
+        if (!dialog || dialog.contains(document.activeElement)) return
+        const target = dialog.querySelector('[data-fw="plot-unlock-cancel"]:not([disabled])')
+          || dialog.querySelector('[data-fw="plot-unlock-confirm"]:not([disabled])')
+          || dialog.querySelector('button:not([disabled])')
+        if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+      }, [busy])
+      return h(
+        Modal,
+        {
+          title: t('plotUnlockTitle', { index }),
+          eyebrow: t('plotBoardEyebrow'),
+          t,
+          labelledBy: 'fw-plot-unlock-title',
+          dataFw: 'plot-unlock',
+          width: 440,
+          // While the purchase is in flight, don't let Escape/backdrop/X hide
+          // the dialog: footer buttons stay disabled and a failure must remain
+          // visible in the dialog as well as in the toast.
+          onClose: busy ? undefined : onClose,
+          returnFocus,
+          footer: h(
+            React.Fragment,
+            null,
+            h(Button, {
+              variant: 'ghost',
+              size: 'md',
+              onClick: onClose,
+              disabled: busy,
+              'data-autofocus': 'true',
+              'data-fw': 'plot-unlock-cancel',
+            }, t('cancel')),
+            h(Button, {
+              variant: 'primary',
+              size: 'md',
+              onClick: onConfirm,
+              disabled: busy || !availability.confirmable,
+              'data-fw': 'plot-unlock-confirm',
+            }, t('plotUnlockConfirm', { cost })),
+          ),
+        },
+        h('p', { className: 'fw-plot-unlock-desc' }, upgrade?.desc || ''),
+        h(
+          'div',
+          { className: 'fw-plot-unlock-costs' },
+          h(
+            'div',
+            { className: 'fw-plot-unlock-cost' },
+            h(Art, { name: 'coin.svg', alt: '', className: 'fw-plot-unlock-coin' }),
+            h('span', null, t('upgradeCost', { n: cost })),
+          ),
+          h('div', { className: 'fw-plot-unlock-balance' }, t('plotUnlockCoins', { coins: balance })),
+        ),
+        statusText
+          ? h('p', { className: 'fw-plot-unlock-status' }, statusText)
+          : null,
+      )
+    }
+
 
     // ------------------------------------------------------------------ panel
     function Panel({
@@ -3666,6 +3901,7 @@ const BUBBLE_LEAVE_MS = 180
       onResetCapsule,
       onImport,
       onExport,
+      onOpenPlotUnlock,
       useSessions,
     }) {
       const state = snapshot.state
@@ -3848,7 +4084,7 @@ const BUBBLE_LEAVE_MS = 180
       }, [importCandidate])
 
       // ---- derived data for the panel
-      const plotTotal = Math.max(8, Array.isArray(state.world.plots) ? state.world.plots.length : 0, Number(state.world.plotCount) || 0)
+      const plotTotal = Math.max(Number(content?.maxPlotCount) || 16, Array.isArray(state.world.plots) ? state.world.plots.length : 0, Number(state.world.plotCount) || 0)
       const plots = []
       for (let index = 0; index < plotTotal; index += 1) {
         const unlocked = index < (Number(state.world.plotCount) || 0)
@@ -3882,11 +4118,11 @@ const BUBBLE_LEAVE_MS = 180
           return { ...def, id, owned, available: false, reason: owned ? null : 'prerequisite' }
         })
       const upgrades = upgradeSource.map(upgrade => localizedUpgradeView(content, upgrade))
-      const growthUpgrades = upgrades.filter(upgrade => upgrade.kind !== 'decoration')
+      const growthUpgrades = growthUpgradeList(upgrades)
       const decoUpgrades = upgrades.filter(upgrade => upgrade.kind === 'decoration')
       const ownedGrowthUpgrades = growthUpgrades.filter(upgrade => upgrade.owned).length
       const ownedDecos = decoUpgrades.filter(upgrade => upgrade.owned).length
-      const focusUpgradeBlocked = mode === 'focus' && upgrades.some(upgrade => upgrade.available)
+      const focusUpgradeBlocked = mode === 'focus' && growthUpgrades.some(upgrade => upgrade.available)
       const decorations = decorationList(upgrades)
 
       const focusMinutesChip = Math.round(((Number(state.world.stats?.totalFocusMs) || 0) + focusedLive) / 60000)
@@ -4112,19 +4348,7 @@ const BUBBLE_LEAVE_MS = 180
       const renderUpgrade = upgrade => {
         const isDeco = upgrade.kind === 'decoration'
         const thumb = isDeco ? decorationAsset(upgrade.id) : null
-        const reason = upgrade.reason
-        const meta = reason === 'prerequisite'
-          ? t('upgradePrereq')
-          : reason === 'insufficient-discoveries'
-            ? t('upgradeNeedDiscoveries', { n: upgrade.missingDiscoveries ?? 0 })
-            : reason === 'insufficient-gold'
-              ? t('upgradeNeedGold', { n: upgrade.missingGold ?? 0 })
-              : t('upgradeCost', { n: upgrade.costGold ?? 0 })
-        const lockedText = reason === 'prerequisite'
-          ? t('upgradeWaitingPrereq')
-          : reason === 'insufficient-discoveries'
-            ? t('upgradeWaitingDiscoveries')
-            : t('upgradeWaitingGold')
+        const { meta, extraMeta, lockedText } = upgradeRequirementCopy(upgrade, state, t, content)
         const focusBlocked = upgrade.available && mode === 'focus'
         return h(
           'div',
@@ -4143,6 +4367,7 @@ const BUBBLE_LEAVE_MS = 180
             ),
             h('div', { className: 'fw-upgrade-desc' }, upgrade.desc),
             !upgrade.owned ? h('div', { className: 'fw-upgrade-meta' }, meta) : null,
+            !upgrade.owned && extraMeta ? h('div', { className: 'fw-upgrade-meta fw-upgrade-meta-extra' }, extraMeta) : null,
           ),
           h(
             'div',
@@ -4254,8 +4479,9 @@ const BUBBLE_LEAVE_MS = 180
         : mode === 'break'
           ? t('statusBreak')
           : t('statusIdle')
-      const startPreview = derived.startPreview || { enabled: false, count: 0, plantings: [], skipped: [], costGold: 0 }
+      const startPreview = derived.startPreview || { enabled: false, count: 0, plantings: [], skipped: [], rareFallbacks: [], costGold: 0 }
       const skippedPreviewCount = Array.isArray(startPreview.skipped) ? startPreview.skipped.length : 0
+      const rareFallbackCount = Array.isArray(startPreview.rareFallbacks) ? startPreview.rareFallbacks.length : 0
       const seedCropsText = startPreview.enabled && startPreview.count > 0
         ? formatSeedCrops(startPreview.plantings, content, t, lang)
         : ''
@@ -4264,8 +4490,9 @@ const BUBBLE_LEAVE_MS = 180
           ? [
               t('fieldsAuto', { crops: seedCropsText, cost: startPreview.costGold }),
               ...(skippedPreviewCount > 0 ? [t('planSkipped', { count: skippedPreviewCount })] : []),
+              ...(rareFallbackCount > 0 ? [t('fieldsRareFallback')] : []),
             ].join(' ')
-          : (skippedPreviewCount > 0 ? t('fieldsPartial') : t('fieldsAllPlanted'))
+          : (skippedPreviewCount > 0 ? t('fieldsPartial') : (rareFallbackCount > 0 ? t('fieldsRareFallback') : t('fieldsAllPlanted')))
         : t('fieldsOff')
       const destinationNow = mode === 'focus' ? destinationName(content, session.destinationId, '', t) : ''
       const seasonLabel = t(SEASON_LABEL_KEYS[seasonInfo?.season] || 'seasonSpring')
@@ -4467,51 +4694,99 @@ const BUBBLE_LEAVE_MS = 180
                 h(
                   'div',
                   { className: 'fw-plots' },
-                  plots.map(plot => h(
-                    'button',
-                    {
-                      key: plot.index,
-                      type: 'button',
-                      className: cx('fw-plot', !plot.unlocked && 'is-locked', plot.crop && 'is-planted', !plot.crop && plot.unlocked && 'is-empty', pickerPlot === plot.index && 'is-selected'),
-                      disabled: !plot.unlocked || Boolean(plot.crop) || mode === 'focus' || busy,
-                      onClick: () => setPickerPlot(pickerPlot === plot.index ? null : plot.index),
-                      title: !plot.unlocked
-                        ? t('plotLocked')
-                        : plot.crop
-                          ? plot.crop.name
-                          : plot.emptyFocus ? t('plotTapHintFocus') : t('plotTapTitle'),
-                      'aria-label': !plot.unlocked
-                        ? t('plotAriaLocked', { index: plot.index + 1 })
-                        : plot.crop
-                          ? t('plotAriaCrop', { index: plot.index + 1, crop: plot.crop.name, percent: Math.round(plot.progress * 100) })
-                          : plot.emptyFocus
-                            ? t('plotAriaEmptyFocus', { index: plot.index + 1 })
-                            : t('plotAriaEmpty', { index: plot.index + 1 }),
-                      'data-fw': 'plot',
-                      'data-plot-index': plot.index,
-                    },
-                    h(Art, { name: 'plot-empty.svg', alt: '', className: 'fw-plot-bg' }),
-                    plot.crop ? h(Art, { name: cropArt(plot.plot.cropId, plot.stage), alt: '', className: 'fw-plot-art' }) : null,
-                    !plot.unlocked
-                      ? h('div', { className: 'fw-plot-lock' }, h(Icon, { name: 'lock', size: 18 }), t('plotLocked'))
-                      : h(
-                        React.Fragment,
-                        null,
-                        h(
-                          'div',
-                          { className: 'fw-plot-info' },
-                          h('div', { className: 'fw-plot-name' }, plot.crop ? plot.crop.name : t('plotEmpty')),
-                          h('div', { className: 'fw-plot-meta' }, plot.crop
-                            ? plot.mature
-                              ? t('plotMature')
-                              : t('plotGrowing', { percent: Math.round(plot.progress * 100) })
-                            : plot.emptyFocus ? t('plotTapHintFocus') : t('plotTapHint')),
+                  plots.map(plot => {
+                    const locked = !plot.unlocked
+                    const boardUpgrade = locked ? plotUpgradeForIndex(upgrades, plot.index) : null
+                    const boardCopy = locked ? plotBoardCopy(boardUpgrade, plot.index, t) : null
+                    const board = Boolean(locked && boardUpgrade)
+                    return h(
+                      'button',
+                      {
+                        key: plot.index,
+                        type: 'button',
+                        className: cx(
+                          'fw-plot',
+                          locked && 'is-locked',
+                          board && 'is-board',
+                          plot.crop && 'is-planted',
+                          !plot.crop && plot.unlocked && 'is-empty',
+                          pickerPlot === plot.index && 'is-selected',
                         ),
-                        plot.crop
-                          ? h('div', { className: 'fw-plot-progress' }, h('div', { className: 'fw-plot-progress-fill', style: { width: `${Math.round(plot.progress * 100)}%` } }))
-                          : null,
-                      ),
-                  )),
+                        disabled: locked ? (busy || !boardUpgrade) : (busy || Boolean(plot.crop) || mode === 'focus'),
+                        onClick: event => {
+                          if (locked) {
+                            if (!boardUpgrade || busy) return
+                            setPickerPlot(null)
+                            if (typeof onOpenPlotUnlock === 'function') {
+                              onOpenPlotUnlock(boardUpgrade.id, plot.index, event.currentTarget)
+                            }
+                            return
+                          }
+                          setPickerPlot(pickerPlot === plot.index ? null : plot.index)
+                        },
+                        title: locked
+                          ? boardCopy.title
+                          : plot.crop
+                            ? plot.crop.name
+                            : plot.emptyFocus ? t('plotTapHintFocus') : t('plotTapTitle'),
+                        'aria-label': locked
+                          ? boardCopy.aria
+                          : plot.crop
+                            ? t('plotAriaCrop', { index: plot.index + 1, crop: plot.crop.name, percent: Math.round(plot.progress * 100) })
+                            : plot.emptyFocus
+                              ? t('plotAriaEmptyFocus', { index: plot.index + 1 })
+                              : t('plotAriaEmpty', { index: plot.index + 1 }),
+                        'data-fw': 'plot',
+                        'data-plot-index': plot.index,
+                        'data-locked': locked ? 'true' : undefined,
+                      },
+                      locked && board
+                        ? null
+                        : h(Art, { name: 'plot-empty.svg', alt: '', className: 'fw-plot-bg' }),
+                      plot.crop ? h(Art, { name: cropArt(plot.plot.cropId, plot.stage), alt: '', className: 'fw-plot-art' }) : null,
+                      locked && board
+                        ? h(
+                          React.Fragment,
+                          null,
+                          h(
+                            'span',
+                            { className: 'fw-plot-board', 'data-fw': 'plot-board', 'aria-hidden': 'true' },
+                            h(
+                              'span',
+                              { className: 'fw-plot-board-face' },
+                              h(Art, { name: 'coin.svg', alt: '', className: 'fw-plot-board-coin' }),
+                              h('span', { className: 'fw-plot-board-cost' }, String(Number.isFinite(Number(boardUpgrade.costGold)) ? Number(boardUpgrade.costGold) : 0)),
+                            ),
+                            h('span', { className: 'fw-plot-board-post' }),
+                          ),
+                          h(
+                            'div',
+                            { className: 'fw-plot-info' },
+                            h('div', { className: 'fw-plot-name' }, boardCopy.label),
+                            h('div', { className: 'fw-plot-meta' }, boardCopy.hint),
+                          ),
+                        )
+                        : locked
+                          ? h('div', { className: 'fw-plot-lock' }, h(Icon, { name: 'lock', size: 18 }), t('plotLocked'))
+                          : h(
+                            React.Fragment,
+                            null,
+                            h(
+                              'div',
+                              { className: 'fw-plot-info' },
+                              h('div', { className: 'fw-plot-name' }, plot.crop ? plot.crop.name : t('plotEmpty')),
+                              h('div', { className: 'fw-plot-meta' }, plot.crop
+                                ? plot.mature
+                                  ? t('plotMature')
+                                  : t('plotGrowing', { percent: Math.round(plot.progress * 100) })
+                                : plot.emptyFocus ? t('plotTapHintFocus') : t('plotTapHint')),
+                            ),
+                            plot.crop
+                              ? h('div', { className: 'fw-plot-progress' }, h('div', { className: 'fw-plot-progress-fill', style: { width: `${Math.round(plot.progress * 100)}%` } }))
+                              : null,
+                          ),
+                    )
+                  }),
                 ),
                 pickerPlot != null
                   ? h(
@@ -4530,6 +4805,13 @@ const BUBBLE_LEAVE_MS = 180
                       h('span', { className: 'fw-picker-title' }, t('pickerTitle', { index: pickerPlot + 1 })),
                       h(Button, { variant: 'quiet', size: 'sm', onClick: () => closePicker(pickerPlot) }, t('cancel')),
                     ),
+                    (() => {
+                      const unlockedCropIds = Array.isArray(state.world.unlockedCrops) ? state.world.unlockedCrops : []
+                      const hasRareUnlocked = unlockedCropIds.some(id => content.crops?.[id]?.rarity === 'rare')
+                      return hasRareUnlocked && state.settings.autoSeedRare !== true
+                        ? h('div', { className: 'fw-picker-hint', 'data-fw': 'picker-rare-hint' }, t('pickerRareHint'))
+                        : null
+                    })(),
                     h(
                       'div',
                       { className: 'fw-picker-options' },
@@ -4552,6 +4834,7 @@ const BUBBLE_LEAVE_MS = 180
                           },
                           h(Art, { name: cropArt(cropId, 'young'), alt: '' }),
                           crop.name,
+                          crop.rarity === 'rare' ? h('span', { className: 'fw-picker-rare' }, t('rarityRare')) : null,
                           h('span', { className: 'fw-picker-cost' }, t('coinsAmount', { coins: crop.seedCost })),
                           poor ? h('span', { className: 'fw-picker-poor' }, t('pickPoorTag')) : null,
                         )
@@ -4764,6 +5047,14 @@ const BUBBLE_LEAVE_MS = 180
                   hint: t('autoReplantHint'),
                   disabled: busy,
                   dataFw: 'setting-auto-replant',
+                }),
+                h(Switch, {
+                  checked: state.settings.autoSeedRare === true,
+                  onChange: next => handleSetting('autoSeedRare', next),
+                  label: t('autoSeedRareLabel'),
+                  hint: t('autoSeedRareHint'),
+                  disabled: busy,
+                  dataFw: 'setting-auto-seed-rare',
                 }),
                 h(Switch, {
                   checked: state.settings.sound !== false,
@@ -5132,6 +5423,7 @@ const BUBBLE_LEAVE_MS = 180
       const [panelOpen, setPanelOpen] = useState(false)
       const [startOpen, setStartOpen] = useState(false)
       const [reportDismissedId, setReportDismissedId] = useState(null)
+      const [plotUnlockTarget, setPlotUnlockTarget] = useState(null)
       const [posOverride, setPosOverride] = useState(null)
       const [dockOverride, setDockOverride] = useState(undefined)
       const [dragPreview, setDragPreview] = useState(null)
@@ -5144,6 +5436,7 @@ const BUBBLE_LEAVE_MS = 180
       const viewport = useViewportSize()
       const lastReportRef = useRef(null)
       const firstReportRef = useRef(true)
+      const plotUnlockReturnFocusRef = useRef(null)
       const notifiedRef = useRef(new Set())
       const snapshotRef = useRef(snapshot)
       const wasPanelOpenRef = useRef(false)
@@ -5179,12 +5472,13 @@ const BUBBLE_LEAVE_MS = 180
         destinationOrder: [],
         upgrades: {},
         upgradeOrder: [],
+        maxPlotCount: 16,
         discoveries: [],
         discoveryById: {},
         focusPresets: [15, 25, 50],
         minFocusMinutes: 5,
         maxFocusMinutes: 120,
-        rules: { growthRates: { idle: 0.5, focus: 1, break: 0.25 } },
+        rules: { growthRates: { idle: 0.25, focus: 1, break: 0.25 } },
       }
 
       // ---- ambient playback: explicit gesture only, stops when turned off,
@@ -5490,6 +5784,63 @@ const BUBBLE_LEAVE_MS = 180
         ? `${bubbleCopy.title} ${bubbleCopy.body}`
         : ''
 
+      // ---- plot unlock confirmation (part of the Overlay modal stack)
+      const plotUnlockUpgrades = Array.isArray(derived?.upgrades) && derived.upgrades.length > 0
+        ? derived.upgrades.map(upgrade => localizedUpgradeView(content, upgrade))
+        : (content.upgradeOrder || []).map(id => {
+          const def = content.upgrades?.[id] || { id, name: id, desc: '' }
+          const owned = Array.isArray(state?.world?.purchasedUpgrades) && state.world.purchasedUpgrades.includes(id)
+          return localizedUpgradeView(content, { ...def, id, owned, available: false, reason: owned ? null : 'prerequisite' })
+        })
+      const plotUnlockUpgrade = plotUnlockTarget
+        ? plotUnlockUpgrades.find(upgrade => upgrade.id === plotUnlockTarget.upgradeId) || null
+        : null
+      const plotUnlockPrerequisiteName = (() => {
+        const requiredId = plotUnlockUpgrade?.requires?.[0]
+        if (!requiredId) return ''
+        return plotUnlockUpgrades.find(upgrade => upgrade.id === requiredId)?.name || ''
+      })()
+      const plotUnlockVisible = Boolean(
+        plotUnlockTarget
+        && plotUnlockUpgrade
+        && !plotUnlockUpgrade.owned
+        && panelOpen
+        && !onboardingVisible
+        && !reportVisible
+        && !startOpen,
+      )
+      const openPlotUnlock = useCallback((upgradeId, plotIndex, trigger) => {
+        plotUnlockReturnFocusRef.current = trigger instanceof HTMLElement ? trigger : null
+        setPlotUnlockTarget({ upgradeId, plotIndex })
+      }, [])
+      const closePlotUnlock = useCallback(() => {
+        if (busy) return
+        setPlotUnlockTarget(null)
+      }, [busy])
+      const confirmPlotUnlock = useCallback(async () => {
+        if (!plotUnlockTarget || !plotUnlockUpgrade) return
+        if (!plotUnlockUpgrade.available || session?.kind === 'focus' || busy) return
+        const result = await act('buyUpgrade', { upgradeId: plotUnlockTarget.upgradeId })
+        if (result && result.ok) setPlotUnlockTarget(null)
+      }, [act, busy, plotUnlockTarget, plotUnlockUpgrade, session?.kind])
+
+      // Close the notice dialog whenever it is no longer the right layer: the
+      // panel closed, a higher-priority modal appeared, the upgrade vanished or
+      // another entry point already unlocked it. It must not pop back later.
+      useEffect(() => {
+        if (!plotUnlockTarget) return
+        if (
+          !panelOpen
+          || onboardingVisible
+          || reportVisible
+          || startOpen
+          || !plotUnlockUpgrade
+          || plotUnlockUpgrade.owned
+        ) {
+          setPlotUnlockTarget(null)
+        }
+      }, [plotUnlockTarget, panelOpen, onboardingVisible, reportVisible, startOpen, plotUnlockUpgrade])
+
       // Once the host has accepted/cleared a report, forget local notice state
       // so the next report behaves normally.
       useEffect(() => {
@@ -5569,6 +5920,9 @@ const BUBBLE_LEAVE_MS = 180
           } else if (startOpen) {
             event.preventDefault()
             setStartOpen(false)
+          } else if (plotUnlockVisible) {
+            event.preventDefault()
+            closePlotUnlock()
           } else if (panelOpen) {
             event.preventDefault()
             setPanelOpen(false)
@@ -5576,7 +5930,7 @@ const BUBBLE_LEAVE_MS = 180
         }
         window.addEventListener('keydown', onKeyDown)
         return () => window.removeEventListener('keydown', onKeyDown)
-      }, [onboardingVisible, reportVisible, startOpen, panelOpen, dismissOnboarding, acceptReport])
+      }, [onboardingVisible, reportVisible, startOpen, plotUnlockVisible, panelOpen, dismissOnboarding, acceptReport, closePlotUnlock])
 
       // ---- capsule placement / dragging
       const savedCapsulePos = validCapsulePos(settings.capsulePos) ? settings.capsulePos : null
@@ -5801,7 +6155,7 @@ const BUBBLE_LEAVE_MS = 180
         }
         return { right: '18px', bottom: '62px' }
       })()
-      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen)
+      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen || plotUnlockVisible)
 
       return h(
         React.Fragment,
@@ -5815,7 +6169,7 @@ const BUBBLE_LEAVE_MS = 180
           'aria-hidden': 'true',
           style: { display: 'none' },
         }),
-        panelOpen && !startOpen && !onboardingVisible && !reportVisible
+        panelOpen && !startOpen && !onboardingVisible && !reportVisible && !plotUnlockVisible
           ? h('div', {
             className: 'fw-panel-backdrop',
             'aria-hidden': 'true',
@@ -5994,6 +6348,7 @@ const BUBBLE_LEAVE_MS = 180
               onResetCapsule: resetCapsule,
               onImport: handleImport,
               onExport: handleExport,
+              onOpenPlotUnlock: openPlotUnlock,
               useSessions,
             })
             : null,
@@ -6017,18 +6372,31 @@ const BUBBLE_LEAVE_MS = 180
               t,
               content,
             })
-            : startOpen
-              ? h(StartSheet, {
-                snapshot,
-                busy,
-                onClose: () => setStartOpen(false),
-                onStart: handleStart,
-                t,
-                content,
-                useSessions,
-                lang,
-              })
-              : null,
+              : startOpen
+                ? h(StartSheet, {
+                  snapshot,
+                  busy,
+                  onClose: () => setStartOpen(false),
+                  onStart: handleStart,
+                  t,
+                  content,
+                  useSessions,
+                  lang,
+                })
+                : plotUnlockVisible && plotUnlockUpgrade
+                  ? h(PlotUnlockModal, {
+                    upgrade: plotUnlockUpgrade,
+                    plotIndex: plotUnlockTarget?.plotIndex,
+                    coins: Number(state?.world?.coins) || 0,
+                    mode: session?.kind || 'idle',
+                    busy,
+                    onConfirm: confirmPlotUnlock,
+                    onClose: closePlotUnlock,
+                    prerequisiteName: plotUnlockPrerequisiteName,
+                    returnFocus: plotUnlockReturnFocusRef.current,
+                    t,
+                  })
+                  : null,
         h(Toast, { tone: toast?.tone, visible: Boolean(toast) }, toast ? toastText(toast, t) : ''),
       )
     }
@@ -6117,6 +6485,11 @@ const BUBBLE_LEAVE_MS = 180
         pickDshSessions,
         destinationName,
         localizedDiscovery,
+        growthUpgradeList,
+        upgradeRequirementCopy,
+        plotUpgradeForIndex,
+        plotBoardCopy,
+        plotUnlockAvailability,
         decorationAsset,
         decorationList,
         capsuleLayout,
@@ -6125,7 +6498,7 @@ const BUBBLE_LEAVE_MS = 180
         capsulePresetPosition,
         activeCapsuleCorner,
         toastText,
-        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, WelcomeModal, DshSessionPicker, SeasonLayer, Modal, Toast, HarvestBlock, DiscoveryCard },
+        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, PlotUnlockModal, WelcomeModal, DshSessionPicker, SeasonLayer, Modal, Toast, HarvestBlock, DiscoveryCard },
         hooks: { useFocusWorld, useAmbientAudio, useActiveLocale },
       },
     }

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="白露萝 · 种子阶段">
+  <!-- 专注小世界 · 原创作物「白露萝」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 两片刚展开的嫩叶 -->
+  <path d="M23 25h2v3h-2z" fill="#3E4F3A"/>
+  <path d="M24 26L20 25L17 22L15 18L18 17L22 20L24 23L25 26z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M25 26L27 22L30 20L34 18L35 21L32 24L28 26L26 27z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="18" y="20" width="3" height="1" fill="#C4D9A9"/>
+  <!-- 象牙白带淡紫斑的圆种子 -->
+  <path d="M22 26H26V27H28V29H29V33H28V35H26V37H22V36H20V34H19V30H20V28H22Z" fill="#F3ECDC" stroke="#5B4A5F" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M21 29h3v4h-3z" fill="#FFF9EC"/>
+  <path d="M26 28h2v4h1v3h-1v1h-2v-2h-1v-3h1z" fill="#CDBBDD"/>
+  <path d="M21 34h4v1h-3v1h-1z" fill="#CDBBDD"/>
+  <path d="M25 31h1v3h-1z" fill="#9E86B5"/>
+  <rect x="21" y="29" width="1" height="2" fill="#FFFDF6"/>
+  <!-- 一滴清晨的露水 -->
+  <path d="M34 29h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="34" y="30" width="1" height="2" fill="#F4FBFA"/>
+  <path d="M34 33h2v1h-2z" fill="#A9C6D2"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

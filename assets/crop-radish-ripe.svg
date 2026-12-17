@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="白露萝 · 成熟阶段">
+  <!-- 专注小世界 · 原创作物「白露萝」：ripe 成熟阶段（48×48，透明背景） -->
+  <!-- 后层三片宽叶 -->
+  <path d="M22 25L17 20L11 16L6 12L4 8L8 7L13 9L18 13L22 18L25 23Z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M8 9h4v2h3v2h-4v-1H8z" fill="#C4D9A9"/>
+  <path d="M23 23L26 18L30 13L35 9L40 7L44 8L42 12L37 16L31 20L26 25Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M33 12h4v2h-3z" fill="#A9C58F"/>
+  <path d="M21 24L21 16L22 9L24 4L26 9L27 16L27 24Z" fill="#A9C58F" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M22 10h2v6h-2z" fill="#C4D9A9"/>
+  <path d="M24 8h1v11h-1z" fill="#6F9465"/>
+  <!-- 拱出土面的圆润白根 -->
+  <path d="M22 24H26V25H30V26H33V28H35V30H36V33H37V37H35V39H13V37H11V33H12V30H13V28H15V26H18V25H22Z" fill="#F3ECDC" stroke="#5B4A5F" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M22 25H26V26H30V27H32V28H16V27H18V26H22Z" fill="#CDBBDD"/>
+  <path d="M17 29h5v2h2v5h-7z" fill="#FFF9EC"/>
+  <rect x="18" y="30" width="2" height="3" fill="#FFFDF6"/>
+  <path d="M31 29h2v4h-2zM33 32h2v3h-2zM13 33h2v4h-2z" fill="#CDBBDD"/>
+  <path d="M26 30h1v4h-1zM29 34h1v3h-1zM22 35h3v1h-3z" fill="#9E86B5"/>
+  <!-- 两滴清晨的露水 -->
+  <path d="M12 9h2v2h1v2h-1v1h-2v-1h-1V11h1z" fill="#C9DCE3"/>
+  <rect x="12" y="10" width="1" height="2" fill="#F4FBFA"/>
+  <path d="M12 13h2v1h-2z" fill="#A9C6D2"/>
+  <path d="M37 14h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="37" y="15" width="1" height="2" fill="#F4FBFA"/>
+  <path d="M37 18h2v1h-2z" fill="#A9C6D2"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

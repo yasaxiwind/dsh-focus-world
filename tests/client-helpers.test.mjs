@@ -60,7 +60,7 @@ test('client 字典：中英键一一对应、无中文泄漏、占位符一致'
   const zhKeys = Object.keys(T.zh).sort()
   const enKeys = Object.keys(T.en).sort()
   assert.deepEqual(enKeys, zhKeys)
-  assert.equal(zhKeys.length, 346)
+  assert.equal(zhKeys.length, 364)
   for (const key of enKeys) {
     assert.equal(typeof T.en[key], 'string', key)
     assert.equal(typeof T.zh[key], 'string', key)
@@ -117,6 +117,41 @@ test('文案回归：补种预报、手记口径、重置与英文单复数', ()
   assert.equal(T.zh.seasonEffectsLabel, '场景氛围')
   assert.match(T.zh.capsuleHint, /收入侧边/)
   assert.match(T.en.capsuleHint, /side tab/)
+  assert.equal(T.zh.plotBoardEyebrow, '草地告示牌')
+  assert.equal(T.en.plotBoardEyebrow, 'Meadow notice')
+  assert.equal(T.zh.plotBoardView, '点击查看')
+  assert.equal(T.en.plotBoardView, 'View cost')
+  assert.equal(T.zh.plotUnlockTitle, '扩建第 {index} 块地？')
+  assert.equal(T.en.plotUnlockTitle, 'Expand plot {index}?')
+  assert.equal(T.zh.plotUnlockConfirm, '花 {cost} 金币扩建')
+  assert.equal(T.en.plotUnlockConfirm, 'Expand for {cost} coins')
+  assert.equal(T.zh.plotUnlockPrereq, '先完成「{name}」')
+  assert.equal(T.en.plotUnlockPrereq, 'Unlock {name} first')
+  assert.match(T.zh.plotBoardAria, /扩建告示牌/)
+  assert.match(T.en.plotBoardAria, /expansion notice board/i)
+  assert.match(T.en.plotBoardAria, /costs \{cost\} coins/i)
+  assert.equal(T.zh.plotBoardName, '扩建地块 {index}')
+  assert.equal(T.en.plotBoardName, 'Plot {index}')
+  assert.equal(T.zh.plotBoardNeedGold, '还差 {n} 金币')
+  assert.equal(T.en.plotBoardNeedGold, 'Need {n} more')
+  assert.equal(T.zh.upgradeNeedRareDiscovery, '需要稀有发现「{name}」')
+  assert.equal(T.en.upgradeNeedRareDiscovery, 'Requires the rare discovery “{name}”')
+  assert.equal(T.zh.upgradeRareDiscoveryFound, '已遇见稀有发现「{name}」')
+  assert.equal(T.en.upgradeRareDiscoveryFound, 'Rare discovery found: “{name}”')
+  assert.equal(T.zh.upgradeWaitingRareDiscovery, '还没遇见「{name}」')
+  assert.equal(T.en.upgradeWaitingRareDiscovery, 'Not found yet: “{name}”')
+  assert.equal(T.zh.errDiscoveryRequired, '还没遇见解锁它的稀有发现。')
+  assert.match(T.en.errDiscoveryRequired, /rare discovery/i)
+  assert.equal(T.zh.autoSeedRareLabel, '稀有种子也自动补种')
+  assert.equal(T.en.autoSeedRareLabel, 'Auto-seed rare seeds too')
+  assert.match(T.zh.autoSeedRareHint, /改种晨芽/)
+  assert.match(T.en.autoSeedRareHint, /Morning Sprout/)
+  assert.match(T.zh.planRareFallback, /晨芽/)
+  assert.match(T.en.planRareFallback, /Morning Sprout/)
+  assert.match(T.zh.fieldsRareFallback, /下次开始时/)
+  assert.match(T.en.fieldsRareFallback, /next session/)
+  assert.match(T.zh.pickerRareHint, /设置/)
+  assert.match(T.en.pickerRareHint, /Settings/)
 })
 
 test('deriveTimeOfDay：本机时间四段与边界', () => {
@@ -227,6 +262,117 @@ test('capsuleWorldText：空地/生长/成熟、专注/休息与锁定地块', (
     T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } }), enContent, now, translateWith(T.en)),
     'Golden Ear is growing · traveler in Edgewood Trail',
   )
+  // Without content.rules (older/partial snapshots), the idle fallback is
+  // x0.25 too: at 2x growMs the crop is still growing, and ripens at 4x.
+  const noRules = { now, state: { session: null, world: { plotCount: 4, plots: growing } } }
+  assert.equal(T.capsuleWorldText(noRules, content, now + crops.gold.growMs * 2, zh), '金穗正在长 · 小苔在田边')
+  assert.equal(T.capsuleWorldText(noRules, content, now + crops.gold.growMs * 4, zh), '金穗已经熟了 · 小苔在田边')
+})
+
+test('plotBoardCopy / plotUpgradeForIndex / plotUnlockAvailability：告示牌与确认窗状态', () => {
+  const zh = translateWith(T.zh)
+  const en = translateWith(T.en)
+  const upgrades = [
+    { id: 'plot-5', kind: 'plot', plotCount: 5, costGold: 80, name: '扩建地块 5' },
+    { id: 'plot-6', kind: 'plot', plotCount: 6, costGold: 160, name: '扩建地块 6' },
+    { id: 'plot-7', kind: 'plot', plotCount: 7, costGold: 280, name: '扩建地块 7' },
+    { id: 'plot-8', kind: 'plot', plotCount: 8, costGold: 480, name: '扩建地块 8' },
+    ...Array.from({ length: 8 }, (_, offset) => ({
+      id: `plot-${9 + offset}`,
+      kind: 'plot',
+      plotCount: 9 + offset,
+      costGold: 700 + offset * 200,
+      name: `扩建地块 ${9 + offset}`,
+    })),
+    { id: 'star', kind: 'crop', costGold: 120, name: '星蓝花种子' },
+  ]
+  assert.equal(T.plotUpgradeForIndex(upgrades, 4)?.id, 'plot-5')
+  assert.equal(T.plotUpgradeForIndex(upgrades, 7)?.id, 'plot-8')
+  assert.equal(T.plotUpgradeForIndex(upgrades, 5)?.id, 'plot-6')
+  assert.equal(T.plotUpgradeForIndex(upgrades, 6)?.id, 'plot-7')
+  assert.equal(T.plotUpgradeForIndex(upgrades, 8)?.id, 'plot-9')
+  assert.equal(T.plotUpgradeForIndex(upgrades, 15)?.id, 'plot-16')
+  assert.equal(T.plotUpgradeForIndex(upgrades, 16), null)
+  assert.equal(T.plotUpgradeForIndex(upgrades, -1), null)
+  assert.equal(T.plotUpgradeForIndex(upgrades, 4.5), null)
+  assert.equal(T.plotUpgradeForIndex(upgrades, Number.NaN), null)
+  assert.equal(T.plotUpgradeForIndex(null, 4), null)
+
+  const board = (overrides = {}) => ({
+    id: 'plot-5',
+    kind: 'plot',
+    plotCount: 5,
+    costGold: 80,
+    name: '扩建地块 5',
+    desc: '小岛多出一块可以耕种的土地。',
+    available: true,
+    owned: false,
+    reason: null,
+    ...overrides,
+  })
+  const available = T.plotBoardCopy(board(), 4, zh)
+  assert.equal(available.hint, '点击查看')
+  assert.equal(available.label, '扩建地块 5')
+  assert.match(available.aria, /第 5 块地/)
+  assert.match(available.aria, /扩建地块 5/)
+  assert.match(available.aria, /80 金币/)
+  assert.match(available.aria, /点击查看/)
+  const enAvailable = T.plotBoardCopy(board({ name: 'Plot 5 Expansion' }), 4, en)
+  assert.equal(enAvailable.hint, 'View cost')
+  assert.equal(enAvailable.label, 'Plot 5')
+  assert.match(enAvailable.aria, /Plot 5, expansion notice board: Plot 5 Expansion, costs 80 coins\. View cost/)
+  const enPoor = T.plotBoardCopy(board({ name: 'Plot 5 Expansion', available: false, reason: 'insufficient-gold', missingGold: 35 }), 4, en)
+  assert.equal(enPoor.hint, 'Need 35 more')
+  assert.match(enPoor.aria, /Plot 5 Expansion, costs 80 coins\. Need 35 more/)
+  const enPrereq = T.plotBoardCopy(board({ name: 'Plot 6 Expansion', id: 'plot-6', plotCount: 6, available: false, reason: 'prerequisite' }), 5, en)
+  assert.equal(enPrereq.hint, 'Locked for now')
+  const enFocusBoard = T.plotBoardCopy(board({ name: 'Plot 5 Expansion' }), 4, en)
+  assert.equal(enFocusBoard.hint, 'View cost')
+  const poor = T.plotBoardCopy(board({ available: false, reason: 'insufficient-gold', missingGold: 35, costGold: 80 }), 4, zh)
+  assert.equal(poor.hint, '还差 35 金币')
+  assert.match(poor.aria, /还差 35 金币/)
+  const prereq = T.plotBoardCopy(board({ id: 'plot-6', plotCount: 6, available: false, reason: 'prerequisite' }), 5, zh)
+  assert.equal(prereq.hint, '等待前置')
+  const discoveries = T.plotBoardCopy(board({ available: false, reason: 'insufficient-discoveries', missingDiscoveries: 2 }), 4, zh)
+  assert.equal(discoveries.hint, '还需要 2 个发现')
+  assert.equal(T.plotBoardCopy(board({ owned: true }), 4, zh).hint, '已解锁')
+  const fallback = T.plotBoardCopy(null, 4, zh)
+  assert.equal(fallback.hint, '扩建后可用')
+  assert.equal(fallback.aria, '第 5 块地，未开垦')
+  assert.equal(fallback.title, '扩建后可用')
+  assert.equal(fallback.label, '扩建后可用')
+
+  const ready = T.plotUnlockAvailability(board(), 'idle')
+  assert.equal(ready.confirmable, true)
+  assert.equal(ready.statusKey, null)
+  assert.equal(T.plotUnlockAvailability(board(), 'break').confirmable, true)
+  const focused = T.plotUnlockAvailability(board(), 'focus')
+  assert.equal(focused.confirmable, false)
+  assert.equal(focused.statusKey, 'upgradeFocusNote')
+  const blockedGold = T.plotUnlockAvailability(board({ available: false, reason: 'insufficient-gold', missingGold: 35 }), 'idle')
+  assert.equal(blockedGold.confirmable, false)
+  assert.equal(blockedGold.statusKey, 'upgradeNeedGold')
+  assert.equal(blockedGold.statusParams.n, 35)
+  const blockedPrereq = T.plotUnlockAvailability(board({ available: false, reason: 'prerequisite' }), 'idle')
+  assert.equal(blockedPrereq.confirmable, false)
+  assert.equal(blockedPrereq.statusKey, 'upgradePrereq')
+  const blockedPrereqNamed = T.plotUnlockAvailability(board({ available: false, reason: 'prerequisite' }), 'idle', '扩建地块 6')
+  assert.equal(blockedPrereqNamed.confirmable, false)
+  assert.equal(blockedPrereqNamed.statusKey, 'plotUnlockPrereq')
+  assert.equal(blockedPrereqNamed.statusParams.name, '扩建地块 6')
+  assert.equal(translateWith(T.zh)(blockedPrereqNamed.statusKey, blockedPrereqNamed.statusParams), '先完成「扩建地块 6」')
+  const blockedPrereqNamedEn = T.plotUnlockAvailability(board({ available: false, reason: 'prerequisite' }), 'idle', 'Plot 6 Expansion')
+  assert.equal(translateWith(T.en)(blockedPrereqNamedEn.statusKey, blockedPrereqNamedEn.statusParams), 'Unlock Plot 6 Expansion first')
+  const blockedDiscoveries = T.plotUnlockAvailability(board({ available: false, reason: 'insufficient-discoveries', missingDiscoveries: 2 }), 'idle')
+  assert.equal(blockedDiscoveries.confirmable, false)
+  assert.equal(blockedDiscoveries.statusKey, 'upgradeNeedDiscoveries')
+  assert.equal(blockedDiscoveries.statusParams.n, 2)
+  const owned = T.plotUnlockAvailability(board({ available: false, owned: true, reason: 'owned' }), 'idle')
+  assert.equal(owned.confirmable, false)
+  assert.equal(owned.statusKey, 'upgradeOwned')
+  const missing = T.plotUnlockAvailability(null, 'idle')
+  assert.equal(missing.confirmable, false)
+  assert.equal(missing.statusKey, 'plotLocked')
 })
 
 test('capsuleDockSide：贴边阈值、紧凑默认舍入与非法值', () => {
@@ -444,6 +590,96 @@ test('pickDshSessions：只读取展示行的标题与已显示的待办预算�
   assert.deepEqual(titleAccess, ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'])
   assert.deepEqual(todoAccess, ['s0', 's1', 's2'])
   assert.equal(rows.some(row => row.id === 'sub' || row.id === 'blank'), false)
+})
+
+test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装饰', () => {
+  const source = [
+    { id: 'plot-5', kind: 'plot' },
+    { id: 'plot-8', kind: 'plot' },
+    { id: 'star', kind: 'crop' },
+    { id: 'radish', kind: 'crop' },
+    { id: 'berry', kind: 'crop' },
+    { id: 'glowgrass', kind: 'crop' },
+    { id: 'windbell-valley', kind: 'destination' },
+    { id: 'firefly-marsh', kind: 'destination' },
+    { id: 'deco-lantern', kind: 'decoration' },
+    { id: 'deco-mailbox', kind: 'decoration' },
+  ]
+  assert.equal(T.growthUpgradeList(source).map(item => item.id).join(','), 'star,radish,berry,glowgrass,windbell-valley,firefly-marsh')
+  assert.equal(T.growthUpgradeList(null).length, 0)
+  assert.equal(T.growthUpgradeList([null, { id: 'plot-16', kind: 'plot' }]).length, 0)
+})
+
+test('validateImportText：接受 1/2/3 版存档 envelope，拒绝其它 schemaVersion 与格式', () => {
+  const envelope = version => ({
+    format: 'focus-world-save',
+    formatVersion: 1,
+    appVersion: '0.2.2',
+    exportedAt: new Date(2026, 11, 17, 12, 0, 0).toISOString(),
+    state: { schemaVersion: version },
+  })
+  for (const version of [1, 2, 3]) {
+    const result = T.validateImportText(JSON.stringify(envelope(version)))
+    assert.equal(result.ok, true, `v${version} 应接受`)
+    assert.equal(result.envelope.state.schemaVersion, version)
+  }
+  for (const version of [0, 4, '3', null, undefined]) {
+    const result = T.validateImportText(JSON.stringify(envelope(version)))
+    assert.equal(result.ok, false, `v${String(version)} 应拒绝`)
+    assert.equal(result.key, 'importInvalidFormat')
+  }
+  const wrongFormat = T.validateImportText(JSON.stringify({ ...envelope(3), formatVersion: 2 }))
+  assert.equal(wrongFormat.ok, false)
+  assert.equal(wrongFormat.key, 'importInvalidFormat')
+})
+
+test('upgradeRequirementCopy：稀有发现门槛与前置同时存在时额外露出，已发现则不重复', () => {
+  const content = { discoveryById: { 'windbell-valley-07': { title: '夜光种子' } } }
+  const gated = {
+    id: 'glowgrass',
+    kind: 'crop',
+    costGold: 260,
+    requiresDiscoveryId: 'windbell-valley-07',
+    owned: false,
+    reason: 'prerequisite',
+  }
+  const fresh = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.zh), content)
+  assert.equal(fresh.meta, '先完成前面的解锁')
+  assert.equal(fresh.extraMeta, '需要稀有发现「夜光种子」')
+  assert.equal(fresh.lockedText, '等待前置')
+  const freshEn = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.en), {
+    discoveryById: { 'windbell-valley-07': { title: 'Luminous Seeds' } },
+  })
+  assert.equal(freshEn.meta, 'Unlock the previous item first')
+  assert.equal(freshEn.extraMeta, 'Requires the rare discovery “Luminous Seeds”')
+  assert.equal(freshEn.lockedText, 'Locked for now')
+
+  const foundState = { world: { discoveries: { 'windbell-valley-07': { foundAt: 1 } } } }
+  const found = T.upgradeRequirementCopy(gated, foundState, translateWith(T.zh), content)
+  assert.equal(found.meta, '先完成前面的解锁')
+  assert.equal(found.extraMeta, null)
+
+  const gate = T.upgradeRequirementCopy({ ...gated, reason: 'discovery-required' }, { world: { discoveries: {} } }, translateWith(T.zh), content)
+  assert.equal(gate.meta, '需要稀有发现「夜光种子」')
+  assert.equal(gate.extraMeta, null)
+  assert.equal(gate.lockedText, '还没遇见「夜光种子」')
+
+  const available = T.upgradeRequirementCopy({ ...gated, reason: undefined }, foundState, translateWith(T.zh), content)
+  assert.equal(available.meta, '已遇见稀有发现「夜光种子」')
+  assert.equal(available.extraMeta, null)
+
+  const poor = T.upgradeRequirementCopy(
+    { id: 'star', kind: 'crop', costGold: 120, owned: false, reason: 'insufficient-gold', missingGold: 90 },
+    { world: { discoveries: {} } },
+    translateWith(T.zh),
+    content,
+  )
+  assert.equal(poor.meta, '还差 90 金币')
+  assert.equal(poor.extraMeta, null)
+  assert.equal(poor.lockedText, '金币还不够')
+  const missingTitle = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.en), { discoveryById: {} })
+  assert.equal(missingTitle.extraMeta, 'Requires the rare discovery “windbell-valley-07”')
+  assert.equal(T.upgradeRequirementCopy(null, foundState, translateWith(T.zh), content).extraMeta, null)
 })
 
 test('版本与模块标识：client.js VERSION 与包版本一致，模块 id 与包名一致', () => {

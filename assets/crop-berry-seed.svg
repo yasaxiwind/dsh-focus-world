@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="山莓 · 种子阶段">
+  <!-- 专注小世界 · 原创作物「山莓」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 浅绿芽尖与两片小萼 -->
+  <path d="M23 25h2v4h-2z" fill="#3E4F3A"/>
+  <path d="M24 27L20 26L17 23L16 19L19 19L22 22L24 25L25 27z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M25 27L27 23L30 21L33 20L34 23L31 26L27 28z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <rect x="19" y="21" width="3" height="1" fill="#D9E7C3"/>
+  <path d="M22 30L18 28L16 25L19 25L22 28Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M26 30L30 28L32 25L29 25L26 28Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="1.6" stroke-linejoin="miter"/>
+  <!-- 珊瑚红的圆果核，深色描边与奶白高光 -->
+  <path d="M22 27H26V28H28V29H29V35H28V36H26V38H22V36H20V35H19V29H20V28H22Z" fill="#D98070" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M21 29h3v5h-3z" fill="#F4B7A6"/>
+  <rect x="21" y="29" width="1" height="2" fill="#FFF9EC"/>
+  <rect x="23" y="29" width="1" height="1" fill="#FFF9EC"/>
+  <path d="M26 33h2v2h-2zM23 36h3v1h-3zM27 31h1v2h-1z" fill="#A85456"/>
+  <path d="M26 28h2v1h-2z" fill="#A85456"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

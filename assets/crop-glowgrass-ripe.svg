@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="夜光草 · 成熟阶段">
+  <!-- 专注小世界 · 原创作物「夜光草」：ripe 成熟阶段（48×48，透明背景） -->
+  <defs>
+    <!-- 暖金光荚（中心在 0,0，约 7×9） -->
+    <g id="glow-pod">
+      <path d="M-2 -4H2V-3H3V2H2V3H1V4H-1V3H-2V2H-3V-3H-2Z" fill="#F2E9A8" stroke="#6A6636" stroke-width="1.8" stroke-linejoin="miter"/>
+      <path d="M-2 -1h2v3h-2z" fill="#FFF8D9"/>
+      <path d="M1 2h1v1h-1z" fill="#D9C97C"/>
+    </g>
+  </defs>
+  <!-- 后层弯垂的深青草叶（左右高拱） -->
+  <path d="M23 38L19 29L15 21L12 14L9 8L6 10L4 16L7 15L10 17L13 23L17 30L22 38Z" fill="#2F5A52" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M9 12h3v3H9z" fill="#4E7F6F"/>
+  <path d="M25 38L29 29L33 21L36 14L38 8L41 10L43 16L40 15L37 17L34 23L30 30L26 38Z" fill="#2F5A52" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M38 11h3v3h-3z" fill="#4E7F6F"/>
+  <!-- 两侧中层草叶 -->
+  <path d="M22 37L18 32L14 28L10 26L7 25L5 26L5 30L8 28L11 29L14 32L18 35L22 37Z" fill="#4E7F6F" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26 37L30 32L34 28L38 26L41 25L43 26L43 30L40 28L37 29L34 32L30 35L26 37Z" fill="#4E7F6F" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M37 27h4v2h-4z" fill="#6E9C8A"/>
+  <!-- 中央最高的草叶 -->
+  <path d="M23 38L21 31L20 24L20 17L21 11L22 6L25 4L29 5L33 8L34 11L31 10L28 9L25 11L24 15L24 21L25 29L26 38Z" fill="#24423D" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M21 12h1v7h-1z" fill="#4E7F6F"/>
+  <!-- 前层低垂的草叶 -->
+  <path d="M22 38L18 34L13 30L8 27L5 26L4 29L5 33L8 31L11 31L15 34L19 37L23 38Z" fill="#2F5A52" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26 38L30 34L35 30L39 27L42 26L43 29L41 33L38 31L35 31L31 34L28 37L26 38Z" fill="#4E7F6F" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 垂在叶间的暖金光荚（五枚，左右各二，中央一枚） -->
+  <path d="M4 16V18H7" fill="none" stroke="#6A6636" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M7 26V28" fill="none" stroke="#6A6636" stroke-width="1.6"/>
+  <use href="#glow-pod" transform="translate(7 22)"/>
+  <use href="#glow-pod" transform="translate(7 32)"/>
+  <path d="M34 11V13H33" fill="none" stroke="#6A6636" stroke-width="1.6" stroke-linejoin="miter"/>
+  <use href="#glow-pod" transform="translate(33 17)"/>
+  <path d="M43 16V18H40" fill="none" stroke="#6A6636" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M40 26V28" fill="none" stroke="#6A6636" stroke-width="1.6"/>
+  <use href="#glow-pod" transform="translate(40 22)"/>
+  <use href="#glow-pod" transform="translate(40 32)"/>
+  <!-- 暖金星屑（三点） -->
+  <path d="M14 4h1v2h2v1h-2v2h-1V7h-2V6h2z" fill="#F3D68A"/>
+  <rect x="36" y="4" width="2" height="2" fill="#F7E3A6"/>
+  <rect x="30" y="29" width="2" height="2" fill="#F3D68A"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

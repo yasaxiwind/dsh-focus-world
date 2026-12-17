@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.2.3 — 2026-12-17
+
+Early test build update: the island's field now spans a 4×4 grid of 16 plots with six crops, rare-seed automation gains a switch, and older saves migrate to schema version 3 without losing progress.
+
+### Field and crops
+
+- The field is now a 4×4 grid of up to 16 plots; a new island still starts with 4. Twelve sequential expansions take the field to 16 plots and cost 80, 160, 280, 480, 650, 850, 1100, 1400, 1750, 2150, 2600, and 3100 coins.
+- Three new crops join Morning Sprout, Golden Ear, and Star-Blue Flower: Dew Radish (20 growth minutes; 16-coin seed; 52-coin harvest; 100-coin unlock after Star-Blue Flower), Wild Berry (35; 20; 90; 180 after Star-Blue Flower), and rare Glowgrass (80; 40; 200; 260-coin unlock after Dew Radish and Wild Berry, and only once the rare Windbell Valley discovery “Luminous Seeds” has been found). Each new crop has seed, young, and ripe art: nine new original SVGs.
+- Locked plots are meadow notice boards painted with their expansion cost, and plots are expanded only through them. The “Growing up” list no longer shows plot rows: it keeps Star-Blue Seeds, Dew Radish Seeds, Wild Berry Seeds, Glowgrass Seeds, Windbell Valley Route, and Firefly Marsh Route (six rows), while decorations remain in their own section.
+- The three destinations, 24 discoveries, discovery rules, and the 5-minute completed-round rule are unchanged.
+
+### Growth and automation
+
+- Idle and offline growth is now ×0.25 (previously ×0.5); break growth remains ×0.25 and focus remains ×1.0. The offline cap stays at 8 hours per idle stretch, and pausing still freezes growth.
+- New setting “Auto-seed rare seeds too” (`autoSeedRare`, off by default). When it is off, an empty plot whose last crop was rare is auto-seeded with Morning Sprout instead; the start sheet and island preview show the seeds actually being bought and add a note about the substitution. The plot's last crop is remembered, so turning the setting on restores rare auto-seeding on the next replant. The switch only applies while auto-seeding is on.
+- Unlocked rare seeds can still be planted by hand. Once one is unlocked, the seed picker marks it with a “Rare” tag and shows a short hint while rare auto-seeding is off.
+
+### Saves and compatibility
+
+- Saves and exports now use schema version 3 (16 plot slots and the new setting). Version 1 and 2 saves and exports, including those written by 0.2.2, are accepted and migrated automatically on load and import: coins, unlocked plots, purchased upgrades, crops, discoveries, statistics, and sessions, history, and reports are preserved; empty plot slots are appended and `autoSeedRare:false` is added. Version 1 saves pass through version 2 first.
+- Loading an older save writes a versioned safety copy (`state.v1-<timestamp>.json` or `state.v2-<timestamp>.json`) before the migrated state replaces it; normal saves keep their `.bak` backup. Migration never grants new crops or upgrades to older saves.
+- Schema version 3 saves and exports cannot be read by 0.2.2 or earlier builds; export or keep a copy of an older save before upgrading if you may need to roll back. Older exports remain importable and migrate.
+- The DSH compatibility range remains `^0.3.0-rc.2` (verified with `0.3.0-rc.2`); Node.js 20 or newer is required. The package remains dependency-free and local-only.
+
+### Interface and accessibility
+
+- Selecting a meadow notice board opens a confirmation dialog showing the expansion's description, cost, and current coins, plus any shortfall, the missing prerequisite by name, or the focus-mode note. Confirm is disabled when the purchase is unavailable; while a purchase is in progress, Cancel, the close button, Escape, and the backdrop cannot close the dialog. Cancel, close, Escape, and the backdrop close it and return focus to the board, or to its new plot after a successful purchase.
+- The dialog traps focus and starts on Cancel. The 4-column field fits all 16 plot cards and their labels without horizontal overflow.
+- Glowgrass's unlock row names the required rare discovery when it has not been found, alongside any unmet prerequisite, so the discovery gate is visible before the crop prerequisites are complete. Once a rare crop is unlocked, the seed picker tags it and explains that rare seeds are not auto-seeded while that setting is off.
+- Import rejection for an unknown or newer save version now says that the save may be from a newer version, instead of implying the file is not a Focus World save.
+
 ## 0.2.2 — 2026-12-17
 
 Early test build update: the island feels more alive, its capsule can tuck into the screen edge, and a finished focus session no longer interrupts typing.

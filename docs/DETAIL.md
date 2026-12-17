@@ -23,20 +23,35 @@ When a session finishes while the panel is closed, a small completion bubble app
 
 ## The island
 
-- Up to eight plots of soil and three crops: Morning Sprout, Golden Ear, and Star-Blue Flower. Crops grow while you focus, mature over time, and can be harvested for coins.
-- Before a round starts, the start sheet and island view preview the automatic replanting plan: crops, counts, growth minutes, total cost, and plots left empty when coins are short. Automatic replanting fills empty plots only.
-- Coins unlock the remaining plots, the Star-Blue Flower, the Windbell Valley and Firefly Marsh routes, and four decorations: Warm Lantern, Treetop Birdhouse, Tree Swing, and Pathside Mailbox.
+A 4×4 field holds up to 16 plots; a new island starts with 4, and 12 sequential expansions take it to 16. Crops keep growing: at full speed during focus, at a quarter speed during breaks and while idle or offline (one idle stretch counts up to 8 hours), and not at all while paused.
+
+Six crops are available. Growth is measured in growth minutes; at full focus speed, one focused minute is one growth minute.
+
+| Crop | Unlock | Growth | Seed (coins) | Harvest (coins) |
+|---|---|---:|---:|---:|
+| Morning Sprout | Available from the start | 10 | 5 | 12 |
+| Dew Radish | 100 coins, after Star-Blue Flower | 20 | 16 | 52 |
+| Golden Ear | Available from the start | 25 | 10 | 32 |
+| Wild Berry | 180 coins, after Star-Blue Flower | 35 | 20 | 90 |
+| Star-Blue Flower | 120 coins | 50 | 24 | 85 |
+| Glowgrass (rare) | 260 coins, after Dew Radish and Wild Berry, and after finding the Windbell Valley rare discovery “Luminous Seeds” | 80 | 40 | 200 |
+
+- Locked plots are meadow notice boards painted with their expansion cost. Selecting a board opens a confirmation dialog with the expansion description, cost, and current coins, plus whichever availability note applies: a shortfall, the missing prerequisite by name, or the focus-mode note; the dialog traps focus, starts on Cancel, and returns focus to the board when closed, and it cannot be dismissed while a purchase is in progress. The 12 expansions cost 80, 160, 280, 480, 650, 850, 1100, 1400, 1750, 2150, 2600, and 3100 coins. Plots are expanded only from the boards; the “Growing up” list keeps six rows—Star-Blue Seeds, Dew Radish Seeds, Wild Berry Seeds, Glowgrass Seeds, Windbell Valley Route, and Firefly Marsh Route—and decorations have their own section.
+- Before a round starts, the start sheet and island view preview the automatic replanting plan: crops, counts, growth minutes, total cost, and plots left empty when coins are short. Automatic replanting fills empty plots only. Rare seeds are not auto-seeded unless “Auto-seed rare seeds too” is on (off by default): while it is off, an empty plot whose last crop was rare is replanted with Morning Sprout, the preview shows the seeds actually being bought and adds a note when a rare plot falls back to Morning Sprout, and the remembered last crop is kept so turning the setting on restores rare auto-seeding. Once a rare crop is unlocked, the seed picker tags it and shows a short hint while rare auto-seeding is off. Unlocked rare crops can still be planted by hand.
+- Coins unlock seeds, the Windbell Valley and Firefly Marsh routes, and four decorations: Warm Lantern, Treetop Birdhouse, Tree Swing, and Pathside Mailbox. Dew Radish and Wild Berry need Star-Blue Flower first; Glowgrass needs Dew Radish and Wild Berry plus the rare Windbell Valley discovery “Luminous Seeds.”
 - Send the traveler to Edgewood Trail, Windbell Valley, or Firefly Marsh. Each route has its own 8 local discoveries (24 across all three routes). The journal lists only collected discoveries, with no progress counts or unknown placeholder cards; repeated discoveries read “Met it again.” without a number. Once every current discovery on a route has been found, a keepsake page appears above that route's cards. One settlement never draws the same discovery twice, completed sessions bring discoveries with a new-discovery guarantee for the first two, and duplicate discoveries turn into coins. Fixed sessions ended early after 5 or more focused minutes bring one discovery; ending under 5 minutes brings none.
 
 ## Panel, statistics, and saves
 
 The panel has four tabs: Island, Journal, Statistics, and Settings. The resource chip and settlement summary read “Recorded {found}” without a denominator. Statistics summarize the most recent 50 rounds, including focus time, average session length, completion and early-end counts, mode and destination, discoveries, and harvests; route and seed unlock requirements on the Island tab still show the numbers needed to act.
 
-Export the island as a JSON save, import it later, or reset the island from Settings. Actions, imports, and resets are saved before they are applied, and progress from a running timer auto-saves about every 30 seconds. The previous save is kept as an atomic backup; if an automatic save fails, the current state can still be read and exported.
+Export the island as a JSON save, import it later, or reset the island from Settings. Saves and exports use schema version 3. Version 1 and version 2 saves and exports, including those from 0.2.2, are accepted on load and import and migrated automatically: coins, unlocked plots, purchased upgrades, crops, growth, discoveries, statistics, and sessions, history, and reports are preserved; empty plot slots are appended and “Auto-seed rare seeds too” starts off. Version 1 saves pass through version 2 first. When an older save is loaded and migrated, a versioned safety copy (`state.v1-<timestamp>.json` or `state.v2-<timestamp>.json`) is written before the migrated state replaces it, and the normal `.bak` backup remains. Migration does not grant new crops or upgrades, and 0.2.2 or earlier builds cannot read schema version 3 saves; export a save first if you may return to an older build.
+
+Actions, imports, and resets are saved before they are applied, and progress from a running timer auto-saves about every 30 seconds. The previous save is kept as an atomic backup; if an automatic save fails, the current state can still be read and exported.
 
 ## Accessibility and interface
 
-The timer and tab bar stay visible while scrolling, changing tabs returns to the top, and the seed picker scrolls into view and manages focus. Empty plots and upgrades that are unavailable during a focus session say why, seed options that cost more than the current coins are marked visibly, toasts and import confirmations are announced to assistive technology, and toasts follow the system reduced-motion preference. The capsule, side tab, leaf entry, and resource chip have complete accessible names; unread reports are exposed on the entry, a quiet completion is announced once, and reduced-motion styles cover the new capsule, side-tab, bubble, and time-of-day effects.
+The timer and tab bar stay visible while scrolling, changing tabs returns to the top, and the seed picker scrolls into view and manages focus. Meadow notice board dialogs trap focus, start on Cancel, return focus to the board (or the new plot after a purchase), and cannot be dismissed while a purchase is in progress. Empty plots and upgrades that are unavailable during a focus session say why, seed options that cost more than the current coins are marked visibly, the seed picker tags rare crops, and the Glowgrass unlock row names the rare discovery it needs. Toasts and import confirmations are announced to assistive technology, and toasts follow the system reduced-motion preference. The capsule, side tab, leaf entry, and resource chip have complete accessible names; unread reports are exposed on the entry, a quiet completion is announced once, and reduced-motion styles cover the new capsule, side-tab, bubble, and time-of-day effects.
 
 ## Sound and scene
 
@@ -48,7 +63,7 @@ The capsule can be dragged to a comfortable position, moved to a bottom-left or 
 
 The interface and content follow the DSH language setting (Chinese or English). Optional DSH session linking lists recent session titles and open todos in the start sheet so one can be used as the round label; conversation content is never read and session IDs are not saved.
 
-Requires DSH `^0.3.0-rc.2` (verified with `0.3.0-rc.2`).
+Requires DSH `^0.3.0-rc.2` (verified with `0.3.0-rc.2`) and Node.js 20 or newer. The plugin is dependency-free and local-only.
 
 ## Agent tool
 

@@ -4,6 +4,28 @@ Use this checklist before changing the declared DSH compatibility range or
 telling users that a new DSH release is supported. Focus World is verified with
 DSH `0.3.0-rc.2` and currently declares `^0.3.0-rc.2`.
 
+## Save compatibility (schema 3)
+
+Focus World 0.2.3 writes schema version 3 (16 plot slots and
+`settings.autoSeedRare`). Version 1 and version 2 saves and exports, including
+0.2.2 saves, are accepted on load and import and migrate automatically:
+
+- coins, unlocked plots, purchased upgrades, crops, discoveries, statistics,
+  and sessions, history, and reports are preserved;
+- empty plot slots are appended and `autoSeedRare` is set to `false`;
+- version 1 saves pass through version 2 first;
+- loading an older save writes a versioned safety copy
+  (`state.v1-<timestamp>.json` or `state.v2-<timestamp>.json`) before the
+  migrated state replaces it; if the copy cannot be written, the old save is
+  left untouched and the migrated state is not loaded. Normal saves keep the
+  `.bak` backup, and imports keep their timestamped pre-import backup;
+- migration never grants new crops or upgrades to older saves.
+
+Schema version 3 saves and exports cannot be read by 0.2.2 or earlier builds.
+Before upgrading a profile that might need to roll back, export a JSON save and
+keep a copy of the old state file or the older plugin build. Older exports
+remain importable into 0.2.3 and migrate on import.
+
 ## 1. Back up first
 
 - Export a JSON save from Focus World Settings and keep the file somewhere safe.
@@ -11,6 +33,8 @@ DSH `0.3.0-rc.2` and currently declares `^0.3.0-rc.2`.
   is not running (or immediately after a clean shutdown).
 - Do not test a new DSH version or plugin build against the only copy of a save
   you care about.
+- Loading a schema 1 or 2 save in 0.2.3 migrates it to schema 3; keep the old
+  save and a 0.2.2 or earlier build around if you may need to roll back.
 
 ## 2. Use an isolated environment
 
@@ -29,7 +53,7 @@ DSH `0.3.0-rc.2` and currently declares `^0.3.0-rc.2`.
 | Ambient sound | Play and stop a track through the authenticated asset route; volume control works. |
 | Agent tool | `focus_world_status` is registered and returns island state only, with no round labels, history, settings, or file paths. |
 | DSH session picker | When session linking is enabled, recent session titles and open todos appear in the start sheet without reading conversation content or saving session IDs. |
-| Save compatibility | Load a save created by the previous release in an isolated `DSH_HOME`; confirm version migration, settings, history, journal, and export/import still work. |
+| Save compatibility | Load a save or export created by 0.2.2 (schema 2), and a schema 1 save if one is available, in an isolated `DSH_HOME`; confirm migration to schema 3, the `state.v1-*`/`state.v2-*` safety copy, preserved settings/history/journal, and working export/import. |
 | Failure paths | Confirm an invalid import is rejected without changing the current save, and a failed action does not apply. |
 
 ## 4. Update together

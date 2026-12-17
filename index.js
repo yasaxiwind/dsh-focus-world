@@ -12,7 +12,8 @@
  * - 注册只读 agent 工具 focus_world_status（不 settle、不写盘、不返回标签/历史/设置）。
  * - 将状态保存到当前 profile 数据目录下的 focus-world/state.json
  *   （DSH_PROFILE_DIR/focus-world，临时文件 + rename，保留上一版 .bak）。
- * - 读取 P0（schemaVersion 1）存档时先写 state.v1-<时间>.json 安全副本，再迁移到 v2。
+ * - 读取旧版（schemaVersion 1 / 2）存档时先写 state.v<原版本>-<时间>.json
+ *   安全副本，再迁移到当前 v3；安全副本写失败则拒绝加载。
  *
  * 不联网、不读工作区、不读会话内容、不调用模型、不注册全局 HTTP 裸路由。
  */
@@ -69,7 +70,8 @@ export const inject = ['connection', 'tools']
 
 const STATE_VERSION = SCHEMA_VERSION
 const LEGACY_STATE_VERSION = 1
-const APP_VERSION = '0.2.2'
+const PREVIOUS_STATE_VERSION = 2
+const APP_VERSION = '0.2.3'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 
@@ -88,21 +90,49 @@ const MAX_SESSION_DISCOVERIES = 2
 /** snapshot/export 自动落盘的最小间隔；纯时间推进可由重放恢复，无需每 5 秒写盘。 */
 const AUTO_SAVE_INTERVAL_MS = 30_000
 
-/** P0 的 v1 内容集合（迁移与 v1 校验只看这些 id）。 */
+/**
+ * 历史版本内容集合：完全冻结，不随当前规则新增而漂移。
+ * 校验/迁移旧档时只能使用对应版本的集合。
+ */
+// v1（P0）：2 个目的地、4 项升级、16 条发现、3 种作物、6 格田地。
 const V1_DESTINATION_IDS = new Set(['near-forest', 'windbell-valley'])
 const V1_UPGRADE_IDS = new Set(['plot-5', 'plot-6', 'star', 'windbell-valley'])
-const V1_DISCOVERY_IDS = new Set(
-  DISCOVERIES.filter(discovery => discovery.destinationId !== 'firefly-marsh').map(discovery => discovery.id),
-)
-const V2_DESTINATION_IDS = new Set(DESTINATION_ORDER)
-const V2_UPGRADE_IDS = new Set(UPGRADE_ORDER)
-const V2_DISCOVERY_IDS = new Set(DISCOVERIES.map(discovery => discovery.id))
+const V1_DISCOVERY_IDS = new Set([
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+])
+const V1_CROP_IDS = new Set(['sprout', 'gold', 'star'])
+// v2（0.2.2）：3 个目的地、固定 11 项升级（plot-5..8 / star / 两条路线 / 4 个装饰）、
+// 24 条发现、3 种作物、8 格田地。新增的 plot-9..16、新作物升级不得泄漏进 v2。
+const V2_DESTINATION_IDS = new Set(['near-forest', 'windbell-valley', 'firefly-marsh'])
+const V2_UPGRADE_IDS = new Set([
+  'plot-5', 'plot-6', 'plot-7', 'plot-8',
+  'star', 'windbell-valley', 'firefly-marsh',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+])
+const V2_DISCOVERY_IDS = new Set([
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+  'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+  'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+])
+const V2_CROP_IDS = new Set(['sprout', 'gold', 'star'])
+// v3（2A 当前）：当前规则内容（16 格田地、6 种作物、全部当前升级/发现）。
+const V3_DESTINATION_IDS = new Set(DESTINATION_ORDER)
+const V3_UPGRADE_IDS = new Set(UPGRADE_ORDER)
+const V3_DISCOVERY_IDS = new Set(DISCOVERIES.map(discovery => discovery.id))
+const V3_CROP_IDS = new Set(Object.keys(CROPS))
 
 const CONTENT_BY_VERSION = Object.freeze({
   1: Object.freeze({
     destinations: V1_DESTINATION_IDS,
     upgrades: V1_UPGRADE_IDS,
     discoveries: V1_DISCOVERY_IDS,
+    crops: V1_CROP_IDS,
     maxPlots: 6,
     plotsLength: 6,
   }),
@@ -110,6 +140,15 @@ const CONTENT_BY_VERSION = Object.freeze({
     destinations: V2_DESTINATION_IDS,
     upgrades: V2_UPGRADE_IDS,
     discoveries: V2_DISCOVERY_IDS,
+    crops: V2_CROP_IDS,
+    maxPlots: 8,
+    plotsLength: 8,
+  }),
+  3: Object.freeze({
+    destinations: V3_DESTINATION_IDS,
+    upgrades: V3_UPGRADE_IDS,
+    discoveries: V3_DISCOVERY_IDS,
+    crops: V3_CROP_IDS,
     maxPlots: MAX_PLOT_COUNT,
     plotsLength: MAX_PLOT_COUNT,
   }),
@@ -133,8 +172,10 @@ const SETTINGS_V1_KEYS = new Set([
 const SETTINGS_V2_KEYS = new Set([
   ...SETTINGS_V1_KEYS, 'ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession',
 ])
+const SETTINGS_V3_KEYS = new Set([...SETTINGS_V2_KEYS, 'autoSeedRare'])
 const P0_SETTING_FLAGS = ['autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule']
 const V2_SETTING_FLAGS = [...P0_SETTING_FLAGS, 'seasonEffects', 'linkDshSession']
+const V3_SETTING_FLAGS = [...V2_SETTING_FLAGS, 'autoSeedRare']
 const CAPSULE_POS_KEYS = new Set(['x', 'y'])
 const EXPEDITION_KEYS = new Set(['id', 'sessionId', 'destinationId', 'startedAt', 'returnsAt'])
 const FOCUS_SESSION_KEYS_V1 = new Set([
@@ -237,13 +278,13 @@ function containsDangerousKeys(value) {
 }
 
 // ---------------------------------------------------------------------------
-// 严格校验（v1 = P0 形状，v2 = P1 形状）
+// 严格校验（v1 = P0 形状，v2 = 0.2.2 形状，v3 = 2A 当前形状）
 // ---------------------------------------------------------------------------
 
-function isValidPlot(plot) {
+function isValidPlot(plot, content) {
   if (!isPlainObject(plot) || !hasOnlyKeys(plot, PLOT_KEYS)) return false
-  if (plot.cropId !== null && !(typeof plot.cropId === 'string' && CROPS[plot.cropId])) return false
-  if (plot.lastCropId !== null && !(typeof plot.lastCropId === 'string' && CROPS[plot.lastCropId])) return false
+  if (plot.cropId !== null && !(typeof plot.cropId === 'string' && content.crops.has(plot.cropId))) return false
+  if (plot.lastCropId !== null && !(typeof plot.lastCropId === 'string' && content.crops.has(plot.lastCropId))) return false
   return isFiniteNumber(plot.growthMs) && plot.growthMs >= 0
 }
 
@@ -264,7 +305,8 @@ function isValidCapsuleDock(value) {
 
 function isValidSettings(settings, version) {
   if (!isPlainObject(settings)) return false
-  if (!hasOnlyKeys(settings, version === 1 ? SETTINGS_V1_KEYS : SETTINGS_V2_KEYS)) return false
+  const allowed = version === 1 ? SETTINGS_V1_KEYS : version === 2 ? SETTINGS_V2_KEYS : SETTINGS_V3_KEYS
+  if (!hasOnlyKeys(settings, allowed)) return false
   const minutes = settings.defaultFocusMin
   if (!Number.isInteger(minutes) || minutes < MIN_FOCUS_MINUTES || minutes > MAX_FOCUS_MINUTES) return false
   if (version === 1) return P0_SETTING_FLAGS.every(key => typeof settings[key] === 'boolean')
@@ -274,19 +316,26 @@ function isValidSettings(settings, version) {
   if (settings.ambientVolume < 0 || settings.ambientVolume > 1) return false
   if (!isValidCapsulePos(settings.capsulePos)) return false
   // capsuleDock 是 1A 新增字段：0.2.1 的 v2 老档可能没有它，缺省按 null（未贴边）处理。
-  if (hasOwn(settings, 'capsuleDock') && !isValidCapsuleDock(settings.capsuleDock)) return false
+  // v3 由 v2→v3 迁移补齐该字段，因此必须存在。
+  if (version === 2) {
+    return !hasOwn(settings, 'capsuleDock') || isValidCapsuleDock(settings.capsuleDock)
+  }
+  if (!hasOwn(settings, 'capsuleDock') || !isValidCapsuleDock(settings.capsuleDock)) return false
+  // autoSeedRare 是 2A 新增字段，v3 必填。
+  if (!V3_SETTING_FLAGS.every(key => typeof settings[key] === 'boolean')) return false
   return true
 }
 
 function isValidWorld(world, version) {
   const content = CONTENT_BY_VERSION[version]
+  if (!content) return false
   if (!isPlainObject(world) || !hasOnlyKeys(world, WORLD_KEYS)) return false
   if (!isFiniteNumber(world.coins) || world.coins < 0) return false
   if (!Number.isInteger(world.plotCount) || world.plotCount < 1 || world.plotCount > content.maxPlots) return false
   if (!Array.isArray(world.plots) || world.plots.length !== content.plotsLength) return false
-  if (!world.plots.every(isValidPlot)) return false
+  if (!world.plots.every(plot => isValidPlot(plot, content))) return false
   if (!Array.isArray(world.unlockedCrops)) return false
-  if (!world.unlockedCrops.every(id => typeof id === 'string' && CROPS[id])) return false
+  if (!world.unlockedCrops.every(id => typeof id === 'string' && content.crops.has(id))) return false
   if (!isUniqueArray(world.unlockedCrops)) return false
   if (!Array.isArray(world.unlockedDestinations)) return false
   if (!world.unlockedDestinations.every(id => typeof id === 'string' && content.destinations.has(id))) return false
@@ -310,17 +359,19 @@ function isValidWorld(world, version) {
 
 function isValidFocusSession(session, version) {
   const content = CONTENT_BY_VERSION[version]
+  if (!content) return false
   if (!isPlainObject(session) || session.kind !== 'focus') return false
   const allowed = version === 1 ? FOCUS_SESSION_KEYS_V1 : FOCUS_SESSION_KEYS_V2
   if (!hasOnlyKeys(session, allowed)) return false
-  if (version === 2 && hasOwn(session, 'flow') && typeof session.flow !== 'boolean') return false
+  // v2/v3 支持 Flowtime；老固定记录可以没有 flow 字段（视为 false）。
+  if (version >= 2 && hasOwn(session, 'flow') && typeof session.flow !== 'boolean') return false
   if (!isNonEmptyString(session.id)) return false
   if (!isFiniteNumber(session.startedAt) || !isFiniteNumber(session.elapsedMs) || session.elapsedMs < 0) return false
   if (session.pausedAt !== null && !isFiniteNumber(session.pausedAt)) return false
   if (typeof session.label !== 'string') return false
   if (typeof session.destinationId !== 'string' || !content.destinations.has(session.destinationId)) return false
 
-  const flow = version === 2 && session.flow === true
+  const flow = version >= 2 && session.flow === true
   if (flow) {
     // Flowtime：没有 plannedMs/endsAt/remainingMs；elapsedMs 有限且非负。
     return session.plannedMs === null && session.endsAt === null && session.remainingMs === null
@@ -351,6 +402,7 @@ function isValidExpedition(expedition, version) {
   if (expedition === null) return true
   if (!isPlainObject(expedition) || !hasOnlyKeys(expedition, EXPEDITION_KEYS)) return false
   const content = CONTENT_BY_VERSION[version]
+  if (!content) return false
   if (!isNonEmptyString(expedition.id) || !isNonEmptyString(expedition.sessionId)) return false
   if (typeof expedition.destinationId !== 'string' || !content.destinations.has(expedition.destinationId)) return false
   if (!isFiniteNumber(expedition.startedAt)) return false
@@ -358,11 +410,14 @@ function isValidExpedition(expedition, version) {
   return expedition.returnsAt === null || isFiniteNumber(expedition.returnsAt)
 }
 
-function isValidHarvestItems(harvest) {
-  if (!Array.isArray(harvest) || harvest.length > MAX_PLOT_COUNT) return false
+function isValidHarvestItems(harvest, version) {
+  const content = CONTENT_BY_VERSION[version]
+  if (!content) return false
+  // 收获条目上限随版本内容冻结：v1 6、v2 8、v3 16；作物 id 也只允许该版本集合。
+  if (!Array.isArray(harvest) || harvest.length > content.maxPlots) return false
   return harvest.every(item => {
     if (!isPlainObject(item) || !hasOnlyKeys(item, HARVEST_ITEM_KEYS)) return false
-    if (typeof item.cropId !== 'string' || !CROPS[item.cropId]) return false
+    if (typeof item.cropId !== 'string' || !content.crops.has(item.cropId)) return false
     if (typeof item.name !== 'string') return false
     if (!Number.isInteger(item.count) || item.count < 1) return false
     return isFiniteNumber(item.gold) && item.gold >= 0
@@ -384,6 +439,7 @@ function isValidDiscoveryFinding(item, content, withText) {
 
 function isValidHistoryEntry(entry, version) {
   const content = CONTENT_BY_VERSION[version]
+  if (!content) return false
   const allowed = version === 1 ? HISTORY_ENTRY_KEYS_V1 : HISTORY_ENTRY_KEYS_V2
   if (!isPlainObject(entry) || !hasOnlyKeys(entry, allowed)) return false
   if (entry.kind !== 'focus') return false
@@ -391,25 +447,26 @@ function isValidHistoryEntry(entry, version) {
   if (!isFiniteNumber(entry.startedAt) || !isFiniteNumber(entry.endedAt)) return false
   if (entry.status !== 'completed' && entry.status !== 'early') return false
   if (typeof entry.destinationId !== 'string' || !content.destinations.has(entry.destinationId)) return false
-  if (!isValidHarvestItems(entry.harvest)) return false
+  if (!isValidHarvestItems(entry.harvest, version)) return false
   if (!isFiniteNumber(entry.harvestGold) || entry.harvestGold < 0) return false
   if (!Array.isArray(entry.discoveries) || entry.discoveries.length > MAX_SESSION_DISCOVERIES) return false
   if (!entry.discoveries.every(item => isValidDiscoveryFinding(item, content, false))) return false
   if (!isFiniteNumber(entry.duplicateGold) || entry.duplicateGold < 0) return false
   if (!isFiniteNumber(entry.focusedMs) || entry.focusedMs < 0) return false
-  if (version === 2 && hasOwn(entry, 'flow') && typeof entry.flow !== 'boolean') return false
-  const flow = version === 2 && entry.flow === true
+  if (version >= 2 && hasOwn(entry, 'flow') && typeof entry.flow !== 'boolean') return false
+  const flow = version >= 2 && entry.flow === true
   if (flow) return entry.plannedMs === null
   return isFiniteNumber(entry.plannedMs) && entry.plannedMs >= 0
 }
 
 function isValidReportEvent(event, version) {
   const content = CONTENT_BY_VERSION[version]
+  if (!content) return false
   if (!isPlainObject(event)) return false
   if (event.type === 'harvest') {
     if (!hasOnlyKeys(event, REPORT_HARVEST_EVENT_KEYS)) return false
     if (!isFiniteNumber(event.at)) return false
-    if (!isValidHarvestItems(event.harvest)) return false
+    if (!isValidHarvestItems(event.harvest, version)) return false
     return isFiniteNumber(event.harvestGold) && event.harvestGold >= 0
   }
   if (event.type !== 'focus') return false
@@ -419,7 +476,7 @@ function isValidReportEvent(event, version) {
   if (event.status !== 'completed' && event.status !== 'early') return false
   if (typeof event.destinationId !== 'string' || !content.destinations.has(event.destinationId)) return false
   if (typeof event.destinationName !== 'string') return false
-  if (!isValidHarvestItems(event.harvest)) return false
+  if (!isValidHarvestItems(event.harvest, version)) return false
   if (!isFiniteNumber(event.harvestGold) || event.harvestGold < 0) return false
   if (!Array.isArray(event.discoveries) || event.discoveries.length > MAX_SESSION_DISCOVERIES) return false
   if (!event.discoveries.every(item => isValidDiscoveryFinding(item, content, true))) return false
@@ -427,8 +484,8 @@ function isValidReportEvent(event, version) {
   if (!isFiniteNumber(event.focusedMs) || event.focusedMs < 0) return false
   if (event.autoBreakMs !== null && !(isFiniteNumber(event.autoBreakMs) && event.autoBreakMs >= 0)) return false
   if (event.autoBreakEndsAt !== null && !isFiniteNumber(event.autoBreakEndsAt)) return false
-  if (version === 2 && hasOwn(event, 'flow') && typeof event.flow !== 'boolean') return false
-  const flow = version === 2 && event.flow === true
+  if (version >= 2 && hasOwn(event, 'flow') && typeof event.flow !== 'boolean') return false
+  const flow = version >= 2 && event.flow === true
   if (flow) return event.plannedMs === null
   return isFiniteNumber(event.plannedMs) && event.plannedMs >= 0
 }
@@ -442,6 +499,7 @@ function isValidReport(report, version) {
 }
 
 function isValidStateWithVersion(value, version) {
+  if (!CONTENT_BY_VERSION[version]) return false
   if (!isPlainObject(value) || !hasOnlyKeys(value, STATE_KEYS)) return false
   if (value.schemaVersion !== version) return false
   if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.lastSettledAt)) return false
@@ -462,18 +520,31 @@ function isValidStateV1(value) {
   return isValidStateWithVersion(value, LEGACY_STATE_VERSION)
 }
 
+/** 历史 v2（0.2.2）状态：只按冻结的 v2 内容校验。 */
 function isValidStateV2(value) {
+  return isValidStateWithVersion(value, PREVIOUS_STATE_VERSION)
+}
+
+/** 当前 v3 状态的显式校验。 */
+function isValidStateV3(value) {
+  return isValidStateWithVersion(value, 3)
+}
+
+/** 当前版本的完整状态（isValidStateV3 的当前版本别名）。 */
+function isValidState(value) {
   return isValidStateWithVersion(value, STATE_VERSION)
 }
 
-/** 旧导出名：只接受当前版本（v2）的完整状态。 */
-function isValidState(value) {
-  return isValidStateV2(value)
+function emptyPlot() {
+  return { cropId: null, growthMs: 0, lastCropId: null }
 }
 
-/** P0（v1）→ P1（v2）：保留所有用户数据，只补新设置、补 2 个空地块、升级版本号。 */
+/**
+ * P0（v1）→ 0.2.2（v2）：保留所有用户数据，只补 v2 设置、补 2 个空地块、升级版本号。
+ * 目标始终是真实的 v2 形状（8 格、无 autoSeedRare），不随当前 MAX_PLOT_COUNT 变化。
+ */
 function migrateV1ToV2(v1) {
-  const missingPlots = MAX_PLOT_COUNT - v1.world.plots.length
+  const missingPlots = CONTENT_BY_VERSION[2].plotsLength - v1.world.plots.length
   return {
     schemaVersion: 2,
     createdAt: v1.createdAt,
@@ -502,11 +573,7 @@ function migrateV1ToV2(v1) {
           growthMs: plot.growthMs,
           lastCropId: plot.lastCropId,
         })),
-        ...Array.from({ length: Math.max(0, missingPlots) }, () => ({
-          cropId: null,
-          growthMs: 0,
-          lastCropId: null,
-        })),
+        ...Array.from({ length: Math.max(0, missingPlots) }, emptyPlot),
       ],
       unlockedCrops: [...v1.world.unlockedCrops],
       unlockedDestinations: [...v1.world.unlockedDestinations],
@@ -523,18 +590,79 @@ function migrateV1ToV2(v1) {
 }
 
 /**
- * 校验任意来源的状态：有效 v1 迁移到 v2；有效 v2 原样返回（深拷贝）；其余拒绝。
+ * v2（0.2.2）→ v3（2A）：8 → 16 格补空地块；保留 plotCount、已购升级、金币、发现、
+ * 会话/探险/历史/报告/统计等全部用户数据；补 autoSeedRare:false 与缺失的 capsuleDock
+ * 等 v2 设置默认值。不会给旧档添加新作物或新升级。
+ */
+function migrateV2ToV3(v2) {
+  const missingPlots = CONTENT_BY_VERSION[3].plotsLength - v2.world.plots.length
+  const settings = v2.settings
+  return {
+    schemaVersion: 3,
+    createdAt: v2.createdAt,
+    lastSettledAt: v2.lastSettledAt,
+    onboardingDone: v2.onboardingDone,
+    settings: {
+      defaultFocusMin: settings.defaultFocusMin,
+      autoBreak: settings.autoBreak,
+      autoReplant: settings.autoReplant,
+      autoSeedRare: DEFAULT_SETTINGS.autoSeedRare,
+      sound: settings.sound,
+      notify: settings.notify,
+      showCapsule: settings.showCapsule,
+      ambientTrack: settings.ambientTrack,
+      ambientVolume: settings.ambientVolume,
+      seasonEffects: settings.seasonEffects,
+      capsulePos: settings.capsulePos === null
+        ? null
+        : { x: settings.capsulePos.x, y: settings.capsulePos.y },
+      // 0.2.1 的 v2 老档可能没有 capsuleDock，按默认值 null（未贴边）补齐。
+      capsuleDock: hasOwn(settings, 'capsuleDock') ? settings.capsuleDock : DEFAULT_SETTINGS.capsuleDock,
+      linkDshSession: settings.linkDshSession,
+    },
+    world: {
+      coins: v2.world.coins,
+      plotCount: v2.world.plotCount,
+      plots: [
+        ...v2.world.plots.map(plot => ({
+          cropId: plot.cropId,
+          growthMs: plot.growthMs,
+          lastCropId: plot.lastCropId,
+        })),
+        ...Array.from({ length: Math.max(0, missingPlots) }, emptyPlot),
+      ],
+      unlockedCrops: [...v2.world.unlockedCrops],
+      unlockedDestinations: [...v2.world.unlockedDestinations],
+      lastDestinationId: v2.world.lastDestinationId,
+      purchasedUpgrades: [...v2.world.purchasedUpgrades],
+      discoveries: structuredClone(v2.world.discoveries),
+      stats: { ...v2.world.stats },
+    },
+    session: v2.session === null ? null : structuredClone(v2.session),
+    expedition: v2.expedition === null ? null : structuredClone(v2.expedition),
+    history: structuredClone(v2.history),
+    pendingReport: v2.pendingReport === null ? null : structuredClone(v2.pendingReport),
+  }
+}
+
+/**
+ * 校验任意来源的状态：有效 v1 → v2 → v3；有效 v2 → v3；有效 v3 原样返回（深拷贝）；
+ * 其余拒绝。返回值 migratedFrom 为原版本（1 / 2 / 3）。
  * @param {unknown} value - 候选状态。
- * @returns {{ok: true, state: object, migratedFrom: 1|2} | {ok: false}} 结果。
+ * @returns {{ok: true, state: object, migratedFrom: 1|2|3} | {ok: false}} 结果。
  */
 function validateAndMigrateState(value) {
   if (!isPlainObject(value)) return { ok: false }
   if (value.schemaVersion === LEGACY_STATE_VERSION) {
     if (!isValidStateV1(value)) return { ok: false }
-    return { ok: true, state: migrateV1ToV2(value), migratedFrom: LEGACY_STATE_VERSION }
+    return { ok: true, state: migrateV2ToV3(migrateV1ToV2(value)), migratedFrom: LEGACY_STATE_VERSION }
+  }
+  if (value.schemaVersion === PREVIOUS_STATE_VERSION) {
+    if (!isValidStateV2(value)) return { ok: false }
+    return { ok: true, state: migrateV2ToV3(value), migratedFrom: PREVIOUS_STATE_VERSION }
   }
   if (value.schemaVersion === STATE_VERSION) {
-    if (!isValidStateV2(value)) return { ok: false }
+    if (!isValidState(value)) return { ok: false }
     return { ok: true, state: structuredClone(value), migratedFrom: STATE_VERSION }
   }
   return { ok: false }
@@ -740,11 +868,11 @@ function uniqueBackupPath(dir, prefix, now) {
   return join(dir, `${prefix}${stamp}-${Date.now()}.json`)
 }
 
-/** 写 v1 原状态副本（在任何覆盖发生之前调用）；成功返回路径。 */
-function writeMigrationSafetyCopy(original, now = Date.now()) {
+/** 写 <原版本> 状态副本（在任何覆盖发生之前调用）；成功返回路径。 */
+function writeMigrationSafetyCopy(original, version, now = Date.now()) {
   const paths = statePaths()
   mkdirSync(paths.dir, { recursive: true })
-  const file = uniqueBackupPath(paths.dir, 'state.v1-', now)
+  const file = uniqueBackupPath(paths.dir, `state.v${version}-`, now)
   return writeJsonFileVerified(file, original)
 }
 
@@ -777,7 +905,8 @@ function writePreImportBackup(currentState, now = Date.now()) {
 /**
  * 读取存档。解析失败或结构非法时尝试 .bak；若是首次运行则创建新存档。
  * 不静默清空：损坏文件会另存为 state.corrupt-<time>.json 供排查。
- * v1 存档会先写 state.v1-<时间>.json 安全副本，再迁移成 v2 返回。
+ * v1 / v2 存档会先写 state.v<原版本>-<时间>.json 安全副本，再迁移成 v3 返回；
+ * 安全副本写失败时抛出，拒绝加载迁移后的状态（原文件保持不动）。
  * @returns {{ state: object, loadedFrom: string, migratedFrom: number|null }}
  */
 function loadState() {
@@ -794,12 +923,12 @@ function loadState() {
     if (parsed !== undefined) {
       const result = validateAndMigrateState(parsed)
       if (result.ok) {
-        if (result.migratedFrom === LEGACY_STATE_VERSION) {
+        if (typeof result.migratedFrom === 'number' && result.migratedFrom < STATE_VERSION) {
           // Mandatory: if the verified copy cannot be written, refuse to load
-          // the migrated state. Throwing here leaves the original v1 file
+          // the migrated state. Throwing here leaves the original old-version file
           // untouched on disk instead of risking a migration without backup.
-          const copy = writeMigrationSafetyCopy(parsed)
-          console.info(`[focus-world] migrated v1 state (${kind}); safety copy at ${copy}`)
+          const copy = writeMigrationSafetyCopy(parsed, result.migratedFrom)
+          console.info(`[focus-world] migrated v${result.migratedFrom} state (${kind}); safety copy at ${copy}`)
         }
         return { state: result.state, loadedFrom: kind, migratedFrom: result.migratedFrom }
       }
@@ -914,6 +1043,7 @@ const ERROR_MESSAGES = {
   'invalid-upgrade': '没有这项解锁。',
   'upgrade-owned': '已经解锁过了。',
   'upgrade-locked': '需要先完成前面的解锁。',
+  'discovery-required': '还没遇见解锁它的稀有发现。',
   'insufficient-discoveries': '收集的独特发现还不够。',
   'invalid-settings': '设置的值不合法。',
   'invalid-request': '请求格式不正确。',
@@ -1041,9 +1171,10 @@ export function mountHost(ctx, io = {}) {
   {
     const changed = settle(state, initialNow)
     // Also restore the primary when we recovered from .bak (the corrupt
-    // primary was moved aside), create it on first run, and persist a v1→v2
-    // migration even when there was nothing to settle.
-    if (changed || loaded.loadedFrom !== 'state' || loaded.migratedFrom === LEGACY_STATE_VERSION) {
+    // primary was moved aside), create it on first run, and persist any
+    // v1→v3 / v2→v3 migration even when there was nothing to settle.
+    const migrated = typeof loaded.migratedFrom === 'number' && loaded.migratedFrom < STATE_VERSION
+    if (changed || loaded.loadedFrom !== 'state' || migrated) {
       try {
         persist(state)
       } catch (error) {
@@ -1292,8 +1423,10 @@ export const __testing = {
   isValidState,
   isValidStateV1,
   isValidStateV2,
+  isValidStateV3,
   validateAndMigrateState,
   migrateV1ToV2,
+  migrateV2ToV3,
   validateImportEnvelope,
   parseImportText,
   readImportText,
@@ -1314,4 +1447,5 @@ export const __testing = {
   EXPORT_FORMAT,
   EXPORT_FORMAT_VERSION,
   PRE_IMPORT_BACKUP_KEEP,
+  CONTENT_BY_VERSION,
 }

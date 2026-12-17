@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="山莓 · 抽枝阶段">
+  <!-- 专注小世界 · 原创作物「山莓」：young 抽枝阶段（48×48，透明背景） -->
+  <defs>
+    <!-- 五瓣奶白小花（中心在 0,0，黄色花心，深色描边） -->
+    <path id="berry-petal" d="M-1 -2H1V-1H2V1H1V2H-1V1H-2V-1H-1Z"/>
+    <g id="berry-bloom">
+      <g fill="#4A3F35" stroke="#4A3F35" stroke-width="2.4">
+        <use href="#berry-petal" transform="translate(0 -4)"/>
+        <use href="#berry-petal" transform="translate(-4 -1)"/>
+        <use href="#berry-petal" transform="translate(4 -1)"/>
+        <use href="#berry-petal" transform="translate(-3 3)"/>
+        <use href="#berry-petal" transform="translate(3 3)"/>
+      </g>
+      <g fill="#FFF9EC">
+        <use href="#berry-petal" transform="translate(0 -4)"/>
+        <use href="#berry-petal" transform="translate(-4 -1)"/>
+        <use href="#berry-petal" transform="translate(4 -1)"/>
+        <use href="#berry-petal" transform="translate(-3 3)"/>
+        <use href="#berry-petal" transform="translate(3 3)"/>
+      </g>
+      <g fill="#E9DFC8">
+        <path d="M-1 -3h2v1h-2zM-5 -2h1v2h-1zM4 -2h1v2h-1zM-3 3h1v1h-1zM2 3h1v1h-1z"/>
+      </g>
+      <rect x="-2" y="-2" width="4" height="4" fill="#F3D68A" stroke="#4A3F35" stroke-width="1.2"/>
+      <rect x="-2" y="-2" width="2" height="2" fill="#FBEAB8"/>
+    </g>
+    <!-- 青硬小果（中心在 0,0） -->
+    <g id="berry-green">
+      <path d="M-2 -3H2V-2H3V2H2V3H-2V2H-3V-2H-2Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+      <path d="M-2 -2h2v2h-2z" fill="#B4CC9A"/>
+      <rect x="-2" y="-2" width="1" height="1" fill="#D9E7C3"/>
+      <path d="M1 0h1v2h-1zM-1 1h2v1h-2z" fill="#5F8660"/>
+    </g>
+  </defs>
+  <!-- 丛生的小枝 -->
+  <path d="M23 38h2V27h-2z" fill="#3E4F3A"/>
+  <path d="M24 34H20V29H16V24H13V19" fill="none" stroke="#3E4F3A" stroke-width="2.4" stroke-linejoin="miter"/>
+  <path d="M24 34H28V29H32V24H35V19" fill="none" stroke="#3E4F3A" stroke-width="2.4" stroke-linejoin="miter"/>
+  <!-- 后层枝叶 -->
+  <path d="M22 29L18 25L13 22L9 20L6 21L8 25L13 28L18 31L22 31Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M10 23h4v2h-4z" fill="#B4CC9A"/>
+  <path d="M26 29L30 25L35 22L39 20L42 21L40 25L35 28L30 31L26 31Z" fill="#5F8660" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 24h4v2h-4z" fill="#8FAF7C"/>
+  <!-- 两朵奶白五瓣小花 -->
+  <use href="#berry-bloom" transform="translate(14 17)"/>
+  <use href="#berry-bloom" transform="translate(34 18)"/>
+  <!-- 中下层叶片 -->
+  <path d="M22 34L17 30L11 27L6 26L4 28L6 32L12 34L18 35Z" fill="#5F8660" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M9 28h4v2H9z" fill="#8FAF7C"/>
+  <path d="M26 34L31 30L37 27L42 26L44 28L42 32L36 34L30 35Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 29h4v2h-4z" fill="#B4CC9A"/>
+  <path d="M22 37L18 34L12 33L7 34L5 37L8 39L14 39L19 38Z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26 37L30 34L36 33L41 34L43 37L40 39L34 39L29 38Z" fill="#5F8660" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 两颗青硬小果 -->
+  <use href="#berry-green" transform="translate(22 30)"/>
+  <use href="#berry-green" transform="translate(31 31)"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

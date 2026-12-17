@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="山莓 · 成熟阶段">
+  <!-- 专注小世界 · 原创作物「山莓」：ripe 成熟阶段（48×48，透明背景） -->
+  <defs>
+    <!-- 一颗成熟山莓（中心在 0,0，珊瑚红、深色描边、奶白高光） -->
+    <g id="berry-fruit">
+      <path d="M-3 -4H3V-3H4V3H3V4H-3V3H-4V-3H-3Z" fill="#D98070" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+      <path d="M-3 -2h3v3h-3z" fill="#F4B7A6"/>
+      <rect x="-3" y="-2" width="1" height="2" fill="#FFF9EC"/>
+      <path d="M1 1h2v2h-2zM-1 2h3v1h-3z" fill="#A85456"/>
+      <path d="M-1 -3h2v1h-2z" fill="#A85456"/>
+    </g>
+  </defs>
+  <!-- 枝干 -->
+  <path d="M24 38V20" fill="none" stroke="#3E4F3A" stroke-width="3"/>
+  <path d="M24 34H19V29H13V23H9V18" fill="none" stroke="#3E4F3A" stroke-width="2.6" stroke-linejoin="miter"/>
+  <path d="M24 34H29V29H34V23H39V17" fill="none" stroke="#3E4F3A" stroke-width="2.6" stroke-linejoin="miter"/>
+  <!-- 后层大叶 -->
+  <path d="M22 28L18 23L13 18L8 14L5 10L6 7L10 8L15 12L19 17L23 23L25 28Z" fill="#5F8660" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M9 10h4v2h2v2h-3v-1H9z" fill="#8FAF7C"/>
+  <path d="M26 28L30 23L35 18L40 14L43 10L42 7L38 8L33 12L29 17L25 23L23 28Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 12h4v2h-3z" fill="#B4CC9A"/>
+  <!-- 顶簇三颗莓果 -->
+  <use href="#berry-fruit" transform="translate(19 11)"/>
+  <use href="#berry-fruit" transform="translate(28 11)"/>
+  <use href="#berry-fruit" transform="translate(23 18)"/>
+  <!-- 左簇两颗莓果 -->
+  <use href="#berry-fruit" transform="translate(8 18)"/>
+  <use href="#berry-fruit" transform="translate(13 23)"/>
+  <!-- 右簇两颗莓果 -->
+  <use href="#berry-fruit" transform="translate(39 17)"/>
+  <use href="#berry-fruit" transform="translate(34 23)"/>
+  <!-- 中下层叶片 -->
+  <path d="M22 34L17 30L11 27L6 26L4 28L6 32L12 34L18 35Z" fill="#8FAF7C" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M9 28h4v2H9z" fill="#B4CC9A"/>
+  <path d="M26 34L31 30L37 27L42 26L44 28L42 32L36 34L30 35Z" fill="#5F8660" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M35 29h4v2h-4z" fill="#8FAF7C"/>
+  <path d="M22 37L18 34L12 33L7 34L5 37L8 39L14 39L19 38Z" fill="#5F8660" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26 37L30 34L36 33L41 34L43 37L40 39L34 39L29 38Z" fill="#B4CC9A" stroke="#3E4F3A" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 两滴清晨的露水 -->
+  <path d="M33 31h2v2h1v2h-1v1h-2v-1h-1v-2h1z" fill="#C9DCE3"/>
+  <rect x="33" y="32" width="1" height="2" fill="#F4FBFA"/>
+  <path d="M33 35h2v1h-2z" fill="#A9C6D2"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

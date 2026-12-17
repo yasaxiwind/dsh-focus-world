@@ -1,14 +1,15 @@
 /**
- * 专注小世界 · Host 纯逻辑与路由集成测试（P1）
+ * 专注小世界 · Host 纯逻辑与路由集成测试（2A，schema v3）
  *
  * 运行方式（在 focus-world 目录下）：
  *   node --test tests/host.test.mjs
  *
  * 覆盖：
- * - v1 → v2 迁移与 v1/v2 严格校验（含设置、Flowtime 会话、新升级/发现 id、历史/报告、原型污染）
+ * - v1 → v3、v2 → v3 迁移与 v1/v2/v3 严格校验（冻结的历史内容集、autoSeedRare、Flowtime、
+ *   历史/报告、原型污染）
  * - 存档导出 envelope、导入 envelope/大小限制、导入失败的原子性（不改变当前存档）
  * - 资产名/MIME/大小限制、目录 containment
- * - loadState/saveState 的 v1 备份、.bak 恢复、损坏隔离
+ * - loadState/saveState 的 v1/v2 安全副本、.bak 恢复、损坏隔离
  * - 通过假 ctx 调用 apply()：路由注册、只读 agent 工具、action 透传、export/import 路由端到端
  *
  * 不联网、不访问真实 DSH profile（DSH_PROFILE_DIR 指向临时目录并在测试后清理）。
@@ -32,6 +33,8 @@ import { apply, inject, __testing as T } from '../index.js'
 import * as engine from '../lib/engine.js'
 import {
   AMBIENT_TRACKS,
+  CROPS,
+  CROP_ORDER,
   DEFAULT_SETTINGS,
   DESTINATION_ORDER,
   MAX_PLOT_COUNT,
@@ -43,6 +46,26 @@ import { DISCOVERIES } from '../lib/discoveries.js'
 const T0 = 1_800_000_000_000
 const MIN = MINUTE_MS
 const EMPTY_PLOT = { cropId: null, growthMs: 0, lastCropId: null }
+
+// 冻结的历史内容集（与 index.js CONTENT_BY_VERSION 独立维护，防止漂移）。
+const V1_UPGRADE_IDS = ['plot-5', 'plot-6', 'star', 'windbell-valley']
+const V1_CROP_IDS = ['sprout', 'gold', 'star']
+const V2_UPGRADE_IDS = [
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'star', 'windbell-valley', 'firefly-marsh',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+]
+const V2_CROP_IDS = ['sprout', 'gold', 'star']
+const V2_SETTING_KEYS = [
+  'defaultFocusMin', 'autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule',
+  'ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession',
+]
+const V3_NEW_UPGRADE_IDS = [
+  'plot-9', 'plot-10', 'plot-11', 'plot-12', 'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'radish', 'berry', 'glowgrass',
+]
+const V3_NEW_CROPS = ['radish', 'berry', 'glowgrass']
+// 当前 2A 升级总数：12 个地块 + 4 个种子 + 2 条路线 + 4 个装饰。
+const V3_UPGRADE_COUNT = 12 + 4 + 2 + 4
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -161,6 +184,166 @@ function makeV1State(now = T0) {
   }
 }
 
+/** 按冻结的 v2 键集从当前 DEFAULT_SETTINGS 取默认值（不含 2A 的 autoSeedRare）。 */
+function v2Defaults(overrides = {}) {
+  const settings = {}
+  for (const key of V2_SETTING_KEYS) settings[key] = structuredClone(DEFAULT_SETTINGS[key])
+  return { ...settings, ...overrides }
+}
+
+/**
+ * 完整的 0.2.2（v2）存档 fixture：8 格地、3 个目的地、固定 11 项升级、24 条发现、
+ * 3 种作物、v2 设置（无 autoSeedRare）、Flowtime 兼容记录、会话/探险/历史/报告。
+ */
+function makeV2State(now = T0) {
+  const past = now - 2 * 24 * 60 * 60 * 1000
+  return {
+    schemaVersion: 2,
+    createdAt: now - 3000,
+    lastSettledAt: now - 1000,
+    onboardingDone: true,
+    settings: v2Defaults({
+      defaultFocusMin: 25,
+      autoBreak: true,
+      autoReplant: true,
+      sound: false,
+      notify: true,
+      showCapsule: false,
+      ambientTrack: 'rain',
+      ambientVolume: 0.5,
+      seasonEffects: false,
+      capsulePos: { x: 0.25, y: 0.75 },
+      capsuleDock: 'left',
+      linkDshSession: true,
+    }),
+    world: {
+      coins: 555,
+      plotCount: 8,
+      plots: [
+        { cropId: 'sprout', growthMs: 0, lastCropId: 'sprout' },
+        { cropId: null, growthMs: 0, lastCropId: 'gold' },
+        { cropId: 'gold', growthMs: 120000, lastCropId: 'gold' },
+        { cropId: 'star', growthMs: 500000, lastCropId: 'star' },
+        { cropId: null, growthMs: 0, lastCropId: null },
+        { cropId: null, growthMs: 0, lastCropId: null },
+        { cropId: 'sprout', growthMs: 1000, lastCropId: 'sprout' },
+        { cropId: null, growthMs: 0, lastCropId: null },
+      ],
+      unlockedCrops: [...V2_CROP_IDS],
+      unlockedDestinations: ['near-forest', 'windbell-valley', 'firefly-marsh'],
+      lastDestinationId: 'firefly-marsh',
+      purchasedUpgrades: [...V2_UPGRADE_IDS],
+      discoveries: Object.fromEntries(
+        DISCOVERIES.map(discovery => [discovery.id, { firstFoundAt: past, lastFoundAt: past, count: 1 }]),
+      ),
+      stats: { completedFocusCount: 7, earlyFocusCount: 1, totalFocusMs: 7 * 25 * MIN + 3 * MIN, totalHarvestGold: 900 },
+    },
+    session: {
+      id: 'focus-v2-1',
+      kind: 'focus',
+      startedAt: now - 5 * MIN,
+      plannedMs: 25 * MIN,
+      endsAt: now + 20 * MIN,
+      pausedAt: null,
+      remainingMs: 25 * MIN,
+      elapsedMs: 5 * MIN,
+      label: 'v2 存档',
+      destinationId: 'windbell-valley',
+      flow: false,
+    },
+    expedition: {
+      id: 'expedition-v2-1',
+      sessionId: 'focus-v2-1',
+      destinationId: 'windbell-valley',
+      startedAt: now - 5 * MIN,
+      returnsAt: now + 20 * MIN,
+    },
+    history: [
+      {
+        id: 'hist-v2-1',
+        kind: 'focus',
+        startedAt: past,
+        endedAt: past + 25 * MIN,
+        plannedMs: 25 * MIN,
+        focusedMs: 25 * MIN,
+        status: 'completed',
+        label: 'v2 固定轮',
+        destinationId: 'firefly-marsh',
+        harvest: [{ cropId: 'star', name: '星蓝花', count: 1, gold: 85 }],
+        harvestGold: 85,
+        discoveries: [
+          { id: 'firefly-marsh-01', title: '水面灯河', rarity: 'common', isNew: true, duplicate: false, convertedGold: 0 },
+        ],
+        duplicateGold: 0,
+        flow: false,
+      },
+    ],
+    pendingReport: {
+      id: 'report-v2-1',
+      createdAt: past + 25 * MIN,
+      events: [
+        {
+          type: 'focus',
+          sessionId: 'hist-v2-1',
+          label: 'v2 固定轮',
+          startedAt: past,
+          endedAt: past + 25 * MIN,
+          plannedMs: 25 * MIN,
+          focusedMs: 25 * MIN,
+          status: 'completed',
+          destinationId: 'firefly-marsh',
+          destinationName: '萤火湿地',
+          harvest: [{ cropId: 'star', name: '星蓝花', count: 1, gold: 85 }],
+          harvestGold: 85,
+          discoveries: [
+            {
+              id: 'firefly-marsh-01',
+              title: '水面灯河',
+              text: '天刚擦黑，水面就亮起一条断断续续的光带。',
+              rarity: 'common',
+              destinationId: 'firefly-marsh',
+              isNew: true,
+              duplicate: false,
+              convertedGold: 0,
+            },
+          ],
+          duplicateGold: 0,
+          autoBreakMs: null,
+          autoBreakEndsAt: null,
+          flow: false,
+        },
+      ],
+    },
+  }
+}
+
+/**
+ * 把引擎生成的当前（v3）状态转换为内容等价的 v2 状态，用于验证 v2 校验器接受
+ * Flowtime 等历史形状。只保留 v2 合法内容：8 格地、3 种作物、11 项升级、v2 设置。
+ */
+function toV2(state) {
+  const v2 = structuredClone(state)
+  v2.schemaVersion = 2
+  const settings = {}
+  for (const key of V2_SETTING_KEYS) {
+    if (Object.hasOwn(v2.settings, key)) settings[key] = v2.settings[key]
+  }
+  v2.settings = settings
+  v2.world.plots = v2.world.plots.slice(0, 8)
+  v2.world.plotCount = Math.min(v2.world.plotCount, 8)
+  v2.world.unlockedCrops = v2.world.unlockedCrops.filter(id => V2_CROP_IDS.includes(id))
+  v2.world.unlockedDestinations = v2.world.unlockedDestinations.filter(id => DESTINATION_ORDER.includes(id))
+  v2.world.purchasedUpgrades = v2.world.purchasedUpgrades.filter(id => V2_UPGRADE_IDS.includes(id))
+  return v2
+}
+
+/** 0.2.1 era 的 v2 状态：合法 v2，但 settings 缺少 capsuleDock。 */
+function makeOldV21V2State(now = T0) {
+  const state = makeV2State(now)
+  delete state.settings.capsuleDock
+  return state
+}
+
 function makeFixedBase() {
   const state = engine.createInitialState(T0)
   engine.startFocus(state, T0, { minutes: 25 })
@@ -192,6 +375,14 @@ function rejectV2(label, base, mutate) {
   const state = structuredClone(base)
   mutate(state)
   assert.equal(T.isValidStateV2(state), false, `v2 应拒绝：${label}`)
+  assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
+}
+
+function rejectV3(label, base, mutate) {
+  const state = structuredClone(base)
+  mutate(state)
+  assert.equal(T.isValidStateV3(state), false, `v3 应拒绝：${label}`)
+  assert.equal(T.isValidState(state), false, `isValidState 应拒绝：${label}`)
   assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
 }
 
@@ -308,26 +499,125 @@ const postImportText = (host, text) => callRoute(host, 'POST', '/api/focus-world
 // 1. v1 → v2 迁移与校验（正向）
 // ---------------------------------------------------------------------------
 
-test('1. 校验与迁移：有效 v2 通过；v1 fixture 完整迁移并保留所有用户数据', () => {
-  assert.equal(T.STATE_VERSION, 2)
-  assert.equal(T.isValidStateV2(engine.createInitialState(T0)), true)
+test('1. 校验与迁移：有效 v3 通过；v2→v3 与 v1→v3 保留全部用户数据并补齐 16 格', () => {
+  assert.equal(T.STATE_VERSION, 3)
+  assert.equal(T.APP_VERSION, '0.2.3')
+  assert.equal(MAX_PLOT_COUNT, 16)
+  const current = engine.createInitialState(T0)
+  assert.equal(current.schemaVersion, 3)
+  assert.equal(current.world.plots.length, 16)
+  assert.equal(T.isValidStateV3(current), true)
+  assert.equal(T.isValidState(current), true)
+  assert.equal(T.isValidStateV2(current), false)
+  assert.equal(T.isValidStateV1(current), false)
 
-  const v1 = makeV1State(T0)
-  assert.equal(T.isValidStateV1(v1), true)
-  assert.equal(T.isValidStateV2(v1), false)
-  assert.equal(T.isValidState(v1), false)
+  // 有效 v3 状态：返回深拷贝，不共享引用，不修改输入
+  const currentBefore = structuredClone(current)
+  const currentResult = T.validateAndMigrateState(current)
+  assert.equal(currentResult.ok, true)
+  assert.equal(currentResult.migratedFrom, 3)
+  assert.deepEqual(currentResult.state, currentBefore)
+  assert.notEqual(currentResult.state, current)
+  assert.deepEqual(current, currentBefore)
 
-  // v2 有效状态：返回深拷贝，不共享引用，不修改输入
-  const v2 = engine.createInitialState(T0)
-  const v2Before = structuredClone(v2)
+  // --- v2（0.2.2）→ v3 ---
+  const v2 = makeV2State(T0)
+  assert.equal(T.isValidStateV2(v2), true)
+  assert.equal(T.isValidStateV3(v2), false)
+  assert.equal(T.isValidState(v2), false)
+  const v2Original = structuredClone(v2)
   const v2Result = T.validateAndMigrateState(v2)
   assert.equal(v2Result.ok, true)
   assert.equal(v2Result.migratedFrom, 2)
-  assert.deepEqual(v2Result.state, v2Before)
-  assert.notEqual(v2Result.state, v2)
-  assert.deepEqual(v2, v2Before)
+  assert.deepEqual(v2, v2Original, 'v2 校验/迁移不应修改输入')
+  const migratedV2 = v2Result.state
+  assert.notEqual(migratedV2, v2)
+  assert.equal(migratedV2.schemaVersion, 3)
+  assert.equal(T.isValidStateV3(migratedV2), true)
+  assert.equal(T.isValidStateV2(migratedV2), false)
 
-  // v1 迁移
+  // 8 → 16 格：保留原 8 格数据，补齐 8 个空地块
+  assert.equal(migratedV2.world.plots.length, 16)
+  assert.deepEqual(migratedV2.world.plots.slice(0, 8), v2.world.plots)
+  for (let index = 8; index < 16; index += 1) {
+    assert.deepEqual(migratedV2.world.plots[index], EMPTY_PLOT)
+  }
+  // 保留 plotCount、金币、已购升级、作物、目的地、发现、统计
+  assert.equal(migratedV2.world.plotCount, 8)
+  assert.equal(migratedV2.world.coins, 555)
+  assert.deepEqual(migratedV2.world.purchasedUpgrades, V2_UPGRADE_IDS)
+  assert.deepEqual(migratedV2.world.unlockedCrops, V2_CROP_IDS)
+  assert.deepEqual(migratedV2.world.unlockedDestinations, ['near-forest', 'windbell-valley', 'firefly-marsh'])
+  assert.equal(migratedV2.world.lastDestinationId, 'firefly-marsh')
+  assert.deepEqual(migratedV2.world.discoveries, v2.world.discoveries)
+  assert.equal(Object.keys(migratedV2.world.discoveries).length, 24)
+  assert.deepEqual(migratedV2.world.stats, v2.world.stats)
+  // 设置：v2 值保留 + autoSeedRare:false
+  assert.deepEqual(migratedV2.settings, { ...v2.settings, autoSeedRare: false })
+  assert.equal(migratedV2.settings.autoSeedRare, false)
+  assert.equal(migratedV2.settings.capsuleDock, 'left')
+  // 未获得新作物 / 新升级
+  for (const cropId of V3_NEW_CROPS) {
+    assert.equal(migratedV2.world.unlockedCrops.includes(cropId), false)
+    assert.equal(
+      migratedV2.world.plots.some(plot => plot.cropId === cropId || plot.lastCropId === cropId),
+      false,
+    )
+  }
+  for (const upgradeId of V3_NEW_UPGRADE_IDS) {
+    assert.equal(migratedV2.world.purchasedUpgrades.includes(upgradeId), false)
+  }
+  // 会话/探险/历史/报告保留
+  assert.deepEqual(migratedV2.session, v2.session)
+  assert.deepEqual(migratedV2.expedition, v2.expedition)
+  assert.deepEqual(migratedV2.history, v2.history)
+  assert.deepEqual(migratedV2.pendingReport, v2.pendingReport)
+  // 幂等
+  const againV2 = T.validateAndMigrateState(migratedV2)
+  assert.equal(againV2.ok, true)
+  assert.equal(againV2.migratedFrom, 3)
+  assert.deepEqual(againV2.state, migratedV2)
+  // 迁移结果与输入不共享可变对象
+  migratedV2.world.plots[0].cropId = null
+  migratedV2.world.discoveries['firefly-marsh-01'].count = 99
+  migratedV2.history[0].harvest[0].count = 77
+  migratedV2.settings.capsulePos.x = 0.9
+  assert.equal(v2.world.plots[0].cropId, 'sprout')
+  assert.equal(v2.world.discoveries['firefly-marsh-01'].count, 1)
+  assert.equal(v2.history[0].harvest[0].count, 1)
+  assert.equal(v2.settings.capsulePos.x, 0.25)
+
+  // 0.2.1 的 v2 缺 capsuleDock：校验通过；迁移补 null 与 autoSeedRare:false
+  const oldV2 = makeOldV21V2State(T0)
+  assert.equal(T.isValidStateV2(oldV2), true)
+  assert.equal(Object.hasOwn(oldV2.settings, 'capsuleDock'), false)
+  const oldV2Result = T.validateAndMigrateState(oldV2)
+  assert.equal(oldV2Result.ok, true)
+  assert.equal(oldV2Result.migratedFrom, 2)
+  assert.equal(oldV2Result.state.schemaVersion, 3)
+  assert.equal(oldV2Result.state.settings.capsuleDock, null)
+  assert.equal(oldV2Result.state.settings.autoSeedRare, false)
+  assert.equal(oldV2Result.state.world.plots.length, 16)
+  assert.deepEqual(oldV2Result.state.world.plots.slice(0, 8), oldV2.world.plots)
+  assert.equal(T.isValidStateV3(oldV2Result.state), true)
+
+  // 直接迁移 helper：v1→v2 目标必须是真实 v2 形状（8 格、无 autoSeedRare、冻结内容）
+  const v1 = makeV1State(T0)
+  const v1ToV2 = T.migrateV1ToV2(v1)
+  assert.equal(v1ToV2.schemaVersion, 2)
+  assert.equal(v1ToV2.world.plots.length, 8)
+  assert.equal(Object.hasOwn(v1ToV2.settings, 'autoSeedRare'), false)
+  assert.equal(T.isValidStateV2(v1ToV2), true)
+  const v2ToV3 = T.migrateV2ToV3(v1ToV2)
+  assert.equal(v2ToV3.schemaVersion, 3)
+  assert.equal(v2ToV3.world.plots.length, 16)
+  assert.equal(v2ToV3.settings.autoSeedRare, false)
+  assert.equal(T.isValidStateV3(v2ToV3), true)
+
+  // --- v1（P0）→ v2 → v3 ---
+  assert.equal(T.isValidStateV1(v1), true)
+  assert.equal(T.isValidStateV2(v1), false)
+  assert.equal(T.isValidStateV3(v1), false)
   const original = structuredClone(v1)
   const result = T.validateAndMigrateState(v1)
   assert.equal(result.ok, true)
@@ -335,16 +625,17 @@ test('1. 校验与迁移：有效 v2 通过；v1 fixture 完整迁移并保留�
   assert.deepEqual(v1, original, '校验/迁移不应修改输入')
   const migrated = result.state
   assert.notEqual(migrated, v1)
-  assert.equal(migrated.schemaVersion, 2)
+  assert.equal(migrated.schemaVersion, 3)
   assert.equal(migrated.createdAt, v1.createdAt)
   assert.equal(migrated.lastSettledAt, v1.lastSettledAt)
   assert.equal(migrated.onboardingDone, v1.onboardingDone)
 
-  // 设置：P0 字段原样保留 + P1 字段默认值
+  // 设置：P0 字段原样保留 + v2 默认值 + autoSeedRare:false
   assert.deepEqual(migrated.settings, {
     defaultFocusMin: 15,
     autoBreak: false,
     autoReplant: false,
+    autoSeedRare: false,
     sound: false,
     notify: false,
     showCapsule: false,
@@ -361,13 +652,14 @@ test('1. 校验与迁移：有效 v2 通过；v1 fixture 完整迁移并保留�
   assert.equal(migrated.settings.capsulePos, null)
   assert.equal(migrated.settings.capsuleDock, null)
   assert.equal(migrated.settings.linkDshSession, false)
+  assert.equal(migrated.settings.autoSeedRare, false)
 
-  // 世界：金币/作物/发现/升级/历史/设置全部保留；plots 补齐 2 个空地块
+  // 世界：金币/作物/发现/升级/统计全部保留；plots 补齐到 16 格（v1 6 格 → 10 个空地块）
   assert.equal(migrated.world.coins, v1.world.coins)
   assert.equal(migrated.world.plotCount, 6)
-  assert.equal(migrated.world.plots.length, 8)
+  assert.equal(migrated.world.plots.length, 16)
   assert.deepEqual(migrated.world.plots.slice(0, 6), original.world.plots)
-  for (let index = 6; index < 8; index += 1) {
+  for (let index = 6; index < 16; index += 1) {
     assert.deepEqual(migrated.world.plots[index], EMPTY_PLOT)
   }
   assert.deepEqual(migrated.world.unlockedCrops, original.world.unlockedCrops)
@@ -386,11 +678,11 @@ test('1. 校验与迁移：有效 v2 通过；v1 fixture 完整迁移并保留�
   assert.deepEqual(migrated.pendingReport, original.pendingReport)
   assert.equal('flow' in migrated.pendingReport.events[0], false)
 
-  // 迁移结果通过 v2 严格校验，且可再次通过（幂等）
-  assert.equal(T.isValidStateV2(migrated), true)
+  // 迁移结果通过 v3 严格校验，且可再次通过（幂等）
+  assert.equal(T.isValidStateV3(migrated), true)
   const again = T.validateAndMigrateState(migrated)
   assert.equal(again.ok, true)
-  assert.equal(again.migratedFrom, 2)
+  assert.equal(again.migratedFrom, 3)
   assert.deepEqual(again.state, migrated)
 
   // 迁移结果与输入不共享可变对象
@@ -411,37 +703,63 @@ test('1. 校验与迁移：有效 v2 通过；v1 fixture 完整迁移并保留�
   assert.equal(T.isValidStateV1(pausedV1), true)
   const pausedMigrated = T.validateAndMigrateState(pausedV1)
   assert.equal(pausedMigrated.ok, true)
+  assert.equal(pausedMigrated.migratedFrom, 1)
   assert.equal(pausedMigrated.state.session.endsAt, null)
   assert.equal(pausedMigrated.state.session.pausedAt, T0 - 1000)
   assert.equal(pausedMigrated.state.session.remainingMs, 20 * MIN)
   assert.equal(pausedMigrated.state.expedition.returnsAt, T0 + 20 * MIN)
+  assert.equal(T.isValidStateV3(pausedMigrated.state), true)
 
-  // 暂停的 flow 会话迁移后仍有效
+  // 暂停的 flow 会话：v3 直接通过；转换为 v2 形状后 v2 也通过并迁移保留 flow
   const flowPaused = makeFlowBase()
   engine.settle(flowPaused, T0 + 6 * MIN)
   engine.pauseFocus(flowPaused, T0 + 6 * MIN)
+  assert.equal(T.isValidStateV3(flowPaused), true)
   assert.equal(T.validateAndMigrateState(flowPaused).ok, true)
+  const flowV2 = toV2(flowPaused)
+  assert.equal(T.isValidStateV2(flowV2), true)
+  const flowV2Result = T.validateAndMigrateState(flowV2)
+  assert.equal(flowV2Result.ok, true)
+  assert.equal(flowV2Result.migratedFrom, 2)
+  assert.equal(flowV2Result.state.session.flow, true)
+  assert.equal(flowV2Result.state.world.plots.length, 16)
+  assert.equal(T.isValidStateV3(flowV2Result.state), true)
+
+  // 未知 schemaVersion（4）一律拒绝
+  for (const base of [makeV1State(T0), makeV2State(T0), structuredClone(current)]) {
+    const unknown = { ...base, schemaVersion: 4 }
+    assert.equal(T.validateAndMigrateState(unknown).ok, false)
+  }
 })
 
 // ---------------------------------------------------------------------------
 // 2. v1 严格拒绝
 // ---------------------------------------------------------------------------
 
-test('2. v1 严格校验：非 P0 形状、P1 新内容、缺字段或多余字段一律拒绝', () => {
+test('2. v1 严格校验：非 P0 形状、v2/v3 新内容、缺字段或多余字段一律拒绝', () => {
   const cases = [
     ['缺少 schemaVersion', state => { delete state.schemaVersion }],
-    ['schemaVersion 未知', state => { state.schemaVersion = 3 }],
+    ['schemaVersion 未知', state => { state.schemaVersion = 4 }],
     ['plots 已补齐到 8（不是 v1 形状）', state => { state.world.plots.push(structuredClone(EMPTY_PLOT), structuredClone(EMPTY_PLOT)) }],
     ['plots 只有 5 块', state => { state.world.plots.pop() }],
     ['plotCount 为 7', state => { state.world.plotCount = 7 }],
     ['含新设置 ambientTrack', state => { state.settings.ambientTrack = 'off' }],
+    ['含 2A 设置 autoSeedRare', state => { state.settings.autoSeedRare = false }],
     ['设置缺 showCapsule', state => { delete state.settings.showCapsule }],
+    ['含新作物 radish（unlockedCrops）', state => { state.world.unlockedCrops.push('radish') }],
+    ['含新作物 glowgrass（地块）', state => { state.world.plots[1].cropId = 'glowgrass' }],
     ['含萤火湿地发现', state => { state.world.discoveries['firefly-marsh-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 } }],
     ['含 firefly-marsh 升级', state => { state.world.purchasedUpgrades.push('firefly-marsh') }],
     ['含 plot-7 升级', state => { state.world.purchasedUpgrades.push('plot-7') }],
+    ['含 plot-9 升级', state => { state.world.purchasedUpgrades.push('plot-9') }],
+    ['含 radish 升级', state => { state.world.purchasedUpgrades.push('radish') }],
+    ['含 berry 升级', state => { state.world.purchasedUpgrades.push('berry') }],
+    ['含 glowgrass 升级', state => { state.world.purchasedUpgrades.push('glowgrass') }],
     ['含装饰升级', state => { state.world.purchasedUpgrades.push('deco-lantern') }],
     ['解锁了 firefly-marsh 目的地', state => { state.world.unlockedDestinations.push('firefly-marsh') }],
     ['lastDestinationId 为 firefly-marsh', state => { state.world.lastDestinationId = 'firefly-marsh' }],
+    ['历史收获含新作物', state => { state.history[0].harvest[0].cropId = 'radish' }],
+    ['历史收获超过 6 条', state => { state.history[0].harvest = Array.from({ length: 7 }, () => ({ cropId: 'sprout', name: '晨芽', count: 1, gold: 12 })) }],
     ['历史记录带 flow 字段', state => { state.history[0].flow = false }],
     ['会话带 flow 字段', state => { state.session.flow = false }],
     ['报告事件带 flow 字段', state => { state.pendingReport.events[0].flow = false }],
@@ -466,10 +784,10 @@ test('2. v1 严格校验：非 P0 形状、P1 新内容、缺字段或多余字�
 })
 
 // ---------------------------------------------------------------------------
-// 3. v2 正向：引擎生命周期 / 老记录 / 全部新 id
+// 3. v3 正向：引擎生命周期 / 老记录 / 全部新 id
 // ---------------------------------------------------------------------------
 
-test('3. v2 正向：引擎全生命周期状态、缺省 flow 的老记录、全部新升级/目的地/发现 id 均通过', () => {
+test('3. v3 正向：引擎全生命周期状态、缺省 flow 的老记录、全部新升级/目的地/作物/发现 id 均通过', () => {
   const states = []
   const initial = engine.createInitialState(T0)
   states.push(['initial', structuredClone(initial)])
@@ -501,46 +819,65 @@ test('3. v2 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   states.push(['flow long break', structuredClone(flowLong)])
 
   for (const [label, state] of states) {
-    assert.equal(T.isValidStateV2(state), true, `引擎状态应通过校验：${label}`)
-    assert.equal(T.validateAndMigrateState(state).ok, true, `validateAndMigrateState：${label}`)
+    assert.equal(T.isValidStateV3(state), true, `引擎状态应通过 v3 校验：${label}`)
+    assert.equal(T.isValidState(state), true, `isValidState 应通过：${label}`)
+    assert.equal(T.isValidStateV2(state), false, `v3 引擎状态不应通过 v2 校验：${label}`)
+    const result = T.validateAndMigrateState(state)
+    assert.equal(result.ok, true, `validateAndMigrateState：${label}`)
+    assert.equal(result.migratedFrom, 3, `当前版本应报告 migratedFrom 3：${label}`)
   }
 
-  // v2 中缺省 flow 的历史/报告（老 P0 记录）仍按 fixed 处理
+  // v3 中缺省 flow 的历史/报告（老 P0/P1 记录）仍按 fixed 处理
   const legacyRecords = makeCompletedBase()
   delete legacyRecords.history[0].flow
   delete legacyRecords.pendingReport.events[0].flow
   assert.equal('flow' in legacyRecords.history[0], false)
   assert.equal('flow' in legacyRecords.pendingReport.events[0], false)
-  assert.equal(T.isValidStateV2(legacyRecords), true)
+  assert.equal(T.isValidStateV3(legacyRecords), true)
 
   // 固定会话 flow:false 与缺省 flow 都有效
   const fixedNoFlow = makeFixedBase()
   delete fixedNoFlow.session.flow
-  assert.equal(T.isValidStateV2(fixedNoFlow), true)
+  assert.equal(T.isValidStateV3(fixedNoFlow), true)
 
-  // 0.2.1 的 v2 老档没有 capsuleDock：仍通过校验，缺省按 null 处理（不迁移、不补键）
-  const oldV2 = engine.createInitialState(T0)
-  delete oldV2.settings.capsuleDock
-  assert.equal(T.isValidStateV2(oldV2), true)
-  const oldV2Result = T.validateAndMigrateState(oldV2)
-  assert.equal(oldV2Result.ok, true)
-  assert.equal(oldV2Result.migratedFrom, 2)
-  assert.deepEqual(oldV2Result.state, oldV2)
-  assert.equal(Object.hasOwn(oldV2Result.state.settings, 'capsuleDock'), false)
-  const oldV2Docked = engine.createInitialState(T0)
-  delete oldV2Docked.settings.capsuleDock
+  // v3 设置必填 capsuleDock 与 autoSeedRare（0.2.1 缺 capsuleDock 的 v2 由迁移补齐，见测试 1）
+  for (const key of ['capsuleDock', 'autoSeedRare']) {
+    const missing = engine.createInitialState(T0)
+    delete missing.settings[key]
+    assert.equal(T.isValidStateV3(missing), false, `v3 应要求设置 ${key}`)
+    assert.equal(T.validateAndMigrateState(missing).ok, false)
+  }
+  // 0.2.1 的 v2 状态经 updateSettings 补上 capsuleDock 后仍通过 v2 校验
+  const oldV2Docked = makeOldV21V2State(T0)
+  assert.equal(T.isValidStateV2(oldV2Docked), true)
   assert.deepEqual(engine.updateSettings(oldV2Docked, { capsuleDock: 'left' }), { ok: true })
   assert.equal(oldV2Docked.settings.capsuleDock, 'left')
   assert.equal(T.isValidStateV2(oldV2Docked), true)
-  assert.equal(T.isValidStateV2(engine.createInitialState(T0)), true)
+  assert.equal(T.isValidStateV3(oldV2Docked), false)
 
-  // 全部新升级、第三目的地、发现与暂停的固定会话
+  // 2A 设置 autoSeedRare：引擎 updateSettings 接受布尔值、拒绝非布尔
+  const settingsState = engine.createInitialState(T0)
+  assert.equal(settingsState.settings.autoSeedRare, false)
+  assert.equal(T.isValidStateV3(settingsState), true)
+  assert.deepEqual(engine.updateSettings(settingsState, { autoSeedRare: true }), { ok: true })
+  assert.equal(settingsState.settings.autoSeedRare, true)
+  assert.equal(T.isValidStateV3(settingsState), true)
+  assert.deepEqual(engine.updateSettings(settingsState, { autoSeedRare: 'yes' }), { ok: false, error: 'invalid-settings' })
+  assert.equal(settingsState.settings.autoSeedRare, true, '非法设置不应产生部分更新')
+
+  // 全部当前升级（22）、第三目的地、6 种作物、24 条发现与新设置
   const full = engine.createInitialState(T0)
-  full.world.plotCount = 8
-  full.world.unlockedCrops = ['sprout', 'gold', 'star']
+  full.world.plotCount = 16
+  full.world.unlockedCrops = [...CROP_ORDER]
+  assert.deepEqual([...full.world.unlockedCrops].sort(), Object.keys(CROPS).sort())
+  assert.equal(CROP_ORDER.length, 6)
   full.world.unlockedDestinations = [...DESTINATION_ORDER]
   full.world.lastDestinationId = 'firefly-marsh'
   full.world.purchasedUpgrades = [...UPGRADE_ORDER]
+  full.world.plots[0] = { cropId: 'radish', growthMs: 0, lastCropId: 'radish' }
+  full.world.plots[1] = { cropId: 'berry', growthMs: 0, lastCropId: 'berry' }
+  full.world.plots[2] = { cropId: 'glowgrass', growthMs: 0, lastCropId: 'glowgrass' }
+  full.world.plots[3] = { cropId: 'star', growthMs: 0, lastCropId: 'star' }
   full.world.discoveries = Object.fromEntries(
     DISCOVERIES.map(discovery => [discovery.id, { firstFoundAt: T0, lastFoundAt: T0, count: 1 }]),
   )
@@ -552,37 +889,70 @@ test('3. v2 正向：引擎全生命周期状态、缺省 flow 的老记录、�
     capsulePos: { x: 0, y: 1 },
     capsuleDock: 'right',
     linkDshSession: true,
+    autoSeedRare: true,
   }
-  assert.equal(full.world.purchasedUpgrades.length, 11)
-  assert.equal(T.isValidStateV2(full), true)
+  assert.equal(full.world.purchasedUpgrades.length, V3_UPGRADE_COUNT)
+  assert.equal(UPGRADE_ORDER.length, V3_UPGRADE_COUNT)
+  assert.equal(full.world.plots.length, 16)
+  assert.equal(T.isValidStateV3(full), true)
+  assert.equal(T.validateAndMigrateState(full).migratedFrom, 3)
 
-  // P0 迁移后的暂停固定会话（endsAt null）在 v2 中也有效
+  // v3 历史/报告允许新作物与 16 条收获（每个已解锁地块一条）
+  const allCrops = structuredClone(makeCompletedBase())
+  const sixCrops = CROP_ORDER.map((cropId, index) => ({
+    cropId,
+    name: CROPS[cropId].name,
+    count: index + 1,
+    gold: (index + 1) * CROPS[cropId].harvestGold,
+  }))
+  const sixteenHarvest = Array.from({ length: 16 }, (_, index) => ({ ...sixCrops[index % sixCrops.length] }))
+  allCrops.history[0].harvest = structuredClone(sixteenHarvest)
+  allCrops.pendingReport.events[0].harvest = structuredClone(sixteenHarvest)
+  const sixteenGold = sixteenHarvest.reduce((sum, item) => sum + item.gold, 0)
+  allCrops.history[0].harvestGold = sixteenGold
+  allCrops.pendingReport.events[0].harvestGold = sixteenGold
+  assert.equal(T.isValidStateV3(allCrops), true)
+  assert.equal(T.validateAndMigrateState(allCrops).ok, true)
+
+  // 暂停的固定会话（endsAt null）在 v3 中有效
   const pausedFixed = makeFixedBase()
   engine.settle(pausedFixed, T0 + 5 * MIN)
   engine.pauseFocus(pausedFixed, T0 + 5 * MIN)
   assert.equal(pausedFixed.session.endsAt, null)
-  assert.equal(T.isValidStateV2(pausedFixed), true)
+  assert.equal(T.isValidStateV3(pausedFixed), true)
 
   // 暂停的 flow 与 flow 目的地 firefly-marsh 有效
   const fireflyFlow = engine.createInitialState(T0)
   fireflyFlow.world.unlockedDestinations.push('firefly-marsh')
   engine.startFocus(fireflyFlow, T0, { mode: 'flow', destinationId: 'firefly-marsh' })
   engine.pauseFocus(fireflyFlow, T0 + MIN)
-  assert.equal(T.isValidStateV2(fireflyFlow), true)
+  assert.equal(T.isValidStateV3(fireflyFlow), true)
+
+  // v2 校验器同样支持 Flowtime（v2 形状、flow 字段与旧记录缺省 flow）
+  const v2Flow = toV2(makeFlowBase())
+  assert.equal(T.isValidStateV2(v2Flow), true)
+  assert.equal(T.validateAndMigrateState(v2Flow).migratedFrom, 2)
+  const v2FlowLegacy = toV2(makeCompletedBase())
+  delete v2FlowLegacy.history[0].flow
+  delete v2FlowLegacy.pendingReport.events[0].flow
+  assert.equal(T.isValidStateV2(v2FlowLegacy), true)
 })
 
 // ---------------------------------------------------------------------------
-// 4. v2 严格拒绝：设置 / 世界 / 地块
+// 4. v3 严格拒绝（设置 / 世界 / 地块）与 v2 历史内容冻结
 // ---------------------------------------------------------------------------
 
-test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越界、未知 id、多余字段全部拒绝', () => {
+test('4. v3 严格校验（设置/世界/地块）：缺失、未知枚举、越界、未知 id、多余字段全部拒绝；v2 拒绝新升级/新作物/16 格', () => {
   const initial = engine.createInitialState(T0)
 
   // --- 设置 ---
-  for (const key of ['ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'linkDshSession']) {
-    rejectV2(`设置缺 ${key}`, initial, state => { delete state.settings[key] })
+  for (const key of ['ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession', 'autoSeedRare']) {
+    rejectV3(`设置缺 ${key}`, initial, state => { delete state.settings[key] })
   }
   const settingsCases = [
+    ['autoSeedRare 非布尔（字符串）', state => { state.settings.autoSeedRare = 'true' }],
+    ['autoSeedRare 非布尔（数字）', state => { state.settings.autoSeedRare = 1 }],
+    ['autoSeedRare 非布尔（null）', state => { state.settings.autoSeedRare = null }],
     ['ambientTrack 未知', state => { state.settings.ambientTrack = 'metal' }],
     ['ambientTrack 非字符串', state => { state.settings.ambientTrack = null }],
     ['ambientVolume 小于 0', state => { state.settings.ambientVolume = -0.01 }],
@@ -617,7 +987,7 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['设置是数组', state => { state.settings = [] }],
     ['设置缺 P0 字段', state => { delete state.settings.sound }],
   ]
-  for (const [label, mutate] of settingsCases) rejectV2(label, initial, mutate)
+  for (const [label, mutate] of settingsCases) rejectV3(label, initial, mutate)
 
   // --- 世界 / 地块 / 发现 ---
   const worldCases = [
@@ -626,10 +996,10 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['金币是字符串', state => { state.world.coins = '30' }],
     ['金币 NaN', state => { state.world.coins = Number.NaN }],
     ['plotCount 为 0', state => { state.world.plotCount = 0 }],
-    ['plotCount 为 9', state => { state.world.plotCount = 9 }],
+    ['plotCount 为 17', state => { state.world.plotCount = 17 }],
     ['plotCount 非整数', state => { state.world.plotCount = 4.5 }],
-    ['plots 长度 7', state => { state.world.plots.pop() }],
-    ['plots 长度 9', state => { state.world.plots.push(structuredClone(EMPTY_PLOT)) }],
+    ['plots 长度 15', state => { state.world.plots.pop() }],
+    ['plots 长度 17', state => { state.world.plots.push(structuredClone(EMPTY_PLOT)) }],
     ['plots 非数组', state => { state.world.plots = {} }],
     ['地块多字段', state => { state.world.plots[2].extra = 1 }],
     ['地块未知作物', state => { state.world.plots[2].cropId = 'tomato' }],
@@ -644,7 +1014,8 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['unlockedDestinations 重复', state => { state.world.unlockedDestinations.push('near-forest') }],
     ['lastDestinationId 未知', state => { state.world.lastDestinationId = 'moon' }],
     ['lastDestinationId 为 null', state => { state.world.lastDestinationId = null }],
-    ['purchasedUpgrades 未知', state => { state.world.purchasedUpgrades.push('plot-9') }],
+    ['purchasedUpgrades 未知', state => { state.world.purchasedUpgrades.push('plot-17') }],
+    ['purchasedUpgrades 不是当前升级', state => { state.world.purchasedUpgrades.push('tomato-seeds') }],
     ['purchasedUpgrades 重复', state => { state.world.purchasedUpgrades = ['plot-5', 'plot-5'] }],
     ['purchasedUpgrades 未解锁的装饰名', state => { state.world.purchasedUpgrades.push('deco-unknown') }],
     ['discoveries 非对象', state => { state.world.discoveries = [] }],
@@ -662,7 +1033,7 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['stats 字符串', state => { state.world.stats.totalHarvestGold = '0' }],
     ['stats 非对象', state => { state.world.stats = null }],
   ]
-  for (const [label, mutate] of worldCases) rejectV2(label, initial, mutate)
+  for (const [label, mutate] of worldCases) rejectV3(label, initial, mutate)
 
   // 未知顶层/缺失顶层字段
   for (const [label, mutate] of [
@@ -670,8 +1041,9 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['缺 onboardingDone', state => { delete state.onboardingDone }],
     ['createdAt 字符串', state => { state.createdAt = 'x' }],
     ['lastSettledAt NaN', state => { state.lastSettledAt = Number.NaN }],
-    ['schemaVersion 3', state => { state.schemaVersion = 3 }],
-    ['schemaVersion 1（v2 形状）', state => { state.schemaVersion = 1 }],
+    ['schemaVersion 4（未知）', state => { state.schemaVersion = 4 }],
+    ['schemaVersion 2（v3 形状）', state => { state.schemaVersion = 2 }],
+    ['schemaVersion 1（v3 形状）', state => { state.schemaVersion = 1 }],
     ['session 字符串', state => { state.session = 'none' }],
     ['history 非数组', state => { state.history = {} }],
     ['pendingReport 数组', state => { state.pendingReport = [] }],
@@ -679,15 +1051,83 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['expedition 缺字段', state => { state.expedition = { id: 'e' } }],
     ['onboardingDone 非布尔', state => { state.onboardingDone = 1 }],
   ]) {
-    rejectV2(label, initial, mutate)
+    rejectV3(label, initial, mutate)
   }
+
+  // --- v2 历史内容集冻结：v2 不接受 2A 新增升级、新作物、16 格或 autoSeedRare ---
+  const v2Base = makeV2State(T0)
+  assert.equal(T.isValidStateV2(v2Base), true)
+  assert.equal(T.isValidStateV3(v2Base), false)
+  for (const upgradeId of V3_NEW_UPGRADE_IDS) {
+    rejectV2(`v2 含新升级 ${upgradeId}`, v2Base, state => { state.world.purchasedUpgrades.push(upgradeId) })
+  }
+  for (const cropId of V3_NEW_CROPS) {
+    rejectV2(`v2 unlockedCrops 含新作物 ${cropId}`, v2Base, state => { state.world.unlockedCrops.push(cropId) })
+    rejectV2(`v2 地块 cropId 为新作物 ${cropId}`, v2Base, state => { state.world.plots[1].cropId = cropId })
+    rejectV2(`v2 地块 lastCropId 为新作物 ${cropId}`, v2Base, state => { state.world.plots[1].lastCropId = cropId })
+  }
+  rejectV2('v2 plotCount 为 9', v2Base, state => { state.world.plotCount = 9 })
+  rejectV2('v2 plotCount 为 16', v2Base, state => { state.world.plotCount = 16 })
+  rejectV2('v2 plots 长度 16', v2Base, state => {
+    state.world.plots.push(...Array.from({ length: 8 }, () => structuredClone(EMPTY_PLOT)))
+  })
+  rejectV2('v2 plots 长度 7', v2Base, state => { state.world.plots.pop() })
+  rejectV2('v2 设置含 autoSeedRare', v2Base, state => { state.settings.autoSeedRare = false })
+  rejectV2('v2 设置缺 capsuleDock 之外的新键', v2Base, state => { state.settings.extra = true })
+  // v2 接受自己的全部升级/发现/目的地/缺 capsuleDock（0.2.1 老档）
+  const v2NoDock = makeOldV21V2State(T0)
+  assert.equal(Object.hasOwn(v2NoDock.settings, 'capsuleDock'), false)
+  assert.equal(T.isValidStateV2(v2NoDock), true)
+  assert.equal(T.validateAndMigrateState(v2NoDock).migratedFrom, 2)
+  for (const upgradeId of ['plot-8', 'star', 'windbell-valley', 'firefly-marsh', 'deco-lantern', 'deco-mailbox']) {
+    assert.equal(V2_UPGRADE_IDS.includes(upgradeId), true)
+    assert.equal(v2Base.world.purchasedUpgrades.includes(upgradeId), true)
+  }
+  // 历史内容表本身：v1/v2 冻结，v3 对应当前规则
+  assert.deepEqual([...T.CONTENT_BY_VERSION[1].upgrades].sort(), [...V1_UPGRADE_IDS].sort())
+  assert.equal(T.CONTENT_BY_VERSION[1].maxPlots, 6)
+  assert.equal(T.CONTENT_BY_VERSION[1].plotsLength, 6)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[1].crops].sort(), [...V1_CROP_IDS].sort())
+  assert.equal(T.CONTENT_BY_VERSION[1].crops.has('radish'), false)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[2].upgrades].sort(), [...V2_UPGRADE_IDS].sort())
+  assert.equal(T.CONTENT_BY_VERSION[2].maxPlots, 8)
+  assert.equal(T.CONTENT_BY_VERSION[2].plotsLength, 8)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[2].crops].sort(), [...V2_CROP_IDS].sort())
+  assert.equal(T.CONTENT_BY_VERSION[2].crops.has('radish'), false)
+  assert.equal(T.CONTENT_BY_VERSION[2].upgrades.has('plot-9'), false)
+  assert.equal(T.CONTENT_BY_VERSION[2].upgrades.has('glowgrass'), false)
+  assert.equal(T.CONTENT_BY_VERSION[3].maxPlots, MAX_PLOT_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[3].plotsLength, 16)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[3].upgrades].sort(), [...UPGRADE_ORDER].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[3].crops].sort(), [...CROP_ORDER].sort())
+  assert.equal(T.CONTENT_BY_VERSION[3].crops.has('glowgrass'), true)
+
+  // v2 历史/报告同样不接受新作物或超过 8 条收获
+  const v2Completed = toV2(makeCompletedBase())
+  assert.equal(T.isValidStateV2(v2Completed), true)
+  for (const cropId of V3_NEW_CROPS) {
+    rejectV2(`v2 历史收获含新作物 ${cropId}`, v2Completed, state => { state.history[0].harvest[0].cropId = cropId })
+    rejectV2(`v2 报告收获含新作物 ${cropId}`, v2Completed, state => {
+      state.pendingReport.events[0].harvest[0].cropId = cropId
+    })
+  }
+  const nineHarvest = Array.from({ length: 9 }, () => ({ cropId: 'sprout', name: '晨芽', count: 1, gold: 12 }))
+  const eightHarvest = nineHarvest.slice(0, 8)
+  rejectV2('v2 历史收获 9 条', v2Completed, state => { state.history[0].harvest = structuredClone(nineHarvest) })
+  rejectV2('v2 报告收获 9 条', v2Completed, state => {
+    state.pendingReport.events[0].harvest = structuredClone(nineHarvest)
+  })
+  const v2Eight = structuredClone(v2Completed)
+  v2Eight.history[0].harvest = structuredClone(eightHarvest)
+  v2Eight.pendingReport.events[0].harvest = structuredClone(eightHarvest)
+  assert.equal(T.isValidStateV2(v2Eight), true, 'v2 允许 8 条收获')
 })
 
 // ---------------------------------------------------------------------------
-// 5. v2 严格拒绝：会话 / 探险
+// 5. v3 严格拒绝：会话 / 探险（v2 Flowtime 形状同样校验）
 // ---------------------------------------------------------------------------
 
-test('5. v2 严格校验（会话/探险）：flow 允许 null 形状，fixed/break 仍要求有限数字且禁止未知枚举', () => {
+test('5. v3 严格校验（会话/探险）：flow 允许 null 形状，fixed/break 仍要求有限数字且禁止未知枚举；v2 flow 形状同样支持', () => {
   const fixedActive = makeFixedBase()
   const fixedPausedState = makeFixedBase()
   engine.settle(fixedPausedState, T0 + 5 * MIN)
@@ -729,7 +1169,7 @@ test('5. v2 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
     }],
     ['pausedAt 字符串', state => { state.session.pausedAt = 'now' }],
     ['startedAt 非数字', state => { state.session.startedAt = String(state.session.startedAt) }],
-  ]) rejectV2(label, fixedActive, mutate)
+  ]) rejectV3(label, fixedActive, mutate)
 
   for (const [label, mutate] of [
     ['暂停但 endsAt 非 null', state => { state.session.endsAt = T0 + 25 * MIN }],
@@ -742,7 +1182,7 @@ test('5. v2 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
       state.session.plannedMs = 25 * MIN
       state.session.remainingMs = 20 * MIN
     }],
-  ]) rejectV2(label, fixedPausedState, mutate)
+  ]) rejectV3(label, fixedPausedState, mutate)
 
   // --- Flowtime 专注 ---
   for (const [label, mutate] of [
@@ -760,14 +1200,14 @@ test('5. v2 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
     ['pausedAt 为字符串', state => { state.session.pausedAt = 'x' }],
     ['kind 为 break', state => { state.session.kind = 'break' }],
     ['id 不是字符串', state => { state.session.id = 42 }],
-  ]) rejectV2(label, flowActive, mutate)
+  ]) rejectV3(label, flowActive, mutate)
 
   for (const [label, mutate] of [
     ['暂停 flow 但 plannedMs 为数字', state => { state.session.plannedMs = 0 }],
     ['暂停 flow 但 flow=false', state => { state.session.flow = false }],
     ['暂停 flow 但 pausedAt 缺失', state => { delete state.session.pausedAt }],
     ['暂停 flow 但 elapsedMs 为负', state => { state.session.elapsedMs = -1 }],
-  ]) rejectV2(label, flowPausedState, mutate)
+  ]) rejectV3(label, flowPausedState, mutate)
 
   // --- 休息会话 ---
   for (const [label, mutate] of [
@@ -785,7 +1225,7 @@ test('5. v2 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
     ['kind 为 idle', state => { state.session.kind = 'idle' }],
     ['多余字段', state => { state.session.extra = 1 }],
     ['缺 label', state => { delete state.session.label }],
-  ]) rejectV2(label, breakState, mutate)
+  ]) rejectV3(label, breakState, mutate)
 
   // --- 探险 ---
   for (const [label, mutate] of [
@@ -796,15 +1236,32 @@ test('5. v2 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
     ['id 为空', state => { state.expedition.id = '' }],
     ['startedAt 字符串', state => { state.expedition.startedAt = 'x' }],
     ['缺 returnsAt', state => { delete state.expedition.returnsAt }],
-  ]) rejectV2(label, fixedActive, mutate)
-  // v2 中 flow 的 returnsAt 为 null 有效（已在测试 3 覆盖）
+  ]) rejectV3(label, fixedActive, mutate)
+
+  // --- v2 形状：Flowtime 与缺省 flow 的固定会话同样有效；畸形 flow 仍拒绝 ---
+  const flowV2 = toV2(flowActive)
+  assert.equal(T.isValidStateV2(flowV2), true)
+  rejectV2('v2 flow 会话缺少 flow', flowV2, state => { delete state.session.flow })
+  rejectV2('v2 flow 会话 plannedMs 为数字', flowV2, state => { state.session.plannedMs = 25 * MIN })
+  rejectV2('v2 flow 会话 remainingMs 为数字', flowV2, state => { state.session.remainingMs = 25 * MIN })
+  rejectV2('v2 flow 会话 flow=false', flowV2, state => { state.session.flow = false })
+  rejectV2('v2 flow 会话 flow 非布尔', flowV2, state => { state.session.flow = 'true' })
+  const flowPausedV2 = toV2(flowPausedState)
+  assert.equal(T.isValidStateV2(flowPausedV2), true)
+  rejectV2('v2 暂停 flow 缺 pausedAt', flowPausedV2, state => { delete state.session.pausedAt })
+  const fixedV2 = toV2(fixedActive)
+  assert.equal(T.isValidStateV2(fixedV2), true)
+  const fixedV2NoFlow = structuredClone(fixedV2)
+  delete fixedV2NoFlow.session.flow
+  assert.equal(T.isValidStateV2(fixedV2NoFlow), true)
+  // v3 中 flow 的 returnsAt 为 null 有效（已在测试 3 覆盖）
 })
 
 // ---------------------------------------------------------------------------
 // 6. v2 严格拒绝：历史 / 报告 / 原型污染
 // ---------------------------------------------------------------------------
 
-test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝，不接受任意对象', () => {
+test('6. v3 严格校验（历史/报告/原型污染）：畸形条目被拒绝，不接受任意对象；新作物与 16 条收获上限', () => {
   const completed = makeCompletedBase()
   const flowCompleted = makeFlowCompletedBase()
   const fixedEntry = completed.history[0]
@@ -812,6 +1269,31 @@ test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   assert.ok(fixedEntry.discoveries.length >= 1)
   assert.equal(flowCompleted.history[0].flow, true)
   assert.equal(flowCompleted.history[0].plannedMs, null)
+
+  // v3 接受 2A 新作物（radish/berry/glowgrass）与 16 条收获
+  const newCropHarvest = [
+    { cropId: 'radish', name: CROPS.radish.name, count: 1, gold: 30 },
+    { cropId: 'berry', name: CROPS.berry.name, count: 2, gold: 168 },
+    { cropId: 'glowgrass', name: CROPS.glowgrass.name, count: 1, gold: 200 },
+    { cropId: 'star', name: CROPS.star.name, count: 1, gold: 85 },
+  ]
+  const withNewCrops = structuredClone(completed)
+  withNewCrops.history[0].harvest = structuredClone(newCropHarvest)
+  withNewCrops.history[0].harvestGold = 483
+  withNewCrops.pendingReport.events[0].harvest = structuredClone(newCropHarvest)
+  withNewCrops.pendingReport.events[0].harvestGold = 483
+  assert.equal(T.isValidStateV3(withNewCrops), true, 'v3 历史/报告应接受新作物')
+  assert.equal(T.validateAndMigrateState(withNewCrops).ok, true)
+  const sixteenHarvest = Array.from({ length: 16 }, (_, index) => ({
+    cropId: CROP_ORDER[index % CROP_ORDER.length],
+    name: CROPS[CROP_ORDER[index % CROP_ORDER.length]].name,
+    count: 1,
+    gold: 10,
+  }))
+  const withSixteen = structuredClone(completed)
+  withSixteen.history[0].harvest = structuredClone(sixteenHarvest)
+  withSixteen.pendingReport.events[0].harvest = structuredClone(sixteenHarvest)
+  assert.equal(T.isValidStateV3(withSixteen), true, 'v3 允许 16 条收获（每格一条）')
 
   // --- 历史 ---
   for (const [label, mutate] of [
@@ -825,6 +1307,9 @@ test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['focusedMs 为负', state => { state.history[0].focusedMs = -1 }],
     ['harvest 非数组', state => { state.history[0].harvest = 'none' }],
     ['harvest 未知作物', state => { state.history[0].harvest[0].cropId = 'tomato' }],
+    ['harvest 超过 16 条', state => {
+      state.history[0].harvest = Array.from({ length: 17 }, () => ({ cropId: 'sprout', name: '晨芽', count: 1, gold: 12 }))
+    }],
     ['harvest count 为 0', state => { state.history[0].harvest[0].count = 0 }],
     ['harvest gold 为负', state => { state.history[0].harvest[0].gold = -1 }],
     ['harvest 多余字段', state => { state.history[0].harvest[0].extra = 1 }],
@@ -846,14 +1331,14 @@ test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['历史超过 50 条', state => { state.history = Array.from({ length: 51 }, () => structuredClone(fixedEntry)) }],
     ['历史条目非对象', state => { state.history = ['not-an-object'] }],
     ['历史缺 discoveries', state => { delete state.history[0].discoveries }],
-  ]) rejectV2(label, completed, mutate)
+  ]) rejectV3(label, completed, mutate)
 
   for (const [label, mutate] of [
     ['flow 历史 plannedMs 为数字', state => { state.history[0].plannedMs = 20 * MIN }],
     ['flow 历史 flow=false', state => { state.history[0].flow = false }],
     ['flow 历史 status 未知', state => { state.history[0].status = 'done' }],
-  ]) rejectV2(label, flowCompleted, mutate)
-  assert.equal(T.isValidStateV2(flowCompleted), true)
+  ]) rejectV3(label, flowCompleted, mutate)
+  assert.equal(T.isValidStateV3(flowCompleted), true)
 
   // --- 报告 ---
   for (const [label, mutate] of [
@@ -868,6 +1353,9 @@ test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['报告 destinationId 未知', state => { state.pendingReport.events[0].destinationId = 'moon' }],
     ['报告 destinationName 非字符串', state => { state.pendingReport.events[0].destinationName = 1 }],
     ['报告 harvest 畸形', state => { state.pendingReport.events[0].harvest = [{ cropId: 'tomato', name: 'x', count: 1, gold: 1 }] }],
+    ['报告 harvest 超过 16 条', state => {
+      state.pendingReport.events[0].harvest = Array.from({ length: 17 }, () => ({ cropId: 'sprout', name: '晨芽', count: 1, gold: 12 }))
+    }],
     ['报告 discoveries 非数组', state => { state.pendingReport.events[0].discoveries = {} }],
     ['报告发现 text 缺失', state => { delete state.pendingReport.events[0].discoveries[0].text }],
     ['报告发现 destinationId 未知', state => { state.pendingReport.events[0].discoveries[0].destinationId = 'moon' }],
@@ -890,20 +1378,40 @@ test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝
       state.pendingReport.events = [{ type: 'harvest', at: T0, harvest: [] }]
     }],
     ['报告缺 pendingReport', state => { delete state.pendingReport }],
-  ]) rejectV2(label, completed, mutate)
+  ]) rejectV3(label, completed, mutate)
 
   for (const [label, mutate] of [
     ['flow 报告 plannedMs 为数字', state => { state.pendingReport.events[0].plannedMs = 20 * MIN }],
     ['flow 报告 flow=false', state => { state.pendingReport.events[0].flow = false }],
     ['flow 报告 flow 非布尔', state => { state.pendingReport.events[0].flow = 'yes' }],
-  ]) rejectV2(label, flowCompleted, mutate)
-  assert.equal(T.isValidStateV2(flowCompleted), true)
+  ]) rejectV3(label, flowCompleted, mutate)
+  assert.equal(T.isValidStateV3(flowCompleted), true)
 
-  // 固定记录缺省 flow 的 v2 状态有效（测试 3 已覆盖），flow=false 也有效
+  // 固定记录缺省 flow 的 v3 状态有效（测试 3 已覆盖），flow=false 也有效
   const fixedWithFalse = makeCompletedBase()
   assert.equal(fixedWithFalse.history[0].flow, false)
   assert.equal(fixedWithFalse.pendingReport.events[0].flow, false)
-  assert.equal(T.isValidStateV2(fixedWithFalse), true)
+  assert.equal(T.isValidStateV3(fixedWithFalse), true)
+
+  // --- v2 形状的 flow 历史/报告同样支持；老记录缺省 flow 仍有效 ---
+  const flowCompletedV2 = toV2(flowCompleted)
+  assert.equal(T.isValidStateV2(flowCompletedV2), true)
+  for (const [label, mutate] of [
+    ['v2 flow 历史 plannedMs 为数字', state => { state.history[0].plannedMs = 20 * MIN }],
+    ['v2 flow 历史 flow=false', state => { state.history[0].flow = false }],
+    ['v2 flow 报告 plannedMs 为数字', state => { state.pendingReport.events[0].plannedMs = 20 * MIN }],
+    ['v2 flow 报告 flow=false', state => { state.pendingReport.events[0].flow = false }],
+    ['v2 flow 报告 flow 非布尔', state => { state.pendingReport.events[0].flow = 'yes' }],
+  ]) rejectV2(label, flowCompletedV2, mutate)
+  const legacyV2 = toV2(completed)
+  delete legacyV2.history[0].flow
+  delete legacyV2.pendingReport.events[0].flow
+  assert.equal(T.isValidStateV2(legacyV2), true)
+  // v2 历史/报告拒绝新作物
+  for (const cropId of V3_NEW_CROPS) {
+    rejectV2(`v2 历史含新作物 ${cropId}`, legacyV2, state => { state.history[0].harvest[0].cropId = cropId })
+    rejectV2(`v2 报告含新作物 ${cropId}`, legacyV2, state => { state.pendingReport.events[0].harvest[0].cropId = cropId })
+  }
 
   // --- 原型污染键：JSON.parse 产生的自有 __proto__/constructor/prototype 必须被拒绝 ---
   const serialized = JSON.stringify(engine.createInitialState(T0))
@@ -914,71 +1422,147 @@ test('6. v2 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   ]
   for (const text of injected) {
     const parsed = JSON.parse(text)
-    assert.equal(T.isValidStateV2(parsed), false, '带原型污染键的状态应被拒绝')
+    assert.equal(T.isValidStateV3(parsed), false, '带原型污染键的状态应被拒绝')
     assert.equal(T.validateAndMigrateState(parsed).ok, false)
     assert.equal(({}).polluted, undefined)
     assert.equal(Object.prototype.polluted, undefined)
   }
   // 正常 JSON 往返仍有效
-  assert.equal(T.isValidStateV2(JSON.parse(serialized)), true)
+  assert.equal(T.isValidStateV3(JSON.parse(serialized)), true)
 })
 
 // ---------------------------------------------------------------------------
 // 7. 持久化：v1 迁移备份 / .bak 恢复 / 损坏隔离
 // ---------------------------------------------------------------------------
 
-test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可恢复 v1/v2；损坏主文件被隔离', async () => {
+test('7. 持久化：v1/v2 读取迁移前先写 state.v<版本>-* 安全副本；.bak 可恢复旧版/当前版；损坏主文件被隔离', async () => {
   await withProfile(async ({ dataDir }) => {
     const paths = T.statePaths()
     assert.equal(paths.dir, dataDir)
+    const resetDir = () => {
+      removePath(dataDir)
+      mkdirSync(dataDir, { recursive: true })
+    }
 
-    // (a) 首次运行：新 v2 存档
+    // (a) 首次运行：新 v3 存档（16 格）
     const first = T.loadState()
     assert.equal(first.loadedFrom, 'new')
     assert.equal(first.migratedFrom, null)
-    assert.equal(first.state.schemaVersion, 2)
-    assert.equal(first.state.world.plots.length, 8)
-    assert.equal(T.isValidStateV2(first.state), true)
+    assert.equal(first.state.schemaVersion, 3)
+    assert.equal(first.state.world.plots.length, 16)
+    assert.equal(T.isValidStateV3(first.state), true)
     T.saveState(first.state)
-    assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV3(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(existsSync(paths.backup), false)
-    removePath(dataDir)
-    mkdirSync(dataDir, { recursive: true })
+    resetDir()
 
     // (b) v1 主文件：loadState 迁移 + 写 v1 安全副本，但此刻不覆盖原 state.json
     const v1 = makeV1State(T0)
     writeJsonFile(paths.state, v1)
-    const loaded = T.loadState()
-    assert.equal(loaded.loadedFrom, 'state')
-    assert.equal(loaded.migratedFrom, 1)
-    assert.equal(loaded.state.schemaVersion, 2)
-    assert.equal(loaded.state.world.plots.length, 8)
-    assert.equal(loaded.state.world.coins, v1.world.coins)
+    const loadedV1 = T.loadState()
+    assert.equal(loadedV1.loadedFrom, 'state')
+    assert.equal(loadedV1.migratedFrom, 1)
+    assert.equal(loadedV1.state.schemaVersion, 3)
+    assert.equal(loadedV1.state.world.plots.length, 16)
+    assert.equal(loadedV1.state.world.plotCount, 6)
+    assert.equal(loadedV1.state.world.coins, v1.world.coins)
     const v1Backups = listFiles(dataDir, /^state\.v1-.*\.json$/)
     assert.equal(v1Backups.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v1Backups[0]), 'utf8')), v1)
     assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v1, 'loadState 不应在写备份前覆盖原 v1 文件')
+    assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
 
-    // saveState 后：主文件 v2；.bak 是覆盖前的 v1；安全副本仍在
-    T.saveState(loaded.state)
-    const savedV2 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(T.isValidStateV2(savedV2), true)
-    assert.equal(savedV2.schemaVersion, 2)
-    assert.equal(savedV2.world.plots.length, 8)
-    assert.equal(savedV2.world.discoveries['windbell-valley-02'].count, 2)
+    // saveState 后：主文件 v3；.bak 是覆盖前的 v1；安全副本仍在
+    T.saveState(loadedV1.state)
+    const savedFromV1 = JSON.parse(readFileSync(paths.state, 'utf8'))
+    assert.equal(T.isValidStateV3(savedFromV1), true)
+    assert.equal(savedFromV1.schemaVersion, 3)
+    assert.equal(savedFromV1.world.plots.length, 16)
+    assert.equal(savedFromV1.world.plotCount, 6)
+    assert.equal(savedFromV1.settings.autoSeedRare, false)
+    assert.equal(savedFromV1.settings.capsuleDock, null)
+    assert.equal(savedFromV1.world.discoveries['windbell-valley-02'].count, 2)
     assert.equal(T.isValidStateV1(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 1)
+    resetDir()
 
-    // (c) 主文件损坏 + .bak 为有效 v1：隔离损坏主文件，从 .bak 迁移并写安全副本
-    removePath(dataDir)
-    mkdirSync(dataDir, { recursive: true })
+    // (c) v2 主文件：loadState 迁移 + 写 v2 安全副本，但此刻不覆盖原 state.json
+    const v2 = makeV2State(T0)
+    writeJsonFile(paths.state, v2)
+    const loadedV2 = T.loadState()
+    assert.equal(loadedV2.loadedFrom, 'state')
+    assert.equal(loadedV2.migratedFrom, 2)
+    assert.equal(loadedV2.state.schemaVersion, 3)
+    assert.equal(loadedV2.state.world.plots.length, 16)
+    assert.equal(loadedV2.state.world.plotCount, 8)
+    assert.equal(loadedV2.state.world.coins, 555)
+    assert.deepEqual(loadedV2.state.world.plots.slice(0, 8), v2.world.plots)
+    for (let index = 8; index < 16; index += 1) {
+      assert.deepEqual(loadedV2.state.world.plots[index], EMPTY_PLOT)
+    }
+    assert.deepEqual(loadedV2.state.world.purchasedUpgrades, V2_UPGRADE_IDS)
+    assert.deepEqual(loadedV2.state.world.unlockedCrops, V2_CROP_IDS)
+    assert.equal(Object.keys(loadedV2.state.world.discoveries).length, 24)
+    assert.deepEqual(loadedV2.state.world.stats, v2.world.stats)
+    assert.deepEqual(loadedV2.state.settings, { ...v2.settings, autoSeedRare: false })
+    assert.equal(loadedV2.state.settings.autoSeedRare, false)
+    assert.equal(loadedV2.state.settings.capsuleDock, 'left')
+    assert.equal(loadedV2.state.settings.ambientTrack, 'rain')
+    assert.deepEqual(loadedV2.state.session, v2.session)
+    assert.deepEqual(loadedV2.state.expedition, v2.expedition)
+    assert.deepEqual(loadedV2.state.history, v2.history)
+    assert.deepEqual(loadedV2.state.pendingReport, v2.pendingReport)
+    const v2Backups = listFiles(dataDir, /^state\.v2-.*\.json$/)
+    assert.equal(v2Backups.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v2Backups[0]), 'utf8')), v2)
+    assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
+    assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v2, 'loadState 不应在写备份前覆盖原 v2 文件')
+
+    // saveState 后：主文件 v3；.bak 是覆盖前的 v2；安全副本仍在
+    T.saveState(loadedV2.state)
+    const savedFromV2 = JSON.parse(readFileSync(paths.state, 'utf8'))
+    assert.equal(T.isValidStateV3(savedFromV2), true)
+    assert.equal(savedFromV2.schemaVersion, 3)
+    assert.equal(savedFromV2.world.plots.length, 16)
+    const v2Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
+    assert.equal(T.isValidStateV2(v2Bak), true)
+    assert.equal(v2Bak.schemaVersion, 2)
+    assert.deepEqual(v2Bak, v2)
+    assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 1)
+    resetDir()
+
+    // (c2) 0.2.1 的 v2 主文件缺 capsuleDock：迁移补齐为 null；安全副本保留原样
+    const oldV2 = makeOldV21V2State(T0)
+    writeJsonFile(paths.state, oldV2)
+    const loadedOldV2 = T.loadState()
+    assert.equal(loadedOldV2.loadedFrom, 'state')
+    assert.equal(loadedOldV2.migratedFrom, 2)
+    assert.equal(loadedOldV2.state.settings.capsuleDock, null)
+    assert.equal(loadedOldV2.state.settings.autoSeedRare, false)
+    assert.equal(loadedOldV2.state.world.plots.length, 16)
+    const oldV2Backups = listFiles(dataDir, /^state\.v2-.*\.json$/)
+    assert.equal(oldV2Backups.length, 1)
+    const oldV2Backup = JSON.parse(readFileSync(join(dataDir, oldV2Backups[0]), 'utf8'))
+    assert.equal(Object.hasOwn(oldV2Backup.settings, 'capsuleDock'), false)
+    assert.deepEqual(oldV2Backup, oldV2)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 0)
+    // 升级后第一次设置贴边即可持久化该字段
+    assert.deepEqual(engine.updateSettings(loadedOldV2.state, { capsuleDock: 'left' }), { ok: true })
+    T.saveState(loadedOldV2.state)
+    const savedDock = JSON.parse(readFileSync(paths.state, 'utf8'))
+    assert.equal(savedDock.settings.capsuleDock, 'left')
+    assert.equal(T.isValidStateV3(savedDock), true)
+    resetDir()
+
+    // (d) 主文件损坏 + .bak 为有效 v1：隔离损坏主文件，从 .bak 迁移并写 v1 安全副本
     writeFileSync(paths.state, '{not valid json', 'utf8')
     const backupV1 = makeV1State(T0)
     writeJsonFile(paths.backup, backupV1)
     const recovered = T.loadState()
     assert.equal(recovered.loadedFrom, 'backup')
     assert.equal(recovered.migratedFrom, 1)
-    assert.equal(recovered.state.schemaVersion, 2)
+    assert.equal(recovered.state.schemaVersion, 3)
+    assert.equal(recovered.state.world.plots.length, 16)
     assert.equal(recovered.state.world.coins, backupV1.world.coins)
     const corrupt = listFiles(dataDir, /^state\.corrupt-.*\.json$/)
     assert.equal(corrupt.length, 1)
@@ -988,54 +1572,120 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(recoveryV1Copy.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV1Copy[0]), 'utf8')), backupV1)
     T.saveState(recovered.state)
-    assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV3(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(T.isValidStateV1(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
+    resetDir()
 
-    // (d) 主文件是 schema 非法（JSON 可解析）+ .bak 为 v2：回退 v2，不写 v1 副本
-    removePath(dataDir)
-    mkdirSync(dataDir, { recursive: true })
-    writeJsonFile(paths.state, { schemaVersion: 2, broken: true })
-    const backupV2 = engine.createInitialState(T0)
+    // (e) 主文件损坏 + .bak 为有效 v2：隔离损坏主文件，从 .bak 迁移并写 v2 安全副本
+    writeFileSync(paths.state, '{not valid json', 'utf8')
+    const backupV2 = makeV2State(T0)
     backupV2.world.coins = 4321
     writeJsonFile(paths.backup, backupV2)
     const recoveredV2 = T.loadState()
     assert.equal(recoveredV2.loadedFrom, 'backup')
     assert.equal(recoveredV2.migratedFrom, 2)
-    assert.deepEqual(recoveredV2.state, backupV2)
+    assert.equal(recoveredV2.state.schemaVersion, 3)
+    assert.equal(recoveredV2.state.world.plots.length, 16)
+    assert.equal(recoveredV2.state.world.plotCount, 8)
+    assert.equal(recoveredV2.state.world.coins, 4321)
+    assert.deepEqual(recoveredV2.state.world.plots.slice(0, 8), backupV2.world.plots)
+    assert.deepEqual(recoveredV2.state.session, backupV2.session)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
+    const recoveryV2Copy = listFiles(dataDir, /^state\.v2-.*\.json$/)
+    assert.equal(recoveryV2Copy.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV2Copy[0]), 'utf8')), backupV2)
     assert.equal(existsSync(paths.state), false)
+    T.saveState(recoveredV2.state)
+    assert.equal(T.isValidStateV3(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
+    resetDir()
 
-    // (e) 主文件无效且 .bak 也损坏：新存档，且两者都被隔离/保留
-    removePath(dataDir)
-    mkdirSync(dataDir, { recursive: true })
+    // (f) 主文件是 schema 非法（JSON 可解析）+ .bak 为当前 v3：回退 v3，不写旧版安全副本
+    writeJsonFile(paths.state, { schemaVersion: 3, broken: true })
+    const backupV3 = engine.createInitialState(T0)
+    backupV3.world.coins = 4321
+    writeJsonFile(paths.backup, backupV3)
+    const recoveredV3 = T.loadState()
+    assert.equal(recoveredV3.loadedFrom, 'backup')
+    assert.equal(recoveredV3.migratedFrom, 3)
+    assert.deepEqual(recoveredV3.state, backupV3)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
+    assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
+    assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
+    assert.equal(existsSync(paths.state), false)
+    resetDir()
+
+    // (g) 主文件无效且 .bak 也损坏：新 v3 存档，且两者都被隔离/保留
     writeFileSync(paths.state, 'garbage', 'utf8')
     writeFileSync(paths.backup, 'also garbage', 'utf8')
     const none = T.loadState()
     assert.equal(none.loadedFrom, 'new')
-    assert.equal(none.state.schemaVersion, 2)
+    assert.equal(none.state.schemaVersion, 3)
+    assert.equal(none.state.world.plots.length, 16)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(readFileSync(paths.backup, 'utf8'), 'also garbage')
+    resetDir()
 
-    // (f) 0.2.1 的 v2 主文件没有 capsuleDock：照常从 state 读取（不迁移、不隔离、不写 v1 副本）
-    removePath(dataDir)
-    mkdirSync(dataDir, { recursive: true })
-    const oldV2 = engine.createInitialState(T0)
-    delete oldV2.settings.capsuleDock
-    writeJsonFile(paths.state, oldV2)
-    const loadedOldV2 = T.loadState()
-    assert.equal(loadedOldV2.loadedFrom, 'state')
-    assert.equal(loadedOldV2.migratedFrom, 2)
-    assert.deepEqual(loadedOldV2.state, oldV2)
-    assert.equal(Object.hasOwn(loadedOldV2.state.settings, 'capsuleDock'), false)
-    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 0)
+    // (h) 有效 v3 主文件：直接读取，不迁移、不写安全副本
+    const currentV3 = engine.createInitialState(T0)
+    currentV3.world.coins = 777
+    writeJsonFile(paths.state, currentV3)
+    const loadedCurrent = T.loadState()
+    assert.equal(loadedCurrent.loadedFrom, 'state')
+    assert.equal(loadedCurrent.migratedFrom, 3)
+    assert.deepEqual(loadedCurrent.state, currentV3)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
-    // 升级后第一次设置贴边即可持久化该字段
-    assert.deepEqual(engine.updateSettings(loadedOldV2.state, { capsuleDock: 'left' }), { ok: true })
-    T.saveState(loadedOldV2.state)
-    const savedDock = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedDock.settings.capsuleDock, 'left')
-    assert.equal(T.isValidStateV2(savedDock), true)
+    assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 0)
+  })
+})
+
+/** 与 index.js formatFileStamp 相同的本地时间戳格式，用于预测安全副本临时文件名。 */
+function fileStamp(now) {
+  const date = new Date(now)
+  const pad = (value, width = 2) => String(value).padStart(width, '0')
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}-${pad(date.getMilliseconds(), 3)}`
+}
+
+test('7b. 迁移安全副本写入失败时拒绝加载：v1 与 v2 原存档保持不变，修复后可正常迁移', async () => {
+  await withProfile(async ({ dataDir }) => {
+    const paths = T.statePaths()
+    for (const [version, makeState] of [[1, makeV1State], [2, makeV2State]]) {
+      removePath(dataDir)
+      mkdirSync(dataDir, { recursive: true })
+      const original = makeState(T0)
+      writeJsonFile(paths.state, original)
+      const originalBytes = readFileSync(paths.state, 'utf8')
+      const realDateNow = Date.now
+      const fixedNow = T0
+      Date.now = () => fixedNow
+      const blockedTmp = join(
+        dataDir,
+        `state.v${version}-${fileStamp(fixedNow)}-000.json.${process.pid}.${fixedNow}.tmp`,
+      )
+      try {
+        // 用同名目录占据安全副本的临时文件路径，让写入（openSync(tmp,'w')）必然失败。
+        mkdirSync(blockedTmp)
+        assert.throws(() => T.loadState(), `v${version} 安全副本写入失败应拒绝加载`)
+        assert.equal(readFileSync(paths.state, 'utf8'), originalBytes, `v${version} 原存档不应被改动`)
+        assert.equal(listFiles(dataDir, new RegExp(`^state\\.v${version}-.*\\.json$`)).length, 0)
+        assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 0)
+        // 恢复写入条件后重新加载：正常迁移并写安全副本
+        removePath(blockedTmp)
+        const loaded = T.loadState()
+        assert.equal(loaded.loadedFrom, 'state')
+        assert.equal(loaded.migratedFrom, version)
+        assert.equal(loaded.state.schemaVersion, 3)
+        assert.equal(loaded.state.world.plots.length, 16)
+        const copies = listFiles(dataDir, new RegExp(`^state\\.v${version}-.*\\.json$`))
+        assert.equal(copies.length, 1)
+        assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), original)
+      } finally {
+        Date.now = realDateNow
+        try { removePath(blockedTmp) } catch { /* 已清理 */ }
+      }
+    }
   })
 })
 
@@ -1056,12 +1706,33 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(envelope.state, state)
   assert.equal('ok' in envelope, false)
 
-  // 有效 v2 envelope
-  const parsedV2 = T.validateImportEnvelope(envelope)
+  // 有效 v3 envelope（当前版本）
+  const parsedCurrent = T.validateImportEnvelope(envelope)
+  assert.equal(parsedCurrent.ok, true)
+  assert.equal(parsedCurrent.migratedFrom, 3)
+  assert.deepEqual(parsedCurrent.state, state)
+  assert.notEqual(parsedCurrent.state, state)
+
+  // 有效 v2（0.2.2 导出）envelope：接受并迁移到 v3
+  const v2State = makeV2State(T0)
+  const v2Envelope = T.buildExportEnvelope(v2State, T0)
+  assert.equal(v2Envelope.state.schemaVersion, 2)
+  const parsedV2 = T.validateImportEnvelope(v2Envelope)
   assert.equal(parsedV2.ok, true)
   assert.equal(parsedV2.migratedFrom, 2)
-  assert.deepEqual(parsedV2.state, state)
-  assert.notEqual(parsedV2.state, state)
+  assert.equal(parsedV2.state.schemaVersion, 3)
+  assert.equal(parsedV2.state.world.plots.length, 16)
+  assert.equal(parsedV2.state.world.plotCount, 8)
+  assert.deepEqual(parsedV2.state.world.plots.slice(0, 8), v2State.world.plots)
+  assert.deepEqual(parsedV2.state.world.purchasedUpgrades, V2_UPGRADE_IDS)
+  assert.deepEqual(parsedV2.state.world.unlockedCrops, V2_CROP_IDS)
+  assert.deepEqual(parsedV2.state.world.discoveries, v2State.world.discoveries)
+  assert.deepEqual(parsedV2.state.session, v2State.session)
+  assert.deepEqual(parsedV2.state.history, v2State.history)
+  assert.deepEqual(parsedV2.state.pendingReport, v2State.pendingReport)
+  assert.equal(parsedV2.state.settings.autoSeedRare, false)
+  assert.equal(parsedV2.state.settings.capsuleDock, 'left')
+  assert.equal(T.isValidStateV3(parsedV2.state), true)
 
   // 有效 v1（P0 导出）envelope：接受并迁移
   const v1Envelope = {
@@ -1074,13 +1745,20 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const parsedV1 = T.validateImportEnvelope(v1Envelope)
   assert.equal(parsedV1.ok, true)
   assert.equal(parsedV1.migratedFrom, 1)
-  assert.equal(parsedV1.state.schemaVersion, 2)
-  assert.equal(parsedV1.state.world.plots.length, 8)
+  assert.equal(parsedV1.state.schemaVersion, 3)
+  assert.equal(parsedV1.state.world.plots.length, 16)
+  assert.equal(parsedV1.state.world.plotCount, 6)
   assert.equal(parsedV1.state.world.coins, 123)
-  assert.equal(T.isValidStateV2(parsedV1.state), true)
+  assert.equal(parsedV1.state.settings.autoSeedRare, false)
+  assert.equal(T.isValidStateV3(parsedV1.state), true)
 
-  // flow 会话的 v2 envelope 也有效
+  // flow 会话的 v3 / v2 envelope 都有效
   assert.equal(T.validateImportEnvelope(T.buildExportEnvelope(makeFlowBase(), T0)).ok, true)
+  const flowV2 = T.validateImportEnvelope(T.buildExportEnvelope(toV2(makeFlowBase()), T0))
+  assert.equal(flowV2.ok, true)
+  assert.equal(flowV2.migratedFrom, 2)
+  assert.equal(flowV2.state.session.flow, true)
+  assert.equal(flowV2.state.world.plots.length, 16)
 
   // capsuleDock 随导出/导入往返保留（left 与 right 均有效）
   for (const dock of ['left', 'right']) {
@@ -1090,20 +1768,21 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     assert.equal(exported.state.settings.capsuleDock, dock)
     const roundTrip = T.validateImportEnvelope(exported)
     assert.equal(roundTrip.ok, true)
-    assert.equal(roundTrip.migratedFrom, 2)
+    assert.equal(roundTrip.migratedFrom, 3)
     assert.equal(roundTrip.state.settings.capsuleDock, dock)
     assert.deepEqual(roundTrip.state.settings.capsulePos, { x: 0.01, y: 0.5 })
     assert.notEqual(roundTrip.state, docked)
   }
-  // 0.2.1 的 v2 导出缺少 capsuleDock：仍可导入，缺省按 null 处理
-  const oldV2ExportState = engine.createInitialState(T0)
-  delete oldV2ExportState.settings.capsuleDock
+  // 0.2.1 的 v2 导出缺少 capsuleDock：仍可导入，迁移补 null 与 autoSeedRare:false
+  const oldV2ExportState = makeOldV21V2State(T0)
   const oldV2Export = T.buildExportEnvelope(oldV2ExportState, T0)
   const oldV2RoundTrip = T.validateImportEnvelope(oldV2Export)
   assert.equal(oldV2RoundTrip.ok, true)
   assert.equal(oldV2RoundTrip.migratedFrom, 2)
-  assert.equal(oldV2RoundTrip.state.settings.capsuleDock ?? null, null)
-  assert.equal(T.isValidStateV2(oldV2RoundTrip.state), true)
+  assert.equal(oldV2RoundTrip.state.settings.capsuleDock, null)
+  assert.equal(oldV2RoundTrip.state.settings.autoSeedRare, false)
+  assert.equal(oldV2RoundTrip.state.world.plots.length, 16)
+  assert.equal(T.isValidStateV3(oldV2RoundTrip.state), true)
 
   const base = T.buildExportEnvelope(engine.createInitialState(T0), T0)
   const clone = () => structuredClone(base)
@@ -1131,7 +1810,36 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     ['state capsuleDock 非法枚举', (() => { const e = clone(); e.state.settings.capsuleDock = 'center'; return e })()],
     ['state capsuleDock 大小写错误', (() => { const e = clone(); e.state.settings.capsuleDock = 'Left'; return e })()],
     ['state capsuleDock 布尔', (() => { const e = clone(); e.state.settings.capsuleDock = true; return e })()],
-    ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 3; return e })()],
+    ['state 缺 autoSeedRare', (() => { const e = clone(); delete e.state.settings.autoSeedRare; return e })()],
+    ['state autoSeedRare 非布尔', (() => { const e = clone(); e.state.settings.autoSeedRare = 'false'; return e })()],
+    ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 4; return e })()],
+    ['state schemaVersion 2（v3 形状）', (() => { const e = clone(); e.state.schemaVersion = 2; return e })()],
+    ['state plots 长度 9', (() => {
+      const e = clone()
+      e.state.world.plots = e.state.world.plots.slice(0, 9)
+      return e
+    })()],
+    ['state v2 含新升级 plot-9', (() => {
+      const e = clone()
+      const v2 = makeV2State(T0)
+      v2.world.purchasedUpgrades.push('plot-9')
+      e.state = v2
+      return e
+    })()],
+    ['state v2 含新作物 radish', (() => {
+      const e = clone()
+      const v2 = makeV2State(T0)
+      v2.world.unlockedCrops.push('radish')
+      e.state = v2
+      return e
+    })()],
+    ['state v2 含 16 格', (() => {
+      const e = clone()
+      const v2 = makeV2State(T0)
+      v2.world.plots = [...v2.world.plots, ...v2.world.plots]
+      e.state = v2
+      return e
+    })()],
     ['state flow 会话形状错误', (() => {
       const e = clone()
       const flow = makeFlowBase()
@@ -1163,7 +1871,7 @@ test('9. 导入文本与请求体：512 KiB 上限（含多字节与流式）、
 
   const okResult = T.parseImportText(base)
   assert.equal(okResult.ok, true)
-  assert.equal(okResult.state.schemaVersion, 2)
+  assert.equal(okResult.state.schemaVersion, 3)
   // BOM 前缀也可解析
   assert.equal(T.parseImportText(`\uFEFF${base}`).ok, true)
 
@@ -1293,6 +2001,9 @@ test('10. 资产：仅允许 svg/wav/ogg、MIME 正确、目录 containment、�
 
     // MIME
     assert.equal(T.assetContentType('coin.svg'), 'image/svg+xml; charset=utf-8')
+    assert.equal(T.assetContentType('crop-radish-seed.svg'), 'image/svg+xml; charset=utf-8')
+    assert.equal(T.assetContentType('crop-berry-ripe.svg'), 'image/svg+xml; charset=utf-8')
+    assert.equal(T.assetContentType('crop-glowgrass-young.svg'), 'image/svg+xml; charset=utf-8')
     assert.equal(T.assetContentType('ambient-rain.wav'), 'audio/wav')
     assert.equal(T.assetContentType('ambient-breeze.ogg'), 'audio/ogg')
     for (const name of ['other.json', 'notes.txt', 'UPPER.svg', 'sub/nested.wav', '../outside.wav', 'coin.mp3', '', null, 1]) {
@@ -1383,7 +2094,7 @@ test('11. Host 注册：路由集合与只读 agent 工具（假 ctx），工具
 // 12. action 路由：mode / 新设置透传、错误 code、resetSave
 // ---------------------------------------------------------------------------
 
-test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败不改存档、resetSave 生成 v2', async () => {
+test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错误 code 稳定且失败不改存档、discovery-required、resetSave 生成 v3', async () => {
   await withProfile(async ({ dataDir }) => {
     const host = createHost()
 
@@ -1437,6 +2148,7 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
         capsuleDock: 'left',
         seasonEffects: false,
         linkDshSession: true,
+        autoSeedRare: true,
       },
     })
     assert.equal(res.response.status, 200)
@@ -1446,11 +2158,13 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
     assert.equal(res.json.snapshot.state.settings.seasonEffects, false)
     assert.equal(res.json.snapshot.state.settings.linkDshSession, true)
     assert.equal(res.json.snapshot.state.settings.capsuleDock, 'left')
+    assert.equal(res.json.snapshot.state.settings.autoSeedRare, true)
     const diskSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings
     assert.equal(diskSettings.ambientTrack, 'rain')
     assert.equal(diskSettings.ambientVolume, 0.6)
     assert.deepEqual(diskSettings.capsulePos, { x: 0.2, y: 0.8 })
     assert.equal(diskSettings.capsuleDock, 'left')
+    assert.equal(diskSettings.autoSeedRare, true)
 
     // 新设置非法 → invalid-settings；设置与进行中的 Flowtime 都不变
     const beforeBadSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings
@@ -1463,12 +2177,16 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
     res = await postAction(host, { type: 'updateSettings', patch: { capsuleDock: 'top' } })
     assert.equal(res.response.status, 400)
     assert.equal(res.json.error.code, 'invalid-settings')
+    res = await postAction(host, { type: 'updateSettings', patch: { autoSeedRare: 'yes' } })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'invalid-settings')
     const afterBadSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(afterBadSettings.settings, beforeBadSettings)
     assert.equal(afterBadSettings.settings.ambientTrack, 'rain')
     assert.equal(afterBadSettings.settings.ambientVolume, 0.6)
     assert.deepEqual(afterBadSettings.settings.capsulePos, { x: 0.2, y: 0.8 })
     assert.equal(afterBadSettings.settings.capsuleDock, 'left')
+    assert.equal(afterBadSettings.settings.autoSeedRare, true)
     assert.equal(afterBadSettings.session.flow, true)
 
     // 贴边状态可改为 right，也可显式清回 null；每次成功都立即落盘
@@ -1490,6 +2208,41 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
     assert.equal(res.json.snapshot.state.history[0].plannedMs, null)
     assert.equal(res.json.snapshot.state.history[0].status, 'early')
 
+    // 新错误码 discovery-required：金币足够但未发现 windbell-valley-07 时购买 glowgrass 升级
+    const beforeUpgrade = (await getExport(host)).json
+    const glowState = structuredClone(beforeUpgrade.state)
+    glowState.world.coins = 1000
+    glowState.session = null
+    glowState.expedition = null
+    delete glowState.world.discoveries['windbell-valley-07']
+    glowState.world.purchasedUpgrades = glowState.world.purchasedUpgrades.filter(id => id !== 'glowgrass')
+    // 先满足 glowgrass 的前置（需已解锁 star / radish / berry），只留下稀有发现门槛。
+    glowState.world.unlockedCrops = ['sprout', 'gold', 'star', 'radish', 'berry']
+    glowState.world.purchasedUpgrades = ['star', 'radish', 'berry']
+    const importGlow = await postImportText(host, JSON.stringify({ ...beforeUpgrade, state: glowState }))
+    assert.equal(importGlow.response.status, 200)
+    assert.equal(importGlow.json.snapshot.state.world.coins, 1000)
+    res = await postAction(host, { type: 'buyUpgrade', upgradeId: 'glowgrass' })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'discovery-required')
+    assert.deepEqual(res.json, { ok: false, error: T.errorFor('discovery-required'), done: false })
+    assert.equal(res.json.error.message, '还没遇见解锁它的稀有发现。')
+    const afterGlowFail = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(afterGlowFail.world.purchasedUpgrades.includes('glowgrass'), false)
+    assert.equal(afterGlowFail.world.coins, 1000)
+    assert.equal(T.isValidStateV3(afterGlowFail), true)
+    // 注入稀有发现后，同一条 action 可以购买（扣 260 金币并解锁 glowgrass）
+    const withDiscovery = structuredClone((await getSnapshot(host)).json.snapshot.state)
+    withDiscovery.world.discoveries['windbell-valley-07'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    const importDiscovery = await postImportText(host, JSON.stringify({ ...beforeUpgrade, state: withDiscovery }))
+    assert.equal(importDiscovery.response.status, 200)
+    res = await postAction(host, { type: 'buyUpgrade', upgradeId: 'glowgrass' })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.result.ok, true)
+    assert.equal(res.json.snapshot.state.world.purchasedUpgrades.includes('glowgrass'), true)
+    assert.equal(res.json.snapshot.state.world.unlockedCrops.includes('glowgrass'), true)
+    assert.equal(res.json.snapshot.state.world.coins, 1000 - 260)
+
     // 非法 mode / 未知 action / 非法 JSON / 缺 type：稳定 400 code 与响应头
     res = await postAction(host, { type: 'startFocus', mode: 'pomodoro' })
     assert.equal(res.response.status, 400)
@@ -1507,15 +2260,17 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
     assert.equal(res.response.status, 400)
     assert.equal(res.json.error.code, 'invalid-request')
 
-    // resetSave → v2 新存档（含新设置默认值与 8 个地块槽位）
+    // resetSave → v3 新存档（含新设置默认值与 16 个地块槽位）
     res = await postAction(host, { type: 'resetSave' })
     assert.equal(res.response.status, 200)
-    assert.equal(res.json.snapshot.state.schemaVersion, 2)
-    assert.equal(res.json.snapshot.state.world.plots.length, 8)
+    assert.equal(res.json.snapshot.state.schemaVersion, 3)
+    assert.equal(res.json.snapshot.state.world.plots.length, 16)
     assert.deepEqual(res.json.snapshot.state.settings, { ...DEFAULT_SETTINGS })
+    assert.equal(res.json.snapshot.state.settings.autoSeedRare, false)
     const savedReset = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(savedReset.schemaVersion, 2)
-    assert.equal(savedReset.world.plots.length, 8)
+    assert.equal(savedReset.schemaVersion, 3)
+    assert.equal(savedReset.world.plots.length, 16)
+    assert.equal(savedReset.settings.autoSeedRare, false)
   })
 })
 
@@ -1553,7 +2308,7 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
     assert.equal(body.formatVersion, 1)
   assert.equal(body.appVersion, T.APP_VERSION)
     assert.equal(Number.isFinite(Date.parse(body.exportedAt)), true)
-    assert.equal(body.state.schemaVersion, 2)
+    assert.equal(body.state.schemaVersion, 3)
     assert.equal(body.state.session.flow, true)
     assert.equal(body.state.session.label, 'export-flow')
     // 导出时按 now settle（内存）：elapsedMs 至少增长等待时长
@@ -1575,14 +2330,14 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
 // 14. import 路由：成功路径
 // ---------------------------------------------------------------------------
 
-test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now settle、写前置备份与 .bak', async () => {
+test('14. import 路由：成功替换并返回 snapshot、v1/v2 迁移到 v3、按 now settle、写前置备份与 .bak', async () => {
   await withProfile(async ({ dataDir }) => {
     const host = createHost()
     const initialEnvelope = (await getExport(host)).json
     const initialCoins = initialEnvelope.state.world.coins
     assert.equal(initialCoins, 30)
 
-    // 修改导出的 v2 存档：金币、新设置、发现、地块
+    // 修改导出的 v3 存档：金币、新设置、发现、地块
     const next = structuredClone(initialEnvelope.state)
     next.world.coins = 777
     next.settings.ambientTrack = 'stream'
@@ -1590,6 +2345,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     next.settings.capsulePos = { x: 0.1, y: 0.2 }
     next.settings.capsuleDock = 'right'
     next.settings.seasonEffects = false
+    next.settings.autoSeedRare = true
     next.world.discoveries['near-forest-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
     next.world.plots[2] = { cropId: 'gold', growthMs: 0, lastCropId: 'gold' }
     next.onboardingDone = true
@@ -1603,24 +2359,27 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     assert.deepEqual(result.json.snapshot.state.settings.capsulePos, { x: 0.1, y: 0.2 })
     assert.equal(result.json.snapshot.state.settings.capsuleDock, 'right')
     assert.equal(result.json.snapshot.state.settings.seasonEffects, false)
+    assert.equal(result.json.snapshot.state.settings.autoSeedRare, true)
     assert.equal(result.json.snapshot.state.world.discoveries['near-forest-01'].count, 1)
     assert.equal(result.json.snapshot.derived.uniqueDiscoveries, 1)
     assert.equal(result.json.snapshot.state.world.plots[2].cropId, 'gold')
+    assert.equal(result.json.snapshot.state.world.plots.length, 16)
     // 前置备份（旧状态 coins 30）+ .bak（旧存档）；在后续任何 GET/settle 覆盖 .bak 之前检查
     const preImport = listFiles(dataDir, /^state\.pre-import-.*\.json$/)
     assert.equal(preImport.length, 1)
     assert.equal(JSON.parse(readFileSync(join(dataDir, preImport[0]), 'utf8')).world.coins, initialCoins)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(bak.world.coins, initialCoins)
-    assert.equal(T.isValidStateV2(bak), true)
+    assert.equal(T.isValidStateV3(bak), true)
     // 存档与内存状态同步
     const snapped = await getSnapshot(host)
     assert.equal(snapped.json.snapshot.state.world.coins, 777)
     const onDisk = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.equal(onDisk.world.coins, 777)
-    assert.equal(onDisk.schemaVersion, 2)
+    assert.equal(onDisk.schemaVersion, 3)
+    assert.equal(onDisk.world.plots.length, 16)
 
-    // 导入 v1 envelope（P0 导出）：迁移到 v2，保留用户数据
+    // 导入 v1 envelope（P0 导出）：迁移到 v3，保留用户数据
     const v1Now = Date.now()
     const v1Fixture = makeV1State(v1Now)
     const v1Envelope = {
@@ -1634,8 +2393,8 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     assert.equal(v1Result.response.status, 200)
     assert.equal(v1Result.json.ok, true)
     const v1Snapshot = v1Result.json.snapshot
-    assert.equal(v1Snapshot.state.schemaVersion, 2)
-    assert.equal(v1Snapshot.state.world.plots.length, 8)
+    assert.equal(v1Snapshot.state.schemaVersion, 3)
+    assert.equal(v1Snapshot.state.world.plots.length, 16)
     assert.equal(v1Snapshot.state.world.plotCount, 6)
     assert.equal(v1Snapshot.state.world.coins, 123)
     assert.deepEqual(v1Snapshot.state.settings, {
@@ -1646,6 +2405,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
       capsulePos: null,
       capsuleDock: null,
       linkDshSession: false,
+      autoSeedRare: false,
     })
     assert.equal(v1Snapshot.state.world.discoveries['windbell-valley-02'].count, 2)
     assert.equal(v1Snapshot.state.session.kind, 'focus')
@@ -1653,9 +2413,85 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     assert.equal(v1Snapshot.state.session.destinationId, 'windbell-valley')
     assert.equal(v1Snapshot.state.history[0].label, '旧固定轮')
     const diskAfterV1 = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV1.schemaVersion, 2)
-    assert.equal(diskAfterV1.world.plots.length, 8)
+    assert.equal(diskAfterV1.schemaVersion, 3)
+    assert.equal(diskAfterV1.world.plots.length, 16)
     assert.equal(diskAfterV1.world.coins, 123)
+    assert.equal(T.isValidStateV3(diskAfterV1), true)
+
+    // 导入 v2（0.2.2 导出）envelope：迁移到 v3，8 → 16 格并保留 v2 数据
+    const v2Now = Date.now()
+    const v2Fixture = makeV2State(v2Now)
+    const v2Envelope = {
+      format: 'focus-world-save',
+      formatVersion: 1,
+      appVersion: '0.2.2',
+      exportedAt: new Date(v2Now).toISOString(),
+      state: v2Fixture,
+    }
+    const v2Result = await postImportText(host, JSON.stringify(v2Envelope))
+    assert.equal(v2Result.response.status, 200)
+    assert.equal(v2Result.json.ok, true)
+    const v2Snapshot = v2Result.json.snapshot
+    assert.equal(v2Snapshot.state.schemaVersion, 3)
+    assert.equal(v2Snapshot.state.world.plots.length, 16)
+    assert.equal(v2Snapshot.state.world.plotCount, 8)
+    assert.equal(v2Snapshot.state.world.coins, 555)
+    // 导入会按 now settle：苗的生长时间/会话已用时间只会前进，作物与上次作物保持
+    for (let index = 0; index < 8; index += 1) {
+      const before = v2Fixture.world.plots[index]
+      const after = v2Snapshot.state.world.plots[index]
+      assert.equal(after.cropId, before.cropId, `v2 第 ${index} 格 cropId 保留`)
+      assert.equal(after.lastCropId, before.lastCropId, `v2 第 ${index} 格 lastCropId 保留`)
+      assert.ok(after.growthMs >= before.growthMs, `v2 第 ${index} 格 growthMs 只前进`)
+    }
+    for (let index = 8; index < 16; index += 1) {
+      assert.deepEqual(v2Snapshot.state.world.plots[index], EMPTY_PLOT)
+    }
+    assert.deepEqual(v2Snapshot.state.world.purchasedUpgrades, V2_UPGRADE_IDS)
+    assert.deepEqual(v2Snapshot.state.world.unlockedCrops, V2_CROP_IDS)
+    assert.equal(Object.keys(v2Snapshot.state.world.discoveries).length, 24)
+    assert.deepEqual(v2Snapshot.state.world.stats, v2Fixture.world.stats)
+    assert.deepEqual(v2Snapshot.state.settings, { ...v2Fixture.settings, autoSeedRare: false })
+    assert.equal(v2Snapshot.state.settings.autoSeedRare, false)
+    assert.equal(v2Snapshot.state.settings.capsuleDock, 'left')
+    assert.equal(v2Snapshot.state.session.id, 'focus-v2-1')
+    assert.equal(v2Snapshot.state.session.kind, 'focus')
+    assert.equal(v2Snapshot.state.session.label, 'v2 存档')
+    assert.equal(v2Snapshot.state.session.flow, false)
+    assert.equal(v2Snapshot.state.session.plannedMs, 25 * MIN)
+    assert.ok(v2Snapshot.state.session.elapsedMs >= 5 * MIN)
+    assert.deepEqual(v2Snapshot.state.expedition, v2Fixture.expedition)
+    assert.deepEqual(v2Snapshot.state.history, v2Fixture.history)
+    assert.deepEqual(v2Snapshot.state.pendingReport, v2Fixture.pendingReport)
+    const diskAfterV2 = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(diskAfterV2.schemaVersion, 3)
+    assert.equal(diskAfterV2.world.plots.length, 16)
+    assert.equal(diskAfterV2.world.coins, 555)
+    assert.equal(T.isValidStateV3(diskAfterV2), true)
+    // import 也应写自己的前置备份：最新备份是导入 v2 之前的 v1 迁移状态
+    const preImportAfterV2 = listFiles(dataDir, /^state\.pre-import-.*\.json$/)
+    assert.equal(preImportAfterV2.length >= 1, true)
+    const latestPreImport = JSON.parse(
+      readFileSync(join(dataDir, preImportAfterV2[preImportAfterV2.length - 1]), 'utf8'),
+    )
+    assert.equal(latestPreImport.schemaVersion, 3)
+
+    // 导入 0.2.1 的 v2 导出（缺 capsuleDock）：迁移补 null
+    const oldV2Now = Date.now()
+    const oldV2Envelope = {
+      format: 'focus-world-save',
+      formatVersion: 1,
+      appVersion: '0.2.2',
+      exportedAt: new Date(oldV2Now).toISOString(),
+      state: makeOldV21V2State(oldV2Now),
+    }
+    const oldV2Result = await postImportText(host, JSON.stringify(oldV2Envelope))
+    assert.equal(oldV2Result.response.status, 200)
+    assert.equal(oldV2Result.json.snapshot.state.settings.capsuleDock, null)
+    assert.equal(oldV2Result.json.snapshot.state.settings.autoSeedRare, false)
+    assert.equal(oldV2Result.json.snapshot.state.world.plots.length, 16)
+    assert.equal(oldV2Result.json.snapshot.state.world.plotCount, 8)
+    assert.equal(T.isValidStateV3(oldV2Result.json.snapshot.state), true)
 
     // 导入时按 now settle：导入一个已经到点的固定专注（10 分钟前开始、5 分钟时长）
     const now = Date.now()
@@ -1666,7 +2502,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     const settledImport = await postImportText(host, JSON.stringify(expiredEnvelope))
     assert.equal(settledImport.response.status, 200)
     const settledState = settledImport.json.snapshot.state
-    assert.equal(settledState.schemaVersion, 2)
+    assert.equal(settledState.schemaVersion, 3)
     assert.equal(settledState.session, null, '导入后应按 now 结算到点会话')
     assert.equal(settledState.history.length, 1)
     assert.equal(settledState.history[0].status, 'completed')
@@ -1674,7 +2510,8 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     assert.equal(settledState.history[0].plannedMs, 5 * MIN)
     assert.equal(settledState.world.stats.completedFocusCount, 1)
     assert.equal(settledState.world.stats.totalFocusMs, 5 * MIN)
-    assert.equal(T.isValidStateV2(settledState), true)
+    assert.equal(settledState.world.plots.length, 16)
+    assert.equal(T.isValidStateV3(settledState), true)
   })
 })
 
@@ -1700,7 +2537,26 @@ test('15. import 失败不改状态/存档并返回稳定 code；前置备份只
       ['formatVersion 2', JSON.stringify({ ...envelope, formatVersion: 2 })],
       ['缺 state', JSON.stringify((() => { const e = structuredClone(envelope); delete e.state; return e })())],
       ['state 是数组', JSON.stringify({ ...envelope, state: [] })],
-      ['state 未知版本', JSON.stringify({ ...envelope, state: { schemaVersion: 3 } })],
+      ['state 未知版本', JSON.stringify({ ...envelope, state: { schemaVersion: 4 } })],
+      ['state v3 缺 autoSeedRare', JSON.stringify((() => {
+        const e = structuredClone(envelope)
+        delete e.state.settings.autoSeedRare
+        return e
+      })())],
+      ['state v2 含新升级 plot-9', JSON.stringify((() => {
+        const e = structuredClone(envelope)
+        const v2 = makeV2State(T0)
+        v2.world.purchasedUpgrades.push('plot-9')
+        e.state = v2
+        return e
+      })())],
+      ['state v2 含新作物 radish', JSON.stringify((() => {
+        const e = structuredClone(envelope)
+        const v2 = makeV2State(T0)
+        v2.world.unlockedCrops.push('radish')
+        e.state = v2
+        return e
+      })())],
       ['state 设置非法', JSON.stringify((() => { const e = structuredClone(envelope); e.state.settings.ambientVolume = 9; return e })())],
       ['state flow 会话形状错误', JSON.stringify((() => {
         const e = structuredClone(envelope)
@@ -1757,9 +2613,10 @@ test('15. import 失败不改状态/存档并返回稳定 code；前置备份只
     // 最新一份前置备份应是第 4 次导入前的状态（coins = 1003）
     const latest = JSON.parse(readFileSync(join(dataDir, backups[backups.length - 1]), 'utf8'))
     assert.equal(latest.world.coins, 1003)
-    assert.equal(latest.schemaVersion, 2)
+    assert.equal(latest.schemaVersion, 3)
+    assert.equal(latest.world.plots.length, 16)
     for (const name of backups) {
-      assert.equal(T.isValidStateV2(JSON.parse(readFileSync(join(dataDir, name), 'utf8'))), true, `${name} 应为合法 v2 状态`)
+      assert.equal(T.isValidStateV3(JSON.parse(readFileSync(join(dataDir, name), 'utf8'))), true, `${name} 应为合法 v3 状态`)
     }
   })
 })
@@ -1776,6 +2633,17 @@ test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），遍历/未
     assert.equal(coin.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8')
     assert.equal(coin.response.headers.get('cache-control'), 'no-store')
     assert.match(coin.text, /<svg/)
+    // 2A 新增的 9 个作物 SVG（radish / berry / glowgrass × seed / young / ripe）同样可经资产路由获取
+    for (const cropId of ['radish', 'berry', 'glowgrass']) {
+      for (const stage of ['seed', 'young', 'ripe']) {
+        const name = `crop-${cropId}-${stage}.svg`
+        const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${name}`)
+        assert.equal(res.response.status, 200, `新作物资产应可获取：${name}`)
+        assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8')
+        assert.equal(res.response.headers.get('cache-control'), 'no-store')
+        assert.match(res.text, /<svg/)
+      }
+    }
     for (const name of [
       '../package.json', '..%2Fpackage.json', 'missing.svg', 'package.json', 'index.js',
       'coin.SVG', 'assets', 'coin.svg/../icon.svg', '.', '..', '', 'coin.mp3',
@@ -1802,21 +2670,22 @@ test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），遍历/未
 // 17. apply() 启动迁移 + 错误消息
 // ---------------------------------------------------------------------------
 
-test('17. apply 启动：读取 v1 存档先写安全副本再覆盖为 v2；所有错误 code 有中文兜底', async () => {
+test('17. apply 启动：读取 v1/v2 存档先写安全副本再覆盖为 v3（含 save-on-migrate）；所有错误 code 有中文兜底', async () => {
   await withProfile(async ({ dataDir }) => {
     const now = Date.now()
     const v1 = makeV1State(now)
     writeJsonFile(join(dataDir, 'state.json'), v1)
     const host = createHost()
-    // state.json 已覆盖为 v2；.bak 保留 v1；state.v1-* 安全副本保留 v1
+    // state.json 已覆盖为 v3；.bak 保留 v1；state.v1-* 安全副本保留 v1
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 2)
-    assert.equal(stateFile.world.plots.length, 8)
+    assert.equal(stateFile.schemaVersion, 3)
+    assert.equal(stateFile.world.plots.length, 16)
+    assert.equal(stateFile.world.plotCount, 6)
     assert.equal(stateFile.world.coins, v1.world.coins)
     assert.equal(stateFile.world.discoveries['windbell-valley-02'].count, 2)
     assert.equal(stateFile.session.kind, 'focus')
     assert.equal(stateFile.session.label, '旧存档')
-    assert.equal(T.isValidStateV2(stateFile), true)
+    assert.equal(T.isValidStateV3(stateFile), true)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(T.isValidStateV1(bak), true)
     const v1Copies = listFiles(dataDir, /^state\.v1-.*\.json$/)
@@ -1830,14 +2699,19 @@ test('17. apply 启动：读取 v1 存档先写安全副本再覆盖为 v2；所
       capsulePos: null,
       capsuleDock: null,
       linkDshSession: false,
+      autoSeedRare: false,
     })
-    // 快照看到迁移后的 v2 状态与内容
+    // 快照看到迁移后的 v3 状态与当前内容（16 格、6 种作物、22 项升级）
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 2)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 3)
     assert.equal(snap.json.snapshot.state.settings.defaultFocusMin, 15)
     assert.equal(snap.json.snapshot.state.world.plotCount, 6)
-    assert.equal(snap.json.snapshot.state.world.plots.length, 8)
-    assert.equal(snap.json.snapshot.derived.upgrades.length, 11)
+    assert.equal(snap.json.snapshot.state.world.plots.length, 16)
+    assert.equal(snap.json.snapshot.derived.upgrades.length, V3_UPGRADE_COUNT)
+    assert.equal(snap.json.snapshot.content.maxPlotCount, 16)
+    assert.equal(snap.json.snapshot.content.crops.glowgrass.rarity, 'rare')
+    assert.equal(snap.json.snapshot.content.crops.radish.id, 'radish')
+    assert.equal(snap.json.snapshot.content.upgrades.some(upgrade => upgrade.id === 'plot-16'), true)
     assert.equal(snap.json.snapshot.content.en !== undefined, true)
     // 只读工具看到迁移后的数据，不包含标签/历史
     const toolOutput = JSON.parse(await host.tools[0].execute({}, {}))
@@ -1853,12 +2727,52 @@ test('17. apply 启动：读取 v1 存档先写安全副本再覆盖为 v2；所
     assert.equal(JSON.stringify(toolOutput).includes('旧存档'), false)
   })
 
-  // P0 + P1 错误码都有非空中文字符串；未知 code 有兜底
+  // v2 主文件：apply 启动迁移到 v3，写 state.v2-* 安全副本并保存迁移后的状态
+  await withProfile(async ({ dataDir }) => {
+    // 会话为空且结算基线等于注入的“现在”，使 settle 不推进；仍必须因迁移而落盘。
+    const fixedNow = Date.now()
+    const v2 = makeV2State(fixedNow)
+    v2.session = null
+    v2.expedition = null
+    v2.lastSettledAt = fixedNow
+    writeJsonFile(join(dataDir, 'state.json'), v2)
+    const host = createHost({
+      now: () => fixedNow,
+      saveState: (state, options) => T.saveState(state, options),
+    })
+    const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(stateFile.schemaVersion, 3)
+    assert.equal(stateFile.world.plots.length, 16)
+    assert.equal(stateFile.world.plotCount, 8)
+    assert.equal(stateFile.world.coins, 555)
+    assert.equal(stateFile.world.plots.length, 16)
+    assert.deepEqual(stateFile.world.purchasedUpgrades, V2_UPGRADE_IDS)
+    assert.deepEqual(stateFile.world.unlockedCrops, V2_CROP_IDS)
+    assert.equal(Object.keys(stateFile.world.discoveries).length, 24)
+    assert.deepEqual(stateFile.world.stats, v2.world.stats)
+    assert.deepEqual(stateFile.settings, { ...v2.settings, autoSeedRare: false })
+    assert.equal(T.isValidStateV3(stateFile), true)
+    const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
+    assert.equal(T.isValidStateV2(bak), true)
+    assert.deepEqual(bak, v2)
+    const v2Copies = listFiles(dataDir, /^state\.v2-.*\.json$/)
+    assert.equal(v2Copies.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v2Copies[0]), 'utf8')), v2)
+    assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
+    // 快照与磁盘一致，内容为 2A 当前规则
+    const snap = await getSnapshot(host)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 3)
+    assert.equal(snap.json.snapshot.state.world.plotCount, 8)
+    assert.equal(snap.json.snapshot.state.world.plots.length, 16)
+    assert.equal(snap.json.snapshot.derived.upgrades.length, V3_UPGRADE_COUNT)
+  })
+
+  // 所有错误码都有非空中文字符串；未知 code 有兜底
   for (const code of [
     'focus-active', 'no-active-focus', 'no-active-break', 'invalid-minutes', 'invalid-mode',
     'invalid-destination', 'destination-locked', 'plot-unavailable', 'plot-occupied', 'invalid-crop',
     'crop-locked', 'insufficient-gold', 'invalid-upgrade', 'upgrade-owned', 'upgrade-locked',
-    'insufficient-discoveries', 'invalid-settings', 'invalid-request', 'unknown-action',
+    'discovery-required', 'insufficient-discoveries', 'invalid-settings', 'invalid-request', 'unknown-action',
     'import-too-large', 'invalid-import', 'import-failed', 'internal',
   ]) {
     const message = T.ERROR_MESSAGES[code]
@@ -1870,6 +2784,7 @@ test('17. apply 启动：读取 v1 存档先写安全副本再覆盖为 v2；所
   assert.deepEqual(T.errorFor('unknown-code'), { code: 'unknown-code', message: '操作没有完成，请再试一次。' })
   assert.equal(T.ERROR_MESSAGES['invalid-mode'].includes('模式'), true)
   assert.equal(T.ERROR_MESSAGES['import-too-large'].includes('512'), true)
+  assert.equal(T.ERROR_MESSAGES['discovery-required'], '还没遇见解锁它的稀有发现。')
 })
 
 // ---------------------------------------------------------------------------
@@ -1996,13 +2911,13 @@ test('20. snapshot/export 自动保存失败降级：注入 saveState 持续抛�
     assert.equal(saveCalls, 2)
     const baselineGrowth = res.json.snapshot.state.world.plots[0].growthMs
 
-    // 前进 60s：settle 推进 → 超过 30s 节流窗口 → 尝试自动保存但失败
+    // 前进 60s：settle 推进（空闲 ×0.25 = 15s 生长）→ 超过 30s 节流窗口 → 尝试自动保存但失败
     now += 60_000
     res = await getSnapshot(host)
     assert.equal(res.response.status, 200)
     assert.equal(res.json.ok, true)
     assert.equal(res.json.snapshot.state.lastSettledAt, now)
-    assert.equal(res.json.snapshot.state.world.plots[0].growthMs, baselineGrowth + 30_000)
+    assert.equal(res.json.snapshot.state.world.plots[0].growthMs, baselineGrowth + 15_000)
     assert.equal(saveCalls, 3)
     assert.equal(existsSync(join(dataDir, 'state.json')), false, '保存失败不得写盘')
 
@@ -2014,7 +2929,7 @@ test('20. snapshot/export 自动保存失败降级：注入 saveState 持续抛�
     assert.equal(res.json.formatVersion, 1)
     assert.equal(res.json.appVersion, T.APP_VERSION)
     assert.equal(res.json.state.lastSettledAt, now)
-    assert.equal(res.json.state.world.plots[0].growthMs, baselineGrowth + 60_000)
+    assert.equal(res.json.state.world.plots[0].growthMs, baselineGrowth + 30_000)
     assert.equal(saveCalls, 4)
     assert.equal(T.validateImportEnvelope(res.json).ok, true)
     assert.equal(existsSync(join(dataDir, 'state.json')), false)
@@ -2115,7 +3030,7 @@ test('21. action 保存失败不提交内存/磁盘：返回 500 internal、保�
     assert.equal(disk.session.plannedMs, 50 * MIN)
     assert.equal(disk.settings.defaultFocusMin, 50)
     assert.equal(disk.settings.ambientTrack, 'rain')
-    assert.equal(T.isValidStateV2(disk), true)
+    assert.equal(T.isValidStateV3(disk), true)
   })
 })
 
@@ -2140,7 +3055,7 @@ test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一�
     assert.equal(saveCalls, 1)
     const initialDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(initialDisk.lastSettledAt, now)
-    assert.equal(T.isValidStateV2(initialDisk), true)
+    assert.equal(T.isValidStateV3(initialDisk), true)
 
     // 前进 10s 后由 action 开始 Flowtime：在节流窗口内也立即保存
     now += 10_000
@@ -2232,7 +3147,7 @@ test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一�
 
     // 磁盘仍是合法 v2 状态（import 时的 70s 快照，尚未被节流窗口内的快照覆盖）
     const finalDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
-    assert.equal(T.isValidStateV2(finalDisk), true)
+    assert.equal(T.isValidStateV3(finalDisk), true)
     assert.equal(finalDisk.session.elapsedMs, 70_000)
   })
 })
@@ -2328,7 +3243,7 @@ test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载�
     let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.lastSettledAt, startAt + 25_000)
     assert.equal(disk.session.elapsedMs, 25_000)
-    assert.equal(T.isValidStateV2(disk), true)
+    assert.equal(T.isValidStateV3(disk), true)
 
     // 回拨仍在继续：后续快照不再重复写盘
     now += 5_000
@@ -2356,7 +3271,7 @@ test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载�
     disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.session.elapsedMs, 30_000)
     assert.equal(disk.lastSettledAt, now)
-    assert.equal(T.isValidStateV2(disk), true)
+    assert.equal(T.isValidStateV3(disk), true)
   })
 })
 
@@ -2395,7 +3310,7 @@ test('25. 回拨期间被拒绝的 action 仍会补写未落盘的时间推进�
     let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.session.elapsedMs, 25_000)
     assert.equal(disk.lastSettledAt, startAt + 25_000)
-    assert.equal(T.isValidStateV2(disk), true)
+    assert.equal(T.isValidStateV3(disk), true)
 
     // 同一回拨时段内再次被拒绝：不再重复写盘
     now += 5_000

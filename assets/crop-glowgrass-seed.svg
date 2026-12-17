@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="夜光草 · 种子阶段">
+  <!-- 专注小世界 · 原创作物「夜光草」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 两片极小的深青草芽 -->
+  <path d="M23 28L22 25L20 22L17 20L16 21L18 24L21 27L23 29Z" fill="#2F5A52" stroke="#1F3833" stroke-width="1.6" stroke-linejoin="miter"/>
+  <path d="M25 29L26 25L28 23L31 21L32 22L30 25L28 27L25 29Z" fill="#4E7F6F" stroke="#1F3833" stroke-width="1.6" stroke-linejoin="miter"/>
+  <!-- 深青外壳、暖金芯的微光种子 -->
+  <path d="M22 27H26V28H28V30H29V34H28V36H26V37H22V36H20V34H19V30H20V28H22Z" fill="#2F5A52" stroke="#1F3833" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M20 29h2v3h-2z" fill="#4E7F6F"/>
+  <path d="M26 35h2v1h-2zM22 36h3v1h-3z" fill="#24423D"/>
+  <path d="M22 30h4v1h1v3h-1v1h-4v-1h-1v-3h1z" fill="#F2E9A8"/>
+  <path d="M22 31h2v3h-2z" fill="#FFF8D9"/>
+  <path d="M26 32h1v2h-1z" fill="#D9C97C"/>
+  <!-- 两点暖金星屑 -->
+  <path d="M37 21h1v2h2v1h-2v2h-1v-2h-2v-1h2z" fill="#F3D68A"/>
+  <path d="M13 27h1v2h2v1h-2v2h-1v-2h-2v-1h2z" fill="#F7E3A6"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>
