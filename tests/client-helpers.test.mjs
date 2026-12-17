@@ -4,7 +4,8 @@
  * 通过 vm + 最小 React/window 桩加载 client.js，只访问模块导出的
  * __testing 句柄，不执行 apply()、不访问网络/DOM、不读写真实存档。
  * 覆盖：中英字典一致性、内容本地化（含升级数组回归）、DSH 选择器的
- * 隐私最小化读取范围。
+ * 隐私最小化读取范围，以及 1A 的时段分段、胶囊世界状态、贴边判定、
+ * 完成气泡文案/通知身份、手记完成页键。
  */
 
 import test from 'node:test'
@@ -59,7 +60,7 @@ test('client 字典：中英键一一对应、无中文泄漏、占位符一致'
   const zhKeys = Object.keys(T.zh).sort()
   const enKeys = Object.keys(T.en).sort()
   assert.deepEqual(enKeys, zhKeys)
-  assert.equal(zhKeys.length, 332)
+  assert.equal(zhKeys.length, 346)
   for (const key of enKeys) {
     assert.equal(typeof T.en[key], 'string', key)
     assert.equal(typeof T.zh[key], 'string', key)
@@ -90,8 +91,6 @@ test('文案回归：补种预报、手记口径、重置与英文单复数', ()
   assert.match(T.en.startFootFlow, /under 5 minutes/)
   assert.match(T.en.journalIntro, /at least 5 minutes/)
   assert.doesNotMatch(T.en.journalIntro, /Finishing a session/)
-  assert.match(T.en.journalUnknownCount, /undiscovered/)
-  assert.doesNotMatch(T.en.journalUnknownCount, /unfound/)
   assert.match(T.en.upgradeFocusNote, /unlocking and placing are paused/)
   assert.match(T.zh.ambientHint, /播放中切换音轨/)
   assert.match(T.en.ambientHint, /switching tracks/)
@@ -100,11 +99,207 @@ test('文案回归：补种预报、手记口径、重置与英文单复数', ()
   assert.match(T.zh.upgradeFocusNote, /这一轮结束/)
   assert.match(T.en.upgradeFocusNote, /round ends/)
   assert.match(T.zh.plotTapHintFocus, /结束后可种/)
-  assert.doesNotMatch(T.en.journalSeenAgain, /more times/)
-  assert.match(T.en.journalSeenAgain, /Seen again/)
+  assert.equal(T.zh.journalSeenAgain, '又遇见了它。')
+  assert.equal(T.en.journalSeenAgain, 'Met it again.')
+  assert.doesNotMatch(T.en.journalSeenAgain, /\{n\}/)
   assert.doesNotMatch(T.en.upgradeNeedDiscoveries, /more discoveries needed/)
   assert.doesNotMatch(T.en.upgradeNeedGold, /more coins needed/)
-  assert.equal(T.zh.journalUnknownTitle, '尚未发现')
+  assert.equal(T.zh.chipFound, '已记下 {found} 条')
+  assert.equal(T.en.chipFound, 'Recorded {found}')
+  assert.equal(T.zh.reportSummaryFound, '已记下 {found} 条')
+  assert.equal(T.en.reportSummaryFound, 'Recorded {found}')
+  assert.doesNotMatch(T.zh.chipFound, /\{total\}/)
+  assert.doesNotMatch(T.en.reportSummaryFound, /\{total\}/)
+  assert.equal(T.zh.journalLockedDiscoveries, undefined)
+  assert.equal(T.zh.journalUnknownTitle, undefined)
+  assert.equal(T.zh.journalLockedNote, '等路通了，手记会自己多出几页。')
+  assert.equal(T.zh.journalEmptyUnlocked, '这一带还很安静。下一趟回来，也许会多出点什么。')
+  assert.equal(T.zh.seasonEffectsLabel, '场景氛围')
+  assert.match(T.zh.capsuleHint, /收入侧边/)
+  assert.match(T.en.capsuleHint, /side tab/)
+})
+
+test('deriveTimeOfDay：本机时间四段与边界', () => {
+  const at = (hour, minute = 0) => new Date(2026, 0, 15, hour, minute, 0, 0)
+  const cases = [
+    [0, 0, 'night'],
+    [4, 59, 'night'],
+    [5, 0, 'morning'],
+    [11, 59, 'morning'],
+    [12, 0, 'afternoon'],
+    [16, 59, 'afternoon'],
+    [17, 0, 'dusk'],
+    [19, 59, 'dusk'],
+    [20, 0, 'night'],
+    [23, 59, 'night'],
+  ]
+  for (const [hour, minute, expected] of cases) {
+    assert.equal(T.deriveTimeOfDay(at(hour, minute)), expected, `${hour}:${String(minute).padStart(2, '0')}`)
+  }
+})
+
+test('capsuleWorldText：空地/生长/成熟、专注/休息与锁定地块', () => {
+  const crops = {
+    sprout: { id: 'sprout', name: '晨芽', growMs: 10 * 60 * 1000 },
+    gold: { id: 'gold', name: '金穗', growMs: 25 * 60 * 1000 },
+    star: { id: 'star', name: '星蓝花', growMs: 50 * 60 * 1000 },
+  }
+  const destinations = {
+    'near-forest': { name: '近郊林径' },
+    'windbell-valley': { name: '风铃谷' },
+    'firefly-marsh': { name: '萤火湿地' },
+  }
+  const content = { crops, destinations, rules: { growthRates: { idle: 0.25, focus: 1, break: 0.25 } } }
+  const emptyPlots = Array.from({ length: 8 }, () => ({ cropId: null, growthMs: 0, lastCropId: null }))
+  const now = 1_000_000
+  const snapshot = ({ session = null, plotCount = 4, plots = emptyPlots } = {}) => ({
+    now,
+    content: { rules: content.rules },
+    state: { session, world: { plotCount, plots } },
+  })
+  const zh = translateWith(T.zh)
+  assert.equal(T.capsuleWorldText(snapshot(), content, now, zh), '田里空着 · 小苔在田边')
+  const growing = emptyPlots.map((plot, index) => (index === 0 ? { ...plot, cropId: 'gold' } : plot))
+  assert.equal(T.capsuleWorldText(snapshot({ plots: growing }), content, now, zh), '金穗正在长 · 小苔在田边')
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } }), content, now, zh),
+    '金穗正在长 · 旅者在近郊林径',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'windbell-valley', pausedAt: now } }), content, now, zh),
+    '金穗正在长 · 旅者在风铃谷',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'break' } }), content, now, zh),
+    '金穗正在长 · 旅者回来了',
+  )
+  const ripe = emptyPlots.map((plot, index) => (index === 0 ? { ...plot, cropId: 'gold', growthMs: crops.gold.growMs } : plot))
+  assert.equal(T.capsuleWorldText(snapshot({ plots: ripe }), content, now, zh), '金穗已经熟了 · 小苔在田边')
+  // Locked plots are ignored; a ripe crop on a locked plot must not win.
+  const lockedRipe = emptyPlots.map((plot, index) => {
+    if (index === 0) return { ...plot, cropId: 'sprout', growthMs: 0 }
+    if (index === 1) return { ...plot, cropId: 'gold', growthMs: crops.gold.growMs }
+    return plot
+  })
+  assert.equal(T.capsuleWorldText(snapshot({ plotCount: 1, plots: lockedRipe }), content, now, zh), '晨芽正在长 · 小苔在田边')
+  // Live interpolation: snapshot.now + elapsed * rateFor(snapshot). Focus
+  // grows at x1, idle at x0.25, and a paused focus session is frozen.
+  const focusGrowing = snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } })
+  assert.equal(T.capsuleWorldText(focusGrowing, content, now + crops.gold.growMs - 1, zh), '金穗正在长 · 旅者在近郊林径')
+  assert.equal(T.capsuleWorldText(focusGrowing, content, now + crops.gold.growMs, zh), '金穗已经熟了 · 旅者在近郊林径')
+  assert.equal(T.capsuleWorldText(snapshot({ plots: growing }), content, now + crops.gold.growMs, zh), '金穗正在长 · 小苔在田边')
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest', pausedAt: now } }), content, now + crops.gold.growMs * 4, zh),
+    '金穗正在长 · 旅者在近郊林径',
+  )
+  // Equal progress keeps the lower plot index; unknown crop ids are skipped.
+  const tied = emptyPlots.map((plot, index) => {
+    if (index === 0) return { ...plot, cropId: 'sprout', growthMs: 0 }
+    if (index === 1) return { ...plot, cropId: 'gold', growthMs: 0 }
+    return plot
+  })
+  assert.equal(T.capsuleWorldText(snapshot({ plots: tied }), content, now, zh), '晨芽正在长 · 小苔在田边')
+  const withUnknown = emptyPlots.map((plot, index) => {
+    if (index === 0) return { ...plot, cropId: 'mystery', growthMs: 0 }
+    if (index === 1) return { ...plot, cropId: 'gold', growthMs: 0 }
+    return plot
+  })
+  assert.equal(T.capsuleWorldText(snapshot({ plots: withUnknown }), content, now, zh), '金穗正在长 · 小苔在田边')
+  const enContent = {
+    ...content,
+    crops: {
+      ...crops,
+      sprout: { ...crops.sprout, name: 'Morning Sprout' },
+      gold: { ...crops.gold, name: 'Golden Ear' },
+      star: { ...crops.star, name: 'Star-Blue Flower' },
+    },
+    destinations: {
+      'near-forest': { name: 'Edgewood Trail' },
+      'windbell-valley': { name: 'Windbell Valley' },
+      'firefly-marsh': { name: 'Firefly Marsh' },
+    },
+  }
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing }), enContent, now, translateWith(T.en)),
+    'Golden Ear is growing · Xiaotai by the fields',
+  )
+  assert.equal(
+    T.capsuleWorldText(snapshot({ plots: growing, session: { kind: 'focus', destinationId: 'near-forest' } }), enContent, now, translateWith(T.en)),
+    'Golden Ear is growing · traveler in Edgewood Trail',
+  )
+})
+
+test('capsuleDockSide：贴边阈值、紧凑默认舍入与非法值', () => {
+  const wide = { width: 1280, height: 800 }
+  const wideDefault = T.defaultCapsuleCenter(wide)
+  assert.equal(T.capsuleDockSide(wideDefault, wide), null)
+  const compact = { width: 1024, height: 768 }
+  const compactDefault = T.defaultCapsuleCenter(compact)
+  assert.equal(T.capsuleDockSide(compactDefault, compact), null)
+  // Persisted positions are rounded to 5 decimal places; a compact default can
+  // come back at a 11.996px gap. A vertical drag from there must still not dock.
+  const roundedX = Math.round((compactDefault.x / compact.width) * 100000) / 100000
+  const restoredDefault = { x: roundedX * compact.width, y: compactDefault.y }
+  assert.ok(compact.width - restoredDefault.x - T.capsuleLayout(compact).width / 2 < 12)
+  assert.equal(T.capsuleDockSide(restoredDefault, compact), null)
+  assert.equal(T.capsuleDockSide({ x: compactDefault.x, y: 200 }, compact), null)
+  const width = T.capsuleLayout(compact).width
+  assert.equal(T.capsuleDockSide({ x: 8 + width / 2, y: 300 }, compact), 'left')
+  assert.equal(T.capsuleDockSide({ x: compact.width - 8 - width / 2, y: 300 }, compact), 'right')
+  // Strictly less than 10px: exactly 10px must stay free, just inside docks.
+  assert.equal(T.capsuleDockSide({ x: 10 + width / 2, y: 300 }, compact), null)
+  assert.equal(T.capsuleDockSide({ x: 10 + width / 2 - 0.01, y: 300 }, compact), 'left')
+  assert.equal(T.capsuleDockSide({ x: compact.width - 10 - width / 2, y: 300 }, compact), null)
+  assert.equal(T.capsuleDockSide({ x: compact.width - 10 - width / 2 + 0.01, y: 300 }, compact), 'right')
+  assert.equal(T.capsuleDockSide({ x: compact.width / 2, y: 300 }, compact), null)
+  const tiny = { width: 300, height: 500 }
+  assert.equal(T.capsuleDockSide({ x: tiny.width / 2, y: 250 }, tiny), 'right')
+  assert.equal(T.capsuleDockSide(null, compact), null)
+  assert.equal(T.capsuleDockSide({ x: 100, y: 100 }, { width: 0, height: 0 }), null)
+  assert.equal(T.validCapsuleDock('left'), 'left')
+  assert.equal(T.validCapsuleDock('right'), 'right')
+  for (const value of [null, undefined, '', 'LEFT', 'center', 0, ['left'], { side: 'left' }]) {
+    assert.equal(T.validCapsuleDock(value), null)
+  }
+})
+
+test('reportBubbleCopy / journalCompletionKey：气泡兜底与三地区完成页', () => {
+  const zh = translateWith(T.zh)
+  const completed = T.reportBubbleCopy({ events: [{ type: 'focus', status: 'completed' }] }, zh)
+  assert.equal(completed.title, '专注完成')
+  assert.equal(completed.body, '小岛把这一轮的东西收好了，点这里看看。')
+  assert.equal(T.reportBubbleCopy({ events: [{ type: 'focus', status: 'early' }] }, zh).title, '小岛有新消息')
+  assert.equal(T.reportBubbleCopy({ events: [{ type: 'harvest' }] }, zh).title, '小岛有新消息')
+  assert.equal(T.reportBubbleCopy({}, zh).title, '小岛有新消息')
+  const en = T.reportBubbleCopy({ events: [{ type: 'focus', status: 'completed' }] }, translateWith(T.en))
+  assert.equal(en.title, 'Focus complete')
+  assert.equal(
+    T.journalCompletionKey('near-forest'),
+    'journalCompleteNearForest',
+  )
+  assert.equal(T.journalCompletionKey('windbell-valley'), 'journalCompleteWindbellValley')
+  assert.equal(T.journalCompletionKey('firefly-marsh'), 'journalCompleteFireflyMarsh')
+  assert.equal(T.journalCompletionKey('unknown'), null)
+  for (const key of ['journalCompleteNearForest', 'journalCompleteWindbellValley', 'journalCompleteFireflyMarsh']) {
+    assert.equal(typeof T.zh[key], 'string')
+    assert.equal(typeof T.en[key], 'string')
+    assert.doesNotMatch(T.zh[key], /[0-9%]|完成率|收集率/)
+    assert.doesNotMatch(T.en[key], /[0-9%]|completion rate/i)
+  }
+  // The Host appends events to the same pendingReport id and updates its
+  // createdAt: both changes must produce a fresh local notice identity.
+  const baseReport = { id: 'report-1', createdAt: 100, events: [{ type: 'focus', status: 'early' }] }
+  const baseKey = T.reportNoticeKey(baseReport)
+  assert.equal(baseKey, 'report-1:100:1')
+  assert.equal(T.reportNoticeKey({ ...baseReport, createdAt: 200 }), 'report-1:200:1')
+  assert.equal(
+    T.reportNoticeKey({ ...baseReport, events: [...baseReport.events, { type: 'focus', status: 'completed' }] }),
+    'report-1:100:2',
+  )
+  assert.notEqual(T.reportNoticeKey({ ...baseReport, createdAt: 200 }), baseKey)
+  assert.notEqual(T.reportNoticeKey({ ...baseReport, events: [...baseReport.events, { type: 'harvest' }] }), baseKey)
+  assert.equal(T.reportBubbleCopy({ ...baseReport, events: [...baseReport.events, { type: 'focus', status: 'completed' }] }, zh).title, '专注完成')
+  assert.equal(T.reportNoticeKey(null), '')
 })
 
 test('lastFocusMode：取最近一轮专注的模式，缺省固定', () => {

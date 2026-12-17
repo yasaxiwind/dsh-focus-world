@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.2.2 — 2026-12-17
+
+Early test build update: the island feels more alive, its capsule can tuck into the screen edge, and a finished focus session no longer interrupts typing.
+
+### Helper, capsule, and scene
+
+- Xiaotai now appears in the island scene with a small “Xiaotai · tending the fields” name tag, and the first onboarding item introduces Xiaotai.
+- The capsule gains an additional world-state line: the leading crop plus Xiaotai in idle, the traveler and destination during focus or pause, and the traveler's return during a break. It never shows percentages or discovery counts.
+- The capsule is now 90px tall; its main button's accessible name includes the current mode, time or action, world state, and an unread-report suffix when one is waiting.
+- Morning, afternoon, dusk, and night lighting follows the local time of day on the island scene and the capsule thumbnail. The existing setting is renamed “Scene atmosphere” and still switches all seasonal, weather, and time-of-day decoration off together.
+- Drag the capsule and release it within 10px of the left or right edge to tuck it into a slim side tab. Click or activate the tab to bring the capsule back without opening the panel; drag it out to reposition it. The tab keeps the saved side across reloads, is hidden while the capsule is hidden or the window is narrow, and is cleared by the corner presets and reset. Hiding the capsule or using the leaf entry keeps the saved side for when it returns.
+- Side docking is stored in the local save as `settings.capsuleDock` (`null`, `left`, or `right`). Saves from 0.2.1 without this field load as untucked; the schema version stays 2.
+
+### Quiet completion
+
+- When a focus session finishes while the panel is closed, the report no longer opens a modal over your work. A small completion bubble appears beside the capsule, side tab, or leaf entry, without moving focus, adding a backdrop, or making the rest of the page inert.
+- The bubble reads “Focus complete” when the report contains a completed focus session, and falls back to a neutral “News from the island” message otherwise. It is announced once to screen readers and auto-hides after about 10 seconds, pausing its remaining time while hovered or focused. A small unread dot stays on the entry until the report is accepted.
+- Clicking the bubble, capsule, or leaf entry opens the panel and shows the existing report card, with the same focus trap and “Take it in” action. Opening the panel while a report waits also shows the card directly.
+- Pressing Escape in quiet mode does not silently mark the report as read. A new settlement event added to an existing pending report re-opens the bubble and announces it again.
+- Chimes, system notifications, first-load silence, and import behavior keep their existing rules.
+
+### Journal and counts
+
+- The journal now lists only discoveries you have found. Undiscovered placeholders, “still undiscovered” counts, route progress fractions, and unlock-requirement details are gone; locked routes show a lock icon with a gentle sentence, and unlocked routes with nothing found show a quiet empty state.
+- Repeated discoveries show “Met it again.” once without a number. Statistics still keep their data view, and route/seed unlock requirements in the Island tab still show the numbers needed to act.
+- Resource chip and settlement summary both read “Recorded {found}” without a denominator; the resource chip also has a complete accessible name.
+- When every current discovery on a route has been found, a keepsake page (“An extra page in the journal”) appears above that route's collected cards. It is derived from the save, appears after reloads and imports, and brings no rewards, sounds, or notifications.
+
+### Accessibility and compatibility
+
+- Capsule, side tab, leaf entry, and report bubble have accessible names; unread state is exposed on the entry; the bubble's live region announces a new notice once.
+- Reduced-motion styles cover the new bubble, side tab, and time-of-day tint; decorative time-of-day layers ignore pointer input and do not tint text or controls.
+- Existing 0.2.1 saves, exports, and imports remain valid; `capsuleDock` is optional for older v2 saves and is added during v1-to-v2 migration.
+- The DSH compatibility range remains `^0.3.0-rc.2` (verified with `0.3.0-rc.2`), and the package remains dependency-free and local-only.
+
 ## 0.2.1 — 2026-12-16
 
 Early test build update: clearer start plans, reliable sessions, and easier keyboard and screen-reader use.

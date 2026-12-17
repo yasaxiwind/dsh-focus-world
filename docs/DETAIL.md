@@ -4,7 +4,7 @@
 
 > Early test build. Many updates are coming soon, so features and details may change frequently.
 
-A quiet focus companion for DeepSeek Harness. Start a focus session from the floating island capsule, and a small island grows alongside your work: tend crops, send a traveler on short journeys, collect discoveries, and watch your progress add up.
+A quiet focus companion for DeepSeek Harness. Start a focus session from the floating island capsule, and a small island grows alongside your work: Xiaotai tends the fields, a traveler sets off on short journeys, discoveries fill the journal, and your progress adds up in local statistics.
 
 ## Focus sessions
 
@@ -15,28 +15,34 @@ A quiet focus companion for DeepSeek Harness. Start a focus session from the flo
 - After a completed session, the island can offer a 5-minute break, or a 10-minute break after a session longer than 25 minutes. Breaks can be skipped; from the settlement card, the remaining break is skipped only when the next round actually starts.
 - Optional notifications and a completion chime keep you aware of the session state.
 
+## Companion and quiet completion
+
+Xiaotai appears in the island scene with a small role tag. The capsule's world line names the leading crop and whether Xiaotai is by the fields, the traveler is at the destination, or the traveler is back for a break; it never shows percentages or discovery counts.
+
+When a session finishes while the panel is closed, a small completion bubble appears beside the capsule, its side tab, or the leaf entry instead of opening a report over what you are doing. Focus stays where it was and the rest of the page remains usable. The bubble says “Focus complete” when the report includes a completed session and falls back to a neutral news message otherwise; it is announced once to screen readers, pauses its remaining time while hovered or focused, fades after about 10 seconds, and leaves an unread dot on the entry. Clicking the bubble, capsule, or leaf entry opens the panel and the existing report card; activating a side tab first brings the capsule back. When the panel is already open, the report still appears directly, and Escape only marks a report as read while that card is actually shown.
+
 ## The island
 
 - Up to eight plots of soil and three crops: Morning Sprout, Golden Ear, and Star-Blue Flower. Crops grow while you focus, mature over time, and can be harvested for coins.
 - Before a round starts, the start sheet and island view preview the automatic replanting plan: crops, counts, growth minutes, total cost, and plots left empty when coins are short. Automatic replanting fills empty plots only.
 - Coins unlock the remaining plots, the Star-Blue Flower, the Windbell Valley and Firefly Marsh routes, and four decorations: Warm Lantern, Treetop Birdhouse, Tree Swing, and Pathside Mailbox.
-- Send the traveler to Edgewood Trail, Windbell Valley, or Firefly Marsh. Each route has its own 8 local discoveries (24 across all three routes); the journal keeps collected discoveries and counts how many are still undiscovered on each route. One settlement never draws the same discovery twice, completed sessions bring discoveries with a new-discovery guarantee for the first two, and duplicate discoveries turn into coins. Fixed sessions ended early after 5 or more focused minutes bring one discovery; ending under 5 minutes brings none.
+- Send the traveler to Edgewood Trail, Windbell Valley, or Firefly Marsh. Each route has its own 8 local discoveries (24 across all three routes). The journal lists only collected discoveries, with no progress counts or unknown placeholder cards; repeated discoveries read “Met it again.” without a number. Once every current discovery on a route has been found, a keepsake page appears above that route's cards. One settlement never draws the same discovery twice, completed sessions bring discoveries with a new-discovery guarantee for the first two, and duplicate discoveries turn into coins. Fixed sessions ended early after 5 or more focused minutes bring one discovery; ending under 5 minutes brings none.
 
 ## Panel, statistics, and saves
 
-The panel has four tabs: Island, Journal, Statistics, and Settings. Statistics summarize the most recent 50 rounds, including focus time, average session length, completion and early-end counts, mode and destination, discoveries, and harvests.
+The panel has four tabs: Island, Journal, Statistics, and Settings. The resource chip and settlement summary read “Recorded {found}” without a denominator. Statistics summarize the most recent 50 rounds, including focus time, average session length, completion and early-end counts, mode and destination, discoveries, and harvests; route and seed unlock requirements on the Island tab still show the numbers needed to act.
 
 Export the island as a JSON save, import it later, or reset the island from Settings. Actions, imports, and resets are saved before they are applied, and progress from a running timer auto-saves about every 30 seconds. The previous save is kept as an atomic backup; if an automatic save fails, the current state can still be read and exported.
 
 ## Accessibility and interface
 
-The timer and tab bar stay visible while scrolling, changing tabs returns to the top, and the seed picker scrolls into view and manages focus. Empty plots and upgrades that are unavailable during a focus session say why, seed options that cost more than the current coins are marked visibly, toasts and import confirmations are announced to assistive technology, and toasts follow the system reduced-motion preference.
+The timer and tab bar stay visible while scrolling, changing tabs returns to the top, and the seed picker scrolls into view and manages focus. Empty plots and upgrades that are unavailable during a focus session say why, seed options that cost more than the current coins are marked visibly, toasts and import confirmations are announced to assistive technology, and toasts follow the system reduced-motion preference. The capsule, side tab, leaf entry, and resource chip have complete accessible names; unread reports are exposed on the entry, a quiet completion is announced once, and reduced-motion styles cover the new capsule, side-tab, bubble, and time-of-day effects.
 
 ## Sound and scene
 
-Rain, Breeze, and Stream are three offline ambient loops with a volume control. They play only after you press play. The island scene adds seasonal accents based on the local date, plus decorative rain or snow; these effects can be turned off.
+Rain, Breeze, and Stream are three offline ambient loops with a volume control. They play only after you press play. The island scene follows the local date with seasonal accents and decorative rain or snow, and adds soft morning, afternoon, dusk, or night light from your local clock; the capsule thumbnail picks up the same time-of-day tint. The “Scene atmosphere” setting switches all of this decoration off and on without changing any numbers.
 
-The capsule can be dragged to a comfortable position, moved to a bottom-left or bottom-right preset, or reset in Settings. Hide the capsule when you prefer the small leaf entry.
+The capsule can be dragged to a comfortable position, moved to a bottom-left or bottom-right preset, or reset in Settings. Release it with its outer edge less than 10 pixels from the left or right edge to tuck it into a slim side tab; click or activate the tab to bring it back without opening the panel, or drag it out to reposition it. The saved side returns after a reload, and the presets or reset clear it. The side tab is hidden while the capsule is hidden or the window is narrow, and the saved side returns when the capsule does. Hide the capsule or narrow the window to use the small leaf entry.
 
 ## Language and DSH integration
 

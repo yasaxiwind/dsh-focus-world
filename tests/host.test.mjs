@@ -352,12 +352,14 @@ test('1. 校验与迁移：有效 v2 通过；v1 fixture 完整迁移并保留�
     ambientVolume: DEFAULT_SETTINGS.ambientVolume,
     seasonEffects: DEFAULT_SETTINGS.seasonEffects,
     capsulePos: DEFAULT_SETTINGS.capsulePos,
+    capsuleDock: DEFAULT_SETTINGS.capsuleDock,
     linkDshSession: DEFAULT_SETTINGS.linkDshSession,
   })
   assert.equal(migrated.settings.ambientTrack, 'off')
   assert.equal(migrated.settings.ambientVolume, 0.35)
   assert.equal(migrated.settings.seasonEffects, true)
   assert.equal(migrated.settings.capsulePos, null)
+  assert.equal(migrated.settings.capsuleDock, null)
   assert.equal(migrated.settings.linkDshSession, false)
 
   // 世界：金币/作物/发现/升级/历史/设置全部保留；plots 补齐 2 个空地块
@@ -516,6 +518,22 @@ test('3. v2 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   delete fixedNoFlow.session.flow
   assert.equal(T.isValidStateV2(fixedNoFlow), true)
 
+  // 0.2.1 的 v2 老档没有 capsuleDock：仍通过校验，缺省按 null 处理（不迁移、不补键）
+  const oldV2 = engine.createInitialState(T0)
+  delete oldV2.settings.capsuleDock
+  assert.equal(T.isValidStateV2(oldV2), true)
+  const oldV2Result = T.validateAndMigrateState(oldV2)
+  assert.equal(oldV2Result.ok, true)
+  assert.equal(oldV2Result.migratedFrom, 2)
+  assert.deepEqual(oldV2Result.state, oldV2)
+  assert.equal(Object.hasOwn(oldV2Result.state.settings, 'capsuleDock'), false)
+  const oldV2Docked = engine.createInitialState(T0)
+  delete oldV2Docked.settings.capsuleDock
+  assert.deepEqual(engine.updateSettings(oldV2Docked, { capsuleDock: 'left' }), { ok: true })
+  assert.equal(oldV2Docked.settings.capsuleDock, 'left')
+  assert.equal(T.isValidStateV2(oldV2Docked), true)
+  assert.equal(T.isValidStateV2(engine.createInitialState(T0)), true)
+
   // 全部新升级、第三目的地、发现与暂停的固定会话
   const full = engine.createInitialState(T0)
   full.world.plotCount = 8
@@ -532,6 +550,7 @@ test('3. v2 正向：引擎全生命周期状态、缺省 flow 的老记录、�
     ambientVolume: 0,
     seasonEffects: false,
     capsulePos: { x: 0, y: 1 },
+    capsuleDock: 'right',
     linkDshSession: true,
   }
   assert.equal(full.world.purchasedUpgrades.length, 11)
@@ -573,6 +592,15 @@ test('4. v2 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['ambientVolume Infinity', state => { state.settings.ambientVolume = Number.POSITIVE_INFINITY }],
     ['seasonEffects 非布尔', state => { state.settings.seasonEffects = 1 }],
     ['linkDshSession 字符串', state => { state.settings.linkDshSession = 'false' }],
+    ['capsuleDock 未知枚举', state => { state.settings.capsuleDock = 'center' }],
+    ['capsuleDock 大写', state => { state.settings.capsuleDock = 'LEFT' }],
+    ['capsuleDock 大小写混合', state => { state.settings.capsuleDock = 'Right' }],
+    ['capsuleDock 空字符串', state => { state.settings.capsuleDock = '' }],
+    ['capsuleDock 带空白', state => { state.settings.capsuleDock = ' left' }],
+    ['capsuleDock 数字', state => { state.settings.capsuleDock = 0 }],
+    ['capsuleDock 布尔', state => { state.settings.capsuleDock = true }],
+    ['capsuleDock 数组', state => { state.settings.capsuleDock = ['left'] }],
+    ['capsuleDock 对象', state => { state.settings.capsuleDock = { side: 'left' } }],
     ['capsulePos 非对象', state => { state.settings.capsulePos = 'corner' }],
     ['capsulePos 数组', state => { state.settings.capsulePos = [] }],
     ['capsulePos 缺 y', state => { state.settings.capsulePos = { x: 0.5 } }],
@@ -988,6 +1016,26 @@ test('7. 持久化：v1 读取迁移前先写 state.v1-* 安全副本；.bak 可
     assert.equal(none.state.schemaVersion, 2)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(readFileSync(paths.backup, 'utf8'), 'also garbage')
+
+    // (f) 0.2.1 的 v2 主文件没有 capsuleDock：照常从 state 读取（不迁移、不隔离、不写 v1 副本）
+    removePath(dataDir)
+    mkdirSync(dataDir, { recursive: true })
+    const oldV2 = engine.createInitialState(T0)
+    delete oldV2.settings.capsuleDock
+    writeJsonFile(paths.state, oldV2)
+    const loadedOldV2 = T.loadState()
+    assert.equal(loadedOldV2.loadedFrom, 'state')
+    assert.equal(loadedOldV2.migratedFrom, 2)
+    assert.deepEqual(loadedOldV2.state, oldV2)
+    assert.equal(Object.hasOwn(loadedOldV2.state.settings, 'capsuleDock'), false)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 0)
+    assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
+    // 升级后第一次设置贴边即可持久化该字段
+    assert.deepEqual(engine.updateSettings(loadedOldV2.state, { capsuleDock: 'left' }), { ok: true })
+    T.saveState(loadedOldV2.state)
+    const savedDock = JSON.parse(readFileSync(paths.state, 'utf8'))
+    assert.equal(savedDock.settings.capsuleDock, 'left')
+    assert.equal(T.isValidStateV2(savedDock), true)
   })
 })
 
@@ -1034,6 +1082,29 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   // flow 会话的 v2 envelope 也有效
   assert.equal(T.validateImportEnvelope(T.buildExportEnvelope(makeFlowBase(), T0)).ok, true)
 
+  // capsuleDock 随导出/导入往返保留（left 与 right 均有效）
+  for (const dock of ['left', 'right']) {
+    const docked = engine.createInitialState(T0)
+    assert.deepEqual(engine.updateSettings(docked, { capsuleDock: dock, capsulePos: { x: 0.01, y: 0.5 } }), { ok: true })
+    const exported = T.buildExportEnvelope(docked, T0)
+    assert.equal(exported.state.settings.capsuleDock, dock)
+    const roundTrip = T.validateImportEnvelope(exported)
+    assert.equal(roundTrip.ok, true)
+    assert.equal(roundTrip.migratedFrom, 2)
+    assert.equal(roundTrip.state.settings.capsuleDock, dock)
+    assert.deepEqual(roundTrip.state.settings.capsulePos, { x: 0.01, y: 0.5 })
+    assert.notEqual(roundTrip.state, docked)
+  }
+  // 0.2.1 的 v2 导出缺少 capsuleDock：仍可导入，缺省按 null 处理
+  const oldV2ExportState = engine.createInitialState(T0)
+  delete oldV2ExportState.settings.capsuleDock
+  const oldV2Export = T.buildExportEnvelope(oldV2ExportState, T0)
+  const oldV2RoundTrip = T.validateImportEnvelope(oldV2Export)
+  assert.equal(oldV2RoundTrip.ok, true)
+  assert.equal(oldV2RoundTrip.migratedFrom, 2)
+  assert.equal(oldV2RoundTrip.state.settings.capsuleDock ?? null, null)
+  assert.equal(T.isValidStateV2(oldV2RoundTrip.state), true)
+
   const base = T.buildExportEnvelope(engine.createInitialState(T0), T0)
   const clone = () => structuredClone(base)
   const invalid = [
@@ -1057,6 +1128,9 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     ['state 为 null', { ...base, state: null }],
     ['state 是数组', { ...base, state: [] }],
     ['state 缺少新设置', (() => { const e = clone(); delete e.state.settings.ambientTrack; return e })()],
+    ['state capsuleDock 非法枚举', (() => { const e = clone(); e.state.settings.capsuleDock = 'center'; return e })()],
+    ['state capsuleDock 大小写错误', (() => { const e = clone(); e.state.settings.capsuleDock = 'Left'; return e })()],
+    ['state capsuleDock 布尔', (() => { const e = clone(); e.state.settings.capsuleDock = true; return e })()],
     ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 3; return e })()],
     ['state flow 会话形状错误', (() => {
       const e = clone()
@@ -1360,6 +1434,7 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
         ambientTrack: 'rain',
         ambientVolume: 0.6,
         capsulePos: { x: 0.2, y: 0.8 },
+        capsuleDock: 'left',
         seasonEffects: false,
         linkDshSession: true,
       },
@@ -1370,10 +1445,12 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
     assert.deepEqual(res.json.snapshot.state.settings.capsulePos, { x: 0.2, y: 0.8 })
     assert.equal(res.json.snapshot.state.settings.seasonEffects, false)
     assert.equal(res.json.snapshot.state.settings.linkDshSession, true)
+    assert.equal(res.json.snapshot.state.settings.capsuleDock, 'left')
     const diskSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings
     assert.equal(diskSettings.ambientTrack, 'rain')
     assert.equal(diskSettings.ambientVolume, 0.6)
     assert.deepEqual(diskSettings.capsulePos, { x: 0.2, y: 0.8 })
+    assert.equal(diskSettings.capsuleDock, 'left')
 
     // 新设置非法 → invalid-settings；设置与进行中的 Flowtime 都不变
     const beforeBadSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings
@@ -1383,12 +1460,27 @@ test('12. action 路由：透传 mode 与新设置、错误 code 稳定且失败
     res = await postAction(host, { type: 'updateSettings', patch: { capsulePos: { x: 2, y: 0 } } })
     assert.equal(res.response.status, 400)
     assert.equal(res.json.error.code, 'invalid-settings')
+    res = await postAction(host, { type: 'updateSettings', patch: { capsuleDock: 'top' } })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'invalid-settings')
     const afterBadSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(afterBadSettings.settings, beforeBadSettings)
     assert.equal(afterBadSettings.settings.ambientTrack, 'rain')
     assert.equal(afterBadSettings.settings.ambientVolume, 0.6)
     assert.deepEqual(afterBadSettings.settings.capsulePos, { x: 0.2, y: 0.8 })
+    assert.equal(afterBadSettings.settings.capsuleDock, 'left')
     assert.equal(afterBadSettings.session.flow, true)
+
+    // 贴边状态可改为 right，也可显式清回 null；每次成功都立即落盘
+    res = await postAction(host, { type: 'updateSettings', patch: { capsuleDock: 'right' } })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.settings.capsuleDock, 'right')
+    assert.equal(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings.capsuleDock, 'right')
+    res = await postAction(host, { type: 'updateSettings', patch: { capsuleDock: null } })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.settings.capsuleDock, null)
+    assert.equal(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings.capsuleDock, null)
+    assert.deepEqual(res.json.snapshot.state.settings.capsulePos, { x: 0.2, y: 0.8 })
 
     // 结束 Flowtime（<5 分钟 → early）
     res = await postAction(host, { type: 'endFocusEarly' })
@@ -1496,6 +1588,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     next.settings.ambientTrack = 'stream'
     next.settings.ambientVolume = 0.9
     next.settings.capsulePos = { x: 0.1, y: 0.2 }
+    next.settings.capsuleDock = 'right'
     next.settings.seasonEffects = false
     next.world.discoveries['near-forest-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
     next.world.plots[2] = { cropId: 'gold', growthMs: 0, lastCropId: 'gold' }
@@ -1508,6 +1601,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
     assert.equal(result.json.snapshot.state.settings.ambientTrack, 'stream')
     assert.equal(result.json.snapshot.state.settings.ambientVolume, 0.9)
     assert.deepEqual(result.json.snapshot.state.settings.capsulePos, { x: 0.1, y: 0.2 })
+    assert.equal(result.json.snapshot.state.settings.capsuleDock, 'right')
     assert.equal(result.json.snapshot.state.settings.seasonEffects, false)
     assert.equal(result.json.snapshot.state.world.discoveries['near-forest-01'].count, 1)
     assert.equal(result.json.snapshot.derived.uniqueDiscoveries, 1)
@@ -1550,6 +1644,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1 迁移、按 now s
       ambientVolume: 0.35,
       seasonEffects: true,
       capsulePos: null,
+      capsuleDock: null,
       linkDshSession: false,
     })
     assert.equal(v1Snapshot.state.world.discoveries['windbell-valley-02'].count, 2)
@@ -1733,6 +1828,7 @@ test('17. apply 启动：读取 v1 存档先写安全副本再覆盖为 v2；所
       ambientVolume: 0.35,
       seasonEffects: true,
       capsulePos: null,
+      capsuleDock: null,
       linkDshSession: false,
     })
     // 快照看到迁移后的 v2 状态与内容

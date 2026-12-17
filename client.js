@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.2.1'
+    const VERSION = '0.2.2'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -23,6 +23,11 @@ window.__ModuleLoader__.load({
     const MAX_IMPORT_BYTES = 512 * 1024
     const DRAG_THRESHOLD = 6
     const HISTORY_VIEW_LIMIT = 50
+const REPORT_BUBBLE_MS = 10000
+const BUBBLE_LEAVE_MS = 180
+    const CAPSULE_DOCK_BAND = 10
+    const CAPSULE_DOCK_HANDLE_WIDTH = 44
+    const CAPSULE_DOCK_HANDLE_HEIGHT = 88
 
     // ------------------------------------------------------------------ dictionaries
     // Keys are semantic so a missing English entry can never leak Chinese into
@@ -87,13 +92,17 @@ window.__ModuleLoader__.load({
       reportContinueBreak: '跳过休息，开始下一轮',
       reportContinue: '开始下一轮',
       reportSummaryGrow: '小岛又长大了一点',
-      reportSummaryFound: '已发现 {found}/{total}',
+      reportSummaryFound: '已记下 {found} 条',
+      reportBubbleTitleComplete: '专注完成',
+      reportBubbleBodyComplete: '小岛把这一轮的东西收好了，点这里看看。',
+      reportBubbleTitleNews: '小岛有新消息',
+      reportBubbleBodyNews: '小岛把东西收好了，点这里看看。',
       rarityRare: '稀有',
       rarityCommon: '普通',
 
       welcomeTitle: '小岛在等你',
       welcomeIntro: '专注时，小岛替你生长；结束时，它带着新发现回来。',
-      welcomeBullet1: '开始专注，帮手替你照看田地，旅者会自动出发。',
+      welcomeBullet1: '开始专注，小苔替你照看田地，旅者会自动出发。',
       welcomeBullet1Sub: '你只需要专注，不必照料或盯着它。',
       welcomeBullet2: '结束时收成、读见闻；休息时再种下一轮。',
       welcomeBullet2Sub: '作物会变成金币，小岛会慢慢变丰富。',
@@ -157,7 +166,8 @@ window.__ModuleLoader__.load({
       statusBreak: '休息中',
       chipCoins: '{coins} 金币',
       chipFocusMin: '{minutes} 分钟专注',
-      chipFound: '发现 {found}/{total}',
+      chipFound: '已记下 {found} 条',
+      chipFoundAria: '已记下 {found} 条发现',
       remainingAria: '剩余 {time}',
       elapsedAria: '已专注 {time}',
       startFocus: '开始专注',
@@ -216,15 +226,14 @@ window.__ModuleLoader__.load({
       upgradeFocusNote: '专注中，解锁和布置先等这一轮结束。',
 
       journalIntro: '旅者带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。',
-      journalLocked: '未解锁',
       journalLockedTitle: '旅者还没有去过{destination}。',
-      journalLockedDiscoveries: '先收集 {n} 个独特发现，再在「小岛」里解锁路线。',
-      journalLockedGold: '已经收集够发现，只差 {n} 金币解锁路线。',
-      journalLockedSoon: '解锁路线后，这里会多出 {count} 个新的发现。',
-      journalUnknownTitle: '尚未发现',
-      journalUnknownText: '和旅者再走一趟，也许就会遇见。',
-      journalUnknownCount: '还有 {count} 个未发现',
-      journalSeenAgain: '又遇见 {n} 次',
+      journalLockedNote: '等路通了，手记会自己多出几页。',
+      journalEmptyUnlocked: '这一带还很安静。下一趟回来，也许会多出点什么。',
+      journalSeenAgain: '又遇见了它。',
+      journalCompleteEyebrow: '手记里多出来的一页',
+      journalCompleteNearForest: '蕨芽、橡果、旧路标，还有溪水退去后留下的脚印，你都见过了。林径还是原来那条林径。往后再走，风景不会特意为你改变，但风经过时，会先认出你。',
+      journalCompleteWindbellValley: '檐下的风铃、墙头的蓝藤、谷顶那只小铜铃，你都听过了。风铃谷不急着留你；往后再来，坐在坡上等一朵云，等风自己路过就好。',
+      journalCompleteFireflyMarsh: '水面上的灯河、芦苇间的空水洼、泥里藏着的星，你都见过了。天黑时它们照旧亮着，天亮时照旧藏好；你来看它们，它们很高兴，你不来，它们也过得很好。',
 
       statsIntro: '最近 {count} 轮专注的汇总，只保存在本机，不会上传。',
       statsRounds: '轮数',
@@ -296,11 +305,11 @@ window.__ModuleLoader__.load({
       weatherRain: '雨',
       weatherSnow: '雪',
       seasonTitle: '季节与天气',
-      seasonEffectsLabel: '季节与天气效果',
-      seasonEffectsHint: '根据本机日期在场景里显示季节色调与少量天气粒子，纯装饰、不影响任何数值；关闭后场景保持原样。',
+      seasonEffectsLabel: '场景氛围',
+      seasonEffectsHint: '根据本机日期与时间，为小岛加上季节色调、少量天气粒子和晨/午/昏/夜的光线变化；纯装饰，不影响任何数值。关闭后场景保持原样。',
 
       capsuleLabel: '小岛胶囊位置',
-      capsuleHint: '按住胶囊拖动即可移动；位置只保存在本机，窗口变化时会自动收回可视区域。',
+      capsuleHint: '按住胶囊拖动可移动；拖到靠近左右边缘的地方松手，会收入侧边；点按侧边把手可再展开。位置只保存在本机，窗口变化时会自动收回可视区域。',
       capsuleReset: '重置胶囊位置',
       capsuleCornerBR: '右下',
       capsuleCornerBL: '左下',
@@ -314,6 +323,16 @@ window.__ModuleLoader__.load({
       openPanelAria: '打开专注小世界',
       openPanelFullAria: '打开小岛面板',
       capsuleBreakDesc: '小岛正在歇一会儿',
+      helperRoleLabel: '小苔 · 照看田地',
+      capsuleWorldCropRipe: '{crop}已经熟了',
+      capsuleWorldCropGrowing: '{crop}正在长',
+      capsuleWorldCropEmpty: '田里空着',
+      capsuleWorldIdle: '{crop} · 小苔在田边',
+      capsuleWorldFocus: '{crop} · 旅者在{destination}',
+      capsuleWorldBreak: '{crop} · 旅者回来了',
+      capsuleOpenAria: '打开小岛面板。{kicker}。{detail}。{world}',
+      capsuleExpandAria: '展开小岛胶囊。{kicker}。{detail}。{world}',
+      capsuleUnreadReport: '有新的结算',
 
       linkLabel: '关联 DSH 会话',
       linkHint: '开启后，开始面板会出现最近的 DSH 会话标题与未完成待办列表，供你手动点选一个作为本轮标签；不会读取会话正文，也不会保存会话 ID。关闭时完全不读取会话数据。',
@@ -441,13 +460,17 @@ window.__ModuleLoader__.load({
       reportContinueBreak: 'Skip the break and start another round',
       reportContinue: 'Start another round',
       reportSummaryGrow: 'The island grew a little more',
-      reportSummaryFound: 'Found {found}/{total}',
+      reportSummaryFound: 'Recorded {found}',
+      reportBubbleTitleComplete: 'Focus complete',
+      reportBubbleBodyComplete: 'The island has put this round’s finds away. Click to take a look.',
+      reportBubbleTitleNews: 'News from the island',
+      reportBubbleBodyNews: 'The island has put everything away. Click to take a look.',
       rarityRare: 'Rare',
       rarityCommon: 'Common',
 
       welcomeTitle: 'Your island is waiting',
       welcomeIntro: 'While you focus, the island grows for you. When you finish, it comes back with new discoveries.',
-      welcomeBullet1: 'Start a session: your helper tends the fields and the traveler sets off.',
+      welcomeBullet1: 'Start a session: Xiaotai tends the fields and the traveler sets off.',
       welcomeBullet1Sub: 'You just focus — no tending or watching needed.',
       welcomeBullet2: 'Collect the harvest and read the finds when you finish; plant the next round during a break.',
       welcomeBullet2Sub: 'Crops turn into coins, and the island slowly fills with life.',
@@ -511,7 +534,8 @@ window.__ModuleLoader__.load({
       statusBreak: 'On a break',
       chipCoins: '{coins} coins',
       chipFocusMin: '{minutes}m focused',
-      chipFound: 'Found {found}/{total}',
+      chipFound: 'Recorded {found}',
+      chipFoundAria: 'Recorded {found} discoveries',
       remainingAria: '{time} remaining',
       elapsedAria: '{time} focused',
       startFocus: 'Start focusing',
@@ -570,15 +594,14 @@ window.__ModuleLoader__.load({
       upgradeFocusNote: 'While focusing, unlocking and placing are paused until this round ends.',
 
       journalIntro: 'Little things the traveler brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.',
-      journalLocked: 'Locked',
       journalLockedTitle: 'The traveler hasn’t been to {destination} yet.',
-      journalLockedDiscoveries: 'Collect {n} unique discoveries, then unlock the route on the Island tab.',
-      journalLockedGold: 'Enough discoveries are collected; coins still needed for the route: {n}.',
-      journalLockedSoon: 'Unlocking the route adds {count} new discoveries here.',
-      journalUnknownTitle: 'Not found yet',
-      journalUnknownText: 'Take another trip with the traveler and you might find it.',
-      journalUnknownCount: '{count} still undiscovered',
-      journalSeenAgain: 'Seen again ×{n}',
+      journalLockedNote: 'When the road opens, a few pages will find their way here.',
+      journalEmptyUnlocked: 'This place is still quiet. Another trip might bring something back.',
+      journalSeenAgain: 'Met it again.',
+      journalCompleteEyebrow: 'An extra page in the journal',
+      journalCompleteNearForest: 'The curled ferns, the empty acorn shell, the crooked signpost, and the prints left when the creek drew back — you have met them all. The trail is still the same trail. It will not rearrange itself for you; but when the wind passes, it will know you first.',
+      journalCompleteWindbellValley: 'The wind chime under the eaves, the blue vines on the wall, the little bronze bell at the top of the valley — you have heard them all. Windbell Valley is in no hurry to keep you; come again, sit on the slope, and wait for a cloud and a passing wind.',
+      journalCompleteFireflyMarsh: 'The river of lights on the water, the open pools among the reeds, the star hidden in the mud — you have seen them all. They glow again when the sky darkens and tuck themselves away at dawn. They are glad when you visit, and they are fine when you do not.',
 
       statsIntro: 'A summary of up to {count} recent focus sessions, stored only on this computer and never uploaded.',
       statsRounds: 'Rounds',
@@ -650,11 +673,11 @@ window.__ModuleLoader__.load({
       weatherRain: 'Rain',
       weatherSnow: 'Snow',
       seasonTitle: 'Season & weather',
-      seasonEffectsLabel: 'Seasonal effects',
-      seasonEffectsHint: 'Adds a seasonal tint and a few weather particles based on the local date. Decorative only — it never changes any numbers. Turn it off for a plain scene.',
+      seasonEffectsLabel: 'Scene atmosphere',
+      seasonEffectsHint: 'Adds a seasonal tint, a few weather particles, and morning/afternoon/dusk/night lighting based on the local date and time. Decorative only — it never changes any numbers. Turn it off for a plain scene.',
 
       capsuleLabel: 'Capsule position',
-      capsuleHint: 'Press and drag the capsule to move it; the position is stored locally and pulled back into view when the window changes.',
+      capsuleHint: 'Press and drag the capsule to move it; release near the left or right edge to tuck it into a side tab, and click the tab to bring it back. The position is stored locally and pulled back into view when the window changes.',
       capsuleReset: 'Reset capsule position',
       capsuleCornerBR: 'Bottom right',
       capsuleCornerBL: 'Bottom left',
@@ -668,6 +691,16 @@ window.__ModuleLoader__.load({
       openPanelAria: 'Open Focus World',
       openPanelFullAria: 'Open island panel',
       capsuleBreakDesc: 'The island is taking a short break',
+      helperRoleLabel: 'Xiaotai · tending the fields',
+      capsuleWorldCropRipe: '{crop} is ripe',
+      capsuleWorldCropGrowing: '{crop} is growing',
+      capsuleWorldCropEmpty: 'The fields are empty',
+      capsuleWorldIdle: '{crop} · Xiaotai by the fields',
+      capsuleWorldFocus: '{crop} · traveler in {destination}',
+      capsuleWorldBreak: '{crop} · the traveler is back',
+      capsuleOpenAria: 'Open the island panel. {kicker}. {detail}. {world}',
+      capsuleExpandAria: 'Expand the island capsule. {kicker}. {detail}. {world}',
+      capsuleUnreadReport: 'New report ready',
 
       linkLabel: 'Link DSH sessions',
       linkHint: 'When on, the start sheet shows a list of recent DSH session titles and open todos for you to choose as the round label. Conversation content is never read and session IDs are never saved. When off, no session data is read at all.',
@@ -1014,6 +1047,74 @@ window.__ModuleLoader__.load({
       return found
     }
 
+    const JOURNAL_COMPLETE_KEYS = {
+      'near-forest': 'journalCompleteNearForest',
+      'windbell-valley': 'journalCompleteWindbellValley',
+      'firefly-marsh': 'journalCompleteFireflyMarsh',
+    }
+
+    function journalCompletionKey(destinationId) {
+      return JOURNAL_COMPLETE_KEYS[destinationId] || null
+    }
+
+    function reportBubbleCopy(report, t) {
+      const events = Array.isArray(report?.events) ? report.events : []
+      const completedFocus = events.some(event => event && event.type === 'focus' && event.status === 'completed')
+      return completedFocus
+        ? { title: t('reportBubbleTitleComplete'), body: t('reportBubbleBodyComplete') }
+        : { title: t('reportBubbleTitleNews'), body: t('reportBubbleBodyNews') }
+    }
+
+    // A pending report can be reused by the Host: it updates createdAt and
+    // appends events to the same report id. The local quiet-mode notice needs
+    // a stable identity for that growing report so a new event re-opens/re-
+    // announces the bubble instead of being hidden by a prior auto-dismiss.
+    function reportNoticeKey(report) {
+      if (!report || report.id == null) return ''
+      const events = Array.isArray(report.events) ? report.events : []
+      return `${report.id}:${report.createdAt ?? ''}:${events.length}`
+    }
+
+    // The most mature planted crop powers the capsule's one-line world status.
+    // It uses the same live growth interpolation as the field cards, without
+    // asking the Host for a new field.
+    function representativeCrop(snapshot, content, now) {
+      const state = snapshot?.state
+      const crops = content?.crops || {}
+      const at = Number.isFinite(Number(now)) ? Number(now) : Number(snapshot?.now) || 0
+      const baseNow = Number.isFinite(Number(snapshot?.now)) ? Number(snapshot.now) : at
+      const elapsed = Math.max(0, at - baseNow)
+      const rate = rateFor(snapshot)
+      let best = null
+      const unlockedCount = Number(state?.world?.plotCount) || 0
+      for (const [index, plot] of (state?.world?.plots || []).entries()) {
+        if (index >= unlockedCount) continue
+        if (!plot || !plot.cropId) continue
+        const crop = crops[plot.cropId]
+        if (!crop) continue
+        const growMs = Math.max(0, Number(crop.growMs) || 0)
+        const growth = Math.max(0, Number(plot.growthMs) || 0)
+        const displayed = Math.min(growMs, growth + elapsed * rate)
+        const progress = growMs > 0 ? clamp(displayed / growMs, 0, 1) : 1
+        if (!best || progress > best.progress) best = { crop, progress, mature: progress >= 1 }
+      }
+      if (!best) return { key: 'empty' }
+      return { key: best.mature ? 'ripe' : 'growing', cropName: best.crop.name || best.crop.id || '' }
+    }
+
+    function capsuleWorldText(snapshot, content, now, t) {
+      const session = snapshot?.state?.session
+      const crop = representativeCrop(snapshot, content, now)
+      const cropText = crop.key === 'empty'
+        ? t('capsuleWorldCropEmpty')
+        : t(crop.key === 'ripe' ? 'capsuleWorldCropRipe' : 'capsuleWorldCropGrowing', { crop: crop.cropName || '' })
+      if (session?.kind === 'focus') {
+        return t('capsuleWorldFocus', { crop: cropText, destination: destinationName(content, session.destinationId, '', t) })
+      }
+      if (session?.kind === 'break') return t('capsuleWorldBreak', { crop: cropText })
+      return t('capsuleWorldIdle', { crop: cropText })
+    }
+
     // ------------------------------------------------------------------ content localization
     function nonEmpty(value) {
       return typeof value === 'string' && value.trim() !== '' ? value : ''
@@ -1164,13 +1265,23 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Four local-clock bands for the decorative scene light. */
+    function deriveTimeOfDay(date) {
+      const day = date && typeof date.getTime === 'function' && !Number.isNaN(date.getTime()) ? date : new Date()
+      const hour = day.getHours()
+      if (hour >= 5 && hour < 12) return 'morning'
+      if (hour >= 12 && hour < 17) return 'afternoon'
+      if (hour >= 17 && hour < 20) return 'dusk'
+      return 'night'
+    }
+
     // ------------------------------------------------------------------ capsule geometry
     const CAPSULE_EDGE = 8
 
     function capsuleLayout(viewport) {
       const compact = Number(viewport?.width) <= 1024
       const width = compact ? 294 : 314
-      const height = 72
+      const height = 90
       const edge = compact ? 12 : 18
       return { width, height, edge }
     }
@@ -1204,6 +1315,31 @@ window.__ModuleLoader__.load({
       return Boolean(pos) && typeof pos === 'object'
         && Number.isFinite(pos.x) && Number.isFinite(pos.y)
         && pos.x >= 0 && pos.x <= 1 && pos.y >= 0 && pos.y <= 1
+    }
+
+    function validCapsuleDock(side) {
+      return side === 'left' || side === 'right' ? side : null
+    }
+
+    // Dock only when the dragged capsule's outer edge is within the narrow
+    // side band. The default corner gaps (18px wide, 12px compact; rounded
+    // saves can land at 11.996px) stay outside it, so an ordinary vertical
+    // drag never docks. A 10px band also leaves a tiny release margin above
+    // the hard 8px clamp.
+    function capsuleDockSide(center, viewport) {
+      const { width } = capsuleLayout(viewport)
+      const W = Number(viewport?.width)
+      if (!Number.isFinite(W) || W <= 0 || !center || !Number.isFinite(Number(center.x))) return null
+      const leftGap = Number(center.x) - width / 2
+      const rightGap = W - Number(center.x) - width / 2
+      const nearLeft = leftGap < CAPSULE_DOCK_BAND
+      const nearRight = rightGap < CAPSULE_DOCK_BAND
+      if (!nearLeft && !nearRight) return null
+      if (nearLeft && nearRight) {
+        if (Math.abs(leftGap - rightGap) > 0.5) return leftGap < rightGap ? 'left' : 'right'
+        return Number(center.x) < W / 2 ? 'left' : 'right'
+      }
+      return nearLeft ? 'left' : 'right'
     }
 
     function effectiveCapsuleCenter(pos, viewport) {
@@ -1676,7 +1812,7 @@ window.__ModuleLoader__.load({
               previous.focus({ preventScroll: true })
               return
             }
-            const fallback = document.querySelector('[data-fw="panel"], [data-fw="open-panel"], [data-fw="open-panel-mini"]')
+            const fallback = document.querySelector('[data-fw="panel"], [data-fw="open-panel"], [data-fw="open-panel-mini"], [data-fw="dock-handle"]')
             if (fallback instanceof HTMLElement) fallback.focus({ preventScroll: true })
           })
         }
@@ -2152,6 +2288,7 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary, #2b2620);
 }
 .fw-root * { box-sizing: border-box; }
+.fw-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .fw-root button, .fw-modal button, .fw-backdrop button, .fw-backdrop input { font: inherit; }
 .fw-root :focus-visible, .fw-modal :focus-visible, .fw-backdrop :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 2px; }
 
@@ -2161,6 +2298,7 @@ window.__ModuleLoader__.load({
   align-items: stretch;
   gap: 2px;
   width: 314px;
+  height: 90px;
   padding: 6px;
   border-radius: 20px;
   background: var(--dsw-alias-bg-overlay, #fffdf7);
@@ -2200,6 +2338,7 @@ window.__ModuleLoader__.load({
   position: relative;
 }
 .fw-capsule-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fw-capsule-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
 .fw-capsule-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .fw-capsule-kicker {
   display: inline-flex;
@@ -2215,6 +2354,9 @@ window.__ModuleLoader__.load({
 .fw-capsule-kicker .fw-live-dot.is-paused { background: var(--dsw-alias-state-idle-primary, #b8ad99); }
 .fw-capsule-time { font-size: 21px; line-height: 1.05; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .fw-capsule-desc { font-size: 11px; line-height: 1.25; color: var(--dsw-alias-label-secondary, #746a5a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-capsule-world { font-size: 10.5px; line-height: 1.25; }
+.fw-unread-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--dsw-alias-state-warn-primary, #c49a62); display: inline-block; flex: 0 0 auto; box-shadow: 0 0 0 2px rgba(255, 253, 247, .95); }
+.fw-capsule-kicker .fw-unread-dot { margin-left: 1px; }
 .fw-capsule-action { display: flex; align-items: center; justify-content: center; padding: 0 2px 0 0; }
 .fw-capsule-play {
   pointer-events: auto;
@@ -2236,6 +2378,7 @@ window.__ModuleLoader__.load({
 .fw-capsule-chevron { width: 32px; height: 32px; color: var(--dsw-alias-label-secondary, #746a5a); }
 
 .fw-mini {
+  position: relative;
   pointer-events: auto;
   width: 36px;
   height: 36px;
@@ -2250,6 +2393,73 @@ window.__ModuleLoader__.load({
   cursor: pointer;
 }
 .fw-mini:hover { background: var(--dsw-alias-bg-layer-2, #f3ede0); }
+.fw-mini .fw-unread-dot { position: absolute; top: 1px; right: 1px; width: 6px; height: 6px; box-shadow: none; }
+
+.fw-dock {
+  position: fixed;
+  width: 44px;
+  height: 88px;
+  display: flex;
+  align-items: stretch;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  box-shadow: 0 10px 28px rgba(38, 31, 22, .16), 0 2px 5px rgba(38, 31, 22, .06);
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 2;
+}
+.fw-dock.is-left { left: 0; border-left: 0; border-radius: 0 18px 18px 0; }
+.fw-dock.is-right { right: 0; border-right: 0; border-radius: 18px 0 0 18px; }
+.fw-dock-main {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.fw-dock-main:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #f3ede0) 55%, transparent); }
+.fw-dock-art { width: 32px; height: 32px; border-radius: 10px; overflow: hidden; background: #c9dce3; display: block; flex: 0 0 32px; }
+.fw-dock-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fw-dock-live { position: absolute; left: 7px; top: 7px; width: 6px; height: 6px; border-radius: 99px; background: var(--dsw-alias-brand-primary, #4d8a73); }
+.fw-dock-live.is-break { background: var(--dsw-alias-state-warn-primary, #c49a62); }
+.fw-dock-live.is-paused { background: var(--dsw-alias-state-idle-primary, #b8ad99); }
+.fw-dock .fw-unread-dot { position: absolute; right: 7px; top: 7px; box-shadow: none; }
+
+.fw-report-bubble {
+  position: fixed;
+  z-index: 2;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 236px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  border-radius: 16px;
+  background: var(--dsw-alias-bg-overlay, #fffdf7);
+  color: var(--dsw-alias-label-primary, #2b2620);
+  box-shadow: 0 14px 38px rgba(38, 31, 22, .18), 0 2px 5px rgba(38, 31, 22, .06);
+  text-align: left;
+  cursor: pointer;
+  animation: fw-rise .22s ease-out both;
+}
+.fw-report-bubble:hover { background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-report-bubble.is-leaving { animation: fw-fade-out .18s ease forwards; pointer-events: none; }
+.fw-report-bubble-title { font-size: 12px; line-height: 1.25; font-weight: 650; }
+.fw-report-bubble-body { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary, #746a5a); white-space: normal; }
 
 .fw-panel {
   pointer-events: auto;
@@ -2320,6 +2530,26 @@ window.__ModuleLoader__.load({
   animation: fw-bob 2.8s ease-in-out infinite;
   pointer-events: none;
 }
+.fw-helper-role {
+  position: absolute;
+  left: 84px;
+  bottom: 10px;
+  z-index: 5;
+  max-width: min(170px, calc(100% - 180px));
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .88);
+  color: #3e372c;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgba(70, 54, 32, .1);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
 .fw-scene-status {
   position: absolute;
   right: 12px;
@@ -2376,6 +2606,11 @@ window.__ModuleLoader__.load({
 .fw-season-tint.is-winter { background: linear-gradient(180deg, rgba(200, 224, 244, .20), rgba(150, 184, 206, .09)); }
 .fw-season-tint.is-rain { background: linear-gradient(180deg, rgba(86, 116, 138, .20), rgba(66, 96, 116, .11)); }
 .fw-season-tint.is-snow { background: linear-gradient(180deg, rgba(214, 230, 244, .18), rgba(170, 196, 214, .09)); }
+.fw-time-tint { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .45s ease; }
+.fw-time-tint.is-morning, .fw-capsule-art.is-morning::after { background: linear-gradient(180deg, rgba(255, 216, 158, .16), rgba(255, 244, 214, .05)); }
+.fw-time-tint.is-afternoon, .fw-capsule-art.is-afternoon::after { background: linear-gradient(180deg, rgba(255, 250, 228, .05), rgba(255, 255, 255, 0)); }
+.fw-time-tint.is-dusk, .fw-capsule-art.is-dusk::after { background: linear-gradient(180deg, rgba(255, 156, 104, .16), rgba(132, 86, 120, .10)); }
+.fw-time-tint.is-night, .fw-capsule-art.is-night::after { background: linear-gradient(180deg, rgba(38, 56, 104, .24), rgba(20, 31, 62, .18)); }
 .fw-particles {
   position: absolute;
   inset: 0;
@@ -2582,15 +2817,15 @@ window.__ModuleLoader__.load({
 .fw-journal-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-journal-count { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-journal-list { display: flex; flex-direction: column; gap: 7px; }
+.fw-journal-keepsake { margin: 2px 0 10px; padding: 12px 14px 12px 16px; border-radius: 14px; border: 1px solid rgba(160, 130, 90, .2); background: linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-bg-layer-2, #f6f0e4) 82%, #f4e8cd 18%), var(--dsw-alias-bg-overlay, #fffdf7)); box-shadow: 0 2px 8px rgba(70, 54, 32, .06); }
+.fw-journal-keepsake-eyebrow { margin-bottom: 4px; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-journal-keepsake-body { margin: 0; font-size: 12px; line-height: 1.65; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-discovery { padding: 10px 11px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .13)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
 .fw-discovery.is-rare { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 45%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .13))); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 9%, var(--dsw-alias-bg-layer-2, #f6f0e4)); }
-.fw-discovery.is-unknown { border-style: dashed; background: transparent; }
 .fw-discovery-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fw-discovery-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; }
-.fw-discovery-count { margin-left: auto; padding-left: 8px; font-size: 10.5px; font-weight: 500; color: var(--dsw-alias-label-secondary, #746a5a); white-space: nowrap; }
 .fw-discovery-title img { width: 16px; height: 16px; object-fit: contain; display: block; }
 .fw-discovery-text { margin-top: 5px; font-size: 11.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #746a5a); }
-.fw-discovery.is-unknown .fw-discovery-title, .fw-discovery.is-unknown .fw-discovery-text { color: var(--dsw-alias-label-secondary, #746a5a); font-weight: 500; }
 .fw-journal-locked { padding: 14px 13px; border: 1px dashed var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 14px; display: flex; gap: 9px; align-items: flex-start; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
 
 .fw-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -2819,6 +3054,7 @@ window.__ModuleLoader__.load({
 
 @keyframes fw-bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
 @keyframes fw-rise { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes fw-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes fw-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fw-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 @keyframes fw-swing { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
@@ -3394,7 +3630,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'fw-report-summary' },
           h(Pill, { tone: 'success' }, t('reportSummaryGrow')),
-          h(Pill, { tone: 'default' }, t('reportSummaryFound', { found: snapshot.derived?.uniqueDiscoveries ?? 0, total: snapshot.derived?.totalDiscoveries ?? 0 })),
+          h(Pill, { tone: 'default' }, t('reportSummaryFound', { found: snapshot.derived?.uniqueDiscoveries ?? 0 })),
         ),
         events.map((event, index) => h(ReportEventView, {
           key: `${report.id || 'report'}-${index}`,
@@ -3422,6 +3658,7 @@ window.__ModuleLoader__.load({
       lang,
       ambient,
       seasonInfo,
+      timeOfDay,
       seasonEffects,
       viewport,
       capsuleCorner,
@@ -4058,7 +4295,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'fw-scene', 'data-fw': 'scene' },
             h(Art, { name: 'island.svg', alt: '', className: 'fw-scene-img' }),
-            seasonEffects ? h(SeasonLayer, { seasonInfo, t }) : null,
+            seasonEffects ? h(SeasonLayer, { seasonInfo, timeOfDay, t }) : null,
             decorations.map(deco => h(Art, {
               key: deco.id,
               name: deco.asset,
@@ -4067,6 +4304,7 @@ window.__ModuleLoader__.load({
               'data-fw': deco.id,
             })),
             h(Art, { name: helperAsset, alt: '', className: 'fw-helper' }),
+            h('div', { className: 'fw-helper-role', 'data-fw': 'helper-role', title: t('helperRoleLabel') }, t('helperRoleLabel')),
             h(
               'div',
               { className: 'fw-scene-title' },
@@ -4084,7 +4322,7 @@ window.__ModuleLoader__.load({
             { className: 'fw-resource-row' },
             h('span', { className: 'fw-chip', 'data-fw': 'chip-coins' }, h(Art, { name: 'coin.svg', alt: '' }), t('chipCoins', { coins: state.world.coins })),
             h('span', { className: 'fw-chip', 'data-fw': 'chip-focus' }, h(Art, { name: 'leaf.svg', alt: '' }), t('chipFocusMin', { minutes: Math.max(0, focusMinutesChip) })),
-            h('span', { className: 'fw-chip', 'data-fw': 'chip-found' }, h(Art, { name: 'compass.svg', alt: '' }), t('chipFound', { found: derived.uniqueDiscoveries ?? 0, total: derived.totalDiscoveries ?? 0 })),
+            h('span', { className: 'fw-chip', role: 'img', 'data-fw': 'chip-found', 'aria-label': t('chipFoundAria', { found: derived.uniqueDiscoveries ?? 0 }) }, h(Art, { name: 'compass.svg', alt: '' }), t('chipFound', { found: derived.uniqueDiscoveries ?? 0 })),
             h('span', { className: 'fw-chip fw-chip--mode', 'data-fw': 'chip-mode' }, copy.short),
           ),
         ),
@@ -4372,17 +4610,8 @@ window.__ModuleLoader__.load({
                   const unlocked = unlockedDestinations.includes(destinationId)
                   const items = content.discoveries.filter(item => item.destinationId === destinationId)
                   const found = journalFoundCount(state, destinationId, content.discoveries)
-                  const routeUpgrade = upgrades.find(item => item.destinationId === destinationId)
-                  let lockedDetail = ''
-                  if (!unlocked) {
-                    if (routeUpgrade && routeUpgrade.reason === 'insufficient-discoveries') {
-                      lockedDetail = ` ${t('journalLockedDiscoveries', { n: routeUpgrade.discoveriesRequired ?? 0 })}`
-                    } else if (routeUpgrade && routeUpgrade.reason === 'insufficient-gold') {
-                      lockedDetail = ` ${t('journalLockedGold', { n: routeUpgrade.missingGold ?? 0 })}`
-                    } else {
-                      lockedDetail = ` ${t('journalLockedSoon', { count: items.length })}`
-                    }
-                  }
+                  const foundItems = items.filter(item => state.world.discoveries && state.world.discoveries[item.id])
+                  const completeKey = unlocked && items.length > 0 && found >= items.length ? journalCompletionKey(destinationId) : null
                   return h(
                     'section',
                     { key: destinationId, className: 'fw-journal-group', 'data-fw': 'journal-group' },
@@ -4390,7 +4619,6 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'fw-journal-header' },
                       h('span', { className: 'fw-journal-title' }, destination.name),
-                      h('span', { className: 'fw-journal-count' }, unlocked ? `${found}/${items.length}` : t('journalLocked')),
                       unlocked ? null : h(Icon, { name: 'lock', size: 13 }),
                     ),
                     !unlocked
@@ -4398,37 +4626,37 @@ window.__ModuleLoader__.load({
                         'div',
                         { className: 'fw-journal-locked' },
                         h(Icon, { name: 'compass', size: 17 }),
-                        h('span', null, `${t('journalLockedTitle', { destination: destination.name })}${lockedDetail}`),
+                        h('span', null, `${t('journalLockedTitle', { destination: destination.name })} ${t('journalLockedNote')}`),
                       )
-                      : h(
+                      : foundItems.length === 0
+                        ? h(
+                          'div',
+                          { className: 'fw-journal-locked', 'data-fw': 'journal-empty' },
+                          h(Icon, { name: 'compass', size: 17 }),
+                          h('span', null, t('journalEmptyUnlocked')),
+                        )
+                        : h(
                         'div',
                         { className: 'fw-journal-list' },
-                        items
-                          .filter(item => state.world.discoveries && state.world.discoveries[item.id])
-                          .map(item => {
+                        completeKey
+                          ? h(
+                            'div',
+                            { className: 'fw-journal-keepsake', 'data-fw': 'journal-complete', 'data-destination': destinationId },
+                            h('div', { className: 'fw-journal-keepsake-eyebrow' }, t('journalCompleteEyebrow')),
+                            h('p', { className: 'fw-journal-keepsake-body' }, t(completeKey)),
+                          )
+                          : null,
+                        foundItems.map(item => {
                             const discovered = state.world.discoveries[item.id]
                             return h(
                               'div',
                               { key: item.id },
                               h(DiscoveryCard, { discovery: item, t }),
                               Number(discovered.count) > 1
-                                ? h('div', { className: 'fw-journal-count', style: { marginTop: 4, paddingLeft: 2 } }, t('journalSeenAgain', { n: Number(discovered.count) - 1 }))
+                                ? h('div', { className: 'fw-journal-count', style: { marginTop: 4, paddingLeft: 2 } }, t('journalSeenAgain'))
                                 : null,
                             )
                           }),
-                        items.length - found > 0
-                          ? h(
-                            'div',
-                            { className: 'fw-discovery is-unknown', 'data-fw': 'journal-unknown' },
-                            h(
-                              'div',
-                              { className: 'fw-discovery-head' },
-                              h('div', { className: 'fw-discovery-title' }, h(Art, { name: 'spark.svg', alt: '' }), t('journalUnknownTitle')),
-                              h('span', { className: 'fw-discovery-count' }, t('journalUnknownCount', { count: items.length - found })),
-                            ),
-                            h('div', { className: 'fw-discovery-text' }, t('journalUnknownText')),
-                          )
-                          : null,
                       ),
                   )
                 }),
@@ -4683,7 +4911,7 @@ window.__ModuleLoader__.load({
                         variant: 'secondary',
                         size: 'sm',
                         onClick: onResetCapsule,
-                        disabled: busy || settings.capsulePos == null,
+                        disabled: busy || (settings.capsulePos == null && validCapsuleDock(settings.capsuleDock) == null),
                         'data-fw': 'capsule-reset',
                       },
                       h(Icon, { name: 'refresh', size: 14 }),
@@ -4826,9 +5054,10 @@ window.__ModuleLoader__.load({
     // Particle assets are small transparent sprites; they are tiled through CSS
     // backgrounds (silently invisible if an asset is missing) and animated via
     // background-position. Reduced motion is handled by the CSS media query.
-    function SeasonLayer({ seasonInfo, t }) {
+    function SeasonLayer({ seasonInfo, timeOfDay, t }) {
       const season = seasonInfo?.season || 'spring'
       const weather = seasonInfo?.weather || 'clear'
+      const time = timeOfDay || 'afternoon'
       const seasonAsset = SEASON_ASSETS[season] || SEASON_ASSETS.spring
       const seasonTile = season === 'spring' ? 72 : season === 'summer' ? 104 : season === 'autumn' ? 84 : 56
       // Winter snow is the seasonal particle itself; for other seasons clear
@@ -4844,6 +5073,11 @@ window.__ModuleLoader__.load({
           className: cx('fw-season-tint', `is-${season}`, weather === 'rain' && 'is-rain', weather === 'snow' && 'is-snow'),
           'aria-hidden': 'true',
           'data-fw': 'season-tint',
+        }),
+        h('div', {
+          className: cx('fw-time-tint', `is-${time}`),
+          'aria-hidden': 'true',
+          'data-fw': 'time-tint',
         }),
         showSeasonParticles
           ? h('div', {
@@ -4899,7 +5133,13 @@ window.__ModuleLoader__.load({
       const [startOpen, setStartOpen] = useState(false)
       const [reportDismissedId, setReportDismissedId] = useState(null)
       const [posOverride, setPosOverride] = useState(null)
+      const [dockOverride, setDockOverride] = useState(undefined)
       const [dragPreview, setDragPreview] = useState(null)
+      const [bubbleDismissedKey, setBubbleDismissedKey] = useState(null)
+      const [bubbleInteracting, setBubbleInteracting] = useState(false)
+      const [bubbleLeavingKey, setBubbleLeavingKey] = useState(null)
+      const [liveReportKey, setLiveReportKey] = useState(null)
+      const [pageVisible, setPageVisible] = useState(() => (typeof document === 'undefined' || document.visibilityState !== 'hidden'))
       const narrow = useMediaQuery('(max-width: 760px)')
       const viewport = useViewportSize()
       const lastReportRef = useRef(null)
@@ -4911,6 +5151,7 @@ window.__ModuleLoader__.load({
       const capsuleDragRef = useRef(null)
       const suppressClickRef = useRef(false)
       const posOverrideTimerRef = useRef(null)
+      const bubbleRemainingRef = useRef(REPORT_BUBBLE_MS)
       const ambientAudioRef = useRef(null)
       const ambient = useAmbientAudio(showError, ambientAudioRef)
 
@@ -4930,6 +5171,7 @@ window.__ModuleLoader__.load({
       const ambientVolume = clamp(Number.isFinite(Number(settings.ambientVolume)) ? Number(settings.ambientVolume) : 0.35, 0, 1)
       const seasonEffects = settings.seasonEffects !== false
       const seasonInfo = deriveSeasonWeather(new Date(now))
+      const timeOfDay = deriveTimeOfDay(new Date(now))
       const content = (snapshot ? localizedContent(snapshot, lang) : null) || {
         crops: {},
         cropOrder: [],
@@ -4970,12 +5212,27 @@ window.__ModuleLoader__.load({
         const saved = state?.settings?.capsulePos
         if (validCapsulePos(saved) && Math.abs(saved.x - posOverride.x) < 0.003 && Math.abs(saved.y - posOverride.y) < 0.003) {
           setPosOverride(null)
-          if (posOverrideTimerRef.current) {
+          // Keep the shared fallback timer alive while the dock override is
+          // still waiting for its own acknowledgement from the Host.
+          if (dockOverride === undefined && posOverrideTimerRef.current) {
             clearTimeout(posOverrideTimerRef.current)
             posOverrideTimerRef.current = null
           }
         }
-      }, [posOverride, state?.settings?.capsulePos])
+      }, [posOverride, state?.settings?.capsulePos, dockOverride])
+
+      // ---- capsule dock override reconciles once the Host snapshot agrees
+      useEffect(() => {
+        if (dockOverride === undefined) return
+        const saved = validCapsuleDock(state?.settings?.capsuleDock)
+        if (saved === dockOverride) {
+          setDockOverride(undefined)
+          if (!posOverride && posOverrideTimerRef.current) {
+            clearTimeout(posOverrideTimerRef.current)
+            posOverrideTimerRef.current = null
+          }
+        }
+      }, [dockOverride, state?.settings?.capsuleDock, posOverride])
 
       useEffect(() => () => {
         if (capsuleDragRef.current && typeof capsuleDragRef.current.cleanup === 'function') {
@@ -4996,11 +5253,18 @@ window.__ModuleLoader__.load({
         if (!wasOpen || panelOpen) return undefined
         const frame = requestAnimationFrame(() => {
           if (document.querySelector('.fw-backdrop')) return
-          const target = document.querySelector('[data-fw="open-panel"], [data-fw="open-panel-mini"]')
+          const target = document.querySelector('[data-fw="open-panel"], [data-fw="open-panel-mini"], [data-fw="dock-handle"]')
           if (target instanceof HTMLElement && !target.disabled) target.focus({ preventScroll: true })
         })
         return () => cancelAnimationFrame(frame)
       }, [panelOpen])
+
+      useEffect(() => {
+        if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return undefined
+        const onVisibility = () => setPageVisible(document.visibilityState !== 'hidden')
+        document.addEventListener('visibilitychange', onVisibility)
+        return () => document.removeEventListener('visibilitychange', onVisibility)
+      }, [])
 
       const requestNotifyPermission = useCallback(async () => {
         if (typeof Notification === 'undefined') {
@@ -5146,6 +5410,7 @@ window.__ModuleLoader__.load({
         firstReportRef.current = false
         ambient.stop()
         setPosOverride(null)
+        setDockOverride(undefined)
         if (posOverrideTimerRef.current) {
           clearTimeout(posOverrideTimerRef.current)
           posOverrideTimerRef.current = null
@@ -5153,6 +5418,9 @@ window.__ModuleLoader__.load({
         setPanelOpen(false)
         setStartOpen(false)
         setReportDismissedId(null)
+        setBubbleDismissedKey(null)
+        setBubbleInteracting(false)
+        setLiveReportKey(null)
         showToast({ key: 'importSuccess', tone: 'success' })
         return { ok: true }
       }, [ambient.stop, importSave, showToast])
@@ -5204,14 +5472,98 @@ window.__ModuleLoader__.load({
         if (snapshotRef.current?.state?.settings?.sound) playChime()
       }, [reportId])
 
+      // ---- report visibility / quiet-mode completion bubble
+      // A report is a modal only while the panel is already open. With the
+      // panel closed, it becomes a non-focus-stealing bubble anchored to the
+      // current entry (capsule, dock handle, or mini leaf).
+      const onboardingVisible = Boolean(snapshot && !snapshot.state.onboardingDone)
+      const pendingReportVisible = Boolean(snapshot && pendingReport && pendingReport.id !== reportDismissedId)
+      const pendingReportKey = pendingReport ? reportNoticeKey(pendingReport) : ''
+      const reportVisible = Boolean(!onboardingVisible && pendingReportVisible && (panelOpen || startOpen))
+      const bubbleEligible = Boolean(snapshot && !onboardingVisible && pendingReportVisible && !panelOpen && !startOpen)
+      const bubbleReportKey = bubbleEligible ? pendingReportKey : null
+      const bubbleVisible = Boolean(bubbleEligible && bubbleReportKey && bubbleReportKey !== bubbleDismissedKey)
+      const bubbleLeaving = Boolean(bubbleVisible && bubbleReportKey && bubbleLeavingKey === bubbleReportKey)
+      const bubbleInteractingNow = Boolean(bubbleVisible && bubbleInteracting)
+      const bubbleCopy = pendingReport ? reportBubbleCopy(pendingReport, t) : null
+      const liveAnnouncement = pendingReportVisible && !onboardingVisible && pendingReportKey && liveReportKey === pendingReportKey && bubbleCopy
+        ? `${bubbleCopy.title} ${bubbleCopy.body}`
+        : ''
+
+      // Once the host has accepted/cleared a report, forget local notice state
+      // so the next report behaves normally.
+      useEffect(() => {
+        if (!pendingReport && reportDismissedId) setReportDismissedId(null)
+        if (!pendingReport && bubbleDismissedKey) setBubbleDismissedKey(null)
+        if (!pendingReport && liveReportKey) setLiveReportKey(null)
+      }, [pendingReport, reportDismissedId, bubbleDismissedKey, liveReportKey])
+
+      // A fresh notice gets a fresh auto-hide budget. A new event appended to
+      // the same pending report produces a new notice key and re-opens it.
+      useEffect(() => {
+        bubbleRemainingRef.current = REPORT_BUBBLE_MS
+        setBubbleLeavingKey(null)
+      }, [bubbleReportKey])
+
+      // Announce a newly arrived quiet-mode report once via the live region.
+      // Waiting for the page to be visible avoids a missed/duplicate message
+      // when the report arrives in a background tab.
+      useEffect(() => {
+        if (!bubbleEligible || !pendingReport || !pageVisible) return
+        if (liveReportKey !== pendingReportKey) setLiveReportKey(pendingReportKey)
+      }, [bubbleEligible, pendingReportKey, liveReportKey, pageVisible])
+
+      // Auto-hide the bubble after a quiet interval. Hover/focus and a hidden
+      // page pause the remaining budget (rather than restarting it); pausing
+      // only affects the bubble, never the report.
+      useEffect(() => {
+        if (!bubbleVisible || bubbleLeaving || bubbleInteractingNow || !pageVisible || !bubbleReportKey) return undefined
+        const remaining = Math.max(0, bubbleRemainingRef.current)
+        if (remaining <= 0) {
+          setBubbleLeavingKey(bubbleReportKey)
+          return undefined
+        }
+        const startedAt = Date.now()
+        const hideTimer = setTimeout(() => {
+          bubbleRemainingRef.current = 0
+          setBubbleLeavingKey(bubbleReportKey)
+        }, remaining)
+        return () => {
+          clearTimeout(hideTimer)
+          bubbleRemainingRef.current = Math.max(0, remaining - (Date.now() - startedAt))
+        }
+      }, [bubbleVisible, bubbleLeaving, bubbleInteractingNow, pageVisible, bubbleReportKey])
+
+      // After the short fade-out, hide the bubble for this notice. A new event
+      // appended to the same report uses a new key, so it starts fresh.
+      useEffect(() => {
+        if (!bubbleLeaving || !bubbleReportKey) return undefined
+        const leaveTimer = setTimeout(() => {
+          setBubbleDismissedKey(bubbleReportKey)
+          setBubbleLeavingKey(null)
+          setBubbleInteracting(false)
+        }, BUBBLE_LEAVE_MS)
+        return () => clearTimeout(leaveTimer)
+      }, [bubbleLeaving, bubbleReportKey])
+
+      // Drop a stale leaving marker if the bubble is hidden for another reason.
+      useEffect(() => {
+        if (!bubbleVisible && bubbleLeavingKey) setBubbleLeavingKey(null)
+      }, [bubbleVisible, bubbleLeavingKey])
+
+      // Clear a stale hover/focus pause when the bubble is no longer shown.
+      useEffect(() => {
+        if (!bubbleVisible && bubbleInteracting) setBubbleInteracting(false)
+      }, [bubbleVisible, bubbleInteracting])
+
       // ---- keyboard close: close the topmost layer
       useEffect(() => {
         const onKeyDown = event => {
           if (event.key !== 'Escape') return
-          if (snapshot && !snapshot.state.onboardingDone) {
+          if (onboardingVisible) {
             event.preventDefault()
             dismissOnboarding()
-          } else if (pendingReport && pendingReport.id !== reportDismissedId) {
+          } else if (reportVisible) {
             event.preventDefault()
             acceptReport()
           } else if (startOpen) {
@@ -5224,15 +5576,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKeyDown)
         return () => window.removeEventListener('keydown', onKeyDown)
-      }, [snapshot, startOpen, panelOpen, pendingReport, reportDismissedId, dismissOnboarding, acceptReport])
-
-      const onboardingVisible = Boolean(snapshot && !snapshot.state.onboardingDone)
-      const reportVisible = Boolean(snapshot && !onboardingVisible && pendingReport && pendingReport.id !== reportDismissedId)
-      // If the host reports no active report after we accepted it, forget the
-      // local dismissal marker so a future report opens normally.
-      useEffect(() => {
-        if (!pendingReport && reportDismissedId) setReportDismissedId(null)
-      }, [pendingReport, reportDismissedId])
+      }, [onboardingVisible, reportVisible, startOpen, panelOpen, dismissOnboarding, acceptReport])
 
       // ---- capsule placement / dragging
       const savedCapsulePos = validCapsulePos(settings.capsulePos) ? settings.capsulePos : null
@@ -5240,7 +5584,7 @@ window.__ModuleLoader__.load({
       const placedCenter = effectivePos
         ? clampCapsuleCenter({ x: effectivePos.x * viewport.width, y: effectivePos.y * viewport.height }, viewport)
         : null
-      const capsuleCorner = activeCapsuleCorner(savedCapsulePos, viewport)
+      const capsuleCorner = validCapsuleDock(settings.capsuleDock) ? null : activeCapsuleCorner(savedCapsulePos, viewport)
       const capsuleCenterNow = dragPreview || placedCenter || defaultCapsuleCenter(viewport)
       const capsuleStyle = dragPreview
         ? { left: `${dragPreview.x}px`, top: `${dragPreview.y}px`, transform: 'translate(-50%, -50%)' }
@@ -5252,6 +5596,10 @@ window.__ModuleLoader__.load({
       const onCapsulePointerDown = useCallback(event => {
         if (event.button != null && event.button !== 0) return
         if (capsuleDragRef.current) return
+        if (posOverrideTimerRef.current) {
+          clearTimeout(posOverrideTimerRef.current)
+          posOverrideTimerRef.current = null
+        }
         const drag = {
           pointerId: event.pointerId,
           startX: event.clientX,
@@ -5298,19 +5646,23 @@ window.__ModuleLoader__.load({
             x: Math.round(clamp(center.x / viewport.width, 0, 1) * 100000) / 100000,
             y: Math.round(clamp(center.y / viewport.height, 0, 1) * 100000) / 100000,
           }
+          const nextDock = capsuleDockSide(center, viewport)
           setPosOverride(normalized)
+          setDockOverride(nextDock)
           if (posOverrideTimerRef.current) clearTimeout(posOverrideTimerRef.current)
           posOverrideTimerRef.current = setTimeout(() => {
             posOverrideTimerRef.current = null
             setPosOverride(null)
+            setDockOverride(undefined)
           }, 1600)
-          act('updateSettings', { patch: { capsulePos: normalized } }).then(result => {
+          act('updateSettings', { patch: { capsulePos: normalized, capsuleDock: nextDock } }).then(result => {
             if (!result || result.ok !== true) {
               if (posOverrideTimerRef.current) {
                 clearTimeout(posOverrideTimerRef.current)
                 posOverrideTimerRef.current = null
               }
               setPosOverride(null)
+              setDockOverride(undefined)
             }
           })
         }
@@ -5337,24 +5689,40 @@ window.__ModuleLoader__.load({
       }, [])
 
       const setCapsuleCorner = useCallback(async corner => {
-        if (corner !== 'br') {
-          const preset = capsulePresetPosition(corner, viewport)
-          if (!preset) return
-          setPosOverride(null)
-          await act('updateSettings', { patch: { capsulePos: preset } })
-          return
-        }
-        setPosOverride(null)
-        await act('updateSettings', { patch: { capsulePos: null } })
-      }, [act, viewport])
-
-      const resetCapsule = useCallback(async () => {
-        setPosOverride(null)
+        const preset = corner !== 'br' ? capsulePresetPosition(corner, viewport) : null
+        if (corner !== 'br' && !preset) return
         if (posOverrideTimerRef.current) {
           clearTimeout(posOverrideTimerRef.current)
           posOverrideTimerRef.current = null
         }
-        await act('updateSettings', { patch: { capsulePos: null } })
+        setPosOverride(null)
+        setDockOverride(undefined)
+        await act('updateSettings', { patch: { capsulePos: preset, capsuleDock: null } })
+      }, [act, viewport])
+
+      const resetCapsule = useCallback(async () => {
+        setPosOverride(null)
+        setDockOverride(undefined)
+        if (posOverrideTimerRef.current) {
+          clearTimeout(posOverrideTimerRef.current)
+          posOverrideTimerRef.current = null
+        }
+        await act('updateSettings', { patch: { capsulePos: null, capsuleDock: null } })
+      }, [act])
+
+      const expandDock = useCallback(() => {
+        setDockOverride(null)
+        act('updateSettings', { patch: { capsuleDock: null } }).then(result => {
+          if (!result || result.ok !== true) setDockOverride(undefined)
+        })
+        // Let React swap the handle for the capsule, then continue keyboard
+        // focus on the capsule's main button (expanding does not open the panel).
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const target = document.querySelector('[data-fw="capsule"] [data-fw="open-panel"]')
+            if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+          })
+        })
       }, [act])
 
       if (!snapshot) {
@@ -5388,6 +5756,51 @@ window.__ModuleLoader__.load({
       const capsuleTime = mode === 'focus'
         ? (flow ? fmtElapsed(liveElapsed) : fmtClock(remaining))
         : fmtClock(remaining)
+      const capsuleWorld = capsuleWorldText(snapshot, content, now, t)
+      const capsuleDetail = mode === 'idle'
+        ? (quickMode === 'flow'
+          ? t('capsuleQuickStartFlow')
+          : t('capsuleQuickStart', { minutes: state.settings.defaultFocusMin }))
+        : (mode === 'focus' && flow
+          ? t('elapsedAria', { time: fmtElapsed(liveElapsed) })
+          : t('remainingAria', { time: fmtClock(remaining) }))
+      const unreadSuffix = pendingReportVisible ? ` ${t('capsuleUnreadReport')}` : ''
+      const capsuleAria = `${t('capsuleOpenAria', { kicker: copy.kicker, detail: capsuleDetail, world: capsuleWorld })}${unreadSuffix}`
+      const dockAria = `${t('capsuleExpandAria', { kicker: copy.kicker, detail: capsuleDetail, world: capsuleWorld })}${unreadSuffix}`
+      const leafAria = `${t('openPanelAria')}${unreadSuffix}`
+      const persistedDock = validCapsuleDock(settings.capsuleDock)
+      const effectiveDock = dragPreview ? null : (dockOverride !== undefined ? dockOverride : persistedDock)
+      const dockedNow = Boolean(effectiveDock)
+      const showCapsuleEntry = !panelOpen && settings.showCapsule !== false && !narrow
+      const handleCenterY = (() => {
+        const min = CAPSULE_DOCK_HANDLE_HEIGHT / 2 + CAPSULE_EDGE
+        const max = Number(viewport.height) - CAPSULE_DOCK_HANDLE_HEIGHT / 2 - CAPSULE_EDGE
+        if (max < min) return Number(viewport.height) / 2
+        return clamp(capsuleCenterNow.y, min, max)
+      })()
+      const bubbleStyle = (() => {
+        if (!bubbleVisible) return undefined
+        const W = Number(viewport.width) || 0
+        const H = Number(viewport.height) || 0
+        if (showCapsuleEntry) {
+          if (dockedNow) {
+            const top = clamp(handleCenterY - 36, 8, Math.max(8, H - 84))
+            return effectiveDock === 'left'
+              ? { left: `${CAPSULE_DOCK_HANDLE_WIDTH + 8}px`, top: `${top}px` }
+              : { right: `${CAPSULE_DOCK_HANDLE_WIDTH + 8}px`, top: `${top}px` }
+          }
+          const { width, height } = capsuleLayout(viewport)
+          const center = capsuleCenterNow
+          const bubbleWidth = 236
+          const left = clamp(center.x - bubbleWidth / 2, 12, Math.max(12, W - bubbleWidth - 12))
+          const capsuleTop = center.y - height / 2
+          if (capsuleTop > 110) {
+            return { left: `${left}px`, bottom: `${Math.max(12, H - capsuleTop + 8)}px` }
+          }
+          return { left: `${left}px`, top: `${center.y + height / 2 + 8}px` }
+        }
+        return { right: '18px', bottom: '62px' }
+      })()
       const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen)
 
       return h(
@@ -5423,73 +5836,102 @@ window.__ModuleLoader__.load({
             inert: overlayModalOpen || undefined,
           },
           !panelOpen && settings.showCapsule !== false && !narrow
-            ? h(
-              'div',
-              {
-                ref: capsuleRef,
-                className: cx('fw-capsule', capsulePlaced && 'is-placed', dragPreview && 'is-dragging'),
-                style: capsuleStyle,
-                'data-fw': 'capsule',
-                onPointerDown: onCapsulePointerDown,
-                onClickCapture: onCapsuleClickCapture,
-              },
-              h(
-                'button',
+            ? (dockedNow
+              ? h(
+                'div',
                 {
-                  type: 'button',
-                  className: 'fw-capsule-main',
-                  onClick: openPanel,
-                  'aria-label': t('openPanelAria'),
-                  'data-fw': 'open-panel',
+                  ref: capsuleRef,
+                  className: cx('fw-dock', effectiveDock === 'left' ? 'is-left' : 'is-right'),
+                  style: { top: `${handleCenterY}px`, transform: 'translateY(-50%)' },
+                  'data-fw': 'dock',
+                  onPointerDown: onCapsulePointerDown,
+                  onClickCapture: onCapsuleClickCapture,
                 },
-                h('span', { className: 'fw-capsule-art' }, h(Art, { name: 'island.svg', alt: '' })),
                 h(
-                  'span',
-                  { className: 'fw-capsule-body' },
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'fw-dock-main',
+                    onClick: expandDock,
+                    'aria-label': dockAria,
+                    title: dockAria,
+                    'data-fw': 'dock-handle',
+                  },
+                  h('span', { className: 'fw-dock-art' }, h(Art, { name: 'island.svg', alt: '' })),
+                  h('span', { className: cx('fw-dock-live', mode === 'break' && 'is-break', mode === 'focus' && session?.pausedAt != null && 'is-paused'), 'aria-hidden': 'true' }),
+                  pendingReportVisible ? h('span', { className: 'fw-unread-dot', 'data-fw': 'unread-dot', 'aria-hidden': 'true' }) : null,
+                ),
+              )
+              : h(
+                'div',
+                {
+                  ref: capsuleRef,
+                  className: cx('fw-capsule', capsulePlaced && 'is-placed', dragPreview && 'is-dragging'),
+                  style: capsuleStyle,
+                  'data-fw': 'capsule',
+                  onPointerDown: onCapsulePointerDown,
+                  onClickCapture: onCapsuleClickCapture,
+                },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'fw-capsule-main',
+                    onClick: openPanel,
+                    'aria-label': capsuleAria,
+                    title: capsuleWorld,
+                    'data-fw': 'open-panel',
+                  },
+                  h('span', { className: cx('fw-capsule-art', seasonEffects && `is-${timeOfDay}`) }, h(Art, { name: 'island.svg', alt: '' })),
                   h(
                     'span',
-                    { className: 'fw-capsule-kicker' },
-                    h('span', { className: cx('fw-live-dot', mode === 'break' && 'is-break', mode === 'focus' && session?.pausedAt != null && 'is-paused') }),
-                    copy.kicker,
+                    { className: 'fw-capsule-body' },
+                    h(
+                      'span',
+                      { className: 'fw-capsule-kicker' },
+                      h('span', { className: cx('fw-live-dot', mode === 'break' && 'is-break', mode === 'focus' && session?.pausedAt != null && 'is-paused') }),
+                      copy.kicker,
+                      pendingReportVisible ? h('span', { className: 'fw-unread-dot', 'data-fw': 'unread-dot', 'aria-hidden': 'true' }) : null,
+                    ),
+                    mode === 'idle'
+                      ? h(
+                        'span',
+                        { className: 'fw-capsule-desc', style: { fontSize: 12.5, color: 'var(--dsw-alias-label-primary, #2b2620)', fontWeight: 600 } },
+                        quickMode === 'flow'
+                          ? t('capsuleQuickStartFlow')
+                          : t('capsuleQuickStart', { minutes: state.settings.defaultFocusMin }),
+                      )
+                      : h('span', { className: 'fw-capsule-time', 'data-fw': 'capsule-time' }, capsuleTime),
+                    mode === 'idle'
+                      ? null
+                      : h('span', { className: 'fw-capsule-desc' }, mode === 'focus' ? (session.label || destinationName(content, session.destinationId, '', t)) : t('capsuleBreakDesc')),
+                    h('span', { className: 'fw-capsule-desc fw-capsule-world', 'data-fw': 'capsule-world', title: capsuleWorld }, capsuleWorld),
                   ),
+                ),
+                h(
+                  'span',
+                  { className: 'fw-capsule-action' },
                   mode === 'idle'
                     ? h(
-                      'span',
-                      { className: 'fw-capsule-desc', style: { fontSize: 12.5, color: 'var(--dsw-alias-label-primary, #2b2620)', fontWeight: 600 } },
-                      quickMode === 'flow'
-                        ? t('capsuleQuickStartFlow')
-                        : t('capsuleQuickStart', { minutes: state.settings.defaultFocusMin }),
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'fw-capsule-play',
+                        onClick: () => quickStart(),
+                        disabled: busy,
+                        'aria-label': quickMode === 'flow'
+                          ? t('quickStartFlowAria')
+                          : t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
+                        title: quickMode === 'flow'
+                          ? t('quickStartFlowAria')
+                          : t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
+                        'data-fw': 'quick-start',
+                      },
+                      h(Icon, { name: 'play', size: 19 }),
                     )
-                    : h('span', { className: 'fw-capsule-time', 'data-fw': 'capsule-time' }, capsuleTime),
-                  mode === 'idle'
-                    ? null
-                    : h('span', { className: 'fw-capsule-desc' }, mode === 'focus' ? (session.label || destinationName(content, session.destinationId, '', t)) : t('capsuleBreakDesc')),
+                    : h(IconButton, { icon: 'chevron', label: t('openPanelFullAria'), className: 'fw-capsule-chevron', onClick: openPanel }),
                 ),
-              ),
-              h(
-                'span',
-                { className: 'fw-capsule-action' },
-                mode === 'idle'
-                  ? h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'fw-capsule-play',
-                      onClick: () => quickStart(),
-                      disabled: busy,
-                      'aria-label': quickMode === 'flow'
-                        ? t('quickStartFlowAria')
-                        : t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
-                      title: quickMode === 'flow'
-                        ? t('quickStartFlowAria')
-                        : t('quickStartAria', { minutes: state.settings.defaultFocusMin }),
-                      'data-fw': 'quick-start',
-                    },
-                    h(Icon, { name: 'play', size: 19 }),
-                  )
-                  : h(IconButton, { icon: 'chevron', label: t('openPanelFullAria'), className: 'fw-capsule-chevron', onClick: openPanel }),
-              ),
-            )
+              ))
             : null,
           !panelOpen && (settings.showCapsule === false || narrow)
             ? h(
@@ -5498,13 +5940,37 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'fw-mini',
                 onClick: openPanel,
-                'aria-label': t('openPanelAria'),
+                'aria-label': leafAria,
                 title: t('appName'),
                 'data-fw': 'open-panel-mini',
               },
               h(Icon, { name: 'leaf', size: 18 }),
+              pendingReportVisible ? h('span', { className: 'fw-unread-dot', 'data-fw': 'unread-dot', 'aria-hidden': 'true' }) : null,
             )
             : null,
+          bubbleVisible && bubbleCopy
+            ? h(
+              'button',
+              {
+                type: 'button',
+                className: cx('fw-report-bubble', bubbleLeaving && 'is-leaving'),
+                style: bubbleStyle,
+                onClick: () => {
+                  if (bubbleLeaving) return
+                  setBubbleInteracting(false)
+                  openPanel()
+                },
+                onMouseEnter: () => setBubbleInteracting(true),
+                onMouseLeave: () => setBubbleInteracting(false),
+                onFocus: () => setBubbleInteracting(true),
+                onBlur: () => setBubbleInteracting(false),
+                'data-fw': 'report-bubble',
+              },
+              h('span', { className: 'fw-report-bubble-title' }, bubbleCopy.title),
+              h('span', { className: 'fw-report-bubble-body' }, bubbleCopy.body),
+            )
+            : null,
+          h('span', { className: 'fw-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', 'data-fw': 'report-bubble-live' }, liveAnnouncement),
           panelOpen
             ? h(Panel, {
               snapshot,
@@ -5520,6 +5986,7 @@ window.__ModuleLoader__.load({
               lang,
               ambient,
               seasonInfo,
+              timeOfDay,
               seasonEffects,
               viewport,
               capsuleCorner,
@@ -5627,6 +6094,13 @@ window.__ModuleLoader__.load({
         seasonAssets: SEASON_ASSETS,
         weatherAssets: WEATHER_ASSETS,
         deriveSeasonWeather,
+        deriveTimeOfDay,
+        validCapsuleDock,
+        capsuleDockSide,
+        capsuleWorldText,
+        reportBubbleCopy,
+        reportNoticeKey,
+        journalCompletionKey,
         fmtClock,
         fmtElapsed,
         fmtDuration,
@@ -5645,6 +6119,7 @@ window.__ModuleLoader__.load({
         localizedDiscovery,
         decorationAsset,
         decorationList,
+        capsuleLayout,
         defaultCapsuleCenter,
         clampCapsuleCenter,
         capsulePresetPosition,

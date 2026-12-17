@@ -52,6 +52,7 @@ import {
 } from './lib/engine.js'
 import {
   AMBIENT_TRACKS,
+  CAPSULE_DOCK_SIDES,
   CROPS,
   DEFAULT_SETTINGS,
   DESTINATION_ORDER,
@@ -68,7 +69,7 @@ export const inject = ['connection', 'tools']
 
 const STATE_VERSION = SCHEMA_VERSION
 const LEGACY_STATE_VERSION = 1
-const APP_VERSION = '0.2.1'
+const APP_VERSION = '0.2.2'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 
@@ -130,7 +131,7 @@ const SETTINGS_V1_KEYS = new Set([
   'defaultFocusMin', 'autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule',
 ])
 const SETTINGS_V2_KEYS = new Set([
-  ...SETTINGS_V1_KEYS, 'ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'linkDshSession',
+  ...SETTINGS_V1_KEYS, 'ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession',
 ])
 const P0_SETTING_FLAGS = ['autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule']
 const V2_SETTING_FLAGS = [...P0_SETTING_FLAGS, 'seasonEffects', 'linkDshSession']
@@ -256,6 +257,11 @@ function isValidCapsulePos(value) {
   })
 }
 
+/** 贴边停靠状态：null（未贴边）或 'left' / 'right'。 */
+function isValidCapsuleDock(value) {
+  return value === null || CAPSULE_DOCK_SIDES.includes(value)
+}
+
 function isValidSettings(settings, version) {
   if (!isPlainObject(settings)) return false
   if (!hasOnlyKeys(settings, version === 1 ? SETTINGS_V1_KEYS : SETTINGS_V2_KEYS)) return false
@@ -266,7 +272,10 @@ function isValidSettings(settings, version) {
   if (typeof settings.ambientTrack !== 'string' || !AMBIENT_TRACKS.includes(settings.ambientTrack)) return false
   if (typeof settings.ambientVolume !== 'number' || !Number.isFinite(settings.ambientVolume)) return false
   if (settings.ambientVolume < 0 || settings.ambientVolume > 1) return false
-  return isValidCapsulePos(settings.capsulePos)
+  if (!isValidCapsulePos(settings.capsulePos)) return false
+  // capsuleDock 是 1A 新增字段：0.2.1 的 v2 老档可能没有它，缺省按 null（未贴边）处理。
+  if (hasOwn(settings, 'capsuleDock') && !isValidCapsuleDock(settings.capsuleDock)) return false
+  return true
 }
 
 function isValidWorld(world, version) {
@@ -481,6 +490,7 @@ function migrateV1ToV2(v1) {
       ambientVolume: DEFAULT_SETTINGS.ambientVolume,
       seasonEffects: DEFAULT_SETTINGS.seasonEffects,
       capsulePos: DEFAULT_SETTINGS.capsulePos,
+      capsuleDock: DEFAULT_SETTINGS.capsuleDock,
       linkDshSession: DEFAULT_SETTINGS.linkDshSession,
     },
     world: {

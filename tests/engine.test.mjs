@@ -160,9 +160,10 @@ test('1. 新存档形状：4 块地、2 块预种晨芽、30 金币与初始解�
   assert.equal(state.settings.ambientVolume, 0.35)
   assert.equal(state.settings.seasonEffects, true)
   assert.equal(state.settings.capsulePos, null)
+  assert.equal(state.settings.capsuleDock, null)
   assert.equal(state.settings.linkDshSession, false)
   assert.deepEqual(Object.keys(state.settings).sort(), [
-    'ambientTrack', 'ambientVolume', 'autoBreak', 'autoReplant', 'capsulePos', 'defaultFocusMin',
+    'ambientTrack', 'ambientVolume', 'autoBreak', 'autoReplant', 'capsuleDock', 'capsulePos', 'defaultFocusMin',
     'linkDshSession', 'notify', 'seasonEffects', 'showCapsule', 'sound',
   ])
   assert.deepEqual([...FOCUS_MODES], ['fixed', 'flow'])
@@ -1189,6 +1190,8 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.deepEqual(Object.keys(snap).sort(), ['content', 'derived', 'now', 'state'])
   assert.equal(snap.state, state)
   assert.equal(snap.now, T0)
+  // 设置原样随快照下发，含 capsuleDock 默认值（未贴边）
+  assert.equal(snap.state.settings.capsuleDock, null)
 
   // content
   assert.deepEqual(snap.content.crops, CROPS)
@@ -2306,6 +2309,7 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
   assert.equal(state.settings.ambientVolume, 0.35)
   assert.equal(state.settings.seasonEffects, true)
   assert.equal(state.settings.capsulePos, null)
+  assert.equal(state.settings.capsuleDock, null)
   assert.equal(state.settings.linkDshSession, false)
 
   // 合法更新一次性生效
@@ -2314,12 +2318,14 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
     ambientVolume: 0.8,
     seasonEffects: false,
     capsulePos: { x: 0.25, y: 0.75 },
+    capsuleDock: 'left',
     linkDshSession: true,
   }), { ok: true })
   assert.equal(state.settings.ambientTrack, 'rain')
   assert.equal(state.settings.ambientVolume, 0.8)
   assert.equal(state.settings.seasonEffects, false)
   assert.deepEqual(state.settings.capsulePos, { x: 0.25, y: 0.75 })
+  assert.equal(state.settings.capsuleDock, 'left')
   assert.equal(state.settings.linkDshSession, true)
   // P0 设置不被这次更新影响
   assert.equal(state.settings.defaultFocusMin, 25)
@@ -2349,10 +2355,11 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
     assert.equal(state.settings.ambientTrack, track)
   }
   assert.deepEqual(updateSettings(state, {
-    ambientTrack: 'off', ambientVolume: 0.35, seasonEffects: true, capsulePos: null, linkDshSession: false,
+    ambientTrack: 'off', ambientVolume: 0.35, seasonEffects: true, capsulePos: null, capsuleDock: null, linkDshSession: false,
   }), { ok: true })
   assert.equal(state.settings.ambientTrack, 'off')
   assert.equal(state.settings.capsulePos, null)
+  assert.equal(state.settings.capsuleDock, null)
 
   // 非法新字段：invalid-settings，且整个 patch 不产生部分更新
   const invalidPatches = [
@@ -2385,14 +2392,34 @@ test('30. P1 设置：默认值、合法更新持久化、非法值整体拒绝�
     { capsulePos: { x: 0.5, y: Number.POSITIVE_INFINITY } },
     { capsulePos: { x: '0.5', y: 0.5 } },
     { capsulePos: { x: null, y: 0.5 } },
+    { capsuleDock: 'center' },
+    { capsuleDock: 'top' },
+    { capsuleDock: 'LEFT' },
+    { capsuleDock: 'Right' },
+    { capsuleDock: '' },
+    { capsuleDock: ' left' },
+    { capsuleDock: 'left ' },
+    { capsuleDock: 0 },
+    { capsuleDock: 1 },
+    { capsuleDock: true },
+    { capsuleDock: false },
+    { capsuleDock: ['left'] },
+    { capsuleDock: { side: 'left' } },
     { ambientTrack: 'rain', ambientVolume: 1.5 },
     { ambientTrack: 'rain', capsulePos: { x: 2, y: 0 } },
+    { capsuleDock: 'right', ambientVolume: 2 },
     { autoBreak: false, seasonEffects: 'no' },
   ]
   for (const patch of invalidPatches) {
     const snapshot = clone(state)
     assert.deepEqual(updateSettings(state, patch), { ok: false, error: 'invalid-settings' }, `应拒绝 ${JSON.stringify(patch)}`)
     assert.deepEqual(state, snapshot, `拒绝后状态应保持不变：${JSON.stringify(patch)}`)
+  }
+  // undefined 不是合法的“未贴边”；清除必须显式传 null
+  {
+    const snapshot = clone(state)
+    assert.deepEqual(updateSettings(state, { capsuleDock: undefined }), { ok: false, error: 'invalid-settings' })
+    assert.deepEqual(state, snapshot)
   }
 
   // P0 行为保持：defaultFocusMin 非法返回 invalid-minutes；布尔非法返回 invalid-settings
@@ -3265,4 +3292,76 @@ test('41. 回拨期间暂停/恢复/开始/提前结束/跳过休息均以基线
   assert.equal(flow.session.elapsedMs, 10 * MIN)
   assert.equal(settle(flow, T0 + 12 * MIN), true)
   assert.equal(flow.session.elapsedMs, 12 * MIN)
+})
+
+// ---------------------------------------------------------------------------
+// 42. 1A 贴边状态：capsuleDock（null | 'left' | 'right'）
+// ---------------------------------------------------------------------------
+
+test('42. capsuleDock：默认 null；仅接受 left/right/null；旧设置缺省不阻塞其它更新', () => {
+  // 新存档默认未贴边，字段真实存在于设置对象中
+  const state = fresh()
+  assert.equal(state.settings.capsuleDock, null)
+  assert.equal(Object.hasOwn(state.settings, 'capsuleDock'), true)
+
+  // left → right → null（清除）都可以，且不触碰其它字段
+  const before = clone(state.settings)
+  assert.deepEqual(updateSettings(state, { capsuleDock: 'left' }), { ok: true })
+  assert.equal(state.settings.capsuleDock, 'left')
+  assert.deepEqual(updateSettings(state, { capsuleDock: 'right' }), { ok: true })
+  assert.equal(state.settings.capsuleDock, 'right')
+  assert.deepEqual(updateSettings(state, { capsuleDock: null }), { ok: true })
+  assert.equal(state.settings.capsuleDock, null)
+  assert.deepEqual(state.settings, before)
+
+  // 与 capsulePos 同批更新：贴边与落点各自生效
+  assert.deepEqual(updateSettings(state, {
+    capsulePos: { x: 0.02, y: 0.5 },
+    capsuleDock: 'left',
+  }), { ok: true })
+  assert.deepEqual(state.settings.capsulePos, { x: 0.02, y: 0.5 })
+  assert.equal(state.settings.capsuleDock, 'left')
+
+  // 非法值（含大小写、带空白、非字符串、undefined）整体拒绝且状态不变
+  for (const dock of [
+    'center', 'top', 'LEFT', 'Right', ' left', 'left ', '', 0, 1, true, false, ['left'], { side: 'left' },
+  ]) {
+    const snapshot = clone(state)
+    assert.deepEqual(
+      updateSettings(state, { capsuleDock: dock }),
+      { ok: false, error: 'invalid-settings' },
+      `应拒绝 capsuleDock=${JSON.stringify(dock)}`,
+    )
+    assert.deepEqual(state, snapshot, `拒绝后状态应保持不变：${JSON.stringify(dock)}`)
+  }
+  {
+    const snapshot = clone(state)
+    assert.deepEqual(updateSettings(state, { capsuleDock: undefined }), { ok: false, error: 'invalid-settings' })
+    assert.deepEqual(state, snapshot)
+  }
+  // 非法贴边值不会造成同批其它字段的部分更新
+  {
+    const snapshot = clone(state)
+    assert.deepEqual(
+      updateSettings(state, { capsuleDock: 'middle', capsulePos: { x: 0.5, y: 0.5 } }),
+      { ok: false, error: 'invalid-settings' },
+    )
+    assert.deepEqual(state, snapshot)
+  }
+
+  // 0.2.1 的 v2 旧设置对象没有 capsuleDock：其它设置照常更新；之后可显式设置/清除贴边
+  const legacy = fresh()
+  delete legacy.settings.capsuleDock
+  assert.equal(Object.hasOwn(legacy.settings, 'capsuleDock'), false)
+  assert.deepEqual(updateSettings(legacy, { autoBreak: false }), { ok: true })
+  assert.equal(legacy.settings.autoBreak, false)
+  assert.deepEqual(updateSettings(legacy, { capsuleDock: 'right' }), { ok: true })
+  assert.equal(legacy.settings.capsuleDock, 'right')
+  assert.deepEqual(updateSettings(legacy, { capsuleDock: null }), { ok: true })
+  assert.equal(legacy.settings.capsuleDock, null)
+
+  // 贴边状态随 Client 快照原样下发（快照不裁剪 settings）
+  const snap = getClientSnapshot(state, T0)
+  assert.equal(snap.state, state)
+  assert.equal(snap.state.settings.capsuleDock, 'left')
 })
