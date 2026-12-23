@@ -4,10 +4,9 @@ Release verification for the early test build, covering the **Wickholm Cape**
 (3A) and **Post Office / Mail** (3B) updates. This is a public record; it
 contains no local paths, credentials, or personal data.
 
-This file is the **pre-publication verification record** for 0.2.5. The copy of
-this file inside the npm tarball keeps the pre-publication snapshot; the
-public repository copy records the published distribution details after
-release.
+This is the release verification record for 0.2.5. The copy inside the npm
+tarball keeps the pre-publication snapshot; this repository copy records the
+published distribution details added after release.
 
 ## Environment
 
@@ -177,11 +176,16 @@ release.
 
 ## Distribution
 
-The release distribution record — candidate and registry tarball checksums,
-the npm publication, clean-install verification, the GitHub release, workflow
-runs, and mirror availability — is maintained in the public repository copy of
-this file after publication. The tarball copy is the pre-publication record
-and does not claim a publication that had not yet happened when it was packed.
+| Check | Result |
+|---|---|
+| Release candidate tarball (pre-publication) | Final candidate `dsh-focus-world-0.2.5.tgz`: 2,147,297 bytes, 85 files, SHA-256 `9b98a58da495f62f3b8f1208cced60ee982ef10b6acfb35d2bf2f79a17983996`, SHA-1 `2dbff11886f70e19b7076697b40c2305d50de01c`, SHA-512 `sha512-qePo+Gx2NtJp9CNg/X/4gooVlN02G9ReXjQpsE5ORcDorSoYcZ7tr8knBAssOHpBfftyDpWbTMw/eifiTr/vSQ==`. A clean-profile candidate smoke passed on the 2,147,167-byte preflight candidate; the final repack differs only in documentation wording, with runtime, assets and tests unchanged. The final candidate is byte-identical to the registry tarball, whose clean-install smoke is recorded below. |
+| npm version and registry tarball | `0.2.5`; `latest` = `0.2.5`; published `2026-12-23T09:11:49.230Z`; registry `dist.shasum` = `2dbff11886f70e19b7076697b40c2305d50de01c`; `dist.integrity` = `sha512-qePo+Gx2NtJp9CNg/X/4gooVlN02G9ReXjQpsE5ORcDorSoYcZ7tr8knBAssOHpBfftyDpWbTMw/eifiTr/vSQ==`; downloaded tarball 2,147,297 bytes, 85 files, SHA-256 `9b98a58da495f62f3b8f1208cced60ee982ef10b6acfb35d2bf2f79a17983996`; byte-identical to the tested final candidate. Registry `gitHead` = `027185a653158c3b9be07f182c1e89754370ced8` |
+| Post-publication clean install | Passed. Fresh DSH profile and independent `DSH_HOME`; `dsh-focus-world@0.2.5` installed from the registry (85/85 installed files hash-match the registry tarball extraction); Settings showed `专注小世界 v0.2.5`; exported state `appVersion 0.2.5`, schema 5. Fresh state had 4 tabs and no Mail/Axi; importing a valid v5 discovery-08 fixture gave 5 tabs and the first letter; a real select + send reply produced the waiting state and an exact 8-hour `nextReplyAt`; a 3A region/journal smoke passed; 0 console/page errors or failed plugin requests. Temp environment cleaned; real profile untouched |
+| GitHub `main` | Release commit `027185a653158c3b9be07f182c1e89754370ced8` (`Release dsh-focus-world 0.2.5`); CI run `51294933024` succeeded. This post-publication verification record is committed to `main` separately |
+| GitHub tag `v0.2.5` and Release | Annotated tag `v0.2.5` at the release commit; Release `494300093` published `2026-12-23T09:12:36Z` with asset `dsh-focus-world-0.2.5.tgz` (2,147,297 bytes, GitHub asset digest `sha256:9b98a58da495f62f3b8f1208cced60ee982ef10b6acfb35d2bf2f79a17983996`), created by the release workflow from the checksum-verified registry tarball |
+| Release workflow | Run `51294939189` succeeded. `0.2.5` had already been published to npm manually, so the workflow skipped only `npm publish`, verified the registry tarball against `dist.integrity` and `dist.shasum`, and created the GitHub Release; its generated notes include the schema-5 / old-build incompatibility warning |
+| npm mirror | `0.2.5` available on `registry.npmmirror.com` (`latest` = `0.2.5`), checked `2026-12-23T09:14Z` |
+| Community catalog | Not submitted in this release; handled separately by the maintainer |
 
 ## Notes
 
