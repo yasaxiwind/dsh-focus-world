@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="邮戳：三盏小灯与一枚小光点，下方是潮纹">
+<!-- Focus World 3B stationery · mail-postmark.svg · 72x72 · original flat vector · decorative, no text -->
+<g stroke-linejoin="round" stroke-linecap="round">
+  <circle cx="36" cy="36" r="29.2" fill="none" stroke="#4A3F35" stroke-width="2.4"/>
+  <circle cx="36" cy="36" r="24.1" fill="none" stroke="#35566E" stroke-width="1.4"/>
+  <path d="M25.2 29.1 Q26.55 32.05 29.5 33.4 Q26.55 34.75 25.2 37.7 Q23.85 34.75 20.9 33.4 Q23.85 32.05 25.2 29.1 Z" fill="#C9963F"/>
+  <path d="M36 23.3 Q37.65 26.95 41.3 28.6 Q37.65 30.25 36 33.9 Q34.35 30.25 30.7 28.6 Q34.35 26.95 36 23.3 Z" fill="#E3B65A"/>
+  <path d="M46.8 29.1 Q48.15 32.05 51.1 33.4 Q48.15 34.75 46.8 37.7 Q45.45 34.75 42.5 33.4 Q45.45 32.05 46.8 29.1 Z" fill="#C9963F"/>
+  <path d="M41 36.2 Q41.7 37.7 43.2 38.4 Q41.7 39.1 41 40.6 Q40.3 39.1 38.8 38.4 Q40.3 37.7 41 36.2 Z" fill="#F2C36B"/>
+  <path d="M18.5 48.4 Q21.7 44.9 24.9 48.4 T31.3 48.4 T37.7 48.4 T44.1 48.4 T50.5 48.4 T53.6 48.4" fill="none" stroke="#35566E" stroke-width="1.7"/><path d="M23.8 54.1 Q26.6 51.1 29.4 54.1 T35 54.1 T40.6 54.1 T46.2 54.1" fill="none" stroke="#35566E" stroke-width="1.5"/><circle cx="50.2" cy="54.1" r="1.2" fill="#F2C36B"/>
+</g>
+</svg>

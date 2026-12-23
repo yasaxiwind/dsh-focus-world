@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.2.5 — 2026-12-23
+
+Early test build update: a fourth destination, Wickholm Cape, brings a lighthouse, eight illustrated discoveries, and Axi the Lamp Keeper. Meeting Axi opens the Mail tab, where four letters become a quiet, eight-hour-at-a-time correspondence.
+
+### Wickholm Cape
+
+- New fourth destination **Wickholm Cape**: a sea-mist cape with a lighthouse and the lamp keeper's cottage. It unlocks with the Firefly Marsh route, 20 unique discoveries, the rare Firefly Marsh discovery “A Star in the Mud,” and 320 coins.
+- Eight new discoveries (`wickholm-cape-01` through `wickholm-cape-08`): six common and two rare — “Dusk in the Lamp” and “The Keeper of the Lamp.” The rare eighth discovery is where you meet **Axi**, the Lamp Keeper. The original 24 discovery entries are unchanged.
+- Eight original 240×160 postcard illustrations appear full-width for the new discoveries; the original 24 remain text-only. The route also adds a 560×260 region scene and a fifth whale pose, “Hail the Lamp” (`whale-hail.svg`), shown only on the region page. Reduced motion shows the pose as a still frame.
+- The region page opens once after buying the route and can be reopened from the journal's Wickholm Cape heading (“Open this page”). It holds the unlock story, the keeper's status (“Lamp Keeper · Not met yet” before, “Axi, Lamp Keeper · Met” after), the scene with Yunzhou, and a signed completion page once all eight discoveries are found. Completion does not open a modal by itself.
+- Counts now: four destinations, 32 discoveries, seven “Growing up” rows, six crops, and 16 plots.
+
+### Mail and Axi
+
+- A conditional fifth **Mail** tab appears only after “The Keeper of the Lamp” has been found. Before that discovery there is no Mail tab or Mail page, and Axi is not named. Once unlocked, the tab order is Island, Journal, Mail, Statistics, Settings; resetting or importing a save without the discovery removes the tab again.
+- Four letters from Axi arrive in order. Each has two fixed replies; both can be sent, and neither is marked right or recommended. Choose one and press “Send it with Yunzhou” to send it. There is no confirmation dialog and no undo. The sent reply stays with the letter and is quoted in the next letter's opening lines or the keepsake.
+- After each reply, the next answer waits a fixed eight hours of real time. There is no countdown, deadline, or date; the answer appears the next time the plugin is opened or refreshed (or on an existing background refresh while the panel is open). After the fourth reply's wait, the correspondence ends with a signed friendship keepsake, “For a Friend on the Island.” There is no fifth letter. All four letters and the keepsake remain readable under “Correspondence,” as a list or as a single-letter thread.
+- A small new-letter dot appears on the Mail tab for the current panel session only. It is not stored, counted, or announced by sound or notification.
+- No new crops, plots, settings, economy, upgrades, statistics, or world content ids are added. No rewards, daily tasks, or KPI tracking are added. `focus_world_status` keeps its 12 fields and does not expose mail. Two stationery SVGs, `mail-postmark.svg` and `mail-seal.svg`, join the artwork.
+
+### Saves and compatibility
+
+- Saves and exports now use **schema version 5**. A top-level `mail` object holds `replies` (`replyId`, `sentAt`) and `nextReplyAt`; it stores no letter text, unread state, or completion flag. Mail progress, friendship, and the new-letter state are derived.
+- Version 1 through 4 saves and exports migrate automatically to v5. A version 4 save (the earlier Wickholm Cape preview) gains an empty mailbox; version 3 (0.2.3 and 0.2.4) keeps its 16 plot slots and `autoSeedRare`. Coins, crops, upgrades, discoveries, statistics, history, and reports are preserved; earlier saves pass through the earlier versions that add the 16 plot slots and `autoSeedRare`. Migration grants no new route, discovery, crop, upgrade, or reply.
+- Loading a v1–v4 save writes a versioned safety copy named for the save's original schema (`state.v1-<timestamp>.json` through `state.v4-<timestamp>.json`) before the migrated state replaces the save; normal saves keep their `.bak` backup. Imports accept schema versions 1–5 and reject version 6 or later.
+- Schema version 5 saves and exports cannot be read by 0.2.4 (schema 3) or the schema-4 Wickholm Cape preview build. Export or keep a save copy before returning to an older build.
+- DSH compatibility remains `^0.3.0-rc.2`, verified with `0.3.0-rc.4`. Node.js 20 or newer is required. The package remains dependency-free and local-only, with no network requests or model calls.
+- The automated suite covers 135 tests (60 engine, 37 host, 38 client helper). Browser QA passed the final build with no open defects; independent code and art reviews returned PASS WITH MINOR with no blocker or major findings.
+
 ## 0.2.4 — 2026-12-17
 
 Early test build update: an original sky-whale companion, Yunzhou (云舟), joins the island, and the traveler now has a name and a face. This release is presentation and copy only, with no new gameplay, settings, or save changes.

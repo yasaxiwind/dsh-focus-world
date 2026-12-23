@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.2.4'
+    const VERSION = '0.2.5'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -250,6 +250,40 @@ const BUBBLE_LEAVE_MS = 180
       journalCompleteNearForest: '蕨芽、橡果、旧路标，还有溪水退去后留下的脚印，你都见过了。林径还是原来那条林径。往后再走，风景不会特意为你改变，但风经过时，会先认出你。',
       journalCompleteWindbellValley: '檐下的风铃、墙头的蓝藤、谷顶那只小铜铃，你都听过了。风铃谷不急着留你；往后再来，坐在坡上等一朵云，等风自己路过就好。',
       journalCompleteFireflyMarsh: '水面上的灯河、芦苇间的空水洼、泥里藏着的星，你都见过了。天黑时它们照旧亮着，天亮时照旧藏好；你来看它们，它们很高兴，你不来，它们也过得很好。',
+      journalCompleteWickholmCape: '潮灯岬的灯里，养着一小片不肯熄的黄昏。潮水写过的台阶、朝着海的邮筒、窗台上的第二只杯子、没有地址的信——我都收在这几页里了。守灯的人叫阿汐；隔着雾，我们互相答了三次，我又多答了一下，门就开了。往后雾还会再起，潮水还会漫上石阶；只要那盏灯亮着，我就知道，雾那边有人留着窗。',
+      journalCompleteWickholmCapeSign: '——云舟',
+      journalCompleteWickholmCapeEyebrow: '潮灯岬留页',
+      regionPageEyebrow: '手记里的新地方',
+      regionUnlockWickholmCapeTitle: '雾外有灯',
+      regionUnlockWickholmCape: '云舟把那粒从泥里捡回的星片带在身边，让它挨着灯笼。入夜后，萤火湿地照旧亮成一条河，可更远的水面上，又浮起一点小小的光——不是应和萤火，是隔着雾，朝这边应了一声。云舟循着那点光飞过芦苇，飞过潮声，一直飞到雾的尽头。',
+      regionKeeperNotMet: '守灯人 · 未遇见',
+      regionKeeperMet: '阿汐 · 守灯人 · 已遇见',
+      regionOpen: '翻开这一页',
+      regionOpenAria: '翻开{destination}这一页',
+      regionPageClose: '合上这一页',
+      regionSceneAlt: '海雾里的岬角：一座亮着灯的灯塔、守灯人的小屋，石阶通向水边。',
+
+      tabMail: '邮局',
+      mailTitle: '邮局',
+      mailEyebrow: '潮灯岬来信',
+      mailReplyPrompt: '写回信',
+      mailReplyHint: '两封都可以寄，没有哪一封更对。寄出的那一封，会留在信里。',
+      mailReplyGroupAria: '选一封回信',
+      mailSendReply: '交给云舟',
+      mailSendBusy: '正在交给云舟…',
+      mailReplyFailed: '回信还没寄出去，还在这里。再试一次。',
+      mailWaitingTitle: '回信还在路上',
+      mailWaitingBody: '云舟把回信带走了。等信到了，下次打开这里时，就能读到回音。',
+      mailTabNewLetterAria: '邮局，有新信',
+      mailTabNewKeepsakeAria: '邮局，有新到的留页',
+      mailFromAxi: '阿汐 · 寄给岛上的你',
+      mailFromIslander: '岛上的你 · 寄给阿汐',
+      mailYourReplyLabel: '你的回信',
+      mailFinishedNote: '信就到这里了。想来的时候，再来读。',
+      mailArchiveLabel: '往来信件',
+      mailReplied: '已回信',
+      mailBackMail: '邮局',
+      mailBackArchive: '往来信件',
 
       statsIntro: '最近 {count} 轮专注的汇总，只保存在本机，不会上传。',
       statsRounds: '轮数',
@@ -418,6 +452,11 @@ const BUBBLE_LEAVE_MS = 180
       errImportFailed: '导入没有完成，当前存档没有变化。',
       errExportFailed: '导出失败，请稍后再试。',
       errInternal: '小岛暂时出了点问题，请稍后再试。',
+      errMailLocked: '这里还没有你的信。',
+      errMailWaiting: '回信还在路上，过一阵再来看看。',
+      errMailComplete: '这些信已经写到了最后一页。',
+      errMailNotCurrent: '这封信已经不在等你回信了。',
+      errMailInvalidReply: '这封回信没能寄出。',
     }
 
     const DICT_EN = {
@@ -638,6 +677,40 @@ const BUBBLE_LEAVE_MS = 180
       journalCompleteNearForest: 'The curled ferns, the empty acorn shell, the crooked signpost, and the prints left when the creek drew back — you have met them all. The trail is still the same trail. It will not rearrange itself for you; but when the wind passes, it will know you first.',
       journalCompleteWindbellValley: 'The wind chime under the eaves, the blue vines on the wall, the little bronze bell at the top of the valley — you have heard them all. Windbell Valley is in no hurry to keep you; come again, sit on the slope, and wait for a cloud and a passing wind.',
       journalCompleteFireflyMarsh: 'The river of lights on the water, the open pools among the reeds, the star hidden in the mud — you have seen them all. They glow again when the sky darkens and tuck themselves away at dawn. They are glad when you visit, and they are fine when you do not.',
+      journalCompleteWickholmCape: 'The lamp at Wickholm Cape keeps a small piece of dusk that will not go out. The steps the tide writes, the postbox facing the sea, the second cup on the sill, the letter with no address — I have kept every one of them on these pages. The keeper’s name is Axi. Through the mist, we answered each other three times; I added one more, and the door opened. Mist will come again, and the tide will climb the steps. But as long as that lamp is lit, I will know there is someone on the far side of the mist who leaves the window open.',
+      journalCompleteWickholmCapeSign: '— Yunzhou',
+      journalCompleteWickholmCapeEyebrow: 'A page kept from Wickholm Cape',
+      regionPageEyebrow: 'A new place in the journal',
+      regionUnlockWickholmCapeTitle: 'A Light Beyond the Mist',
+      regionUnlockWickholmCape: 'Yunzhou kept the star from the mud close by the lantern. After dark, Firefly Marsh glowed as it always did, but farther out on the water another small light rose — not answering the fireflies. It was answering Yunzhou, across the mist. Yunzhou followed it over the reeds and the sound of the tide, all the way to the edge of the mist.',
+      regionKeeperNotMet: 'Lamp Keeper · Not met yet',
+      regionKeeperMet: 'Axi, Lamp Keeper · Met',
+      regionOpen: 'Open this page',
+      regionOpenAria: 'Open the {destination} page',
+      regionPageClose: 'Close this page',
+      regionSceneAlt: "A cape in the sea mist: a lit lighthouse, the keeper's cottage, and stone steps down to the water.",
+
+      tabMail: 'Mail',
+      mailTitle: 'Post Office',
+      mailEyebrow: 'Letters from Wickholm Cape',
+      mailReplyPrompt: 'Write back',
+      mailReplyHint: 'Either reply can go; neither is more right. The one you send is the one that’s kept.',
+      mailReplyGroupAria: 'Choose a reply',
+      mailSendReply: 'Send it with Yunzhou',
+      mailSendBusy: 'Sending it with Yunzhou…',
+      mailReplyFailed: 'Your reply hasn’t left yet. It’s still here — try again.',
+      mailWaitingTitle: 'An answer is on its way',
+      mailWaitingBody: 'Yunzhou has carried your reply off. Once it arrives, the answer will be waiting the next time you open this page.',
+      mailTabNewLetterAria: 'Mail, new letter',
+      mailTabNewKeepsakeAria: 'Mail, a new keepsake',
+      mailFromAxi: 'From Axi · To you on the island',
+      mailFromIslander: 'From you on the island · To Axi',
+      mailYourReplyLabel: 'Your reply',
+      mailFinishedNote: 'The letters end here. Come back and read them whenever you like.',
+      mailArchiveLabel: 'Correspondence',
+      mailReplied: 'Replied',
+      mailBackMail: 'Mail',
+      mailBackArchive: 'Correspondence',
 
       statsIntro: 'A summary of up to {count} recent focus sessions, stored only on this computer and never uploaded.',
       statsRounds: 'Rounds',
@@ -806,6 +879,11 @@ const BUBBLE_LEAVE_MS = 180
       errImportFailed: 'The import didn’t complete; your current save is unchanged.',
       errExportFailed: 'Export failed. Please try again.',
       errInternal: 'The island hit a small snag. Please try again shortly.',
+      errMailLocked: 'No letters have arrived for you yet.',
+      errMailWaiting: 'The reply is still on its way. Check back a little later.',
+      errMailComplete: 'These letters have reached their last page.',
+      errMailNotCurrent: 'This letter is no longer waiting for a reply.',
+      errMailInvalidReply: 'That reply couldn’t be sent.',
     }
 
     const ERROR_KEYS = {
@@ -851,6 +929,12 @@ const BUBBLE_LEAVE_MS = 180
       'invalid-save': 'errImportState',
       'import-failed': 'errImportFailed',
       'export-failed': 'errExportFailed',
+      // 3B mail reply errors (Host codes).
+      'mail-locked': 'errMailLocked',
+      'mail-complete': 'errMailComplete',
+      'mail-waiting': 'errMailWaiting',
+      'mail-not-current': 'errMailNotCurrent',
+      'invalid-mail-reply': 'errMailInvalidReply',
       'internal': 'errInternal',
     }
 
@@ -1092,10 +1176,73 @@ const BUBBLE_LEAVE_MS = 180
       'near-forest': 'journalCompleteNearForest',
       'windbell-valley': 'journalCompleteWindbellValley',
       'firefly-marsh': 'journalCompleteFireflyMarsh',
+      'wickholm-cape': 'journalCompleteWickholmCape',
     }
 
     function journalCompletionKey(destinationId) {
       return JOURNAL_COMPLETE_KEYS[destinationId] || null
+    }
+
+    // 3A: the new region's keepsake has its own eyebrow and a signed line; the
+    // three old regions keep the shared eyebrow and no signature.
+    const JOURNAL_COMPLETE_EYEBROW_KEYS = {
+      'wickholm-cape': 'journalCompleteWickholmCapeEyebrow',
+    }
+
+    const JOURNAL_COMPLETE_SIGN_KEYS = {
+      'wickholm-cape': 'journalCompleteWickholmCapeSign',
+    }
+
+    function journalCompletionEyebrowKey(destinationId) {
+      return JOURNAL_COMPLETE_EYEBROW_KEYS[destinationId] || 'journalCompleteEyebrow'
+    }
+
+    function journalCompletionSignKey(destinationId) {
+      return JOURNAL_COMPLETE_SIGN_KEYS[destinationId] || null
+    }
+
+    // 3A region page: a destination gets a page only when its definition carries
+    // a safe flat asset name (the old three regions have no art). Art names are
+    // validated before reaching <img>, so content can never inject a path.
+    const ART_NAME = /^[a-z0-9-]+\.svg$/
+    const REGION_KEEPER_DISCOVERY_ID = 'wickholm-cape-08'
+
+    function validArtName(value) {
+      return typeof value === 'string' && ART_NAME.test(value) ? value : null
+    }
+
+    function regionPageAvailable(destination) {
+      return Boolean(destination && typeof destination === 'object' && validArtName(destination.art))
+    }
+
+    // A route purchase reveals the region page only for a destination upgrade
+    // whose destination definition has a safe art name. Old routes and
+    // non-destination purchases return null (nothing to open).
+    function regionUpgradeTarget(upgrade, content) {
+      if (!upgrade || upgrade.kind !== 'destination') return null
+      const destinationId = typeof upgrade.destinationId === 'string' && upgrade.destinationId ? upgrade.destinationId : null
+      if (!destinationId) return null
+      const destination = content?.destinations ? content.destinations[destinationId] : null
+      return regionPageAvailable(destination) ? destinationId : null
+    }
+
+    // Modal-stack slot for the region page: the panel must be open, the target
+    // must still be an unlocked art-bearing destination, and the higher-priority
+    // modals (onboarding, report, start sheet, plot unlock) must not be showing.
+    function regionPageVisible({ regionTarget, content, state, panelOpen, onboardingVisible, reportVisible, startOpen, plotUnlockVisible }) {
+      if (!regionTarget) return false
+      const destination = content?.destinations ? content.destinations[regionTarget] : null
+      if (!regionPageAvailable(destination)) return false
+      const unlocked = Array.isArray(state?.world?.unlockedDestinations)
+        && state.world.unlockedDestinations.includes(regionTarget)
+      if (!unlocked) return false
+      return Boolean(panelOpen && !onboardingVisible && !reportVisible && !startOpen && !plotUnlockVisible)
+    }
+
+    // Keeper line state: derived only from the encounter discovery, never saved.
+    function regionKeeperKey(state) {
+      const met = Boolean(state?.world?.discoveries && state.world.discoveries[REGION_KEEPER_DISCOVERY_ID])
+      return met ? 'regionKeeperMet' : 'regionKeeperNotMet'
     }
 
     function reportBubbleCopy(report, t) {
@@ -1151,6 +1298,7 @@ const BUBBLE_LEAVE_MS = 180
       away: 'whale-away.svg',
       back: 'whale-back.svg',
       icon: 'whale-icon.svg',
+      hail: 'whale-hail.svg',
     })
 
     function whalePoseForSession(session) {
@@ -1181,6 +1329,307 @@ const BUBBLE_LEAVE_MS = 180
       return typeof value === 'string' && value.trim() !== '' ? value : ''
     }
 
+    // ------------------------------------------------------------------ 3B mail helpers
+    // Story text lives in content (ZH) with an id-keyed EN map. These helpers
+    // merge the two without ever writing story copy into the client.
+    const MAIL_KEEPSAKE_ID = 'axi-keepsake'
+    const MAIL_POSTMARK_ASSET = 'mail-postmark.svg'
+    const MAIL_SEAL_ASSET = 'mail-seal.svg'
+    const MAIL_ASSETS = Object.freeze([MAIL_POSTMARK_ASSET, MAIL_SEAL_ASSET])
+    const BASE_TAB_ORDER = Object.freeze(['island', 'journal', 'stats', 'settings'])
+    const MAIL_TAB_ORDER = Object.freeze(['island', 'journal', 'mail', 'stats', 'settings'])
+
+    function mailCopyText(value) {
+      if (typeof value === 'string') return value.trim() !== '' ? value : ''
+      if (Array.isArray(value)) {
+        const parts = value.filter(part => typeof part === 'string' && part.trim() !== '')
+        return parts.join('\n')
+      }
+      return ''
+    }
+
+    function mailParagraphs(value) {
+      if (Array.isArray(value)) return value.filter(part => typeof part === 'string' && part.trim() !== '')
+      if (typeof value === 'string' && value.trim() !== '') return [value]
+      return []
+    }
+
+    function mergeMailBody(baseBody, enBody) {
+      const base = mailParagraphs(baseBody)
+      const english = mailParagraphs(enBody)
+      if (english.length === 0) return base
+      if (base.length === 0) return english
+      return base.map((paragraph, index) => (english[index] && english[index].trim() !== '' ? english[index] : paragraph))
+    }
+
+    function localizedMail(baseMail, enMail) {
+      if (!baseMail || typeof baseMail !== 'object') return null
+      const en = enMail && typeof enMail === 'object' ? enMail : null
+      const enLettersSource = en ? en.letters : null
+      const enLetters = Array.isArray(enLettersSource)
+        ? enLettersSource.reduce((map, item) => {
+            if (item && typeof item.id === 'string') map[item.id] = item
+            return map
+          }, {})
+        : (enLettersSource && typeof enLettersSource === 'object' ? enLettersSource : {})
+      const baseLetters = Array.isArray(baseMail.letters)
+        ? baseMail.letters
+        : (baseMail.letters && typeof baseMail.letters === 'object' ? Object.values(baseMail.letters) : [])
+      const letters = baseLetters
+        .filter(letter => letter && typeof letter === 'object' && typeof letter.id === 'string')
+        .slice()
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+        .map(letter => {
+          const e = enLetters[letter.id] && typeof enLetters[letter.id] === 'object' ? enLetters[letter.id] : {}
+          const enReplySource = e.replies
+          const englishReply = replyId => {
+            if (Array.isArray(enReplySource)) {
+              const hit = enReplySource.find(row => row && row.id === replyId)
+              return hit ? mailCopyText(hit.text) : ''
+            }
+            if (enReplySource && typeof enReplySource === 'object') return mailCopyText(enReplySource[replyId])
+            return ''
+          }
+          const baseReplies = Array.isArray(letter.replies) ? letter.replies : []
+          const replies = baseReplies.map(reply => {
+            const baseText = mailCopyText(reply && reply.text)
+            const enText = reply && reply.id ? englishReply(reply.id) : ''
+            return { ...reply, text: enText || baseText }
+          })
+          const baseOpener = letter.opener
+          let opener = baseOpener
+          if (e.opener != null) opener = mailCopyText(e.opener) || baseOpener
+          let openerVariants = letter.openerVariants
+          if (letter.openerVariants && typeof letter.openerVariants === 'object') {
+            const enVariants = e.openerVariants && typeof e.openerVariants === 'object' ? e.openerVariants : {}
+            const merged = {}
+            for (const key of Object.keys(letter.openerVariants)) {
+              merged[key] = mailCopyText(enVariants[key]) || letter.openerVariants[key]
+            }
+            openerVariants = merged
+          }
+          return {
+            ...letter,
+            title: mailCopyText(e.title) || mailCopyText(letter.title),
+            salutation: mailCopyText(e.salutation) || mailCopyText(letter.salutation),
+            ...(opener != null ? { opener } : {}),
+            ...(openerVariants != null ? { openerVariants } : {}),
+            body: mergeMailBody(letter.body, e.body),
+            signOff: mailCopyText(e.signOff) || mailCopyText(letter.signOff),
+            replies,
+          }
+        })
+      const baseKeep = baseMail.keepsake && typeof baseMail.keepsake === 'object' ? baseMail.keepsake : null
+      let keepsake = baseKeep
+      if (baseKeep) {
+        const ek = en && en.keepsake && typeof en.keepsake === 'object' ? en.keepsake : {}
+        let openerVariants = baseKeep.openerVariants
+        if (baseKeep.openerVariants && typeof baseKeep.openerVariants === 'object') {
+          const enVariants = ek.openerVariants && typeof ek.openerVariants === 'object' ? ek.openerVariants : {}
+          openerVariants = {}
+          for (const key of Object.keys(baseKeep.openerVariants)) {
+            openerVariants[key] = mailCopyText(enVariants[key]) || baseKeep.openerVariants[key]
+          }
+        }
+        keepsake = {
+          ...baseKeep,
+          eyebrow: mailCopyText(ek.eyebrow) || mailCopyText(baseKeep.eyebrow),
+          title: mailCopyText(ek.title) || mailCopyText(baseKeep.title),
+          ...(openerVariants != null ? { openerVariants } : {}),
+          body: mergeMailBody(baseKeep.body, ek.body),
+          signature: mailCopyText(ek.signature) || mailCopyText(baseKeep.signature),
+        }
+      }
+      const letterById = {}
+      const replyById = {}
+      for (const letter of letters) {
+        letterById[letter.id] = letter
+        for (const reply of letter.replies || []) {
+          if (reply && reply.id) replyById[reply.id] = { ...reply, letterId: letter.id }
+        }
+      }
+      return { ...baseMail, letters, keepsake, letterById, replyById }
+    }
+
+    // Pick the opener by the full previous reply id. No fallback variant exists:
+    // a missing key is a content error and simply yields null (never the other reply).
+    function mailOpener(item, previousReplyId) {
+      if (!item || typeof item !== 'object') return null
+      if (item.opener != null) return mailCopyText(item.opener) || null
+      const variants = item.openerVariants
+      if (!variants || typeof variants !== 'object') return null
+      if (typeof previousReplyId !== 'string' || previousReplyId === '') return null
+      if (!Object.prototype.hasOwnProperty.call(variants, previousReplyId)) return null
+      return mailCopyText(variants[previousReplyId]) || null
+    }
+
+    // Session-local "new item" key: the current unanswered letter, or the
+    // keepsake once delivered. Waiting has no current item (nothing new to flag).
+    function mailCurrentItemKey(mailView) {
+      if (!mailView || !mailView.unlocked) return null
+      if (mailView.friends) return MAIL_KEEPSAKE_ID
+      if (mailView.currentLetterId) return mailView.currentLetterId
+      return null
+    }
+
+    function visibleTabOrder(mailUnlocked) {
+      return mailUnlocked ? MAIL_TAB_ORDER.slice() : BASE_TAB_ORDER.slice()
+    }
+
+    function effectiveTabFor(tab, mailUnlocked) {
+      const order = visibleTabOrder(mailUnlocked)
+      return order.indexOf(tab) >= 0 ? tab : 'island'
+    }
+
+    function nextTabId(order, currentId, key) {
+      if (!Array.isArray(order) || order.length === 0) return null
+      let index = order.indexOf(currentId)
+      if (index < 0) index = 0
+      if (key === 'ArrowRight') return order[(index + 1) % order.length]
+      if (key === 'ArrowLeft') return order[(index - 1 + order.length) % order.length]
+      if (key === 'Home') return order[0]
+      if (key === 'End') return order[order.length - 1]
+      return null
+    }
+
+    function mailTabIndicator(mailView, activeTab, seenKey) {
+      const itemKey = mailCurrentItemKey(mailView)
+      const keepsake = itemKey === MAIL_KEEPSAKE_ID
+      const show = Boolean(itemKey && activeTab !== 'mail' && seenKey !== itemKey)
+      return {
+        itemKey,
+        show,
+        kind: itemKey ? (keepsake ? 'keepsake' : 'letter') : null,
+        ariaKey: show ? (keepsake ? 'mailTabNewKeepsakeAria' : 'mailTabNewLetterAria') : 'tabMail',
+      }
+    }
+
+    function mailSeenKeyAfter(seenKey, activeTab, mailView) {
+      const itemKey = mailCurrentItemKey(mailView)
+      return activeTab === 'mail' && itemKey ? itemKey : seenKey
+    }
+
+    // One pure source for the visible tablist's aria/keyboard state.
+    function tabAriaState(activeId, mailUnlocked, indicator) {
+      const order = visibleTabOrder(mailUnlocked)
+      const active = order.indexOf(activeId) >= 0 ? activeId : 'island'
+      return order.map(id => ({
+        id,
+        active: id === active,
+        tabIndex: id === active ? 0 : -1,
+        controls: id === active ? `fw-tabpanel-${id}` : null,
+        dot: id === 'mail' && Boolean(indicator && indicator.show),
+        ariaKey: id === 'mail' && indicator && indicator.show ? indicator.ariaKey : null,
+      }))
+    }
+
+    // Assemble everything one mail exchange view needs from the (already
+    // localized) content and the Host-derived view. Archive entries exclude the
+    // exchange shown as the current waiting item; the keepsake leaves all four.
+    function mailViewItems(mail, mailView, replies) {
+      const unlocked = Boolean(mailView && mailView.unlocked)
+      const out = {
+        unlocked,
+        kind: null,
+        itemKey: null,
+        letter: null,
+        keepsake: null,
+        opener: null,
+        previousReplyId: null,
+        replies: [],
+        replyId: null,
+        replyText: '',
+        archive: [],
+      }
+      if (!unlocked || !mail) return out
+      const letters = Array.isArray(mail.letters) ? mail.letters.filter(letter => letter && typeof letter === 'object') : []
+      const letterById = mail.letterById && typeof mail.letterById === 'object' ? mail.letterById : {}
+      const findLetter = id => (id && letterById[id]) || letters.find(letter => letter.id === id) || null
+      const replyOwner = new Map()
+      for (const letter of letters) {
+        for (const reply of letter.replies || []) {
+          if (reply && reply.id) replyOwner.set(reply.id, letter)
+        }
+      }
+      const replyTextOf = (letter, replyId) => {
+        if (!letter || !replyId) return ''
+        const hit = (letter.replies || []).find(reply => reply && reply.id === replyId)
+        return hit ? mailCopyText(hit.text) : ''
+      }
+      const chosen = new Map()
+      const replyList = Array.isArray(replies) ? replies : []
+      for (const row of replyList) {
+        const id = typeof row === 'string' ? row : (row && typeof row.replyId === 'string' ? row.replyId : '')
+        if (!id) continue
+        const owner = replyOwner.get(id)
+        if (owner) chosen.set(owner.id, id)
+      }
+      const chosenFor = letter => (letter ? (chosen.get(letter.id) || null) : null)
+      const indexOf = letter => letters.findIndex(row => row.id === letter.id)
+      const openerFor = letter => {
+        if (!letter) return null
+        const index = indexOf(letter)
+        const previousReplyId = index > 0 ? chosenFor(letters[index - 1]) : null
+        return mailOpener(letter, previousReplyId)
+      }
+
+      const entries = []
+      for (const letter of letters) {
+        const replyId = chosenFor(letter)
+        if (!replyId) continue
+        const index = indexOf(letter)
+        const previousReplyId = index > 0 ? chosenFor(letters[index - 1]) : null
+        entries.push({
+          letter,
+          opener: mailOpener(letter, previousReplyId),
+          previousReplyId,
+          replyId,
+          replyText: replyTextOf(letter, replyId),
+        })
+      }
+      out.archive = entries
+
+      if (mailView.friends && mail.keepsake) {
+        const keepsake = mail.keepsake
+        const quotedLetterId = keepsake.replyQuoteFrom || (letters.length ? letters[letters.length - 1].id : '')
+        const quotedLetter = findLetter(quotedLetterId)
+        const quoteReplyId = chosenFor(quotedLetter)
+        out.kind = 'keepsake'
+        out.itemKey = keepsake.id || MAIL_KEEPSAKE_ID
+        out.keepsake = keepsake
+        out.replyId = quoteReplyId
+        out.replyText = replyTextOf(quotedLetter, quoteReplyId)
+        out.opener = mailOpener(keepsake, quoteReplyId)
+        return out
+      }
+      if (mailView.currentLetterId) {
+        const index = letters.findIndex(letter => letter.id === mailView.currentLetterId)
+        const letter = index >= 0 ? letters[index] : null
+        if (letter) {
+          const previousReplyId = index > 0 ? chosenFor(letters[index - 1]) : null
+          out.kind = 'letter'
+          out.itemKey = letter.id
+          out.letter = letter
+          out.previousReplyId = previousReplyId
+          out.opener = mailOpener(letter, previousReplyId)
+          out.replies = Array.isArray(letter.replies) ? letter.replies : []
+          return out
+        }
+      }
+      if (mailView.waiting && entries.length > 0) {
+        const latest = entries[entries.length - 1]
+        out.kind = 'waiting'
+        out.letter = latest.letter
+        out.opener = latest.opener
+        out.previousReplyId = latest.previousReplyId
+        out.replyId = latest.replyId
+        out.replyText = latest.replyText
+        out.archive = entries.slice(0, -1)
+        return out
+      }
+      return out
+    }
+
     function localizedContent(snapshot, lang) {
       const c = snapshot?.content
       if (!c || typeof c !== 'object') return null
@@ -1188,8 +1637,10 @@ const BUBBLE_LEAVE_MS = 180
       const enGroup = name => (en && en[name] && typeof en[name] === 'object' ? en[name] : null)
       const enCrops = enGroup('crops')
       const enDestinations = enGroup('destinations')
+      const enCompanions = enGroup('companions')
       const enUpgrades = enGroup('upgrades')
       const enDiscoveries = enGroup('discoveries')
+      const enMail = enGroup('mail')
 
       const crops = {}
       for (const [id, raw] of Object.entries(c.crops || {})) {
@@ -1210,6 +1661,16 @@ const BUBBLE_LEAVE_MS = 180
           ...base,
           name: (e && nonEmpty(e.name)) || base.name || id,
           blurb: (e && nonEmpty(e.blurb)) || base.blurb || '',
+        }
+      }
+
+      const companions = {}
+      for (const [id, raw] of Object.entries(c.companions || {})) {
+        const base = raw && typeof raw === 'object' ? raw : {}
+        const e = enCompanions ? enCompanions[id] : null
+        companions[id] = {
+          ...base,
+          name: (e && nonEmpty(e.name)) || base.name || id,
         }
       }
 
@@ -1249,12 +1710,14 @@ const BUBBLE_LEAVE_MS = 180
         ...c,
         crops,
         destinations,
+        companions,
         upgrades,
         discoveries,
         discoveryById,
         cropOrder: Array.isArray(c.cropOrder) ? c.cropOrder : Object.keys(crops),
         destinationOrder: Array.isArray(c.destinationOrder) ? c.destinationOrder : Object.keys(destinations),
         upgradeOrder: Array.isArray(c.upgradeOrder) ? c.upgradeOrder : Object.keys(upgrades),
+        mail: localizedMail(c.mail, enMail),
       }
     }
 
@@ -1273,6 +1736,8 @@ const BUBBLE_LEAVE_MS = 180
         title: (def && nonEmpty(def.title)) || item.title || '',
         text: (def && nonEmpty(def.text)) || item.text || '',
         rarity: item.rarity || (def && def.rarity) || 'common',
+        art: validArtName((def && def.art) || item.art),
+        companionId: (def && nonEmpty(def.companionId)) || nonEmpty(item.companionId) || null,
       }
     }
 
@@ -1316,9 +1781,20 @@ const BUBBLE_LEAVE_MS = 180
               : upgrade.requiresDiscoveryId
                 ? t('upgradeRareDiscoveryFound', { name: rareDiscoveryName })
                 : t('upgradeCost', { n: upgrade.costGold ?? 0 })
-      const extraMeta = reason === 'prerequisite' && discoveryMissing
-        ? t('upgradeNeedRareDiscovery', { name: rareDiscoveryName })
-        : null
+      // When a prerequisite or the required discovery blocks the row, the
+      // discovery-count gate must not disappear: keep the rare-discovery line
+      // (for prerequisite only; discovery-required already says it in meta) and
+      // the real missing count as hidden extras joined with ' · '. Glowgrass has
+      // no discoveriesRequired, so its existing extras stay exactly the same.
+      const extras = []
+      if (reason === 'prerequisite' && discoveryMissing) {
+        extras.push(t('upgradeNeedRareDiscovery', { name: rareDiscoveryName }))
+      }
+      const missingDiscoveries = Number(upgrade.missingDiscoveries) || 0
+      if ((reason === 'prerequisite' || reason === 'discovery-required') && missingDiscoveries > 0) {
+        extras.push(t('upgradeNeedDiscoveries', { n: missingDiscoveries }))
+      }
+      const extraMeta = extras.length > 0 ? extras.join(' · ') : null
       const lockedText = reason === 'prerequisite'
         ? t('upgradeWaitingPrereq')
         : reason === 'discovery-required'
@@ -1561,7 +2037,7 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     // Local shape/size validation for an import file. The Host remains the
-    // authority for strict save validation (including v1/v2 -> v3 migration).
+    // authority for strict save validation (including v1-v5 migration).
     function validateImportText(text) {
       if (typeof text !== 'string' || text.trim() === '') return { ok: false, key: 'importEmpty' }
       let data = null
@@ -1574,7 +2050,10 @@ const BUBBLE_LEAVE_MS = 180
       if (data.format !== 'focus-world-save' || data.formatVersion !== 1) return { ok: false, key: 'importInvalidFormat' }
       const save = data.state
       if (!save || typeof save !== 'object' || Array.isArray(save)) return { ok: false, key: 'importInvalidFormat' }
-      if (save.schemaVersion !== 1 && save.schemaVersion !== 2 && save.schemaVersion !== 3) return { ok: false, key: 'importInvalidFormat' }
+      const schemaVersion = save.schemaVersion
+      if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== 4 && schemaVersion !== 5) {
+        return { ok: false, key: 'importInvalidFormat' }
+      }
       return { ok: true, envelope: data }
     }
 
@@ -2895,7 +3374,9 @@ const BUBBLE_LEAVE_MS = 180
 .fw-tabs { display: flex; gap: 3px; padding: 4px; margin: 13px 0 12px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
 .fw-tab {
   flex: 1;
+  min-width: 0;
   height: 30px;
+  padding: 0 1px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -2909,6 +3390,8 @@ const BUBBLE_LEAVE_MS = 180
   gap: 5px;
   white-space: nowrap;
 }
+/* Win over the reset .fw-root button { font: inherit } (same order/specificity trap). */
+.fw-root .fw-tab { font-size: 11.5px; font-weight: 600; }
 .fw-tab:hover { color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-tab.is-active { background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); box-shadow: 0 1px 4px rgba(38, 31, 22, .08); }
 
@@ -3010,20 +3493,34 @@ const BUBBLE_LEAVE_MS = 180
 .fw-subhead { margin-top: 16px; }
 
 .fw-journal-group + .fw-journal-group { margin-top: 17px; }
-.fw-journal-header { display: flex; align-items: center; gap: 7px; margin: 0 2px 8px; }
+.fw-journal-header { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 0 2px 8px; }
 .fw-journal-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-journal-count { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-journal-open { margin-left: auto; }
 .fw-journal-list { display: flex; flex-direction: column; gap: 7px; }
 .fw-journal-keepsake { margin: 2px 0 10px; padding: 12px 14px 12px 16px; border-radius: 14px; border: 1px solid rgba(160, 130, 90, .2); background: linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-bg-layer-2, #f6f0e4) 82%, #f4e8cd 18%), var(--dsw-alias-bg-overlay, #fffdf7)); box-shadow: 0 2px 8px rgba(70, 54, 32, .06); }
 .fw-journal-keepsake-eyebrow { margin-bottom: 4px; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-journal-keepsake-body { margin: 0; font-size: 12px; line-height: 1.65; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-journal-keepsake-sign { margin-top: 6px; text-align: right; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-discovery { padding: 10px 11px; border-radius: 13px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .13)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
 .fw-discovery.is-rare { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 45%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .13))); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 9%, var(--dsw-alias-bg-layer-2, #f6f0e4)); }
-.fw-discovery-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.fw-discovery-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; }
+.fw-discovery-art { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; margin-bottom: 8px; border-radius: 11px; background: var(--dsw-alias-bg-layer-1, #f4efe3); }
+.fw-discovery.is-report .fw-discovery-art { max-height: 220px; }
+.fw-discovery-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.fw-discovery-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
 .fw-discovery-title img { width: 16px; height: 16px; object-fit: contain; display: block; }
 .fw-discovery-text { margin-top: 5px; font-size: 11.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-journal-locked { padding: 14px 13px; border: 1px dashed var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 14px; display: flex; gap: 9px; align-items: flex-start; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+.fw-region-stage { position: relative; margin-bottom: 12px; }
+.fw-region-scene { display: block; width: 100%; height: auto; aspect-ratio: 560 / 260; object-fit: contain; border-radius: 14px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-region-whale { position: absolute; right: 6%; top: 8%; width: min(26%, 110px); height: auto; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(40, 33, 22, .18)); animation: fw-whale-arrival .9s cubic-bezier(.2, .7, .2, 1) both, fw-whale-bob 4.9s ease-in-out .9s infinite; }
+.fw-region-unlock { margin-bottom: 10px; }
+.fw-region-unlock-title { margin: 0 0 4px; font-size: 13px; line-height: 1.4; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-region-narrative { margin: 0; font-size: 12px; line-height: 1.7; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-region-keeper { margin: 8px 0 12px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-region-keepsake { margin: 0 0 10px; }
+.fw-region-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
 
 .fw-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .fw-stat-card { padding: 9px 10px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .10)); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -3265,6 +3762,328 @@ const BUBBLE_LEAVE_MS = 180
 .fw-coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
 .fw-coin-icon { width: 16px; height: 16px; object-fit: contain; display: block; }
 
+/* ---------- 3B · mail / post office (Direction A — The Lamp-Lit Letter) ----------
+   The letter sheet is ALWAYS cream paper in light and dark themes; chrome
+   (tabs, buttons, focus ring) keeps the existing DSH aliases. No external fonts. */
+.fw-mail { display: flex; flex-direction: column; gap: 10px; min-width: 0; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-mail-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 62px;
+  padding: 11px 14px 13px;
+  border: 1px solid #2f4054;
+  border-radius: 15px;
+  overflow: hidden;
+  color: #fff8e8;
+  background: linear-gradient(180deg, #1b2a40 0 34%, #21354e 34% 58%, #29415b 58% 80%, #2f4861 80% 100%);
+}
+.fw-mail-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #9d8581; }
+.fw-mail-headtext { min-width: 0; }
+.fw-mail-eyebrow { font-size: 9.5px; line-height: 1.3; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: #c7d1d2; }
+.fw-mail-title { margin: 3px 0 0; font-size: 16.5px; line-height: 1.25; font-weight: 650; letter-spacing: .01em; color: #fff8e8; overflow-wrap: anywhere; }
+.fw-mail-lights { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 3px; height: 15px; padding-bottom: 2px; }
+.fw-mail-lights i { display: block; width: 3px; height: 11px; border-radius: 2px; background: #f4d88f; }
+.fw-mail-lights i.is-extra { width: 4px; height: 4px; border-radius: 50%; background: #fbeab8; margin-left: 2px; }
+
+/* session-local new-item dot in the Mail tab */
+.fw-tab-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #f2c36b;
+  box-shadow: 0 0 0 1.5px #4a3f35;
+}
+
+/* the letter sheet */
+.fw-mail-sheet {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px 13px;
+  border: 2px solid #4a3f35;
+  border-radius: 15px;
+  background: #fff8e8;
+  color: #3a3129;
+  box-shadow: 0 3px 0 rgba(74, 63, 53, .16), 0 10px 22px rgba(38, 31, 22, .10);
+}
+.fw-mail-sheet-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-height: 24px; padding-right: 42px; }
+.fw-mail-from { font-size: 12.5px; line-height: 1.4; font-weight: 650; letter-spacing: .01em; color: #3a3129; }
+.fw-mail-postmark { position: absolute; top: -10px; right: 8px; width: 46px; height: 46px; transform: rotate(-7deg); pointer-events: none; }
+.fw-mail-letter-title {
+  margin: 6px 0 0;
+  padding-right: 42px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 15.5px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: #3a3129;
+  overflow-wrap: anywhere;
+}
+.fw-mail-rule { height: 0; margin: 8px 0 10px; border-top: 1.5px dashed #cdbea6; }
+.fw-mail-body {
+  overflow-wrap: anywhere;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 14px;
+  line-height: 1.82;
+  color: #3a3129;
+  letter-spacing: .005em;
+}
+.fw-mail-body:lang(en) { font-size: 13.6px; line-height: 1.66; letter-spacing: 0; }
+.fw-mail-body p { margin: 0 0 9px; }
+.fw-mail-body p:last-child { margin-bottom: 0; }
+.fw-mail-body p.fw-mail-salute { margin-bottom: 7px; }
+.fw-mail-sign {
+  margin-top: 12px;
+  text-align: right;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #3a3129;
+}
+
+/* reply choice */
+.fw-mail-reply { padding: 2px 1px 0; }
+.fw-mail-reply-title { margin: 0 2px 2px; font-size: 12px; line-height: 1.5; font-weight: 650; letter-spacing: .03em; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-mail-reply-hint { margin: 0 2px 9px; font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-mail-options { display: flex; flex-direction: column; gap: 7px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fw-mail-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px solid #d8c9b0;
+  border-radius: 12px;
+  background: #fffdf7;
+  color: #3a3129;
+  font-size: 12.5px;
+  line-height: 1.62;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.fw-mail-option:hover { border-color: #9b8666; background: #fffaf0; }
+.fw-mail-option input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.fw-mail-radio {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.8px solid #4a3f35;
+  border-radius: 50%;
+  background: #fff8e8;
+}
+.fw-mail-radio::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #e3b65a; transform: scale(0); transition: transform .12s ease; }
+.fw-mail-option-text { min-width: 0; }
+.fw-mail-option:has(input:checked) { border-color: #4a3f35; background: #fff8e8; box-shadow: 0 0 0 2px rgba(74, 63, 53, .14); }
+.fw-mail-option:has(input:checked) .fw-mail-radio::after { transform: scale(1); }
+.fw-mail-option:has(input:focus-visible) { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 2px; }
+.fw-mail-option input:focus-visible + .fw-mail-radio { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 1px; }
+.fw-mail-options[disabled] .fw-mail-option { opacity: .62; cursor: default; pointer-events: none; }
+.fw-mail-send { width: 100%; min-height: 42px; margin-top: 10px; }
+.fw-mail-error { margin: 7px 2px 0; font-size: 11px; line-height: 1.55; color: var(--dsw-alias-state-error-primary, #a44a3b); }
+
+/* the player's reply, kept with the letter */
+.fw-mail-slip {
+  position: relative;
+  margin: 0 0 0 16px;
+  padding: 9px 12px 11px 13px;
+  border: 1px solid #d8c9b0;
+  border-left: 3px solid #d9795e;
+  border-radius: 11px;
+  background: #f6edda;
+  color: #3a3129;
+  box-shadow: 0 2px 0 rgba(74, 63, 53, .10);
+}
+.fw-mail-slip-from { margin-bottom: 3px; font-size: 10.5px; line-height: 1.45; font-weight: 650; color: #3a3129; }
+.fw-mail-slip-label { margin-bottom: 3px; font-size: 10px; line-height: 1.4; font-weight: 650; letter-spacing: .08em; color: #7e5f44; }
+.fw-mail-slip-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 13px;
+  line-height: 1.68;
+  color: #3a3129;
+}
+.fw-mail-slip-text:lang(en) { line-height: 1.55; }
+
+/* waiting: no countdown, no spinner */
+.fw-mail-waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  border-radius: 13px;
+  background: var(--dsw-alias-bg-layer-2, #f6f0e4);
+}
+.fw-mail-env { flex: 0 0 auto; width: 42px; height: 32px; display: block; }
+.fw-mail-waiting-copy { min-width: 0; }
+.fw-mail-waiting-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 650;
+  color: var(--dsw-alias-label-primary, #2b2620);
+}
+.fw-mail-waiting-dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: #f2c36b; box-shadow: 0 0 0 1.5px #4a3f35; }
+.fw-mail-waiting-text { margin: 0; font-size: 11px; line-height: 1.62; color: var(--dsw-alias-label-secondary, #746a5a); }
+@media (prefers-reduced-motion: no-preference) {
+  .fw-mail-waiting-dot { animation: fw-mail-glow 3.4s ease-in-out infinite; }
+}
+@keyframes fw-mail-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
+/* archive link, archive list, back link */
+.fw-mail-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16));
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #2b2620);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fw-mail-more:hover { background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-mail-more-copy { min-width: 0; }
+.fw-mail-more-arrow { flex: 0 0 auto; font-size: 16px; line-height: 1; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-mail-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  margin: 0 0 -2px -4px;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #746a5a);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fw-mail-back:hover { color: var(--dsw-alias-label-primary, #2b2620); background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
+.fw-mail-archive-label { margin: 2px 2px 0; font-size: 13px; line-height: 1.4; font-weight: 650; letter-spacing: .02em; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-mail-archive { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fw-mail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 11px;
+  border: 1px solid #d8c9b0;
+  border-radius: 13px;
+  background: #fff8e8;
+  color: #3a3129;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(74, 63, 53, .08);
+}
+.fw-mail-row:hover { border-color: #b8a486; background: #fffaf0; }
+.fw-mail-row-mark { flex: 0 0 auto; width: 34px; height: 34px; }
+.fw-mail-row-body { flex: 1 1 auto; min-width: 0; }
+.fw-mail-row-title { display: block; font-size: 12px; line-height: 1.45; font-weight: 650; color: #3a3129; overflow-wrap: anywhere; }
+.fw-mail-row-meta { flex: 0 0 auto; font-size: 10px; line-height: 1.4; color: #7a654b; white-space: nowrap; }
+.fw-mail-row-arrow { flex: 0 0 auto; font-size: 16px; line-height: 1; color: #8a7658; }
+
+/* final keepsake / friendship page */
+.fw-mail-keep {
+  position: relative;
+  margin-top: 24px;
+  padding: 28px 17px 15px;
+  border: 2px solid #4a3f35;
+  border-radius: 16px;
+  background: #fff8e8;
+  color: #3a3129;
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(74, 63, 53, .16), 0 10px 24px rgba(38, 31, 22, .12);
+}
+.fw-mail-keep::before { content: ''; position: absolute; inset: 5px; border: 1.5px solid #e3b65a; border-radius: 11px; pointer-events: none; }
+.fw-mail-keep-seal { position: absolute; left: 50%; top: -25px; width: 50px; height: 50px; transform: translateX(-50%); }
+.fw-mail-keep-eyebrow { font-size: 10px; line-height: 1.4; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: #8a6a3e; }
+.fw-mail-keep-title {
+  margin: 4px 0 10px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 650;
+  color: #3a3129;
+  overflow-wrap: anywhere;
+}
+.fw-mail-keep-quote { margin: 0 0 12px; text-align: left; }
+.fw-mail-keep-body {
+  margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 13.6px;
+  line-height: 1.82;
+  color: #3a3129;
+}
+.fw-mail-keep-body:lang(en) { font-size: 13.2px; line-height: 1.64; }
+.fw-mail-keep-body p { margin: 0 0 8px; }
+.fw-mail-keep-body p:last-child { margin-bottom: 0; }
+.fw-mail-keep-sign {
+  margin-top: 12px;
+  text-align: right;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", STSong, SimSun, serif;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #3a3129;
+}
+.fw-mail-endnote { margin: 1px 4px 0; text-align: center; font-size: 10.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary, #746a5a); }
+
+/* 5-tab fit at 320 (content 258): tighten gap / padding / label size, keep 30 px height */
+@media (max-width: 360px) {
+  .fw-tabs { gap: 2px; padding: 3px; }
+  .fw-tab { min-width: 0; font-size: 11px; gap: 3px; letter-spacing: -.01em; }
+  .fw-root .fw-tab { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-mail-option, .fw-mail-radio::after { transition: none; }
+}
+@media (forced-colors: active) {
+  .fw-mail-sheet,
+  .fw-mail-keep,
+  .fw-mail-slip,
+  .fw-mail-row,
+  .fw-mail-option,
+  .fw-mail-waiting { border-color: CanvasText; }
+  .fw-mail-option:has(input:checked) { outline: 2px solid Highlight; }
+  .fw-mail-radio::after { background: Highlight; }
+  .fw-mail-lights i { background: CanvasText; }
+}
+
 @keyframes fw-bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
 @keyframes fw-rise { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes fw-fade-out { from { opacity: 1; } to { opacity: 0; } }
@@ -3272,6 +4091,7 @@ const BUBBLE_LEAVE_MS = 180
 @keyframes fw-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 @keyframes fw-swing { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
 @keyframes fw-whale-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes fw-whale-arrival { from { opacity: 0; transform: translate(28px, 10px); } to { opacity: 1; transform: translate(0, 0); } }
 @keyframes fw-whale-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
 @keyframes fw-tile-down { from { background-position: 0 0; } to { background-position: var(--fw-tile, 64px) calc(var(--fw-tile, 64px) * 4); } }
 @keyframes fw-tile-up { from { background-position: 0 0; } to { background-position: calc(var(--fw-tile, 96px) * -1) calc(var(--fw-tile, 96px) * -3); } }
@@ -3736,9 +4556,22 @@ const BUBBLE_LEAVE_MS = 180
     function DiscoveryCard({ discovery, variant = 'journal', t }) {
       if (!discovery) return null
       const rare = discovery.rarity === 'rare'
+      // 3A: only definitions that carry a valid art file get an illustration.
+      // Old 24 cards (no art) keep the exact markup they had before.
+      const art = validArtName(discovery.art)
       return h(
         'div',
         { className: cx('fw-discovery', rare && 'is-rare', variant === 'report' && 'is-report') },
+        art
+          ? h(Art, {
+            name: art,
+            alt: '',
+            className: 'fw-discovery-art',
+            loading: 'lazy',
+            decoding: 'async',
+            'data-fw': 'discovery-art',
+          })
+          : null,
         h(
           'div',
           { className: 'fw-discovery-head' },
@@ -3808,6 +4641,87 @@ const BUBBLE_LEAVE_MS = 180
             ? h('div', { className: 'fw-report-dupe' }, h('span', null, t('reportTooShort')), h('b', null, t('reportTooShortNext')))
             : null,
         ),
+      )
+    }
+
+    function RegionPageModal({ destinationId, content, state, t, onClose }) {
+      const destination = destinationId && content?.destinations ? content.destinations[destinationId] : null
+      if (!destination || !regionPageAvailable(destination)) return null
+      const allDiscoveries = Array.isArray(content.discoveries) ? content.discoveries : []
+      const items = allDiscoveries.filter(item => item && item.destinationId === destinationId)
+      const foundMap = (state && state.world && state.world.discoveries) || {}
+      const foundItems = items.filter(item => Boolean(foundMap[item.id]))
+      const completeKey = items.length > 0 && foundItems.length >= items.length ? journalCompletionKey(destinationId) : null
+      const completeSignKey = completeKey ? journalCompletionSignKey(destinationId) : null
+      return h(
+        Modal,
+        {
+          title: destination.name,
+          eyebrow: t('regionPageEyebrow'),
+          t,
+          dataFw: 'region-page',
+          labelledBy: 'fw-region-title',
+          width: 460,
+          onClose,
+          footer: h(
+            Button,
+            {
+              variant: 'secondary',
+              size: 'md',
+              onClick: onClose,
+              'data-autofocus': 'true',
+              'data-fw': 'region-close',
+            },
+            t('regionPageClose'),
+          ),
+        },
+        h(
+          'div',
+          { className: 'fw-region-stage', 'data-fw': 'region-stage' },
+          h(Art, {
+            name: destination.art,
+            alt: t('regionSceneAlt'),
+            className: 'fw-region-scene',
+            'data-fw': 'region-scene',
+          }),
+          h(Art, {
+            name: WHALE_ASSETS.hail,
+            alt: t('whaleAlt'),
+            className: 'fw-region-whale',
+            'data-fw': 'region-whale',
+            'data-whale-pose': 'hail',
+          }),
+        ),
+        h(
+          'div',
+          { className: 'fw-region-unlock' },
+          h('h3', { className: 'fw-region-unlock-title' }, t('regionUnlockWickholmCapeTitle')),
+          h('p', { className: 'fw-region-narrative' }, t('regionUnlockWickholmCape')),
+        ),
+        h('p', { className: 'fw-region-keeper', 'data-fw': 'region-keeper' }, t(regionKeeperKey(state))),
+        completeKey
+          ? h(
+            'div',
+            { className: 'fw-journal-keepsake fw-region-keepsake', 'data-fw': 'region-complete' },
+            h('div', { className: 'fw-journal-keepsake-eyebrow' }, t(journalCompletionEyebrowKey(destinationId))),
+            h('p', { className: 'fw-journal-keepsake-body' }, t(completeKey)),
+            completeSignKey
+              ? h('div', { className: 'fw-journal-keepsake-sign' }, t(completeSignKey))
+              : null,
+          )
+          : null,
+        foundItems.length === 0
+          ? h(
+            'div',
+            { className: 'fw-journal-locked', 'data-fw': 'region-empty' },
+            h(Icon, { name: 'compass', size: 17 }),
+            h('span', null, t('journalEmptyUnlocked')),
+          )
+          : h(
+            'div',
+            { className: 'fw-region-list', 'data-fw': 'region-list' },
+            foundItems.map(item => h(DiscoveryCard, { key: item.id, discovery: item, t })),
+          ),
       )
     }
 
@@ -3944,6 +4858,480 @@ const BUBBLE_LEAVE_MS = 180
     }
 
 
+    // ------------------------------------------------------------------ 3B mail panel
+    // Small, decorative inline envelope glyph (not an asset).
+    function MailEnvelopeGlyph() {
+      return h(
+        'svg',
+        { className: 'fw-mail-env', viewBox: '0 0 48 36', 'aria-hidden': 'true', focusable: 'false' },
+        h('rect', { x: 1.5, y: 3.5, width: 45, height: 29, rx: 5, fill: '#fff8e8', stroke: '#4a3f35', strokeWidth: 2 }),
+        h('path', { d: 'M2.5 7 L24 21 L45.5 7', fill: 'none', stroke: '#4a3f35', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+        h('circle', { cx: 38.5, cy: 24, r: 4.2, fill: '#e3b65a', stroke: '#4a3f35', strokeWidth: 1.4 }),
+      )
+    }
+
+    function MailLights() {
+      return h(
+        'span',
+        { className: 'fw-mail-lights', 'aria-hidden': 'true' },
+        h('i', null),
+        h('i', null),
+        h('i', null),
+        h('i', { className: 'is-extra' }),
+      )
+    }
+
+    function MailHead({ t, titleRef }) {
+      return h(
+        'div',
+        { className: 'fw-mail-head' },
+        h(
+          'div',
+          { className: 'fw-mail-headtext' },
+          h('div', { className: 'fw-mail-eyebrow' }, t('mailEyebrow')),
+          h('h2', { className: 'fw-mail-title', tabIndex: -1, ref: titleRef, 'data-fw': 'mail-page-title' }, t('mailTitle')),
+        ),
+        h(MailLights),
+      )
+    }
+
+    function MailLetterSheet({ letter, opener, t, lang, titleRef, focusTitle }) {
+      return h(
+        'article',
+        {
+          className: 'fw-mail-sheet',
+          'data-fw': 'mail-letter',
+          'data-letter-id': letter.id,
+          'aria-labelledby': 'fw-mail-letter-title',
+        },
+        h(Art, { name: MAIL_POSTMARK_ASSET, alt: '', className: 'fw-mail-postmark', width: 46, height: 46, 'aria-hidden': 'true' }),
+        h(
+          'div',
+          { className: 'fw-mail-sheet-top' },
+          h('div', { className: 'fw-mail-from', 'data-fw': 'mail-from' }, t('mailFromAxi')),
+        ),
+        h(
+          'h3',
+          {
+            id: 'fw-mail-letter-title',
+            className: 'fw-mail-letter-title',
+            tabIndex: focusTitle ? -1 : undefined,
+            ref: focusTitle ? titleRef : undefined,
+          },
+          letter.title,
+        ),
+        h('div', { className: 'fw-mail-rule', 'aria-hidden': 'true' }),
+        h(
+          'div',
+          { className: 'fw-mail-body', lang: localeTag(lang) },
+          letter.salutation ? h('p', { className: 'fw-mail-salute' }, letter.salutation) : null,
+          opener ? h('p', { className: 'fw-mail-opener' }, opener) : null,
+          (letter.body || []).map((paragraph, index) => h('p', { key: `p-${index}` }, paragraph)),
+        ),
+        letter.signOff ? h('div', { className: 'fw-mail-sign' }, letter.signOff) : null,
+      )
+    }
+
+    function MailSlip({ t, lang, text, showFrom }) {
+      return h(
+        'section',
+        { className: 'fw-mail-slip', 'data-fw': 'mail-slip' },
+        showFrom ? h('div', { className: 'fw-mail-slip-from', 'data-fw': 'mail-from-islander' }, t('mailFromIslander')) : null,
+        h('div', { className: 'fw-mail-slip-label' }, t('mailYourReplyLabel')),
+        h('p', { className: 'fw-mail-slip-text', lang: localeTag(lang) }, text),
+      )
+    }
+
+    function MailReplyForm({ t, letter, selectedReplyId, onSelectReply, onSend, sending, disabled, error, errorRef }) {
+      const locked = Boolean(sending || disabled)
+      const canSend = Boolean(selectedReplyId)
+        && (letter.replies || []).some(reply => reply && reply.id === selectedReplyId)
+        && !locked
+      return h(
+        'section',
+        { className: 'fw-mail-reply', 'aria-labelledby': 'fw-mail-reply-title', 'data-fw': 'mail-reply' },
+        h('h3', { id: 'fw-mail-reply-title', className: 'fw-mail-reply-title' }, t('mailReplyPrompt')),
+        h('p', { className: 'fw-mail-reply-hint' }, t('mailReplyHint')),
+        h(
+          'fieldset',
+          {
+            className: 'fw-mail-options',
+            disabled: locked,
+            'aria-busy': sending ? 'true' : undefined,
+            'data-fw': 'mail-options',
+          },
+          h('legend', { className: 'fw-sr-only' }, t('mailReplyGroupAria')),
+          (letter.replies || []).map(reply => h(
+            'label',
+            {
+              key: reply.id,
+              className: cx('fw-mail-option', selectedReplyId === reply.id && 'is-selected'),
+              'data-fw': 'mail-option',
+            },
+            h('input', {
+              type: 'radio',
+              name: `fw-mail-reply-${letter.id}`,
+              value: reply.id,
+              checked: selectedReplyId === reply.id,
+              onChange: () => { if (!locked) onSelectReply(reply.id) },
+              disabled: locked,
+            }),
+            h('span', { className: 'fw-mail-radio', 'aria-hidden': 'true' }),
+            h('span', { className: 'fw-mail-option-text' }, reply.text),
+          )),
+        ),
+        error
+          ? h(
+            'p',
+            { className: 'fw-mail-error', role: 'alert', tabIndex: -1, ref: errorRef, 'data-fw': 'mail-error' },
+            t('mailReplyFailed'),
+          )
+          : null,
+        h(
+          Button,
+          {
+            variant: 'primary',
+            size: 'md',
+            className: 'fw-mail-send fw-btn--block',
+            onClick: onSend,
+            disabled: !canSend,
+            'aria-busy': sending ? 'true' : undefined,
+            'data-fw': 'mail-send',
+          },
+          sending ? t('mailSendBusy') : t('mailSendReply'),
+        ),
+      )
+    }
+
+    // Pure mail view: given a derived mail view + the localized content and
+    // local subview state it renders the whole panel (no hooks, testable).
+    function MailPanelView({
+      t,
+      lang,
+      mail,
+      mailView,
+      replies,
+      view = 'current',
+      threadId = null,
+      selectedReplyId = null,
+      sending = false,
+      busy = false,
+      error = false,
+      onSelectReply = () => {},
+      onSend = () => {},
+      onOpenArchive = () => {},
+      onOpenThread = () => {},
+      onBackMail = () => {},
+      onBackArchive = () => {},
+      rootRef,
+      headingRef,
+      waitingRef,
+      errorRef,
+    }) {
+      const items = mailViewItems(mail, mailView, replies)
+      if (!items.unlocked || !mail) return null
+      const archiveIds = items.archive.map(entry => entry.letter.id)
+      const safeView = view === 'thread' && archiveIds.indexOf(threadId) < 0
+        ? (archiveIds.length > 0 ? 'archive' : 'current')
+        : (view === 'archive' && archiveIds.length === 0 ? 'current' : view)
+      const threadEntry = safeView === 'thread'
+        ? items.archive.find(entry => entry.letter.id === threadId) || null
+        : null
+      const backButton = (label, onClick) => h(
+        'button',
+        { type: 'button', className: 'fw-mail-back', onClick, 'data-fw': 'mail-back' },
+        h('span', { 'aria-hidden': 'true' }, '‹'),
+        h('span', null, label),
+      )
+      const archiveButton = items.archive.length > 0 && items.kind
+        ? h(
+          'button',
+          { type: 'button', className: 'fw-mail-more', onClick: onOpenArchive, 'data-fw': 'mail-archive-open' },
+          h('span', { className: 'fw-mail-more-copy' }, t('mailArchiveLabel')),
+          h('span', { className: 'fw-mail-more-arrow', 'aria-hidden': 'true' }, '→'),
+        )
+        : null
+      let body
+      if (safeView === 'archive') {
+        body = h(
+          React.Fragment,
+          null,
+          h('h3', { className: 'fw-mail-archive-label', tabIndex: -1, ref: headingRef, 'data-fw': 'mail-archive-label' }, t('mailArchiveLabel')),
+          h(
+            'ul',
+            { className: 'fw-mail-archive', 'data-fw': 'mail-archive' },
+            items.archive.map(entry => h(
+              'li',
+              { key: entry.letter.id },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'fw-mail-row',
+                  onClick: () => onOpenThread(entry.letter.id),
+                  'data-fw': 'mail-archive-row',
+                  'data-letter-id': entry.letter.id,
+                },
+                h(Art, { name: MAIL_POSTMARK_ASSET, alt: '', className: 'fw-mail-row-mark', width: 34, height: 34, 'aria-hidden': 'true' }),
+                h('span', { className: 'fw-mail-row-body' }, h('span', { className: 'fw-mail-row-title' }, entry.letter.title)),
+                h('span', { className: 'fw-mail-row-meta' }, t('mailReplied')),
+                h('span', { className: 'fw-mail-row-arrow', 'aria-hidden': 'true' }, '→'),
+              ),
+            )),
+          ),
+        )
+      } else if (safeView === 'thread' && threadEntry) {
+        body = h(
+          React.Fragment,
+          null,
+          h(MailLetterSheet, {
+            letter: threadEntry.letter,
+            opener: threadEntry.opener,
+            t,
+            lang,
+            titleRef: headingRef,
+            focusTitle: true,
+          }),
+          h(MailSlip, { t, lang, text: threadEntry.replyText, showFrom: true }),
+        )
+      } else if (items.kind === 'keepsake') {
+        const keepsake = items.keepsake || mail.keepsake
+        body = h(
+          React.Fragment,
+          null,
+          h(
+            'article',
+            { className: 'fw-mail-keep', 'data-fw': 'mail-keepsake', 'aria-labelledby': 'fw-mail-keep-title' },
+            h(Art, { name: MAIL_SEAL_ASSET, alt: '', className: 'fw-mail-keep-seal', width: 50, height: 50, 'aria-hidden': 'true' }),
+            h('div', { className: 'fw-mail-keep-eyebrow' }, keepsake.eyebrow),
+            h('h3', { id: 'fw-mail-keep-title', className: 'fw-mail-keep-title' }, keepsake.title),
+            items.replyText
+              ? h(
+                'div',
+                { className: 'fw-mail-slip fw-mail-keep-quote', 'data-fw': 'mail-keep-quote' },
+                h('div', { className: 'fw-mail-slip-label' }, t('mailYourReplyLabel')),
+                h('p', { className: 'fw-mail-slip-text', lang: localeTag(lang) }, items.replyText),
+              )
+              : null,
+            h(
+              'div',
+              { className: 'fw-mail-keep-body', lang: localeTag(lang) },
+              items.opener ? h('p', { className: 'fw-mail-keep-opener' }, items.opener) : null,
+              (keepsake.body || []).map((paragraph, index) => h('p', { key: `kp-${index}` }, paragraph)),
+            ),
+            h('div', { className: 'fw-mail-keep-sign' }, keepsake.signature),
+          ),
+          h('p', { className: 'fw-mail-endnote', 'data-fw': 'mail-finished-note' }, t('mailFinishedNote')),
+          archiveButton,
+        )
+      } else if (items.kind === 'letter' && items.letter) {
+        body = h(
+          React.Fragment,
+          null,
+          h(MailLetterSheet, { letter: items.letter, opener: items.opener, t, lang }),
+          h(MailReplyForm, {
+            t,
+            letter: items.letter,
+            selectedReplyId,
+            onSelectReply,
+            onSend,
+            sending,
+            disabled: busy,
+            error,
+            errorRef,
+          }),
+          archiveButton,
+        )
+      } else if (items.kind === 'waiting' && items.letter) {
+        body = h(
+          React.Fragment,
+          null,
+          h(MailLetterSheet, { letter: items.letter, opener: items.opener, t, lang }),
+          h(MailSlip, { t, lang, text: items.replyText, showFrom: true }),
+          h(
+            'div',
+            { className: 'fw-mail-waiting', role: 'status', 'data-fw': 'mail-waiting' },
+            h(MailEnvelopeGlyph),
+            h(
+              'div',
+              { className: 'fw-mail-waiting-copy' },
+              h(
+                'h3',
+                { className: 'fw-mail-waiting-title', tabIndex: -1, ref: waitingRef, 'data-fw': 'mail-waiting-title' },
+                h('span', { className: 'fw-mail-waiting-dot', 'aria-hidden': 'true' }),
+                t('mailWaitingTitle'),
+              ),
+              h('p', { className: 'fw-mail-waiting-text' }, t('mailWaitingBody')),
+            ),
+          ),
+          archiveButton,
+        )
+      } else {
+        body = archiveButton
+      }
+      return h(
+        'div',
+        {
+          className: cx('fw-mail', lang === 'en' && 'fw-mail--en'),
+          'data-fw': 'mail',
+          'data-mail-view': safeView,
+          ref: rootRef,
+        },
+        safeView === 'archive'
+          ? backButton(t('mailBackMail'), onBackMail)
+          : safeView === 'thread'
+            ? backButton(t('mailBackArchive'), onBackArchive)
+            : null,
+        h(MailHead, { t, titleRef: safeView === 'current' ? headingRef : undefined }),
+        body,
+      )
+    }
+
+    function MailPanel({ mail, mailView, replies, busy, act, t, lang }) {
+      const [view, setView] = useState('current')
+      const [threadId, setThreadId] = useState(null)
+      const [selectedReplyId, setSelectedReplyId] = useState(null)
+      const [sending, setSending] = useState(false)
+      const [error, setError] = useState(false)
+      const rootRef = useRef(null)
+      const headingRef = useRef(null)
+      const waitingRef = useRef(null)
+      const errorRef = useRef(null)
+      const archiveScrollRef = useRef(0)
+      const pendingFocusRef = useRef(null)
+      const pendingScrollRef = useRef(null)
+      const sendingRef = useRef(false)
+      const previousItemRef = useRef(null)
+      const items = mailViewItems(mail, mailView, replies)
+      const itemKey = mailCurrentItemKey(mailView)
+      const archiveKey = items.archive.map(entry => entry.letter.id).join(',')
+
+      // A new current item is a different letter/keepsake: never carry the
+      // previous selection or error into it. The subview itself is left alone
+      // during polling; current view simply re-renders with the new item.
+      useEffect(() => {
+        if (previousItemRef.current === itemKey) return
+        previousItemRef.current = itemKey
+        setSelectedReplyId(null)
+        setError(false)
+        // A newly due letter/keepsake may arrive while the reader is in the
+        // archive or a thread. Return to the current item so it is visibly
+        // shown (and never marked seen while hidden).
+        setView('current')
+        setThreadId(null)
+      }, [itemKey])
+
+      // Import/reset may remove replies while a subview is open. Never leave
+      // the reader on an empty archive or a thread that no longer exists.
+      useEffect(() => {
+        if (view === 'archive' && archiveKey === '') setView('current')
+        else if (view === 'thread' && archiveKey.split(',').indexOf(String(threadId)) < 0) {
+          setView(archiveKey ? 'archive' : 'current')
+        }
+      }, [view, threadId, archiveKey])
+
+      // Consume the one-shot focus/scroll intent after the target has rendered.
+      // Focus uses preventScroll so the panel's own scrollTop is the only scroll.
+      useEffect(() => {
+        const intent = pendingFocusRef.current
+        if (!intent) return
+        const node = intent === 'waiting' ? waitingRef.current : (intent === 'error' ? errorRef.current : headingRef.current)
+        if (!node || typeof node.focus !== 'function') return
+        pendingFocusRef.current = null
+        node.focus({ preventScroll: true })
+        const scrollIntent = pendingScrollRef.current
+        pendingScrollRef.current = null
+        if (scrollIntent === 'top' || typeof scrollIntent === 'number') {
+          const root = rootRef.current
+          const scroller = root && typeof root.closest === 'function' ? root.closest('.fw-panel-scroll') : null
+          if (scroller) scroller.scrollTop = scrollIntent === 'top' ? 0 : scrollIntent
+        }
+      })
+
+      const scrollRoot = () => {
+        const root = rootRef.current
+        return root && typeof root.closest === 'function' ? root.closest('.fw-panel-scroll') : null
+      }
+      const goToView = nextView => {
+        pendingFocusRef.current = 'view'
+        setThreadId(null)
+        setView(nextView)
+      }
+      const openArchive = () => {
+        archiveScrollRef.current = 0
+        pendingScrollRef.current = 'top'
+        goToView('archive')
+      }
+      const openThread = letterId => {
+        const scroller = scrollRoot()
+        archiveScrollRef.current = scroller ? Number(scroller.scrollTop) || 0 : 0
+        pendingScrollRef.current = 'top'
+        pendingFocusRef.current = 'view'
+        setThreadId(letterId)
+        setView('thread')
+      }
+      const backToMail = () => {
+        pendingScrollRef.current = 'top'
+        goToView('current')
+      }
+      const backToArchive = () => {
+        pendingScrollRef.current = Number(archiveScrollRef.current) || 0
+        goToView('archive')
+      }
+
+      const selectReply = replyId => {
+        if (sendingRef.current || busy) return
+        setSelectedReplyId(replyId)
+      }
+      const sendReply = async () => {
+        if (sendingRef.current || busy) return
+        if (!selectedReplyId || items.kind !== 'letter' || !items.letter) return
+        const letterId = items.letter.id
+        sendingRef.current = true
+        setSending(true)
+        setError(false)
+        let result = null
+        try {
+          result = await act('replyMail', { letterId, replyId: selectedReplyId })
+        } finally {
+          sendingRef.current = false
+          setSending(false)
+        }
+        if (result && result.ok) {
+          pendingFocusRef.current = 'waiting'
+          setSelectedReplyId(null)
+        } else {
+          pendingFocusRef.current = 'error'
+          setError(true)
+        }
+      }
+
+      return h(MailPanelView, {
+        t,
+        lang,
+        mail,
+        mailView,
+        replies,
+        view,
+        threadId,
+        selectedReplyId,
+        sending,
+        busy,
+        error,
+        onSelectReply: selectReply,
+        onSend: sendReply,
+        onOpenArchive: openArchive,
+        onOpenThread: openThread,
+        onBackMail: backToMail,
+        onBackArchive: backToArchive,
+        rootRef,
+        headingRef,
+        waitingRef,
+        errorRef,
+      })
+    }
+
+
     // ------------------------------------------------------------------ panel
     function Panel({
       snapshot,
@@ -3968,11 +5356,15 @@ const BUBBLE_LEAVE_MS = 180
       onImport,
       onExport,
       onOpenPlotUnlock,
+      onOpenRegion,
       useSessions,
     }) {
       const state = snapshot.state
       const derived = snapshot.derived || {}
+      const mailView = derived.mail || null
+      const mailUnlocked = Boolean(mailView && mailView.unlocked)
       const [tab, setTab] = useState('island')
+      const [seenMailKey, setSeenMailKey] = useState(null)
       const [pickerPlot, setPickerPlot] = useState(null)
       const [confirmEnd, setConfirmEnd] = useState(false)
       const [confirmReset, setConfirmReset] = useState(false)
@@ -3985,6 +5377,9 @@ const BUBBLE_LEAVE_MS = 180
       const [importErrorKey, setImportErrorKey] = useState(null)
       const [importing, setImporting] = useState(false)
       const [exportBusy, setExportBusy] = useState(false)
+      const tabOrder = visibleTabOrder(mailUnlocked)
+      const effectiveTab = effectiveTabFor(tab, mailUnlocked)
+      const mailIndicator = mailTabIndicator(mailView, effectiveTab, seenMailKey)
       const panelRef = useRef(null)
       const scrollRef = useRef(null)
       const pickerRef = useRef(null)
@@ -4014,6 +5409,27 @@ const BUBBLE_LEAVE_MS = 180
       const ambientVolume = clamp(Number.isFinite(Number(settings.ambientVolume)) ? Number(settings.ambientVolume) : 0.35, 0, 1)
       const linkDsh = settings.linkDshSession === true
       sentVolumeRef.current = ambientVolume
+
+      // Mail is the conditional fifth tab: a state import/reset can withdraw it
+      // while it is active. Fall back to the island (render already uses
+      // effectiveTab) and normalise the stored tab.
+      useEffect(() => {
+        if (tab !== effectiveTab) setTab(effectiveTab)
+      }, [tab, effectiveTab])
+
+      // Session-local "seen" marker: only the current item (letter/keepsake)
+      // counts. Being on the Mail tab marks it shown; closing the panel forgets
+      // it (no persisted unread/seen state).
+      useEffect(() => {
+        setSeenMailKey(prev => {
+          const next = mailSeenKeyAfter(prev, effectiveTab, mailView)
+          return next === prev ? prev : next
+        })
+      }, [effectiveTab, mailView])
+
+      useEffect(() => {
+        if (!mailUnlocked) setSeenMailKey(prev => (prev === null ? prev : null))
+      }, [mailUnlocked])
 
       useEffect(() => {
         setDefaultDraft(String(state.settings.defaultFocusMin))
@@ -4381,6 +5797,7 @@ const BUBBLE_LEAVE_MS = 180
       }
 
       const moveTab = (nextId, focus) => {
+        if (tabOrder.indexOf(nextId) < 0) return
         setTab(nextId)
         resetPanelScroll()
         requestAnimationFrame(() => {
@@ -4392,23 +5809,30 @@ const BUBBLE_LEAVE_MS = 180
         })
       }
 
-      const tabOrder = ['island', 'journal', 'stats', 'settings']
       const tabLabels = {
         island: t('tabIsland'),
         journal: t('tabJournal'),
+        mail: t('tabMail'),
         stats: t('tabStats'),
         settings: t('tabSettings'),
       }
       const onTabKeyDown = (event, id) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        const nextId = nextTabId(tabOrder, id, event.key)
+        if (!nextId) return
         event.preventDefault()
-        const index = tabOrder.indexOf(id)
-        let nextIndex = index
-        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabOrder.length
-        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabOrder.length) % tabOrder.length
-        else if (event.key === 'Home') nextIndex = 0
-        else if (event.key === 'End') nextIndex = tabOrder.length - 1
-        moveTab(tabOrder[nextIndex], true)
+        moveTab(nextId, true)
+      }
+
+      // A successful route purchase reveals the new region page. Only a
+      // destination upgrade whose destination definition carries a valid art
+      // opens a page; old routes, failed purchases and plot unlocks never do.
+      // It only runs from this click handler, never from load/import/reset.
+      const buyUpgrade = async upgrade => {
+        if (!upgrade) return
+        const result = await act('buyUpgrade', { upgradeId: upgrade.id })
+        if (!result || result.ok !== true) return
+        const destinationId = regionUpgradeTarget(upgrade, content)
+        if (destinationId && typeof onOpenRegion === 'function') onOpenRegion(destinationId)
       }
 
       const renderUpgrade = upgrade => {
@@ -4444,7 +5868,7 @@ const BUBBLE_LEAVE_MS = 180
                 ? h(Button, {
                   variant: 'secondary',
                   size: 'sm',
-                  onClick: () => act('buyUpgrade', { upgradeId: upgrade.id }),
+                  onClick: () => buyUpgrade(upgrade),
                   disabled: busy || focusBlocked,
                   title: focusBlocked ? t('upgradeFocusNote') : undefined,
                   'aria-describedby': focusBlocked ? 'fw-upgrade-focus-note' : undefined,
@@ -4565,6 +5989,7 @@ const BUBBLE_LEAVE_MS = 180
       const destinationNow = mode === 'focus' ? destinationName(content, session.destinationId, '', t) : ''
       const seasonLabel = t(SEASON_LABEL_KEYS[seasonInfo?.season] || 'seasonSpring')
       const weatherLabel = t(WEATHER_LABEL_KEYS[seasonInfo?.weather] || 'weatherClear')
+      const tabItems = tabAriaState(effectiveTab, mailUnlocked, mailIndicator)
 
       return h(
         'section',
@@ -4726,36 +6151,38 @@ const BUBBLE_LEAVE_MS = 180
           h(
             'div',
             { className: 'fw-tabs', role: 'tablist', 'aria-label': t('panelTabsAria') },
-            tabOrder.map(id => h(
+            tabItems.map(item => h(
               'button',
               {
-                key: id,
-                id: `fw-tab-${id}`,
+                key: item.id,
+                id: `fw-tab-${item.id}`,
                 type: 'button',
                 role: 'tab',
-                'aria-selected': tab === id,
-                'aria-controls': tab === id ? `fw-tabpanel-${id}` : undefined,
-                tabIndex: tab === id ? 0 : -1,
-                className: cx('fw-tab', tab === id && 'is-active'),
-                onClick: () => moveTab(id, false),
-                onKeyDown: event => onTabKeyDown(event, id),
-                'data-fw': `tab-${id}`,
+                'aria-selected': item.active,
+                'aria-controls': item.controls || undefined,
+                'aria-label': item.ariaKey ? t(item.ariaKey) : undefined,
+                tabIndex: item.tabIndex,
+                className: cx('fw-tab', item.active && 'is-active'),
+                onClick: () => moveTab(item.id, false),
+                onKeyDown: event => onTabKeyDown(event, item.id),
+                'data-fw': `tab-${item.id}`,
               },
-              tabLabels[id],
+              tabLabels[item.id],
+              item.dot ? h('span', { className: 'fw-tab-dot', 'aria-hidden': 'true', 'data-fw': 'mail-tab-dot' }) : null,
             )),
           ),
           ),
           h(
             'div',
             {
-              id: `fw-tabpanel-${tab}`,
+              id: `fw-tabpanel-${effectiveTab}`,
               role: 'tabpanel',
-              'aria-labelledby': `fw-tab-${tab}`,
+              'aria-labelledby': `fw-tab-${effectiveTab}`,
               className: 'fw-tabpanel',
               tabIndex: 0,
-              'data-fw': `tabpanel-${tab}`,
+              'data-fw': `tabpanel-${effectiveTab}`,
             },
-            tab === 'island'
+            effectiveTab === 'island'
               ? h(
                 React.Fragment,
                 null,
@@ -4958,7 +6385,7 @@ const BUBBLE_LEAVE_MS = 180
                   : null,
               )
               : null,
-            tab === 'journal'
+            effectiveTab === 'journal'
               ? h(
                 React.Fragment,
                 null,
@@ -4978,6 +6405,18 @@ const BUBBLE_LEAVE_MS = 180
                       { className: 'fw-journal-header' },
                       h('span', { className: 'fw-journal-title' }, destination.name),
                       unlocked ? null : h(Icon, { name: 'lock', size: 13 }),
+                      unlocked && regionPageAvailable(destination)
+                        ? h(Button, {
+                          variant: 'quiet',
+                          size: 'sm',
+                          className: 'fw-journal-open',
+                          onClick: () => {
+                            if (typeof onOpenRegion === 'function') onOpenRegion(destinationId)
+                          },
+                          'aria-label': t('regionOpenAria', { destination: destination.name }),
+                          'data-fw': 'open-region',
+                        }, t('regionOpen'))
+                        : null,
                     ),
                     !unlocked
                       ? h(
@@ -5000,8 +6439,11 @@ const BUBBLE_LEAVE_MS = 180
                           ? h(
                             'div',
                             { className: 'fw-journal-keepsake', 'data-fw': 'journal-complete', 'data-destination': destinationId },
-                            h('div', { className: 'fw-journal-keepsake-eyebrow' }, t('journalCompleteEyebrow')),
+                            h('div', { className: 'fw-journal-keepsake-eyebrow' }, t(journalCompletionEyebrowKey(destinationId))),
                             h('p', { className: 'fw-journal-keepsake-body' }, t(completeKey)),
+                            journalCompletionSignKey(destinationId)
+                              ? h('div', { className: 'fw-journal-keepsake-sign' }, t(journalCompletionSignKey(destinationId)))
+                              : null,
                           )
                           : null,
                         foundItems.map(item => {
@@ -5020,7 +6462,18 @@ const BUBBLE_LEAVE_MS = 180
                 }),
               )
               : null,
-            tab === 'stats'
+            effectiveTab === 'mail' && mailUnlocked
+              ? h(MailPanel, {
+                mail: content.mail || null,
+                mailView,
+                replies: Array.isArray(state.mail?.replies) ? state.mail.replies : [],
+                busy,
+                act,
+                t,
+                lang,
+              })
+              : null,
+            effectiveTab === 'stats'
               ? h(
                 React.Fragment,
                 null,
@@ -5055,7 +6508,7 @@ const BUBBLE_LEAVE_MS = 180
                   ),
               )
               : null,
-            tab === 'settings'
+            effectiveTab === 'settings'
               ? h(
                 React.Fragment,
                 null,
@@ -5499,6 +6952,7 @@ const BUBBLE_LEAVE_MS = 180
       const [startOpen, setStartOpen] = useState(false)
       const [reportDismissedId, setReportDismissedId] = useState(null)
       const [plotUnlockTarget, setPlotUnlockTarget] = useState(null)
+      const [regionTarget, setRegionTarget] = useState(null)
       const [posOverride, setPosOverride] = useState(null)
       const [dockOverride, setDockOverride] = useState(undefined)
       const [dragPreview, setDragPreview] = useState(null)
@@ -5545,6 +6999,7 @@ const BUBBLE_LEAVE_MS = 180
         cropOrder: [],
         destinations: {},
         destinationOrder: [],
+        companions: {},
         upgrades: {},
         upgradeOrder: [],
         maxPlotCount: 16,
@@ -5787,6 +7242,7 @@ const BUBBLE_LEAVE_MS = 180
         setPanelOpen(false)
         setStartOpen(false)
         setReportDismissedId(null)
+        setRegionTarget(null)
         setBubbleDismissedKey(null)
         setBubbleInteracting(false)
         setLiveReportKey(null)
@@ -5916,6 +7372,38 @@ const BUBBLE_LEAVE_MS = 180
         }
       }, [plotUnlockTarget, panelOpen, onboardingVisible, reportVisible, startOpen, plotUnlockUpgrade])
 
+      // ---- region page (part of the Overlay modal stack, below plot unlock)
+      // Opens only when a route purchase succeeds or from the journal button.
+      // A higher-priority modal wins the render slot while the target waits.
+      const regionDestination = regionTarget && content.destinations ? content.destinations[regionTarget] : null
+      const regionArt = regionDestination ? validArtName(regionDestination.art) : null
+      const regionUnlocked = Boolean(
+        regionTarget
+        && Array.isArray(state?.world?.unlockedDestinations)
+        && state.world.unlockedDestinations.includes(regionTarget),
+      )
+      const regionVisible = regionPageVisible({
+        regionTarget,
+        content,
+        state,
+        panelOpen,
+        onboardingVisible,
+        reportVisible,
+        startOpen,
+        plotUnlockVisible,
+      })
+      const openRegion = useCallback(destinationId => {
+        if (typeof destinationId === 'string' && destinationId) setRegionTarget(destinationId)
+      }, [])
+      const closeRegion = useCallback(() => setRegionTarget(null), [])
+      // Clear a stale target when the panel closes (including after an import),
+      // when the destination is gone or no longer has a page, or when a reset
+      // removes its unlock. Other modals above the region leave the target
+      // intact so the page can return once they close.
+      useEffect(() => {
+        if (regionTarget && (!panelOpen || !regionArt || !regionUnlocked)) setRegionTarget(null)
+      }, [regionTarget, panelOpen, regionArt, regionUnlocked])
+
       // Once the host has accepted/cleared a report, forget local notice state
       // so the next report behaves normally.
       useEffect(() => {
@@ -5998,6 +7486,9 @@ const BUBBLE_LEAVE_MS = 180
           } else if (plotUnlockVisible) {
             event.preventDefault()
             closePlotUnlock()
+          } else if (regionVisible) {
+            event.preventDefault()
+            closeRegion()
           } else if (panelOpen) {
             event.preventDefault()
             setPanelOpen(false)
@@ -6005,7 +7496,7 @@ const BUBBLE_LEAVE_MS = 180
         }
         window.addEventListener('keydown', onKeyDown)
         return () => window.removeEventListener('keydown', onKeyDown)
-      }, [onboardingVisible, reportVisible, startOpen, plotUnlockVisible, panelOpen, dismissOnboarding, acceptReport, closePlotUnlock])
+      }, [onboardingVisible, reportVisible, startOpen, plotUnlockVisible, regionVisible, panelOpen, dismissOnboarding, acceptReport, closePlotUnlock, closeRegion])
 
       // ---- capsule placement / dragging
       const savedCapsulePos = validCapsulePos(settings.capsulePos) ? settings.capsulePos : null
@@ -6230,7 +7721,7 @@ const BUBBLE_LEAVE_MS = 180
         }
         return { right: '18px', bottom: '62px' }
       })()
-      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen || plotUnlockVisible)
+      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen || plotUnlockVisible || regionVisible)
 
       return h(
         React.Fragment,
@@ -6244,7 +7735,7 @@ const BUBBLE_LEAVE_MS = 180
           'aria-hidden': 'true',
           style: { display: 'none' },
         }),
-        panelOpen && !startOpen && !onboardingVisible && !reportVisible && !plotUnlockVisible
+        panelOpen && !startOpen && !onboardingVisible && !reportVisible && !plotUnlockVisible && !regionVisible
           ? h('div', {
             className: 'fw-panel-backdrop',
             'aria-hidden': 'true',
@@ -6433,6 +7924,7 @@ const BUBBLE_LEAVE_MS = 180
               onImport: handleImport,
               onExport: handleExport,
               onOpenPlotUnlock: openPlotUnlock,
+              onOpenRegion: openRegion,
               useSessions,
             })
             : null,
@@ -6480,7 +7972,15 @@ const BUBBLE_LEAVE_MS = 180
                     returnFocus: plotUnlockReturnFocusRef.current,
                     t,
                   })
-                  : null,
+                  : regionVisible && regionDestination
+                    ? h(RegionPageModal, {
+                      destinationId: regionTarget,
+                      content,
+                      state,
+                      t,
+                      onClose: closeRegion,
+                    })
+                    : null,
         h(Toast, { tone: toast?.tone, visible: Boolean(toast) }, toast ? toastText(toast, t) : ''),
       )
     }
@@ -6556,6 +8056,13 @@ const BUBBLE_LEAVE_MS = 180
         reportBubbleCopy,
         reportNoticeKey,
         journalCompletionKey,
+        journalCompletionEyebrowKey,
+        journalCompletionSignKey,
+        validArtName,
+        regionPageAvailable,
+        regionUpgradeTarget,
+        regionPageVisible,
+        regionKeeperKey,
         fmtClock,
         fmtElapsed,
         fmtDuration,
@@ -6569,6 +8076,18 @@ const BUBBLE_LEAVE_MS = 180
         lastFocusMode,
         formatSeedCrops,
         localizedContent,
+        localizedMail,
+        mailOpener,
+        mailViewItems,
+        mailCurrentItemKey,
+        mailTabIndicator,
+        mailSeenKeyAfter,
+        visibleTabOrder,
+        effectiveTabFor,
+        nextTabId,
+        tabAriaState,
+        mailAssets: MAIL_ASSETS,
+        MAIL_KEEPSAKE_ID,
         pickDshSessions,
         destinationName,
         localizedDiscovery,
@@ -6585,7 +8104,7 @@ const BUBBLE_LEAVE_MS = 180
         capsulePresetPosition,
         activeCapsuleCorner,
         toastText,
-        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, PlotUnlockModal, WelcomeModal, DshSessionPicker, SeasonLayer, Modal, Toast, HarvestBlock, DiscoveryCard },
+        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, PlotUnlockModal, RegionPageModal, WelcomeModal, DshSessionPicker, SeasonLayer, Modal, Toast, HarvestBlock, DiscoveryCard, MailPanel, MailPanelView, MailHead, MailLights, MailLetterSheet, MailSlip, MailReplyForm, MailEnvelopeGlyph },
         hooks: { useFocusWorld, useAmbientAudio, useActiveLocale },
       },
     }

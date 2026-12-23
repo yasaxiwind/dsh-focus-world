@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96" role="img" aria-label="云舟：鼻尖微抬、云翼轻扬、举起星光灯笼向灯塔问候的小鲸鱼">
+  <!-- 专注小世界 · 3A「潮灯岬 / Wickholm Cape」· 原创鲸鱼伙伴「云舟」：候灯 / Hail the Lamp 姿势（160×96，透明背景；与既有待机、出门、休息三姿态同画布、同站位、同主体轮廓与色板） -->
+  <defs>
+    <path id="b" d="M56 50v-6h2v-6h2v-8h2v-6h2v-2h10v2h2v6h6v-4h2v-4h4v-4h14v4h4v4h2v4h4v-4h2v-2h8v2h4v4h4v2h4v4h4v4h4v4h4v4h4v12h-2v4h-4v3h-4v2h-6v2h-8v1h-40v-2h-8v-2h-6v-3h-6v-3h-4v-4h-4v-4h-2z"/>
+    <path id="c" d="M56 54h2v4h4v4h4v3h6v3h6v2h8v2h40v-1h8v-2h6v-2h4v-3h4v-4h2v-8h-4v-2h-4v-3h-4v-2h-4v-2h-6v1h-4v3h-4v3h-4v3h-4v-1h-4v3h-6v-2h-6v3h-6v-1h-6v2h-6v-2h-6v3h-6v-3h-4v-2h-4v-1h-2z"/>
+    <path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+  </defs>
+  <!-- 尾侧与身下的薄雾（潮灯岬的海雾云絮，不是水花或海浪） -->
+  <path d="M44 87h22v4.4H44zM50 84.6h11v4H50zM40 90.4h17v3.2H40zM132 89h18v3.6h-18zM138 87h9v3h-9z" fill="#FAF4E6"/>
+  <path d="M44 91.2h13v1.8H44zM133 91h11v1.6h-11z" fill="#DCE6E2"/>
+  <g transform="translate(0 -1) rotate(-3 84 50)">
+    <g transform="rotate(6 60 52) translate(2 0)">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M58 44H52V40H46V36H42V32" stroke="#4A3F35" stroke-width="9"/>
+        <path d="M58 44H52V40H46V36H42V32" stroke="#F3ECDC" stroke-width="4.4"/>
+        <path d="M56 42.5h-4v-4h-4.5v-3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+        <path d="M58 56H53V60H48V64H43V69" stroke="#4A3F35" stroke-width="9"/>
+        <path d="M58 56H53V60H48V64H43V69" stroke="#F1DFC0" stroke-width="4.4"/>
+        <path d="M55.4 58.5h-2.4v3h-3.4v3.1" stroke="#FAF0D9" stroke-width="1.5"/>
+      </g>
+      <use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <use href="#p" y="50" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M34 21h6v2h-6zM41 27h5v2h-5zM34 71h6v2h-6zM41 77h5v2h-5z" fill="#93A6B8"/>
+    </g>
+    <g transform="rotate(5 96 63)">
+      <path d="M102 64v8h-4v4h-6v3h-6v2h-6v2h-6v2h-6v-3h2v-4h6v-3h6v-3h6v-3h6v-3h6z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M76 76h6v2h-6z" fill="#93A6B8"/>
+      <path d="M74 81h7v2h-7z" fill="#52637A"/>
+      <path d="M68 78v-2h5v2h4v3h-2v3h-4v3h-5v-2h-2v-4h3v-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M67 79h4v2h-4z" fill="#DDA98C"/>
+    </g>
+    <use href="#b" fill="#6D7F96"/>
+    <path d="M66 24.6h7v2.6h-7zM88 20.4h12v2.8H88zM114 26.4h6v2.4h-6z" fill="#93A6B8"/>
+    <path d="M60 46h6v-2h6v2h6v2h-4v4h-6v2h-4v-4h-4zM108 33h4v-2h4v4h4v4h-6v-2h-6z" fill="#52637A"/>
+    <use href="#c" fill="#F3ECDC"/>
+    <path d="M76 66h4v2h6v1.5h42v-1h8v-1.5h6v-2h4v-3h2v2h-4v3h-4v1.5h-6v1.5h-8v1h-38v-1.5h-8v-1.5h-4z" fill="#F1DFC0"/>
+    <path d="M136 45.6h6v2h4v2h-6v-1h-4zM80 59.6h5v2h4v2h-6v-1h-3z" fill="#FFF9EC"/>
+    <use href="#b" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+    <!-- 举灯问候：灯笼周围的平涂星形光晕（无渐变、无光束） -->
+    <path d="M124.6 64.2L129.2 74.6L139.6 79.2L129.2 83.8L124.6 94.2L120 83.8L109.6 79.2L120 74.6Z" fill="#F4D88F"/>
+    <path d="M124.6 70.6L127.4 76.4L133.2 79.2L127.4 82L124.6 87.8L121.8 82L116 79.2L121.8 76.4Z" fill="#FCEFC8"/>
+    <!-- 点亮的星波徽记 -->
+    <path d="M85 35h2v3h2.5v2.5h3v3h-3v2.5h-2.5v3h-2v-3h-2.5v-2.5h-3v-3h3v-2.5h2.5z" fill="#F8DFA0"/>
+    <path d="M85 38.5h2v2h2v2.5h-2v2h-2v-2h-2v-2.5h2z" fill="#FFF3CC"/>
+    <path d="M77 53h4v-2h4v2h4v-2h4v2" fill="none" stroke="#F8DFA0" stroke-width="1.7"/>
+    <g fill="#F6D88E"><circle cx="104" cy="35" r="1.35"/><circle cx="112" cy="37.5" r="1.15"/><circle cx="120" cy="38.5" r="1.35"/></g>
+    <rect x="131.6" y="47" width="3.2" height="5.2" rx="1.6" fill="#4A3F35"/>
+    <path d="M132.2 48h1.2v1.8h-1.2z" fill="#FFF9EC"/>
+    <path d="M130.6 45.4h2.4v-.8h2.6m-1 13.8c1.2 2 4.2 2 5.6 0" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="138.2" y="54.6" width="4.4" height="2.6" rx="1.3" fill="#E6BE9F"/>
+    <path d="M118 28h-5v-2.6h-5l-2.4 3l2.8 2.6h4.6v2h5z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+    <path d="M116 28.6h-3v-1h-3.6" fill="none" stroke="#DDA98C" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M117 25.5h5.5v3.5h1v5h0.5v11h-1v10h0.5v8h1.5v8h-5.5v-4h-2v-9h-0.5v-10h-0.5v-10h-0.5v-9h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+    <path d="M118.6 29h1.4v10h0.5v10h0.5v10h0.4v7h-1.4v-7h-0.5v-10h-0.5v-10h-0.4z" fill="#DDA98C"/>
+    <path d="M122 60h1.2v9h-0.8z" fill="#A97155"/>
+    <rect x="117.6" y="29.6" width="4" height="4" rx="1.2" fill="#F4D88F" stroke="#4A3F35" stroke-width="1.4"/>
+    <g transform="translate(2 -1) rotate(-12 121 70.5)">
+      <path d="M121 70.5l-3.6 2.7" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linecap="round"/>
+      <rect x="110.5" y="73.2" width="12.4" height="3.4" rx="1.2" fill="#C88E6B" stroke="#4A3F35" stroke-width="2"/>
+      <path d="M112 76.5h9v1h1.5v6.5h-1.5v1h-9v-1h-1.5v-6.5h1.5z" fill="#F4D88F" stroke="#4A3F35" stroke-width="2.2"/>
+      <path d="M112 78.4h3v5h-3z" fill="#FBEAB8"/>
+      <path d="M119 78.4h2v5h-2z" fill="#E3B65A"/>
+      <path d="M115.2 77.8h1.6v1.8h1.8v2h-1.8v1.8h-1.6v-1.8h-1.8v-2h1.8z" fill="#FFF9EC"/>
+      <rect x="112.5" y="85" width="7" height="2.2" rx="1" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.9"/>
+      <path d="M116 87.2v.8" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M115 88h2.2l.4 1.7h-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.4"/>
+    </g>
+    <path d="M128 75.8h1.2v1.6h1.6v1.2h-1.6v1.6h-1.2v-1.6h-1.6v-1.2h1.6z" fill="#F4D88F"/>
+  </g>
+  <!-- 问候的星点（灯笼前方与身侧，平涂） -->
+  <path d="M147 82.4h1.2v1.8h1.8v1.2h-1.8v1.8h-1.2v-1.8h-1.8v-1.2h1.8z" fill="#F4D88F"/>
+  <path d="M107 89.2h1v1.4h1.4v1h-1.4v1.4h-1v-1.4h-1.4v-1h1.4z" fill="#F7E3A6"/>
+  <path d="M63 72.8h1v1.4h1.4v1h-1.4v1.4h-1v-1.4h-1.4v-1h1.4z" fill="#F4D88F"/>
+</svg>

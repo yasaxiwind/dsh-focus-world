@@ -23,6 +23,7 @@ import {
   endFocusEarly,
   getClientSnapshot,
   getElapsedMs,
+  getMailView,
   getMode,
   getRemainingMs,
   getStartPreview,
@@ -32,6 +33,7 @@ import {
   markReportSeen,
   pauseFocus,
   plant,
+  replyMail,
   resumeFocus,
   settle,
   skipBreak,
@@ -41,6 +43,7 @@ import {
 
 import {
   AMBIENT_TRACKS,
+  COMPANIONS,
   CROPS,
   CROP_ORDER,
   DEFAULT_SETTINGS,
@@ -59,6 +62,7 @@ import {
   INITIAL_UNLOCKED_DESTINATIONS,
   LONG_BREAK_MS,
   LONG_BREAK_THRESHOLD_MINUTES,
+  MAIL_REPLY_DELAY_MS,
   MAX_FOCUS_MINUTES,
   MAX_PLOT_COUNT,
   MIN_EARLY_DISCOVERY_MS,
@@ -71,6 +75,12 @@ import {
 
 import { DISCOVERIES } from '../lib/discoveries.js'
 import { EN_CONTENT } from '../lib/content-en.js'
+import {
+  MAIL_COMPANION_ID,
+  MAIL_KEEPSAKE,
+  MAIL_LETTERS,
+  MAIL_UNLOCK_DISCOVERY_ID,
+} from '../lib/letters.js'
 
 /** 固定基准时间戳（2027-01-15T08:00:00.000Z）。 */
 const T0 = 1_800_000_000_000
@@ -84,6 +94,9 @@ const WIND_BELL_IDS = new Set(
 )
 const FIREFLY_MARSH_IDS = new Set(
   DISCOVERIES.filter(item => item.destinationId === 'firefly-marsh').map(item => item.id),
+)
+const WICKHOLM_CAPE_IDS = new Set(
+  DISCOVERIES.filter(item => item.destinationId === 'wickholm-cape').map(item => item.id),
 )
 
 function fresh(now = T0) {
@@ -140,10 +153,10 @@ function upgradeView(state, upgradeId) {
 // 1. 新存档形状
 // ---------------------------------------------------------------------------
 
-test('1. 新存档形状（v3）：16 格田地、4 块初始地、2 块预种晨芽、30 金币与初始解锁', () => {
+test('1. 新存档形状（v5）：16 格田地、4 块初始地、2 块预种晨芽、30 金币、初始解锁与空 mail', () => {
   const state = fresh()
 
-  assert.equal(state.schemaVersion, 3)
+  assert.equal(state.schemaVersion, 5)
   assert.equal(state.schemaVersion, SCHEMA_VERSION)
   assert.equal(state.createdAt, T0)
   assert.equal(state.lastSettledAt, T0)
@@ -152,6 +165,7 @@ test('1. 新存档形状（v3）：16 格田地、4 块初始地、2 块预种�
   assert.equal(state.expedition, null)
   assert.deepEqual(state.history, [])
   assert.equal(state.pendingReport, null)
+  assert.deepEqual(state.mail, { replies: [], nextReplyAt: null })
   assert.deepEqual(state.settings, DEFAULT_SETTINGS)
   assert.equal(state.settings.autoBreak, true)
   assert.equal(state.settings.autoReplant, true)
@@ -223,9 +237,14 @@ test('1. 新存档形状（v3）：16 格田地、4 块初始地、2 块预种�
   state.world.plotCount = 5
   state.world.plots[2].cropId = 'gold'
   state.settings.autoBreak = false
+  state.mail.replies.push({ replyId: 'axi-1-a', sentAt: T0 })
+  state.mail.nextReplyAt = T0 + 1
   assert.equal(other.world.plotCount, 4)
   assert.equal(other.world.plots[2].cropId, null)
   assert.equal(other.settings.autoBreak, true)
+  assert.deepEqual(other.mail, { replies: [], nextReplyAt: null })
+  assert.notEqual(state.mail, other.mail)
+  assert.notEqual(state.mail.replies, other.mail.replies)
 })
 
 // ---------------------------------------------------------------------------
@@ -1207,10 +1226,16 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(snap.content.maxPlotCount, 16)
   assert.deepEqual(snap.content.destinations, DESTINATIONS)
   assert.deepEqual(snap.content.destinationOrder, DESTINATION_ORDER)
+  assert.deepEqual(snap.content.companions, COMPANIONS)
+  assert.deepEqual(snap.content.companions.axi, { id: 'axi', name: '阿汐' })
   assert.deepEqual(snap.content.upgrades, UPGRADES)
   assert.deepEqual(snap.content.upgradeOrder, UPGRADE_ORDER)
   assert.deepEqual(snap.content.discoveries, DISCOVERIES)
+  assert.equal(snap.content.mail.letters, MAIL_LETTERS)
+  assert.equal(snap.content.mail.keepsake, MAIL_KEEPSAKE)
+  assert.deepEqual(Object.keys(snap.content.mail).sort(), ['keepsake', 'letters'])
   assert.equal(snap.content.en, EN_CONTENT)
+  assert.ok(snap.content.en.mail.letters && snap.content.en.mail.keepsake)
   assert.deepEqual(snap.content.focusModes, FOCUS_MODES)
   assert.deepEqual(snap.content.ambientTracks, AMBIENT_TRACKS)
   assert.deepEqual(snap.content.focusPresets, [15, 25, 50])
@@ -1231,7 +1256,16 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(derived.elapsedMs, 0)
   assert.equal(derived.uniqueDiscoveries, 0)
   assert.equal(derived.totalDiscoveries, DISCOVERIES.length)
-  assert.equal(derived.totalDiscoveries, 24)
+  assert.equal(derived.totalDiscoveries, 32)
+  assert.deepEqual(derived.mail, getMailView(state, T0))
+  assert.deepEqual(derived.mail, {
+    unlocked: false,
+    deliveredLetterIds: [],
+    currentLetterId: null,
+    waiting: false,
+    friends: false,
+    nextReplyAt: null,
+  })
   assert.deepEqual(derived.startPreview, getStartPreview(state))
   assert.equal(derived.startPreview.enabled, true)
   assert.equal(derived.startPreview.count, 2)
@@ -1262,6 +1296,12 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(byId['plot-9'].reason, 'prerequisite')
   assert.equal(byId['plot-16'].reason, 'prerequisite')
   assert.equal(byId['windbell-valley'].reason, 'insufficient-discoveries')
+  // 3A：新路线在初始状态因缺少 firefly-marsh 前置而不可买，但仍如实给出 20 条发现缺口
+  assert.equal(byId['wickholm-cape'].reason, 'prerequisite')
+  assert.equal(byId['wickholm-cape'].missingDiscoveries, 20)
+  assert.equal(byId['wickholm-cape'].missingGold, 0)
+  assert.equal(byId['wickholm-cape'].requiredDiscoveryId, 'firefly-marsh-08')
+  assert.equal(byId['wickholm-cape'].destinationId, 'wickholm-cape')
 
   // 运行中的专注：remainingMs 随 now 减少，且读取快照不修改状态
   beginFocus(state, T0)
@@ -1745,14 +1785,21 @@ test('21. 休息中成熟的作物会在休息期间的结算点收获，而不�
 })
 
 // ---------------------------------------------------------------------------
-// 22. 2A 内容与规则：24 条发现、6 种作物、16 块地（12 项扩建）、22 项升级与装饰
+// 22. 当前内容与规则：4 目的地、32 条发现、6 种作物、16 块地（12 项扩建）、23 项升级与装饰
 // ---------------------------------------------------------------------------
 
-test('22. 2A 内容：24 条发现不变、6 种作物、16 格上限、22 项升级（12 扩建 + 4 作物 + 2 路线 + 4 装饰）', () => {
-  assert.equal(DISCOVERIES.length, 24)
-  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 24)
-  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh'])
+test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 普通 + 2 稀有）/ 6 种作物 / 16 格 / 23 项升级', () => {
+  assert.equal(DISCOVERIES.length, 32)
+  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 32)
+  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape'])
   for (const destinationId of DESTINATION_ORDER) {
+    const destination = DESTINATIONS[destinationId]
+    assert.equal(destination.id, destinationId)
+    assert.equal(typeof destination.name, 'string')
+    assert.ok(destination.name.length > 0)
+    assert.equal(typeof destination.blurb, 'string')
+    assert.ok(destination.blurb.length > 0)
+    assert.ok(destination.rareChance > 0, `${destinationId} 的 rareChance 必须 > 0`)
     const pool = DISCOVERIES.filter(item => item.destinationId === destinationId)
     assert.equal(pool.length, 8, `${destinationId} 应有 8 条发现`)
     assert.equal(pool.filter(item => item.rarity === 'common').length, 6)
@@ -1767,13 +1814,52 @@ test('22. 2A 内容：24 条发现不变、6 种作物、16 格上限、22 项�
   assert.equal(DESTINATIONS['firefly-marsh'].name, '萤火湿地')
   assert.equal(DESTINATIONS['firefly-marsh'].rareChance, 0.42)
 
+  // 3A 新目的地：潮灯岬
+  assert.equal(DESTINATIONS['wickholm-cape'].name, '潮灯岬')
+  assert.equal(DESTINATIONS['wickholm-cape'].blurb, '海雾里的岬角：潮水在石阶上留痕，灯还亮着。')
+  assert.equal(DESTINATIONS['wickholm-cape'].rareChance, 0.5)
+  assert.equal(DESTINATIONS['wickholm-cape'].unlockedByDefault, false)
+  assert.equal(DESTINATIONS['wickholm-cape'].art, 'region-wickholm-cape.svg')
+  for (const id of ['near-forest', 'windbell-valley', 'firefly-marsh']) {
+    assert.equal(DESTINATIONS[id].art, undefined, `旧目的地 ${id} 不应有 art`)
+  }
+
+  // 3A 新 8 条发现：稀有度（06/08 稀有）、art 命名、仅 08 带 companionId
+  assert.equal(WICKHOLM_CAPE_IDS.size, 8)
+  for (let index = 1; index <= 8; index += 1) {
+    const id = `wickholm-cape-0${index}`
+    assert.ok(WICKHOLM_CAPE_IDS.has(id))
+    const discovery = DISCOVERIES.find(item => item.id === id)
+    assert.equal(discovery.destinationId, 'wickholm-cape')
+    assert.equal(discovery.art, `discovery-wickholm-0${index}.svg`)
+    const expectedRarity = index === 6 || index === 8 ? 'rare' : 'common'
+    assert.equal(discovery.rarity, expectedRarity, `${id} 稀有度`)
+    if (index === 8) assert.equal(discovery.companionId, 'axi')
+    else assert.equal(discovery.companionId, undefined, `${id} 不应带 companionId`)
+  }
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'wickholm-cape').map(item => item.title),
+    ['雾里的灯', '潮水写的台阶', '朝着海的邮筒', '第二只杯子', '没有地址的信', '灯里的黄昏', '守灯日志', '守灯的人'],
+  )
+  // 旧 24 条保持无 art、无 companionId
+  const oldDiscoveries = DISCOVERIES.filter(item => item.destinationId !== 'wickholm-cape')
+  assert.equal(oldDiscoveries.length, 24)
+  for (const discovery of oldDiscoveries) {
+    assert.equal(Object.hasOwn(discovery, 'art'), false, `旧发现 ${discovery.id} 不应有 art`)
+    assert.equal(Object.hasOwn(discovery, 'companionId'), false, `旧发现 ${discovery.id} 不应有 companionId`)
+  }
+  // 伙伴身份表（只含阿汐；不是存档状态）
+  assert.deepEqual(COMPANIONS, { axi: { id: 'axi', name: '阿汐' } })
+  assert.equal(Object.isFrozen(COMPANIONS), true)
+  assert.equal(Object.isFrozen(COMPANIONS.axi), true)
+
   assert.equal(MAX_PLOT_COUNT, 16)
   assert.equal(INITIAL_PLOT_COUNT, 4)
-  assert.equal(UPGRADES.length, 22)
+  assert.equal(UPGRADES.length, 23)
   assert.deepEqual([...UPGRADE_ORDER], [
     'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
     'plot-13', 'plot-14', 'plot-15', 'plot-16',
-    'star', 'radish', 'berry', 'glowgrass', 'windbell-valley', 'firefly-marsh',
+    'star', 'radish', 'berry', 'glowgrass', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
     'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
   ])
   const byId = Object.fromEntries(UPGRADES.map(upgrade => [upgrade.id, upgrade]))
@@ -1850,6 +1936,22 @@ test('22. 2A 内容：24 条发现不变、6 种作物、16 格上限、22 项�
   assert.equal(byId['firefly-marsh'].discoveriesRequired, 12)
   assert.equal(byId['firefly-marsh'].destinationId, 'firefly-marsh')
   assert.deepEqual([...byId['firefly-marsh'].requires], ['windbell-valley'])
+  // 3A 新路线：萤火湿地之后、装饰之前；320 金币 + 20 发现 + firefly-marsh-08 + 前置 firefly-marsh
+  const capeRoute = byId['wickholm-cape']
+  assert.equal(capeRoute.kind, 'destination')
+  assert.equal(capeRoute.name, '潮灯岬路线')
+  assert.equal(
+    capeRoute.desc,
+    '集齐 20 个独特发现，并寻回「沉在泥里的星」后，云舟可以循着应答的灯前往潮灯岬。',
+  )
+  assert.equal(capeRoute.costGold, 320)
+  assert.equal(capeRoute.discoveriesRequired, 20)
+  assert.deepEqual([...capeRoute.requires], ['firefly-marsh'])
+  assert.equal(capeRoute.requiresDiscoveryId, 'firefly-marsh-08')
+  assert.equal(capeRoute.destinationId, 'wickholm-cape')
+  assert.equal(DISCOVERIES.find(item => item.id === capeRoute.requiresDiscoveryId).title, '沉在泥里的星')
+  assert.equal(UPGRADE_ORDER.indexOf('wickholm-cape'), UPGRADE_ORDER.indexOf('firefly-marsh') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('wickholm-cape') + 1)
   for (const [id, name, cost] of [
     ['deco-lantern', '檐下暖灯', 60],
     ['deco-birdhouse', '树梢鸟屋', 100],
@@ -1868,9 +1970,798 @@ test('22. 2A 内容：24 条发现不变、6 种作物、16 格上限、22 项�
   assert.ok(EN_CONTENT.destinations && typeof EN_CONTENT.destinations === 'object')
   assert.ok(EN_CONTENT.upgrades && typeof EN_CONTENT.upgrades === 'object')
   assert.ok(EN_CONTENT.discoveries && typeof EN_CONTENT.discoveries === 'object')
+  assert.ok(EN_CONTENT.companions && typeof EN_CONTENT.companions === 'object')
   for (const id of DESTINATION_ORDER) assert.ok(id in EN_CONTENT.destinations)
   for (const id of UPGRADE_ORDER) assert.ok(id in EN_CONTENT.upgrades)
   for (const discovery of DISCOVERIES) assert.ok(discovery.id in EN_CONTENT.discoveries)
+  for (const id of Object.keys(COMPANIONS)) assert.ok(id in EN_CONTENT.companions)
+  assert.equal(EN_CONTENT.destinations['wickholm-cape'].name, 'Wickholm Cape')
+  assert.equal(
+    EN_CONTENT.destinations['wickholm-cape'].blurb,
+    'A cape in the sea mist, where the tide marks the steps and a lamp stays awake.',
+  )
+  assert.equal(EN_CONTENT.upgrades['wickholm-cape'].name, 'Wickholm Cape Route')
+  assert.equal(EN_CONTENT.companions.axi.name, 'Axi')
+})
+
+// ---------------------------------------------------------------------------
+// 51–57. 3B 邮局：内容契约、解锁门槛、回信状态机、错误矩阵、无副作用与时钟回拨
+// ---------------------------------------------------------------------------
+
+/** 3B：构造一个已发现 08（阿汐已遇见）的初始存档。 */
+function mailReady(now = T0) {
+  const state = fresh(now)
+  state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID] = { firstFoundAt: now, lastFoundAt: now, count: 1 }
+  return state
+}
+
+test('51. 3B 内容契约：4 封 + 留页、8 个完整 reply id、opener 键、段落数、英文映射与文案哈希冻结', () => {
+  assert.equal(MAIL_REPLY_DELAY_MS, 8 * HOUR_MS)
+  assert.equal(MAIL_REPLY_DELAY_MS, 28_800_000)
+  assert.equal(MAIL_COMPANION_ID, 'axi')
+  assert.equal(MAIL_UNLOCK_DISCOVERY_ID, 'wickholm-cape-08')
+
+  const letterIds = ['axi-1', 'axi-2', 'axi-3', 'axi-4']
+  const replyIds = [
+    'axi-1-a', 'axi-1-b', 'axi-2-a', 'axi-2-b', 'axi-3-a', 'axi-3-b', 'axi-4-a', 'axi-4-b',
+  ]
+  assert.deepEqual(MAIL_LETTERS.map(letter => letter.id), letterIds)
+  assert.deepEqual(MAIL_LETTERS.map(letter => letter.order), [1, 2, 3, 4])
+  assert.equal(MAIL_LETTERS.length, 4)
+  assert.equal(new Set(letterIds).size, 4)
+  assert.deepEqual(MAIL_LETTERS.flatMap(letter => letter.replies.map(reply => reply.id)), replyIds)
+  assert.equal(new Set(replyIds).size, 8)
+
+  const enMail = EN_CONTENT.mail
+  assert.ok(enMail && typeof enMail === 'object')
+  assert.deepEqual(Object.keys(enMail).sort(), ['keepsake', 'letters'])
+  assert.deepEqual(Object.keys(enMail.letters).sort(), [...letterIds].sort())
+
+  const baseLetterKeys = ['body', 'companionId', 'from', 'id', 'order', 'replies', 'salutation', 'signOff', 'title', 'to']
+  const baseEnLetterKeys = ['body', 'replies', 'salutation', 'signOff', 'title']
+
+  for (const [index, letter] of MAIL_LETTERS.entries()) {
+    assert.equal(letter.order, index + 1)
+    assert.equal(letter.companionId, 'axi')
+    assert.equal(letter.from, 'axi')
+    assert.equal(letter.to, 'islander')
+    assert.equal(typeof letter.title, 'string')
+    assert.ok(letter.title.length > 0)
+    assert.equal(typeof letter.salutation, 'string')
+    assert.ok(letter.salutation.length > 0)
+    assert.ok(Array.isArray(letter.body))
+    assert.ok(letter.body.length > 0)
+    for (const paragraph of letter.body) {
+      assert.equal(typeof paragraph, 'string')
+      assert.ok(paragraph.trim().length > 0, `${letter.id} 正文段落不应为空`)
+    }
+    assert.equal(letter.signOff, '——阿汐')
+    assert.ok(Array.isArray(letter.replies))
+    assert.equal(letter.replies.length, 2)
+    for (const [replyIndex, reply] of letter.replies.entries()) {
+      assert.deepEqual(Object.keys(reply).sort(), ['id', 'letterId', 'text'])
+      assert.equal(reply.letterId, letter.id)
+      assert.equal(reply.id, `${letter.id}-${replyIndex === 0 ? 'a' : 'b'}`)
+      assert.equal(typeof reply.text, 'string')
+      assert.ok(reply.text.length > 0)
+    }
+
+    if (index === 0) {
+      assert.deepEqual(Object.keys(letter).sort(), [...baseLetterKeys, 'opener'].sort())
+      assert.equal(typeof letter.opener, 'string')
+      assert.ok(letter.opener.length > 0)
+      assert.equal('openerVariants' in letter, false, '第 1 封只有静态 opener')
+    } else {
+      assert.deepEqual(Object.keys(letter).sort(), [...baseLetterKeys, 'openerVariants'].sort())
+      assert.equal('opener' in letter, false)
+      const previousReplyIds = MAIL_LETTERS[index - 1].replies.map(reply => reply.id)
+      assert.deepEqual(Object.keys(letter.openerVariants).sort(), [...previousReplyIds].sort())
+      for (const previousId of previousReplyIds) {
+        const opener = letter.openerVariants[previousId]
+        assert.equal(typeof opener, 'string')
+        assert.ok(opener.length > 0, `${letter.id} 的 ${previousId} opener 不应为空`)
+      }
+    }
+
+    const en = enMail.letters[letter.id]
+    assert.ok(en, `英文应有 ${letter.id}`)
+    assert.deepEqual(
+      Object.keys(en).sort(),
+      [...baseEnLetterKeys, index === 0 ? 'opener' : 'openerVariants'].sort(),
+    )
+    assert.equal(typeof en.title, 'string')
+    assert.ok(en.title.length > 0)
+    assert.equal(typeof en.salutation, 'string')
+    assert.ok(en.salutation.length > 0)
+    assert.equal(en.signOff, '— Axi')
+    assert.equal(en.salutation, 'To you on the island,')
+    assert.equal(en.body.length, letter.body.length, `英文正文段落数应一致：${letter.id}`)
+    for (const paragraph of en.body) {
+      assert.equal(typeof paragraph, 'string')
+      assert.ok(paragraph.trim().length > 0)
+      assert.doesNotMatch(paragraph, /[\u3400-\u9fff]/)
+    }
+    if (index === 0) {
+      assert.equal(typeof en.opener, 'string')
+      assert.ok(en.opener.length > 0)
+    } else {
+      assert.deepEqual(Object.keys(en.openerVariants).sort(), Object.keys(letter.openerVariants).sort())
+      for (const previousId of Object.keys(letter.openerVariants)) {
+        assert.equal(typeof en.openerVariants[previousId], 'string')
+        assert.ok(en.openerVariants[previousId].length > 0)
+        assert.doesNotMatch(en.openerVariants[previousId], /[\u3400-\u9fff]/)
+      }
+    }
+    assert.deepEqual(Object.keys(en.replies).sort(), letter.replies.map(reply => reply.id).sort())
+    for (const reply of letter.replies) {
+      assert.equal(typeof en.replies[reply.id], 'string')
+      assert.ok(en.replies[reply.id].length > 0)
+      assert.doesNotMatch(en.replies[reply.id], /[\u3400-\u9fff]/)
+    }
+  }
+
+  const keepsake = MAIL_KEEPSAKE
+  assert.deepEqual(
+    Object.keys(keepsake).sort(),
+    ['body', 'companionId', 'eyebrow', 'from', 'id', 'kind', 'openerVariants', 'replyQuoteFrom', 'signature', 'title', 'to'].sort(),
+  )
+  assert.equal(keepsake.id, 'axi-keepsake')
+  assert.equal(keepsake.kind, 'keepsake')
+  assert.equal(keepsake.companionId, 'axi')
+  assert.equal(keepsake.from, 'axi')
+  assert.equal(keepsake.to, 'islander')
+  assert.equal(keepsake.replyQuoteFrom, 'axi-4')
+  assert.equal(keepsake.eyebrow, '阿汐留页')
+  assert.equal(keepsake.title, '给岛上的朋友')
+  assert.equal(keepsake.signature, '——阿汐')
+  assert.equal('replies' in keepsake, false, '留页没有回复选项')
+  assert.equal('opener' in keepsake, false)
+  assert.deepEqual(Object.keys(keepsake.openerVariants).sort(), ['axi-4-a', 'axi-4-b'])
+  for (const value of Object.values(keepsake.openerVariants)) {
+    assert.equal(typeof value, 'string')
+    assert.ok(value.length > 0)
+  }
+  assert.ok(Array.isArray(keepsake.body) && keepsake.body.length === 3)
+  for (const paragraph of keepsake.body) assert.ok(typeof paragraph === 'string' && paragraph.length > 0)
+
+  const enKeepsake = enMail.keepsake
+  assert.deepEqual(
+    Object.keys(enKeepsake).sort(),
+    ['body', 'eyebrow', 'openerVariants', 'signature', 'title'].sort(),
+  )
+  assert.equal(enKeepsake.eyebrow, 'A page kept by Axi')
+  assert.equal(enKeepsake.title, 'For a Friend on the Island')
+  assert.equal(enKeepsake.signature, '— Axi')
+  assert.equal(enKeepsake.body.length, keepsake.body.length)
+  assert.deepEqual(Object.keys(enKeepsake.openerVariants).sort(), ['axi-4-a', 'axi-4-b'])
+  for (const value of Object.values(enKeepsake.openerVariants)) {
+    assert.equal(typeof value, 'string')
+    assert.doesNotMatch(value, /[\u3400-\u9fff]/)
+  }
+  for (const paragraph of enKeepsake.body) assert.doesNotMatch(paragraph, /[\u3400-\u9fff]/)
+  for (const text of [enKeepsake.eyebrow, enKeepsake.title, enKeepsake.signature]) {
+    assert.doesNotMatch(text, /[\u3400-\u9fff]/)
+  }
+
+  // 只有一位伙伴、没有第 5 封 / 第 9 个回复；内容引用闭合。
+  assert.equal(JSON.stringify({ letters: MAIL_LETTERS, keepsake: MAIL_KEEPSAKE }).includes('axi-5'), false)
+  assert.equal(JSON.stringify(enMail).includes('axi-5'), false)
+  const companions = new Set([
+    ...MAIL_LETTERS.map(letter => letter.companionId),
+    ...MAIL_LETTERS.map(letter => letter.from),
+    keepsake.companionId,
+    keepsake.from,
+  ])
+  assert.deepEqual([...companions], ['axi'])
+  assert.equal(MAIL_LETTERS.every(letter => letter.companionId === 'axi' && letter.from === 'axi'), true)
+
+  // 语气与语言边界：无“旅者/traveler”、不用第三人称代词指阿汐、英文无中文。
+  const zhStory = JSON.stringify({ letters: MAIL_LETTERS, keepsake: MAIL_KEEPSAKE })
+  assert.doesNotMatch(zhStory, /旅者|旅行者/)
+  assert.doesNotMatch(zhStory, /她|他/)
+  assert.doesNotMatch(JSON.stringify(enMail), /traveler|traveller/i)
+  assert.equal(JSON.stringify(enMail).includes(' 阿汐'), false)
+
+  // 文案冻结：以上内容整体（中 + 英 + 结构）的 SHA-256 与 copy deck 转写的定稿一致。
+  const sha256 = value => createHash('sha256').update(value).digest('hex')
+  assert.equal(
+    sha256(JSON.stringify({ letters: MAIL_LETTERS, keepsake: MAIL_KEEPSAKE, en: enMail })),
+    '5eab12d66ee5813feab77d74f825b5928a59770654927e6a3d56cb7368dc1974',
+  )
+  assert.equal(sha256(JSON.stringify({ letters: MAIL_LETTERS, keepsake: MAIL_KEEPSAKE })), 'cc0270e296b1e98cb1d2cc3d9a5d4d2f34fdefa99fdbcede0e0bc890b7ddf2ff')
+  assert.equal(sha256(JSON.stringify(enMail)), 'a7e0973dcac7d436b50608eb7637b44b813127ff3d2d7af865934eac1eaf50ca')
+})
+
+test('52. 3B 解锁门槛与首封：未见 08 → 全空/false 且 mail-locked；只见其他发现仍锁定；08 → 第 1 封立即可用', () => {
+  const emptyView = {
+    unlocked: false,
+    deliveredLetterIds: [],
+    currentLetterId: null,
+    waiting: false,
+    friends: false,
+    nextReplyAt: null,
+  }
+
+  const locked = fresh()
+  const lockedBefore = clone(locked)
+  assert.deepEqual(getMailView(locked, T0), emptyView)
+  assert.deepEqual(getMailView(locked, T0 + 500 * HOUR_MS), emptyView)
+  assert.deepEqual(getMailView(locked), emptyView)
+  assert.deepEqual(replyMail(locked, T0, { letterId: 'axi-1', replyId: 'axi-1-a' }), { ok: false, error: 'mail-locked' })
+  assert.deepEqual(replyMail(locked, T0, {}), { ok: false, error: 'mail-locked' })
+  assert.deepEqual(replyMail(locked, T0, null), { ok: false, error: 'mail-locked' })
+  assert.deepEqual(locked, lockedBefore, '锁定拒绝不应修改 state')
+
+  // 任一其他发现（含 3A 潮灯岬 01–07）都不解锁邮局；只有 08 是门槛。
+  for (const discovery of DISCOVERIES) {
+    if (discovery.id === MAIL_UNLOCK_DISCOVERY_ID) continue
+    const probe = fresh()
+    probe.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    assert.equal(getMailView(probe, T0).unlocked, false, `只有 08 可解锁：${discovery.id}`)
+    assert.deepEqual(replyMail(probe, T0, { letterId: 'axi-1', replyId: 'axi-1-a' }), { ok: false, error: 'mail-locked' })
+  }
+  const other = fresh()
+  other.world.discoveries['wickholm-cape-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.deepEqual(getMailView(other, T0), emptyView)
+
+  // 已见 08：第 1 封没有初始等待——不伪造 nextReplyAt/sentAt。
+  const ready = mailReady()
+  const readyBefore = clone(ready)
+  assert.deepEqual(ready.mail, { replies: [], nextReplyAt: null })
+  assert.deepEqual(getMailView(ready, T0), {
+    unlocked: true,
+    deliveredLetterIds: ['axi-1'],
+    currentLetterId: 'axi-1',
+    waiting: false,
+    friends: false,
+    nextReplyAt: null,
+  })
+  assert.deepEqual(getMailView(ready, T0 + 10 * HOUR_MS).currentLetterId, 'axi-1')
+  assert.deepEqual(ready, readyBefore, 'getMailView 必须是纯函数')
+})
+
+test('53. 3B 首轮回信：sentAt/nextReplyAt 精确 8h、等待视图与边界、等待中拒绝且状态不变、无奖励或副作用', () => {
+  for (const option of ['a', 'b']) {
+    const state = mailReady()
+    state.world.coins = 77
+    const before = clone(state)
+    const replyId = `axi-1-${option}`
+    assert.deepEqual(replyMail(state, T0, { letterId: 'axi-1', replyId }), { ok: true })
+    assert.deepEqual(state.mail, {
+      replies: [{ replyId, sentAt: T0 }],
+      nextReplyAt: T0 + MAIL_REPLY_DELAY_MS,
+    })
+    assert.equal(state.mail.nextReplyAt, T0 + 8 * HOUR_MS)
+    // 唯一变化是 mail：金币、世界、设置、会话、历史、报告均未动。
+    assert.deepEqual({ ...state, mail: before.mail }, before)
+    assert.equal(state.world.coins, 77)
+    assert.deepEqual(Object.keys(state.mail.replies[0]).sort(), ['replyId', 'sentAt'])
+
+    // 未到 nextReplyAt：waiting，无 current；delivered 仍只有第 1 封。
+    const waitingView = {
+      unlocked: true,
+      deliveredLetterIds: ['axi-1'],
+      currentLetterId: null,
+      waiting: true,
+      friends: false,
+      nextReplyAt: T0 + MAIL_REPLY_DELAY_MS,
+    }
+    assert.deepEqual(getMailView(state, T0), waitingView)
+    assert.deepEqual(getMailView(state, T0 + MAIL_REPLY_DELAY_MS - 1), waitingView)
+    const stateBeforeReads = clone(state)
+    assert.deepEqual(getMailView(state, T0 + 1), waitingView)
+    assert.deepEqual(state, stateBeforeReads, 'getMailView 不得修改 state')
+
+    // 等待中 settle 不会写 mail、不会提前“领信”。
+    settle(state, T0 + 30 * MIN)
+    settle(state, T0 + MAIL_REPLY_DELAY_MS - 1)
+    assert.deepEqual(state.mail, stateBeforeReads.mail, '时间推进不应改写 mail')
+    assert.deepEqual(getMailView(state, T0 + MAIL_REPLY_DELAY_MS - 1), waitingView)
+
+    // 等待中：下一封 → mail-waiting；重复/更早 → mail-not-current；均不改 state。
+    const beforeRejects = clone(state)
+    assert.deepEqual(replyMail(state, T0 + MAIL_REPLY_DELAY_MS - 1, { letterId: 'axi-2', replyId: 'axi-2-a' }), { ok: false, error: 'mail-waiting' })
+    assert.deepEqual(replyMail(state, T0 + MAIL_REPLY_DELAY_MS - 1, { letterId: 'axi-1', replyId }), { ok: false, error: 'mail-not-current' })
+    assert.deepEqual(replyMail(state, T0 + MAIL_REPLY_DELAY_MS - 1, { letterId: 'axi-3', replyId: 'axi-3-a' }), { ok: false, error: 'mail-not-current' })
+    assert.deepEqual(state, beforeRejects)
+
+    // 边界含等号：now === nextReplyAt 即下一封可回。
+    const due = T0 + MAIL_REPLY_DELAY_MS
+    assert.deepEqual(getMailView(state, due), {
+      unlocked: true,
+      deliveredLetterIds: ['axi-1', 'axi-2'],
+      currentLetterId: 'axi-2',
+      waiting: false,
+      friends: false,
+      nextReplyAt: due,
+    })
+    assert.deepEqual(replyMail(state, due, { letterId: 'axi-2', replyId: 'axi-2-b' }), { ok: true })
+    assert.deepEqual(state.mail, {
+      replies: [
+        { replyId, sentAt: T0 },
+        { replyId: 'axi-2-b', sentAt: due },
+      ],
+      nextReplyAt: due + MAIL_REPLY_DELAY_MS,
+    })
+    // 比到点晚 1ms 的视图同样可用（不产生积压/多封）。
+    const later = getMailView(state, due + 1)
+    assert.equal(later.waiting, true)
+    assert.deepEqual(later.deliveredLetterIds, ['axi-1', 'axi-2'])
+  }
+})
+
+test('54. 3B 完整四轮 + 留页：两种选项路线都走通；到点才有下一封；四封后不再产生内容，回复 → mail-complete', () => {
+  const letterIds = ['axi-1', 'axi-2', 'axi-3', 'axi-4']
+  const delay = MAIL_REPLY_DELAY_MS
+  for (const pattern of [['a', 'a', 'a', 'a'], ['b', 'b', 'b', 'b']]) {
+    const state = mailReady()
+    let at = T0
+    for (let round = 0; round < 4; round += 1) {
+      const letterId = letterIds[round]
+      const replyId = `${letterId}-${pattern[round]}`
+      assert.deepEqual(getMailView(state, at), {
+        unlocked: true,
+        deliveredLetterIds: letterIds.slice(0, round + 1),
+        currentLetterId: letterId,
+        waiting: false,
+        friends: false,
+        nextReplyAt: round === 0 ? null : at,
+      })
+      assert.deepEqual(replyMail(state, at, { letterId, replyId }), { ok: true })
+      assert.deepEqual(
+        state.mail.replies,
+        pattern.slice(0, round + 1).map((option, index) => ({
+          replyId: `axi-${index + 1}-${option}`,
+          sentAt: T0 + index * delay,
+        })),
+      )
+      assert.equal(state.mail.nextReplyAt, at + delay)
+
+      // 到点前 1ms：等待中，无 current。
+      const waiting = getMailView(state, at + delay - 1)
+      assert.equal(waiting.waiting, true)
+      assert.equal(waiting.currentLetterId, null)
+      assert.equal(waiting.friends, false)
+      assert.deepEqual(waiting.deliveredLetterIds, letterIds.slice(0, round + 1))
+      if (round < 3) {
+        assert.deepEqual(getMailView(state, at + delay), {
+          unlocked: true,
+          deliveredLetterIds: letterIds.slice(0, round + 2),
+          currentLetterId: letterIds[round + 1],
+          waiting: false,
+          friends: false,
+          nextReplyAt: at + delay,
+        })
+      } else {
+        // 第 4 次回信后：到点前仍是 waiting；到点后 friends，不出现 axi-5。
+        assert.deepEqual(replyMail(state, at + delay - 1, { letterId, replyId }), { ok: false, error: 'mail-waiting' })
+        assert.deepEqual(getMailView(state, at + delay), {
+          unlocked: true,
+          deliveredLetterIds: letterIds,
+          currentLetterId: null,
+          waiting: false,
+          friends: true,
+          nextReplyAt: at + delay,
+        })
+      }
+      at += delay
+    }
+
+    // 四轮完成（4 × 8h）：四封信均在 delivered；留页是派生的 friends，不是第 5 封。
+    assert.equal(at, T0 + 4 * delay)
+    const done = getMailView(state, at)
+    assert.equal(done.friends, true)
+    assert.equal(done.currentLetterId, null)
+    assert.equal(done.waiting, false)
+    assert.equal(done.deliveredLetterIds.includes('axi-keepsake'), false)
+    assert.equal(state.mail.replies.length, 4)
+    assert.equal(state.mail.nextReplyAt, at)
+    const completed = clone(state)
+
+    // 留页后：任何有效回信尝试 → mail-complete（不过前态不变）；无效输入仍是 invalid-mail-reply。
+    for (const letterId of letterIds) {
+      assert.deepEqual(replyMail(state, at, { letterId, replyId: `${letterId}-a` }), { ok: false, error: 'mail-complete' })
+      assert.deepEqual(replyMail(state, at + 100 * HOUR_MS, { letterId, replyId: `${letterId}-b` }), { ok: false, error: 'mail-complete' })
+    }
+    assert.deepEqual(replyMail(state, at, { letterId: 'axi-5', replyId: 'axi-5-a' }), { ok: false, error: 'invalid-mail-reply' })
+    assert.deepEqual(replyMail(state, at, { letterId: 'axi-1', replyId: 'axi-2-a' }), { ok: false, error: 'invalid-mail-reply' })
+    assert.deepEqual(state, completed)
+
+    // 再久也不会出现新内容：没有 current、没有第 5 封、没有额外 delivered；snapshot 只读。
+    for (const later of [at + 1, at + delay, at + 500 * HOUR_MS]) {
+      assert.deepEqual(getMailView(state, later), done)
+    }
+    const beforeRead = clone(state)
+    const snap = getClientSnapshot(state, at + delay)
+    assert.deepEqual(state, beforeRead)
+    assert.deepEqual(snap.derived.mail, done)
+    assert.equal(snap.content.mail.letters.length, 4)
+  }
+})
+
+test('55. 3B 错误码矩阵：invalid-mail-reply/mail-not-current/mail-waiting/mail-complete 精确返回，拒绝时 state 逐字节不变，客户端时间字段被忽略', () => {
+  // invalid-mail-reply：输入畸形 / 未知信 / 该信的伪造选项。
+  const available = mailReady()
+  const before = clone(available)
+  const invalidInputs = [
+    undefined, null, [], 'x', {}, 7,
+    { letterId: 'axi-1' },
+    { replyId: 'axi-1-a' },
+    { letterId: 1, replyId: 'axi-1-a' },
+    { letterId: 'axi-1', replyId: 1 },
+    { letterId: 'axi-1', replyId: null },
+    { letterId: 'axi-1', replyId: '' },
+    { letterId: 'axi-5', replyId: 'axi-5-a' },
+    { letterId: 'axi-1', replyId: 'a' },
+    { letterId: 'axi-1', replyId: 'axi-1-c' },
+    { letterId: 'axi-1', replyId: 'axi-2-a' },
+    { letterId: 'axi-2', replyId: 'axi-1-a' },
+    { letterId: 'other', replyId: 'axi-1-a' },
+  ]
+  for (const input of invalidInputs) {
+    assert.deepEqual(
+      replyMail(available, T0, input),
+      { ok: false, error: 'invalid-mail-reply' },
+      `invalid-mail-reply: ${JSON.stringify(input)}`,
+    )
+    assert.deepEqual(available, before, 'invalid-mail-reply 不应修改 state')
+  }
+
+  // 越序：可用的是 axi-1，尝试 2/3/4（即使选项本身合法）→ mail-not-current。
+  for (const [letterId, replyId] of [
+    ['axi-2', 'axi-2-a'], ['axi-3', 'axi-3-a'], ['axi-4', 'axi-4-a'],
+  ]) {
+    assert.deepEqual(replyMail(available, T0, { letterId, replyId }), { ok: false, error: 'mail-not-current' })
+    assert.deepEqual(available, before)
+  }
+
+  // 额外客户端字段（时间/状态伪造）在成功路径被忽略：sentAt 永远取 Host 的 now。
+  assert.deepEqual(replyMail(available, T0, {
+    letterId: 'axi-1',
+    replyId: 'axi-1-a',
+    sentAt: 1,
+    nextReplyAt: 1,
+    mail: { replies: [], nextReplyAt: null },
+  }), { ok: true })
+  assert.deepEqual(available.mail, {
+    replies: [{ replyId: 'axi-1-a', sentAt: T0 }],
+    nextReplyAt: T0 + MAIL_REPLY_DELAY_MS,
+  })
+
+  // 到点后（可用 axi-2）：旧信、跳过一封 → mail-not-current。
+  const due1 = T0 + MAIL_REPLY_DELAY_MS
+  for (const [letterId, replyId] of [
+    ['axi-1', 'axi-1-a'], ['axi-1', 'axi-1-b'], ['axi-3', 'axi-3-a'], ['axi-4', 'axi-4-b'],
+  ]) {
+    const nowBefore = clone(available)
+    assert.deepEqual(replyMail(available, due1, { letterId, replyId }), { ok: false, error: 'mail-not-current' })
+    assert.deepEqual(available, nowBefore)
+  }
+
+  // 第 2 封回完、等待中：下一封 → mail-waiting；其余 → mail-not-current；state 不变。
+  assert.deepEqual(replyMail(available, due1, { letterId: 'axi-2', replyId: 'axi-2-a' }), { ok: true })
+  const waiting2 = clone(available)
+  assert.deepEqual(replyMail(available, due1 + 1, { letterId: 'axi-3', replyId: 'axi-3-a' }), { ok: false, error: 'mail-waiting' })
+  assert.deepEqual(replyMail(available, due1 + 1, { letterId: 'axi-2', replyId: 'axi-2-a' }), { ok: false, error: 'mail-not-current' })
+  assert.deepEqual(replyMail(available, due1 + 1, { letterId: 'axi-1', replyId: 'axi-1-b' }), { ok: false, error: 'mail-not-current' })
+  assert.deepEqual(replyMail(available, due1 + 1, { letterId: 'axi-4', replyId: 'axi-4-a' }), { ok: false, error: 'mail-not-current' })
+  assert.deepEqual(available, waiting2)
+})
+
+test('56. 3B 无奖励/无副作用与工具隐私：回信不 settle、不改金币/发现/作物/统计/历史/设置；getToolStatus 键与输出不变', () => {
+  // 在一个进行中的专注里回信：replyMail 不得 settle、不得改任何非 mail 字段。
+  const active = mailReady()
+  active.world.coins = 5000
+  active.settings.autoReplant = false
+  active.world.stats.completedFocusCount = 4
+  active.world.purchasedUpgrades.push('deco-lantern')
+  beginFocus(active, T0, { minutes: 50, label: 'tool-secret' })
+  const beforeActive = clone(active)
+  assert.deepEqual(replyMail(active, T0 + 10 * MIN, { letterId: 'axi-1', replyId: 'axi-1-b' }), { ok: true })
+  assert.equal(active.lastSettledAt, beforeActive.lastSettledAt, 'replyMail 不应推进 lastSettledAt')
+  assert.equal(active.world.plots[0].growthMs, beforeActive.world.plots[0].growthMs)
+  assert.deepEqual(active.session, beforeActive.session)
+  assert.deepEqual({ ...active, mail: beforeActive.mail }, beforeActive)
+  assert.equal(active.world.coins, 5000)
+  assert.deepEqual(active.world.discoveries, beforeActive.world.discoveries)
+  assert.equal(active.pendingReport, null)
+  assert.deepEqual(active.history, [])
+
+  // 无任何奖励/解锁/新发现/新设置变化：回信前后世界集合不变。
+  assert.deepEqual(Object.keys(active.world), Object.keys(beforeActive.world))
+  assert.deepEqual(active.world.unlockedCrops, beforeActive.world.unlockedCrops)
+  assert.deepEqual(active.world.unlockedDestinations, beforeActive.world.unlockedDestinations)
+  assert.deepEqual(active.world.purchasedUpgrades, beforeActive.world.purchasedUpgrades)
+
+  // 在真实完成过专注（有历史/报告/新发现）的存档里回信：只有 mail 变。
+  const played = mailReady()
+  assert.deepEqual(startFocus(played, T0, { minutes: 25 }), { ok: true, planted: 2 })
+  settle(played, T0 + 25 * MIN)
+  assert.notEqual(played.pendingReport, null)
+  assert.ok(played.history.length >= 1)
+  played.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID] ||= { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  const beforePlayed = clone(played)
+  assert.deepEqual(replyMail(played, T0 + 25 * MIN, { letterId: 'axi-1', replyId: 'axi-1-a' }), { ok: true })
+  assert.deepEqual({ ...played, mail: beforePlayed.mail }, beforePlayed)
+
+  // 工具隐私：12 个键、<1024 字节、无邮件/伙伴/信件文本；同一时刻回信前后输出一致，且纯读。
+  const TOOL_KEYS = [
+    'coins', 'destination', 'elapsedSeconds', 'flow', 'journal', 'mode', 'paused', 'plots',
+    'remainingSeconds', 'sessionExpired', 'unlockedCrops', 'unlockedDestinations',
+  ]
+  const beforeToolState = clone(active)
+  const toolNow = T0 + 10 * MIN
+  const status = getToolStatus(active, toolNow)
+  assert.deepEqual(Object.keys(status).sort(), TOOL_KEYS)
+  assert.deepEqual(active, beforeToolState)
+  const toolText = JSON.stringify(status)
+  assert.ok(Buffer.byteLength(toolText, 'utf8') < 1024)
+  for (const forbidden of [
+    'mail', 'Mail', 'Axi', 'axi-', '阿汐', 'nextReplyAt', 'replyId', 'sentAt', 'replies',
+    '有地址的信', '云舟从岛上', '窗台上的第二只杯子', 'axi-keepsake',
+  ]) {
+    assert.equal(toolText.includes(forbidden), false, `getToolStatus 不应包含 ${forbidden}`)
+  }
+  // 回信前后（同一 now、金币等均未变）工具输出完全一致：没有任何邮件可见性。
+  const untouched = mailReady()
+  untouched.world.coins = 5000
+  untouched.settings.autoReplant = false
+  untouched.world.stats.completedFocusCount = 4
+  untouched.world.purchasedUpgrades.push('deco-lantern')
+  beginFocus(untouched, T0, { minutes: 50, label: 'tool-secret' })
+  assert.deepEqual(getToolStatus(untouched, toolNow), status)
+
+  // 快照派生视图随 now/回信变化，但只读且 content 引用稳定。
+  const snapBefore = clone(active)
+  const snapWait = getClientSnapshot(active, toolNow)
+  assert.deepEqual(active, snapBefore)
+  assert.deepEqual(snapWait.derived.mail, getMailView(active, toolNow))
+  assert.equal(snapWait.derived.mail.waiting, true)
+  assert.equal(snapWait.content.mail.letters, MAIL_LETTERS)
+  assert.equal(snapWait.content.mail.keepsake, MAIL_KEEPSAKE)
+  const snapDue = getClientSnapshot(active, T0 + 10 * MIN + 8 * HOUR_MS)
+  assert.equal(snapDue.derived.mail.currentLetterId, 'axi-2')
+  assert.equal(snapDue.derived.mail.waiting, false)
+})
+
+test('57. 3B 时钟回拨与纯读：到点后回拨只临时回退派生视图，不改 state；恢复时钟即再显示；不产生积压', () => {
+  const state = mailReady()
+  assert.deepEqual(replyMail(state, T0, { letterId: 'axi-1', replyId: 'axi-1-b' }), { ok: true })
+  const due = T0 + MAIL_REPLY_DELAY_MS
+  const dueView = getMailView(state, due)
+  assert.equal(dueView.currentLetterId, 'axi-2')
+  assert.equal(dueView.waiting, false)
+  const frozen = clone(state)
+
+  // 时钟回拨：只临时回到 waiting，mail 中仍保留原 sentAt/nextReplyAt。
+  const rolledBack = getMailView(state, due - 1)
+  assert.equal(rolledBack.waiting, true)
+  assert.equal(rolledBack.currentLetterId, null)
+  assert.deepEqual(rolledBack.deliveredLetterIds, ['axi-1'])
+  assert.deepEqual(state, frozen, 'getMailView 不应因回拨写 state')
+  assert.deepEqual(getMailView(state, due), dueView)
+
+  // 回拨区间内拒绝回信（未到点），不修改 state。
+  assert.deepEqual(replyMail(state, due - 1, { letterId: 'axi-2', replyId: 'axi-2-a' }), { ok: false, error: 'mail-waiting' })
+  assert.deepEqual(state, frozen)
+
+  // 晚很多：仍只前进到下一封，不产生多封积压。
+  const late = getMailView(state, due + 100 * HOUR_MS)
+  assert.deepEqual(late.deliveredLetterIds, ['axi-1', 'axi-2'])
+  assert.equal(late.currentLetterId, 'axi-2')
+  assert.equal(late.waiting, false)
+
+  // 到点后回复 → 新 nextReplyAt 以“这次实际回信的 now”为准，不从旧 due 累加。
+  const lateNow = due + 100 * HOUR_MS
+  assert.deepEqual(replyMail(state, lateNow, { letterId: 'axi-2', replyId: 'axi-2-b' }), { ok: true })
+  assert.equal(state.mail.nextReplyAt, lateNow + MAIL_REPLY_DELAY_MS)
+  assert.equal(state.mail.replies.length, 2)
+  assert.equal(state.mail.replies[0].sentAt, T0)
+  assert.equal(state.mail.replies[1].sentAt, lateNow)
+})
+
+test('58. 3B 文案独立口径：四封标题/称呼/段落数、留页与全部 opener 变体（中英逐项）', () => {
+  const titlesZh = ['有地址的信', '窗台上的第二只杯子', '没有船的日子', '多出来的一下']
+  const titlesEn = ['A Letter with an Address', 'The Second Cup on the Sill', 'Days Without Boats', 'The Extra One']
+  const bodyCounts = [3, 3, 4, 3]
+  assert.deepEqual(MAIL_LETTERS.map(letter => letter.title), titlesZh)
+  assert.deepEqual(MAIL_LETTERS.map(letter => EN_CONTENT.mail.letters[letter.id].title), titlesEn)
+  assert.deepEqual(MAIL_LETTERS.map(letter => letter.body.length), bodyCounts)
+  assert.deepEqual(MAIL_LETTERS.map(letter => EN_CONTENT.mail.letters[letter.id].body.length), bodyCounts)
+  for (const letter of MAIL_LETTERS) {
+    const en = EN_CONTENT.mail.letters[letter.id]
+    assert.equal(letter.salutation, '岛上的你：')
+    assert.equal(en.salutation, 'To you on the island,')
+    assert.equal(letter.signOff, '——阿汐')
+    assert.equal(en.signOff, '— Axi')
+    // 两封回信文本互不相同、都有实质内容；英文不含中文。
+    assert.equal(new Set(letter.replies.map(reply => reply.text)).size, 2)
+    for (const reply of letter.replies) {
+      assert.ok(reply.text.length > 20)
+      assert.equal(typeof en.replies[reply.id], 'string')
+      assert.ok(en.replies[reply.id].length > 20)
+      assert.equal(/[\u3400-\u9fff]/.test(en.replies[reply.id]), false)
+    }
+  }
+
+  // 第 2–4 封的 openerVariants 键必须是上一封的完整 reply id，变体互不相同且中英齐全。
+  let variantCount = 0
+  for (let index = 1; index < MAIL_LETTERS.length; index += 1) {
+    const letter = MAIL_LETTERS[index]
+    const enLetter = EN_CONTENT.mail.letters[letter.id]
+    const previousIds = MAIL_LETTERS[index - 1].replies.map(reply => reply.id)
+    assert.deepEqual(Object.keys(letter.openerVariants), previousIds)
+    assert.deepEqual(Object.keys(enLetter.openerVariants), previousIds)
+    assert.equal(new Set(previousIds.map(id => letter.openerVariants[id])).size, previousIds.length)
+    for (const id of previousIds) {
+      assert.ok(letter.openerVariants[id].length > 20, `${letter.id} 的 ${id} opener 过短`)
+      assert.equal(typeof enLetter.openerVariants[id], 'string')
+      assert.ok(enLetter.openerVariants[id].length > 20)
+      assert.equal(/[\u3400-\u9fff]/.test(enLetter.openerVariants[id]), false)
+      variantCount += 1
+    }
+  }
+  assert.equal(variantCount, 6)
+  assert.equal(typeof MAIL_LETTERS[0].opener, 'string')
+  assert.equal(typeof EN_CONTENT.mail.letters['axi-1'].opener, 'string')
+  assert.ok(MAIL_LETTERS[0].opener.length > 20)
+  assert.ok(EN_CONTENT.mail.letters['axi-1'].opener.length > 20)
+
+  // 留页的定稿标题/眉题/段落数/署名/两种 opener 变体。
+  assert.equal(MAIL_KEEPSAKE.eyebrow, '阿汐留页')
+  assert.equal(EN_CONTENT.mail.keepsake.eyebrow, 'A page kept by Axi')
+  assert.equal(MAIL_KEEPSAKE.title, '给岛上的朋友')
+  assert.equal(EN_CONTENT.mail.keepsake.title, 'For a Friend on the Island')
+  assert.equal(MAIL_KEEPSAKE.body.length, 3)
+  assert.equal(EN_CONTENT.mail.keepsake.body.length, 3)
+  assert.equal(MAIL_KEEPSAKE.signature, '——阿汐')
+  assert.equal(EN_CONTENT.mail.keepsake.signature, '— Axi')
+  assert.deepEqual(Object.keys(MAIL_KEEPSAKE.openerVariants), ['axi-4-a', 'axi-4-b'])
+  assert.equal(new Set(Object.values(MAIL_KEEPSAKE.openerVariants)).size, 2)
+  for (const [id, value] of Object.entries(MAIL_KEEPSAKE.openerVariants)) {
+    assert.ok(value.length > 20)
+    assert.ok(EN_CONTENT.mail.keepsake.openerVariants[id].length > 20)
+    assert.equal(/[\u3400-\u9fff]/.test(EN_CONTENT.mail.keepsake.openerVariants[id]), false)
+  }
+  // 留页正文不含倒计时/奖励类措辞，也不含第 5 封或第 9 个 reply id。
+  const story = JSON.stringify({ zh: { letters: MAIL_LETTERS, keepsake: MAIL_KEEPSAKE }, en: EN_CONTENT.mail })
+  assert.doesNotMatch(story, /倒计时|countdown|奖励|reward|心形|heart|等级|level|进度|progress/i)
+  assert.equal(story.includes('axi-5'), false)
+  assert.equal(story.includes('axi-keepsake-'), false)
+})
+
+test('59. 3B 全 16 条混合回信路线：逐轮到点、opener 键闭合、留页派生的终局，绝不产生第 5 封', () => {
+  const letterIds = ['axi-1', 'axi-2', 'axi-3', 'axi-4']
+  const delay = MAIL_REPLY_DELAY_MS
+  const routes = new Set()
+  for (let mask = 0; mask < 16; mask += 1) {
+    const picks = [0, 1, 2, 3].map(index => ((mask >> index) & 1 ? 'b' : 'a'))
+    const state = mailReady()
+    for (let round = 0; round < 4; round += 1) {
+      const at = T0 + round * delay
+      const letter = MAIL_LETTERS[round]
+      const replyId = `${letter.id}-${picks[round]}`
+      const view = getMailView(state, at)
+      const label = `路线 ${picks.join('')} 第 ${round + 1} 轮`
+      assert.equal(view.unlocked, true, label)
+      assert.equal(view.currentLetterId, letter.id, label)
+      assert.equal(view.waiting, false, label)
+      assert.equal(view.friends, false, label)
+      assert.deepEqual(view.deliveredLetterIds, letterIds.slice(0, round + 1), label)
+      assert.equal(view.nextReplyAt, round === 0 ? null : at, label)
+      if (round > 0) {
+        // 上一封的完整 id 必须命中下一封的 opener 变体（中英都要有，不允许缺键回退）。
+        const previousReplyId = `${letterIds[round - 1]}-${picks[round - 1]}`
+        assert.equal(typeof letter.openerVariants[previousReplyId], 'string', label)
+        assert.equal(typeof EN_CONTENT.mail.letters[letter.id].openerVariants[previousReplyId], 'string', label)
+      }
+
+      const before = clone(state)
+      assert.deepEqual(replyMail(state, at, { letterId: letter.id, replyId }), { ok: true }, label)
+      assert.deepEqual(
+        state.mail.replies,
+        picks.slice(0, round + 1).map((pick, index) => ({
+          replyId: `axi-${index + 1}-${pick}`,
+          sentAt: T0 + index * delay,
+        })),
+        label,
+      )
+      assert.equal(state.mail.nextReplyAt, at + delay, label)
+      assert.deepEqual({ ...state, mail: before.mail }, before, `${label}：replyMail 只改 mail`)
+      assert.equal(state.world.coins, before.world.coins, label)
+
+      // 到点前 1ms 等待；到点即下一封（第 4 轮后为留页）。
+      const justBefore = getMailView(state, at + delay - 1)
+      assert.equal(justBefore.waiting, true, label)
+      assert.equal(justBefore.currentLetterId, null, label)
+      assert.equal(justBefore.friends, false, label)
+      assert.deepEqual(justBefore.deliveredLetterIds, letterIds.slice(0, round + 1), label)
+    }
+
+    const due = T0 + 4 * delay
+    assert.equal(getMailView(state, due - 1).waiting, true)
+    assert.equal(getMailView(state, due - 1).friends, false)
+    const end = getMailView(state, due)
+    assert.equal(end.unlocked, true)
+    assert.equal(end.friends, true)
+    assert.equal(end.waiting, false)
+    assert.equal(end.currentLetterId, null)
+    assert.deepEqual(end.deliveredLetterIds, letterIds)
+    assert.equal(end.deliveredLetterIds.includes('axi-keepsake'), false)
+    // 留页的 opener 变体按最后一封的完整 reply id 命中，中英都不缺。
+    const finalReplyId = `axi-4-${picks[3]}`
+    assert.equal(typeof MAIL_KEEPSAKE.openerVariants[finalReplyId], 'string')
+    assert.equal(typeof EN_CONTENT.mail.keepsake.openerVariants[finalReplyId], 'string')
+    // 留页到达后：任何合法回信都被拒绝为 mail-complete；没有第 5 封。
+    for (const letterId of letterIds) {
+      assert.deepEqual(
+        replyMail(state, due, { letterId, replyId: `${letterId}-a` }),
+        { ok: false, error: 'mail-complete' },
+      )
+    }
+    const snap = getClientSnapshot(state, due)
+    assert.deepEqual(snap.derived.mail, end)
+    assert.equal(snap.content.mail.letters.length, 4)
+    assert.equal(JSON.stringify(snap.content.mail).includes('axi-5'), false)
+    assert.equal(state.mail.replies.length, 4)
+    routes.add(picks.join(''))
+  }
+  assert.equal(routes.size, 16)
+})
+
+test('60. 3B 回信错误码优先级与逐阶段不可变：locked > 输入/选项 > 等待/完成 > not-current', () => {
+  const delay = MAIL_REPLY_DELAY_MS
+  const locked = fresh()
+  const lockedBefore = clone(locked)
+  for (const input of [
+    undefined, null, {}, { letterId: 'axi-2', replyId: 'axi-2-a' },
+    { letterId: 'axi-1', replyId: 'axi-1-z' }, { letterId: 1, replyId: 2 },
+  ]) {
+    assert.deepEqual(replyMail(locked, T0, input), { ok: false, error: 'mail-locked' })
+  }
+  assert.deepEqual(locked, lockedBefore)
+
+  // 第 1 封可回时：配对不合法优先于“不是当前信”；畸形/伪造一律 invalid-mail-reply。
+  const available = mailReady()
+  const availableBefore = clone(available)
+  assert.deepEqual(replyMail(available, T0, { letterId: 'axi-1', replyId: 'axi-1-z' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(replyMail(available, T0, { letterId: 'axi-2', replyId: 'axi-2-z' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(replyMail(available, T0, { letterId: 'axi-2', replyId: 'axi-2-a' }), { ok: false, error: 'mail-not-current' })
+  assert.deepEqual(available, availableBefore)
+
+  // 已回第 1 封、等待第 2 封时（now 比 nextReplyAt 早 1ms）。
+  assert.deepEqual(replyMail(available, T0, { letterId: 'axi-1', replyId: 'axi-1-b' }), { ok: true })
+  const waiting = clone(available)
+  const tWait = T0 + delay - 1
+  assert.deepEqual(replyMail(available, tWait, { letterId: 'axi-2', replyId: 'axi-2-a' }), { ok: false, error: 'mail-waiting' })
+  assert.deepEqual(replyMail(available, tWait, { letterId: 'axi-2', replyId: 'axi-2-z' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(replyMail(available, tWait, { letterId: 'axi-2', replyId: 'axi-1-a' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(replyMail(available, tWait, { letterId: 'axi-1', replyId: 'axi-1-a' }), { ok: false, error: 'mail-not-current' })
+  assert.deepEqual(replyMail(available, tWait, { letterId: 'axi-3', replyId: 'axi-3-a' }), { ok: false, error: 'mail-not-current' })
+  assert.deepEqual(replyMail(available, tWait, { letterId: 'axi-5', replyId: 'axi-5-a' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(available, waiting, '等待中拒绝不得改 state')
+
+  // 四封都已回、等待留页时：合法配对先报 mail-waiting（整体等待 > not-current）；
+  // 留页到达后合法配对 → mail-complete；畸形输入始终 invalid-mail-reply。
+  const four = mailReady()
+  for (let index = 0; index < 4; index += 1) {
+    assert.deepEqual(
+      replyMail(four, T0 + index * delay, { letterId: `axi-${index + 1}`, replyId: `axi-${index + 1}-a` }),
+      { ok: true },
+    )
+  }
+  const fourBefore = clone(four)
+  const tAfterFour = T0 + 4 * delay - 1
+  for (const letterId of ['axi-1', 'axi-2', 'axi-3', 'axi-4']) {
+    assert.deepEqual(replyMail(four, tAfterFour, { letterId, replyId: `${letterId}-b` }), { ok: false, error: 'mail-waiting' })
+  }
+  assert.deepEqual(replyMail(four, tAfterFour, { letterId: 'axi-4', replyId: 'axi-4-z' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(four, fourBefore)
+  for (const letterId of ['axi-1', 'axi-2', 'axi-3', 'axi-4']) {
+    assert.deepEqual(replyMail(four, T0 + 4 * delay, { letterId, replyId: `${letterId}-a` }), { ok: false, error: 'mail-complete' })
+  }
+  assert.deepEqual(replyMail(four, T0 + 4 * delay, { letterId: 'axi-9', replyId: 'axi-9-a' }), { ok: false, error: 'invalid-mail-reply' })
+  assert.deepEqual(four, fourBefore)
 })
 
 // ---------------------------------------------------------------------------
@@ -2840,7 +3731,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
     plots: { unlocked: 4, planted: 2 },
     unlockedCrops: ['sprout', 'gold'],
     unlockedDestinations: ['near-forest'],
-    journal: { found: 0, total: 24 },
+    journal: { found: 0, total: 32 },
     destination: { id: 'near-forest', name: '近郊林径' },
     sessionExpired: false,
   })
@@ -2860,7 +3751,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.equal(focusStatus.sessionExpired, false)
   assert.equal(focusStatus.coins, 20)
   assert.deepEqual(focusStatus.plots, { unlocked: 4, planted: 4 })
-  assert.deepEqual(focusStatus.journal, { found: 0, total: 24 })
+  assert.deepEqual(focusStatus.journal, { found: 0, total: 32 })
   assert.deepEqual(focusStatus.destination, { id: 'near-forest', name: '近郊林径' })
   assert.equal(JSON.stringify(focusStatus).includes('secret-label'), false)
   // remainingSeconds 向上取整：剩 20min + 0.5s → 1201
@@ -2932,7 +3823,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.equal(afterFlow.sessionExpired, false)
   assert.equal(afterFlow.destination.id, 'near-forest')
   assert.equal(afterFlow.journal.found, getUniqueDiscoveryCount(flow))
-  assert.equal(afterFlow.journal.total, 24)
+  assert.equal(afterFlow.journal.total, 32)
 
   // break：进行中与已到点未结算
   const breakState = fresh()
@@ -2965,6 +3856,17 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.deepEqual(valleyStatus.destination, { id: 'windbell-valley', name: '风铃谷' })
   assert.ok(valleyStatus.unlockedDestinations.includes('windbell-valley'))
   assert.equal(JSON.stringify(valleyStatus).includes('label'), false)
+
+  // 3A 新目的地：潮灯岬会话与工具栏总数 32
+  const cape = fresh()
+  cape.world.unlockedDestinations.push('wickholm-cape')
+  beginFocus(cape, T0, { destinationId: 'wickholm-cape' })
+  const capeStatus = getToolStatus(cape, T0 + 1 * MIN)
+  assertBounded(capeStatus)
+  assert.deepEqual(capeStatus.destination, { id: 'wickholm-cape', name: '潮灯岬' })
+  assert.ok(capeStatus.unlockedDestinations.includes('wickholm-cape'))
+  assert.deepEqual(capeStatus.journal, { found: 0, total: 32 })
+  assert.equal(JSON.stringify(capeStatus).includes('label'), false)
 })
 
 // ---------------------------------------------------------------------------
@@ -3554,7 +4456,7 @@ test('44. 2A 稀有种解锁：glowgrass 需要 star→radish/berry 前置与发
   assert.deepEqual(buyUpgrade(gated, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
   assert.deepEqual(gated, richBefore)
 
-  // 其它 23 条发现都已拥有，只缺 windbell-valley-07 → 仍是 discovery-required
+  // 其它 31 条发现（含 3A 新 8 条）都已拥有，只缺 windbell-valley-07 → 仍是 discovery-required
   const others = fresh()
   others.world.unlockedCrops.push('star', 'radish', 'berry')
   others.world.coins = 1000
@@ -3562,7 +4464,8 @@ test('44. 2A 稀有种解锁：glowgrass 需要 star→radish/berry 前置与发
     if (discovery.id === gateId) continue
     others.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
-  assert.equal(getUniqueDiscoveryCount(others), 23)
+  assert.equal(getUniqueDiscoveryCount(others), DISCOVERIES.length - 1)
+  assert.equal(DISCOVERIES.length - 1, 31)
   assert.equal(upgradeView(others, 'glowgrass').reason, 'discovery-required')
   assert.equal(upgradeView(others, 'glowgrass').missingGold, 0)
   assert.deepEqual(buyUpgrade(others, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
@@ -4265,4 +5168,238 @@ test('48. 2B 文案边界：旧 24 条发现正文/标题冻结（旅者保留�
     assert.match(EN_CONTENT.upgrades[id].desc, /Yunzhou/)
     assert.doesNotMatch(EN_CONTENT.upgrades[id].desc, /traveler/i)
   }
+})
+
+// ---------------------------------------------------------------------------
+// 49. 3A 潮灯岬路线：判定顺序、真实缺口、购买与目的地
+// ---------------------------------------------------------------------------
+
+test('49. 3A 潮灯岬路线：owned→前置→指定发现→发现数量→金币；前置/指定发现分支仍返回真实 missingDiscoveries', () => {
+  const route = 'wickholm-cape'
+  const gateId = 'firefly-marsh-08'
+
+  // 1) 初始状态：缺前置 → prerequisite；真实缺口 20（不是 0）
+  const initial = fresh()
+  initial.world.coins = 10_000
+  const initialView = upgradeView(initial, route)
+  assert.equal(initialView.kind, 'destination')
+  assert.equal(initialView.available, false)
+  assert.equal(initialView.reason, 'prerequisite')
+  assert.equal(initialView.missingGold, 0)
+  assert.equal(initialView.missingDiscoveries, 20)
+  assert.equal(initialView.requiredDiscoveryId, gateId)
+  assert.deepEqual(buyUpgrade(initial, T0, route), { ok: false, error: 'upgrade-locked' })
+  assert.equal(initial.world.coins, 10_000)
+  assert.equal(initial.world.unlockedDestinations.includes(route), false)
+  assert.equal(initial.world.purchasedUpgrades.includes(route), false)
+
+  // 2) 缺前置，但指定发现与数量都满足：仍 prerequisite，此时真实缺口为 0
+  const prereqOnly = fresh()
+  prereqOnly.world.coins = 10_000
+  for (const discovery of DISCOVERIES) {
+    prereqOnly.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  }
+  assert.equal(getUniqueDiscoveryCount(prereqOnly), 32)
+  const prereqOnlyView = upgradeView(prereqOnly, route)
+  assert.equal(prereqOnlyView.reason, 'prerequisite')
+  assert.equal(prereqOnlyView.missingDiscoveries, 0)
+  assert.equal(prereqOnlyView.missingGold, 0)
+  assert.deepEqual(buyUpgrade(prereqOnly, T0, route), { ok: false, error: 'upgrade-locked' })
+
+  // 3) 前置齐（拥有 firefly-marsh），缺指定发现：discovery-required 先于数量与金币；
+  //    coins 30 时 missingGold 仍如实给出 290；missingDiscoveries 为真实缺口 20。
+  const gated = fresh()
+  gated.world.coins = 30
+  gated.world.unlockedDestinations.push('windbell-valley', 'firefly-marsh')
+  gated.world.purchasedUpgrades.push('windbell-valley', 'firefly-marsh')
+  const gatedView = upgradeView(gated, route)
+  assert.equal(gatedView.reason, 'discovery-required')
+  assert.equal(gatedView.missingGold, 290)
+  assert.equal(gatedView.missingDiscoveries, 20)
+  assert.equal(gatedView.available, false)
+  assert.deepEqual(buyUpgrade(gated, T0, route), { ok: false, error: 'discovery-required' })
+  assert.equal(gated.world.coins, 30)
+  assert.equal(gated.world.unlockedDestinations.includes(route), false)
+
+  // 4) 前置齐 + 金币充足 + 发现数量足够，但缺指定发现：仍 discovery-required（数量不抢跑），缺口 0
+  const rareOnly = fresh()
+  rareOnly.world.coins = 10_000
+  rareOnly.world.unlockedDestinations.push('windbell-valley', 'firefly-marsh')
+  rareOnly.world.purchasedUpgrades.push('windbell-valley', 'firefly-marsh')
+  for (const discovery of DISCOVERIES) {
+    if (discovery.id === gateId) continue
+    rareOnly.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  }
+  assert.equal(getUniqueDiscoveryCount(rareOnly), 31)
+  const rareView = upgradeView(rareOnly, route)
+  assert.equal(rareView.reason, 'discovery-required')
+  assert.equal(rareView.missingDiscoveries, 0)
+  assert.equal(rareView.missingGold, 0)
+  assert.deepEqual(buyUpgrade(rareOnly, T0, route), { ok: false, error: 'discovery-required' })
+
+  // 5) 前置齐 + 指定发现已有，但发现数量不足：insufficient-discoveries，缺口 = 20 - 已拥有数
+  const counted = fresh()
+  counted.world.coins = 10_000
+  counted.world.unlockedDestinations.push('windbell-valley', 'firefly-marsh')
+  counted.world.purchasedUpgrades.push('windbell-valley', 'firefly-marsh')
+  seedDiscoveries(counted, 8, 'near-forest', T0)
+  seedDiscoveries(counted, 8, 'windbell-valley', T0)
+  counted.world.discoveries[gateId] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(counted), 17)
+  const countedView = upgradeView(counted, route)
+  assert.equal(countedView.reason, 'insufficient-discoveries')
+  assert.equal(countedView.missingDiscoveries, 3)
+  assert.equal(countedView.missingGold, 0)
+  assert.deepEqual(buyUpgrade(counted, T0, route), { ok: false, error: 'insufficient-discoveries' })
+
+  // 6) 19 条（含指定发现）→ 仍缺 1；补到 20 条后只剩金币
+  counted.world.discoveries['firefly-marsh-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  counted.world.discoveries['firefly-marsh-02'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(counted), 19)
+  assert.equal(upgradeView(counted, route).missingDiscoveries, 1)
+  counted.world.discoveries['firefly-marsh-03'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(counted), 20)
+  counted.world.coins = 319
+  const poorView = upgradeView(counted, route)
+  assert.equal(poorView.reason, 'insufficient-gold')
+  assert.equal(poorView.missingGold, 1)
+  assert.equal(poorView.missingDiscoveries, 0)
+  assert.deepEqual(buyUpgrade(counted, T0, route), { ok: false, error: 'insufficient-gold' })
+
+  // 7) 恰好 320 金币 + 20 条发现 + 指定发现 + 前置 → 可购买
+  counted.world.coins = 330
+  const readyView = upgradeView(counted, route)
+  assert.equal(readyView.available, true)
+  assert.equal(readyView.reason, null)
+  assert.equal(readyView.missingGold, 0)
+  assert.equal(readyView.missingDiscoveries, 0)
+  assert.deepEqual(buyUpgrade(counted, T0, route), { ok: true })
+  assert.equal(counted.world.coins, 10)
+  assert.ok(counted.world.unlockedDestinations.includes(route))
+  assert.ok(counted.world.purchasedUpgrades.includes(route))
+  const ownedView = upgradeView(counted, route)
+  assert.equal(ownedView.owned, true)
+  assert.equal(ownedView.available, false)
+  assert.equal(ownedView.reason, 'owned')
+  assert.equal(ownedView.missingDiscoveries, 0)
+  assert.deepEqual(buyUpgrade(counted, T0, route), { ok: false, error: 'upgrade-owned' })
+
+  // 8) 购买前无法前往；购买后可开始专注，完整结算的发现全部来自潮灯岬池
+  const lockedStart = fresh()
+  assert.deepEqual(startFocus(lockedStart, T0, { destinationId: route }), { ok: false, error: 'destination-locked' })
+
+  assert.deepEqual(startFocus(counted, T0, { minutes: 25, destinationId: route }), { ok: true, planted: 2 })
+  assert.equal(counted.session.destinationId, route)
+  assert.equal(counted.expedition.destinationId, route)
+  assert.equal(counted.world.lastDestinationId, route)
+  const beforeFound = getUniqueDiscoveryCount(counted)
+  settle(counted, T0 + 25 * MIN)
+  const entry = counted.history[0]
+  const event = focusEvent(counted)
+  assert.equal(entry.destinationId, route)
+  assert.equal(event.destinationId, route)
+  assert.equal(event.destinationName, '潮灯岬')
+  assert.equal(event.status, 'completed')
+  assert.ok(entry.discoveries.length >= 1 && entry.discoveries.length <= 2)
+  assert.equal(entry.discoveries.some(item => item.isNew === true), true)
+  for (const item of event.discoveries) {
+    assert.equal(item.destinationId, route)
+    assert.ok(WICKHOLM_CAPE_IDS.has(item.id), `发现 ${item.id} 应来自潮灯岬`)
+    assert.ok(item.rarity === 'common' || item.rarity === 'rare')
+  }
+  for (const item of entry.discoveries) assert.ok(WICKHOLM_CAPE_IDS.has(item.id))
+  assert.ok(getUniqueDiscoveryCount(counted) > beforeFound)
+})
+
+// ---------------------------------------------------------------------------
+// 50. 3A 新内容：8 条发现定稿、无旅者/traveler、伙伴与英文
+// ---------------------------------------------------------------------------
+
+test('50. 3A 新内容：8 条发现中英文定稿、无旅者/traveler、仅 08 带伙伴、区域/路线/伙伴英文', () => {
+  const ids = [
+    'wickholm-cape-01', 'wickholm-cape-02', 'wickholm-cape-03', 'wickholm-cape-04',
+    'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
+  ]
+  const zhTitles = [
+    '雾里的灯', '潮水写的台阶', '朝着海的邮筒', '第二只杯子',
+    '没有地址的信', '灯里的黄昏', '守灯日志', '守灯的人',
+  ]
+  const enTitles = [
+    'The Lamp in the Mist', 'The Steps the Tide Writes', 'The Postbox Facing the Sea', 'The Second Cup',
+    'A Letter Without an Address', 'Dusk in the Lamp', 'The Keeper’s Log', 'The Keeper of the Lamp',
+  ]
+  const zhBodies = [
+    '雾先从水面淡开。先露出一小片天，再是一道岬角，最后，一盏灯从雾里浮出来：光柱慢慢扫过云舟的尾鳍，扫过去，又折回来，像要确认什么。云舟把灯笼举高了一点，雾里便多出一小圈金色。',
+    '潮退下去，石阶一级级露出来，从灯塔门口一直铺到水边。每级都有一道浅浅的白痕，旁边用粉笔记着日子；最高一级写着“今夜”，字迹被潮气洇得发软。云舟贴着台阶往下飞，影子落在石阶上；回头时，潮水已经贴上来，把那一小片影子一级一级收回去。',
+    '路尽头的石墙上嵌着一只旧邮筒，筒口朝着海，不朝着路。一封没塞好的信从缝里露出一角，信封上没写门牌，只写着“海收”。云舟用云翼碰了碰铁皮，里面沙沙响了一声；那些信没有被取走，也没有被退回，像一筒排好队、等潮水来认领的悄悄话。',
+    '灯塔下的小屋收拾得过分齐整：门边的扫帚立得笔直，窗框上的铜扣一律朝左，连木柴都码得一样齐。窗台上却摆着两只杯子，一只盛茶，一只空着；空杯里落了一小片灯光，像有人刚替谁倒好，又转身去添灯。云舟在窗外停下，灯笼晃了一下，空杯里的光也轻轻晃了一下。',
+    '窗边铺着一张裁得方方正正的纸，四角各压着一颗小石子。纸上的字很轻，像怕吵醒墨：“给雾里来的客人：路窄，慢慢飞。茶在窗台，凉了再沏。”云舟凑近读了两遍；第二遍时，纸条的一角自己卷起来，像在点头。',
+    '灯塔顶上的灯室里没有火。玻璃罩中，暖光是一小片黄昏，贴着灯芯慢慢转，把灯芯的影子拉成一条细长的海岸线。云舟把鼻尖凑近；那片黄昏也靠过来，像另一只安静的小动物，隔着玻璃回望。',
+    '灯塔下有一扇没关严的窗。云舟凑近窗缝，风正好翻动窗台上的册子，停在最新一页：“第七夜，雾。没有船。有一盏小灯从湿地那头来，停了一会儿，又走了。”“第八夜，雾。那盏小灯又来了。我答了三次，它答了两次。”页脚新添了一行，墨还没干：“今晚若还来，就留窗。”',
+    '天快亮时，木廊上站着一个披着海雾色旧外套的人，手里也提着一盏小灯。那人没有招手，只把灯举高，闪了三下。云舟的灯笼亮了三下，又补了一下。“这次一个都没少。”那人说，嘴角弯了一下，“多出来的一下，我也记进日志里了。我叫阿汐，守这盏灯。”雾被风吹开一条缝，门里的暖光漫出来，在地上铺了一小片黄昏。云舟跟着那盏小灯，飞进了灯塔。',
+  ]
+  const enBodies = [
+    'The mist began to thin from the water up. First came a little sky, then a cape, and last of all a lamp, rising out of the fog. Its beam swung slowly across Yunzhou’s tail, moved on, and swung back, as if to make sure. Yunzhou lifted the lantern a little higher, and a small ring of gold opened in the mist.',
+    'When the tide drew back, the stone steps came out one by one, from the lighthouse door down to the water. Each step bore a faint white line with a date chalked beside it; the top step read “tonight,” the chalk gone soft in the damp. Yunzhou flew low along the steps, a shadow sliding over the stone. When Yunzhou turned back, the tide had already caught up and was taking that shadow back, one step at a time.',
+    'At the end of the path, an old postbox was set into the stone wall with its mouth turned to the sea, not the road. One letter had not been pushed all the way in; a corner of the envelope showed, addressed to no street, only “for the sea.” Yunzhou brushed the iron with a cloud wing. Something rustled inside. None of the letters had been taken. None had been sent back. They only waited there, lined up and quiet, like a whole box of messages for the tide.',
+    'The little house below the lighthouse was tidy to a fault: the broom by the door stood straight, every brass latch on the windows pointed left, and the firewood was stacked just so. Yet two cups sat on the windowsill, one full of tea, the other empty. A small piece of lamplight lay in the empty cup, as if someone had just poured for a guest and turned back to tend the lamp. Yunzhou paused at the window; the lantern swayed once, and the light in the empty cup swayed back.',
+    'A square of paper lay by the window, a small stone holding down each corner. The handwriting was light, as if afraid of waking the ink: “To the guest who comes through the mist: the path is narrow, so fly slowly. Tea is on the windowsill. If it cools, I’ll pour another.” Yunzhou leaned in and read it twice. The second time, one corner of the paper curled up by itself, like a nod.',
+    'There was no flame in the lantern room at the top of the lighthouse. Inside the glass, the warm light was a small piece of dusk, turning slowly around the wick and drawing the wick’s shadow into a long, thin coastline. Yunzhou brought a nose close to the pane; the dusk came close too, like another quiet animal, looking back through the glass.',
+    'A window below the lighthouse had been left open a crack. Yunzhou drifted close, and the wind turned the notebook on the sill to its newest page. “Seventh night, fog. No boats. One small light came from the marsh, stayed a while, and left.” “Eighth night, fog. The small light came again. I answered three times. It answered twice.” At the bottom, a fresh line was still wet: “If it comes tonight, I will leave the window open.”',
+    'Just before dawn, someone stood on the wooden walkway at the top of the lighthouse, in an old coat the color of sea fog, a small lamp in one hand. They did not wave. They lifted the lamp and flashed it three times. Yunzhou’s lantern flashed three times, then once more. “All three this time,” the keeper said, the corner of their mouth lifting. “The extra one goes in the log too. I’m Axi. I keep this light.” The wind opened a seam in the mist, and light from the doorway spilled out, laying a small piece of dusk on the floor. Yunzhou followed the little lamp inside.',
+  ]
+  assert.equal(ids.length, 8)
+  assert.equal(new Set(ids).size, 8)
+  assert.equal(zhTitles.length, 8)
+  assert.equal(enTitles.length, 8)
+  assert.equal(zhBodies.length, 8)
+  assert.equal(enBodies.length, 8)
+
+  for (const [index, id] of ids.entries()) {
+    const zh = DISCOVERIES.find(item => item.id === id)
+    assert.ok(zh, `新发现应存在：${id}`)
+    assert.equal(zh.destinationId, 'wickholm-cape')
+    assert.equal(zh.art, `discovery-wickholm-0${index + 1}.svg`)
+    assert.equal(zh.title, zhTitles[index])
+    assert.equal(zh.text, zhBodies[index])
+    assert.equal(zh.rarity, index === 5 || index === 7 ? 'rare' : 'common')
+    const en = EN_CONTENT.discoveries[id]
+    assert.ok(en, `新发现英文应存在：${id}`)
+    assert.equal(en.title, enTitles[index])
+    assert.equal(en.text, enBodies[index])
+  }
+
+  // 新 8 条不使用旧 24 条的“旅者/traveler”口吻，也没有 Tidelight 旧名
+  for (const body of zhBodies) assert.doesNotMatch(body, /旅者|旅行者/)
+  for (const body of enBodies) assert.doesNotMatch(body, /traveler|traveller/i)
+  assert.equal(JSON.stringify({ zhTitles, enTitles, zhBodies, enBodies }).includes('Tidelight'), false)
+  assert.equal(JSON.stringify(EN_CONTENT).includes('Tidelight'), false)
+
+  // 仅 08 与阿汐相遇；08 中文提到阿汐，英文用 Axi 与 they
+  const encounter = DISCOVERIES.filter(item => item.companionId)
+  assert.deepEqual(encounter.map(item => item.id), ['wickholm-cape-08'])
+  assert.equal(encounter[0].companionId, 'axi')
+  assert.match(encounter[0].text, /阿汐/)
+  assert.match(EN_CONTENT.discoveries['wickholm-cape-08'].text, /Axi/)
+  assert.match(EN_CONTENT.discoveries['wickholm-cape-08'].text, /\bThey\b/)
+  for (const title of [...zhTitles, ...enTitles]) assert.doesNotMatch(title, /旅者|traveler/i)
+
+  // 旧 24 条仍保留旅者/traveler（与测试 48 的冻结哈希一起锁定旧稿）
+  const oldZh = DISCOVERIES.filter(item => item.destinationId !== 'wickholm-cape')
+  assert.equal(oldZh.length, 24)
+  assert.equal(oldZh.filter(item => item.text.includes('旅者')).length, 24)
+  for (const item of oldZh) assert.match(EN_CONTENT.discoveries[item.id].text, /traveler/)
+
+  // 区域/路线/伙伴英文定稿
+  assert.equal(EN_CONTENT.destinations['wickholm-cape'].name, 'Wickholm Cape')
+  assert.equal(
+    EN_CONTENT.destinations['wickholm-cape'].blurb,
+    'A cape in the sea mist, where the tide marks the steps and a lamp stays awake.',
+  )
+  assert.equal(EN_CONTENT.upgrades['wickholm-cape'].name, 'Wickholm Cape Route')
+  assert.equal(
+    EN_CONTENT.upgrades['wickholm-cape'].desc,
+    'With 20 unique discoveries gathered and the rare discovery “A Star in the Mud” found, Yunzhou can follow the answering light to Wickholm Cape.',
+  )
+  assert.equal(EN_CONTENT.companions.axi.name, 'Axi')
 })
