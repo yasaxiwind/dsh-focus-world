@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260" role="img" aria-label="夏日浓荫：青绿与金色三叶草、奶油金蝴蝶和草甸上的明亮新芽">
+<defs>
+<g id="cg"><circle cx="-3" cy="-2" r="3"/><circle cx="3" cy="-2" r="3"/><circle cx="0" cy="3" r="3"/><rect x="-.8" y="5" width="1.6" height="3"/><circle cx="0" cy="0" r="1.5" fill="#F2CF79"/></g>
+<g id="cy"><circle cx="-3" cy="-2" r="3"/><circle cx="3" cy="-2" r="3"/><circle cx="0" cy="3" r="3"/><rect x="-.8" y="5" width="1.6" height="3"/><circle cx="0" cy="0" r="1.5" fill="#FFF6E0"/></g>
+<g id="sp"><path d="M-.8 7V-4h1.6V7zM0 3C-6 3-8-1-7-4-3-4-1-1 0 3zM0 1C6 1 8-3 7-6 3-6 1-3 0 1z"/><circle cx="0" cy="-6" r="2.4" fill="#F2CF79"/></g>
+<g id="by">
+<path d="M-2-1-8-1-8-3-10-3-10-8-5-8-5-6-3-6-3-4-2-4Z" fill="#FFF6E0"/>
+<path d="M2-1 8-1 8-3 10-3 10-8 5-8 5-6 3-6 3-4 2-4Z" fill="#FFF6E0"/>
+<path d="M-8-6h2v2h-2zM6-6h2v2h-2z" fill="#F1D38B"/>
+<path d="M-2 1-7 1-7 3-8 3-8 6-4 6-4 4-2 4Z" fill="#F1D38B"/>
+<path d="M2 1 7 1 7 3 8 3 8 6 4 6 4 4 2 4Z" fill="#F1D38B"/>
+<path d="M-1-5h2v11h-2z" fill="#4A3F35"/>
+<path d="M-1-5l-2-3M1-5l2-3" fill="none" stroke="#4A3F35" stroke-width="1.2" stroke-linecap="round"/>
+</g>
+</defs>
+<g fill="#A8D292">
+<use href="#sp" transform="translate(148 162)scale(.9)"/>
+<use href="#sp" transform="translate(208 145)scale(.85)"/>
+<use href="#sp" transform="translate(232 167)"/>
+<use href="#sp" transform="translate(286 145)scale(.8)"/>
+<use href="#sp" transform="translate(313 180)scale(.95)"/>
+<use href="#sp" transform="translate(341 165)scale(.85)"/>
+<use href="#sp" transform="translate(386 190)scale(.9)"/>
+</g>
+<g fill="#F2CF79">
+<use href="#sp" transform="translate(176 177)scale(.8)"/>
+<use href="#sp" transform="translate(262 174)scale(.8)"/>
+<use href="#sp" transform="translate(323 190)scale(.75)"/>
+</g>
+<g fill="#A8D292">
+<use href="#cg" transform="translate(165 166)"/>
+<use href="#cg" transform="translate(174 161)scale(.8)"/>
+<use href="#cg" transform="translate(195 157)"/>
+<use href="#cg" transform="translate(215 174)"/>
+<use href="#cg" transform="translate(224 179)scale(.8)"/>
+<use href="#cg" transform="translate(245 150)"/>
+<use href="#cg" transform="translate(251 146)scale(.75)"/>
+<use href="#cg" transform="translate(267 170)"/>
+<use href="#cg" transform="translate(301 160)"/>
+<use href="#cg" transform="translate(308 166)scale(.75)"/>
+<use href="#cg" transform="translate(329 178)"/>
+<use href="#cg" transform="translate(186 181)scale(.85)"/>
+<use href="#cg" transform="translate(287 188)scale(.9)"/>
+<use href="#cg" transform="translate(238 187)scale(.85)"/>
+<use href="#cg" transform="translate(318 146)scale(.8)"/>
+<use href="#cg" transform="translate(347 173)scale(.85)"/>
+</g>
+<g fill="#F2CF79">
+<use href="#cy" transform="translate(172 167)scale(.8)"/>
+<use href="#cy" transform="translate(206 166)scale(.85)"/>
+<use href="#cy" transform="translate(232 158)scale(.9)"/>
+<use href="#cy" transform="translate(274 165)scale(.85)"/>
+<use href="#cy" transform="translate(294 174)scale(.75)"/>
+<use href="#cy" transform="translate(338 172)scale(.85)"/>
+<use href="#cy" transform="translate(255 181)scale(.75)"/>
+</g>
+<g>
+<use href="#by" transform="translate(164 132)rotate(-18)scale(.95)"/>
+<use href="#by" transform="translate(202 147)rotate(12)scale(1.15)"/>
+<use href="#by" transform="translate(268 126)rotate(-10)scale(.95)"/>
+<use href="#by" transform="translate(316 158)rotate(16)scale(1.05)"/>
+<use href="#by" transform="translate(350 139)rotate(-22)scale(.85)"/>
+<use href="#by" transform="translate(238 166)rotate(8)scale(.75)"/>
+</g>
+<path fill="#FFF6E0" d="M158 160h3v3h-3zM182 164h3v3h-3zM200 175h3v3h-3zM211 180h3v3h-3zM227 169h3v3h-3zM240 156h3v3h-3zM262 160h3v3h-3zM281 172h3v3h-3zM298 184h3v3h-3zM312 157h3v3h-3zM323 183h3v3h-3zM342 163h3v3h-3zM354 178h3v3h-3z"/>
+<path fill="#F2CF79" d="M168 153h3v3h-3zM190 164h3v3h-3zM218 164h3v3h-3zM248 173h3v3h-3zM264 182h3v3h-3zM305 170h3v3h-3zM333 163h3v3h-3zM346 184h3v3h-3z"/>
+</svg>

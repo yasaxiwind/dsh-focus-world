@@ -6,11 +6,13 @@ DSH `0.3.0-rc.4` and currently declares `^0.3.0-rc.2`.
 
 ## Save compatibility (schema 5)
 
-Focus World 0.2.5 writes schema version 5. The release adds the fourth
-destination, Wickholm Cape, and its eight discoveries; version 5 itself adds a
-top-level `mail` object: the replies you sent (`replyId`, `sentAt`) and
+Focus World 0.3.0 keeps schema version 5. It adds no save fields, new
+migrations, or content ids: 0.2.5 saves load as-is. The 0.2.5 release added the
+fourth destination, Wickholm Cape, and its eight discoveries; version 5 itself
+adds a top-level `mail` object: the replies you sent (`replyId`, `sentAt`) and
 `nextReplyAt`, when the next answer is due. Letter text is bundled with the
-plugin, not stored in the save.
+plugin, not stored in the save. 0.3.0 only adds visual artwork (postcards,
+seasonal scene layers, and Axi's portrait/keepsake band).
 
 Version 5 keeps the 16 plots, six crops, settings, and economy unchanged from
 0.2.4. Version 1 through 4 saves and exports are accepted on load and import
@@ -37,7 +39,7 @@ and migrate automatically:
 Schema version 5 saves and exports cannot be read by 0.2.4 (schema 3) or by a
 schema 4 Wickholm Cape preview build. Before upgrading a profile that might
 need to roll back, export a JSON save and keep a copy of the old state file or
-the older plugin build. Older exports remain importable into 0.2.5 and migrate
+the older plugin build. Older exports remain importable into 0.3.0 and migrate
 on import.
 
 ## 1. Back up first
@@ -47,7 +49,7 @@ on import.
   is not running (or immediately after a clean shutdown).
 - Do not test a new DSH version or plugin build against the only copy of a save
   you care about.
-- Loading any schema 1–4 save in 0.2.5 migrates it to schema 5; keep the old
+- Loading any schema 1–4 save in 0.3.0 migrates it to schema 5; keep the old
   save and an older build around if you may need to roll back. A 0.2.4 save
   cannot be read again after it has been migrated to v5.
 
@@ -64,8 +66,10 @@ on import.
 |---|---|
 | Panel | The island capsule appears, opens the panel, and the tab bar/timer remain usable while scrolling. |
 | Companion | The panel scene, welcome page, capsule badge, and side-tab icon show the original whale Yunzhou; the scene keeps Xiaotai's role tag and adds no whale name tag. The capsule world line and new copy name Yunzhou, while the 24 existing discovery entries keep their original “traveler” wording. |
-| Wickholm Cape | With the Firefly Marsh route, 20 unique discoveries, the rare Firefly Marsh discovery “A Star in the Mud,” and 320 coins, buying the Wickholm Cape route opens the region page once. It shows the lighthouse scene, Yunzhou in the “Hail the Lamp” pose, the unlock story, and the keeper's status; after all eight discoveries it adds a completion page signed “— Yunzhou.” The eight discoveries show their postcard illustrations; the original 24 stay text-only. |
-| Mail | Before “The Keeper of the Lamp” is found there is no Mail tab or Axi name. After it, the tab order is Island, Journal, Mail, Statistics, Settings. Select a reply and send it explicitly; the waiting card has no countdown; a reply arrives after eight hours (use timestamped saves in an isolated fixture). After the fourth reply's wait the signed keepsake appears, and Correspondence and each letter's thread remain readable. Reset or import a save without the discovery and confirm the tab disappears and the panel returns to Island. |
+| Wickholm Cape | With the Firefly Marsh route, 20 unique discoveries, the rare Firefly Marsh discovery “A Star in the Mud,” and 320 coins, buying the Wickholm Cape route opens the region page once. It shows the lighthouse scene, Yunzhou in the “Hail the Lamp” pose, the unlock story, and the keeper's status; after all eight discoveries it adds a completion page signed “— Yunzhou.” The eight discoveries show their postcard illustrations; since 0.3.0 the original 24 also have postcards, so all 32 discoveries are illustrated. |
+| Scene atmosphere | Confirm the four seasonal scene layers and rain/snow/light render as a layered 560×260 family. Toggle “Scene atmosphere” off: the original island scene returns and no numbers change. In reduced motion, transitions calm while the subtle seasonal particles stay visible. |
+| Journal postcards | Confirm the journal and a settlement report show full-width postcards for discoveries; check at least one old-route (Edgewood/Windbell/Firefly) and one Wickholm card. All 32 discoveries should have art; repeated discoveries stay text rows and the original “traveler” copy is unchanged. |
+| Mail | Before “The Keeper of the Lamp” is found there is no Mail tab or Axi name. After it, the tab order is Island, Journal, Mail, Statistics, Settings. Select a reply and send it explicitly; the waiting card has no countdown; a reply arrives after eight hours (use timestamped saves in an isolated fixture). After the fourth reply's wait the signed keepsake appears, and Correspondence and each letter's thread remain readable. Reset or import a save without the discovery and confirm the tab disappears and the panel returns to Island. In 0.3.0, check Axi's 32 px portrait beside “From Axi” on a letter, the 56 px portrait and keepsake band above the keepsake heading, and the unchanged seal and postmark. |
 | Focus flow | Start a fixed session and a Flowtime session; pause, resume, end early, and finish a session; confirm the settlement card and journal/statistics update. |
 | Language | Switch between Chinese and English; no missing keys or untranslated key names appear in the panel, start sheet, or toasts. |
 | Ambient sound | Play and stop a track through the authenticated asset route; volume control works. |

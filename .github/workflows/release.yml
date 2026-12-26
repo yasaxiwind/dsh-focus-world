@@ -123,6 +123,7 @@ jobs:
             echo "- npm: https://www.npmjs.com/package/dsh-focus-world/v/${version}"
             echo "- DSH compatibility: \`${dsh_range}\` (verified with \`0.3.0-rc.4\`)"
             echo "- Save schema: version 5 — 0.2.4 (schema 3) and schema-4 Wickholm Cape preview builds cannot read schema-5 saves; export a save before rolling back."
+            echo "- 0.3.0 adds seasonal scene layers and weather, postcards for all 32 discoveries, and Axi's portrait plus keepsake band. No new destination, crop, setting, reward, or save field."
             echo "- Registry tarball: \`dsh-focus-world-${version}.tgz\` (SHA-256 \`${sha256}\`)"
             echo
             echo "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md) for changes."

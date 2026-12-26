@@ -75,7 +75,7 @@ const LEGACY_STATE_VERSION = 1
 const V2_STATE_VERSION = 2
 const V3_STATE_VERSION = 3
 const V4_STATE_VERSION = 4
-const APP_VERSION = '0.2.5'
+const APP_VERSION = '0.3.0'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 

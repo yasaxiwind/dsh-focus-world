@@ -884,8 +884,21 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(zhKeeper.title, '守灯的人')
   assert.equal(zhKeeper.art, 'discovery-wickholm-08.svg')
   assert.equal(zhKeeper.companionId, 'axi')
-  // 旧发现保持无 art；英文缺少 companions 时回退中文名字；art 不受界面语言影响。
-  assert.equal(en.discoveryById['near-forest-01'].art, undefined)
+  // 3C-02+3C-04+3C-05：近郊林径 8 + 风铃谷 8 + 萤火湿地 8 = 旧 24 全部有了 art。
+  // 英文缺少 companions 时回退中文名字；art 不受界面语言影响。
+  assert.equal(en.discoveryById['near-forest-01'].art, 'discovery-near-forest-01.svg')
+  assert.equal(en.discoveryById['windbell-valley-01'].art, 'discovery-windbell-valley-01.svg')
+  assert.equal(en.discoveryById['firefly-marsh-01'].art, 'discovery-firefly-marsh-01.svg')
+  for (let index = 1; index <= 8; index += 1) {
+    const windbellId = `windbell-valley-0${index}`
+    const windbellArt = `discovery-windbell-valley-0${index}.svg`
+    assert.equal(en.discoveryById[windbellId].art, windbellArt, `EN 风铃谷 art 应透传：${windbellId}`)
+    assert.equal(zh.discoveryById[windbellId].art, windbellArt, `ZH 风铃谷 art 应透传：${windbellId}`)
+    const fireflyId = `firefly-marsh-0${index}`
+    const fireflyArt = `discovery-firefly-marsh-0${index}.svg`
+    assert.equal(en.discoveryById[fireflyId].art, fireflyArt, `EN 萤火湿地 art 应透传：${fireflyId}`)
+    assert.equal(zh.discoveryById[fireflyId].art, fireflyArt, `ZH 萤火湿地 art 应透传：${fireflyId}`)
+  }
   const enNoCompanions = T.localizedContent({ content: { ...content, en: { ...EN_CONTENT, companions: undefined } } }, 'en')
   assert.equal(enNoCompanions.companions.axi.name, '阿汐')
   assert.equal(enNoCompanions.destinations['wickholm-cape'].art, 'region-wickholm-cape.svg')
@@ -900,10 +913,18 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(merged.isNew, true)
   assert.equal(merged.convertedGold, 0)
   const oldSaved = T.localizedDiscovery(en, { id: 'near-forest-01', title: 'x', text: 'y', rarity: 'common', isNew: true })
-  assert.equal(oldSaved.art, null)
+  assert.equal(oldSaved.art, 'discovery-near-forest-01.svg')
   assert.equal(oldSaved.companionId, null)
   assert.equal(oldSaved.title, EN_CONTENT.discoveries['near-forest-01'].title)
   assert.equal(oldSaved.rarity, 'common')
+  const windbellSaved = T.localizedDiscovery(en, { id: 'windbell-valley-01', title: 'x', text: 'y', rarity: 'common', isNew: true })
+  assert.equal(windbellSaved.art, 'discovery-windbell-valley-01.svg')
+  assert.equal(windbellSaved.companionId, null)
+  assert.equal(windbellSaved.title, EN_CONTENT.discoveries['windbell-valley-01'].title)
+  const fireflySaved = T.localizedDiscovery(en, { id: 'firefly-marsh-01', title: 'x', text: 'y', rarity: 'common', isNew: true })
+  assert.equal(fireflySaved.art, 'discovery-firefly-marsh-01.svg')
+  assert.equal(fireflySaved.companionId, null)
+  assert.equal(fireflySaved.title, EN_CONTENT.discoveries['firefly-marsh-01'].title)
   const inlineArt = T.localizedDiscovery({ discoveryById: {} }, { id: 'custom', title: 'T', text: 'X', art: 'discovery-wickholm-03.svg' })
   assert.equal(inlineArt.art, 'discovery-wickholm-03.svg')
   const badArt = T.localizedDiscovery({ discoveryById: { bad: { title: 'T', text: 'X', art: '../bad.svg', companionId: 'axi' } } }, { id: 'bad', title: 'T', text: 'X' })
@@ -912,15 +933,37 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(T.localizedDiscovery(en, null), null)
 })
 
-test('3A 数据（客户端消费）：旧 24 条无 art，新 8 条 art 名合法，区域场景 art 只在潮灯岬', () => {
+test('3A 数据（客户端消费）：3C-05 后旧 24 全部有 art（近郊/风铃谷/萤火各 8）且新 8 条 art 名合法', () => {
   assert.equal(DISCOVERIES.length, 32)
   const oldOnes = DISCOVERIES.filter(item => !String(item.id).startsWith('wickholm-cape-'))
   assert.equal(oldOnes.length, 24)
-  for (const item of oldOnes) {
-    assert.equal('art' in item, false, `旧发现不应有 art：${item.id}`)
-    assert.equal('companionId' in item, false, `旧发现不应有 companionId：${item.id}`)
-    assert.equal(T.validArtName(item.art), null)
+  const nearForestOnes = oldOnes.filter(item => item.destinationId === 'near-forest')
+  const windbellOnes = oldOnes.filter(item => item.destinationId === 'windbell-valley')
+  const fireflyOnes = oldOnes.filter(item => item.destinationId === 'firefly-marsh')
+  assert.deepEqual(nearForestOnes.map(item => item.id), Array.from({ length: 8 }, (_, index) => `near-forest-0${index + 1}`))
+  for (const item of nearForestOnes) {
+    assert.equal(item.art, `discovery-near-forest-${item.id.slice(-2)}.svg`, `近郊林径 art 应匹配编号：${item.id}`)
+    assert.equal(T.validArtName(item.art), item.art)
+    assert.equal('companionId' in item, false, `近郊林径不应有 companionId：${item.id}`)
   }
+  assert.deepEqual(windbellOnes.map(item => item.id), Array.from({ length: 8 }, (_, index) => `windbell-valley-0${index + 1}`))
+  for (const item of windbellOnes) {
+    assert.equal(item.art, `discovery-windbell-valley-${item.id.slice(-2)}.svg`, `风铃谷 art 应匹配编号：${item.id}`)
+    assert.equal(T.validArtName(item.art), item.art)
+    assert.equal('companionId' in item, false, `风铃谷不应有 companionId：${item.id}`)
+  }
+  assert.deepEqual(fireflyOnes.map(item => item.id), Array.from({ length: 8 }, (_, index) => `firefly-marsh-0${index + 1}`))
+  for (const item of fireflyOnes) {
+    assert.equal(item.art, `discovery-firefly-marsh-${item.id.slice(-2)}.svg`, `萤火湿地 art 应匹配编号：${item.id}`)
+    assert.equal(T.validArtName(item.art), item.art)
+    assert.equal('companionId' in item, false, `萤火湿地不应有 companionId：${item.id}`)
+  }
+  for (const item of oldOnes) {
+    assert.equal(typeof item.art, 'string', `旧 24 全部应有 art：${item.id}`)
+    assert.equal(T.validArtName(item.art), item.art)
+    assert.equal('companionId' in item, false, `旧发现不应有 companionId：${item.id}`)
+  }
+  assert.equal(oldOnes.filter(item => item.art).length, 24, '旧 24 应全部有 art')
   const newOnes = DISCOVERIES.filter(item => String(item.id).startsWith('wickholm-cape-'))
   assert.deepEqual(newOnes.map(item => item.id), Array.from({ length: 8 }, (_, index) => `wickholm-cape-0${index + 1}`))
   for (const item of newOnes) {
@@ -957,9 +1000,9 @@ test('3A 数据（客户端消费）：旧 24 条无 art，新 8 条 art 名合�
   }
 })
 
-test('3A DiscoveryCard：有 art 时先渲染全宽插画，旧 24 条保持无插画 DOM', () => {
+test('3A DiscoveryCard：有 art 时先渲染全宽插画；无 art 行/非法 art 保持无插画 DOM', () => {
   const zh = translateWith(T.zh)
-  const oldCard = TR.components.DiscoveryCard({ discovery: { id: 'near-forest-01', title: '卷起的蕨', text: '林径边的蕨芽还卷着。', rarity: 'common' }, t: zh })
+  const oldCard = TR.components.DiscoveryCard({ discovery: { id: 'legacy-common', title: '无图的发现', text: '一段旧文本。', rarity: 'common' }, t: zh })
   assert.equal(oldCard.type, 'div')
   assert.equal(oldCard.props.className, 'fw-discovery')
   const oldKids = childNodes(oldCard)
@@ -996,6 +1039,24 @@ test('3A DiscoveryCard：有 art 时先渲染全宽插画，旧 24 条保持无�
   })
   assert.equal(reportCard.props.className, 'fw-discovery is-report')
   assert.equal(childNodes(reportCard)[0].props.className, 'fw-discovery-art')
+  // 3C-02 的真实近郊林径卡通过同一个 DiscoveryCard art 槽加载。
+  const nearForestCard = TR.components.DiscoveryCard({ discovery: DISCOVERIES.find(item => item.id === 'near-forest-07'), t: zh })
+  assert.equal(childNodes(nearForestCard)[0].props.name, 'discovery-near-forest-07.svg')
+  assert.equal(nearForestCard.props.className, 'fw-discovery is-rare')
+  // 3C-04 的真实风铃谷卡也走同一个 art 槽（普通与稀有）。
+  const windbellCard = TR.components.DiscoveryCard({ discovery: DISCOVERIES.find(item => item.id === 'windbell-valley-07'), t: zh })
+  assert.equal(childNodes(windbellCard)[0].props.name, 'discovery-windbell-valley-07.svg')
+  assert.equal(windbellCard.props.className, 'fw-discovery is-rare')
+  const windbellCommon = TR.components.DiscoveryCard({ discovery: DISCOVERIES.find(item => item.id === 'windbell-valley-01'), t: zh })
+  assert.equal(childNodes(windbellCommon)[0].props.name, 'discovery-windbell-valley-01.svg')
+  assert.equal(windbellCommon.props.className, 'fw-discovery')
+  // 3C-05：萤火湿地普通/稀有卡也通过同一个 art 槽。
+  const fireflyRare = TR.components.DiscoveryCard({ discovery: DISCOVERIES.find(item => item.id === 'firefly-marsh-08'), t: zh })
+  assert.equal(childNodes(fireflyRare)[0].props.name, 'discovery-firefly-marsh-08.svg')
+  assert.equal(fireflyRare.props.className, 'fw-discovery is-rare')
+  const fireflyCommon = TR.components.DiscoveryCard({ discovery: DISCOVERIES.find(item => item.id === 'firefly-marsh-01'), t: zh })
+  assert.equal(childNodes(fireflyCommon)[0].props.name, 'discovery-firefly-marsh-01.svg')
+  assert.equal(fireflyCommon.props.className, 'fw-discovery')
 })
 
 test('3A RegionPageModal：场景/鲸鱼叠放、解锁叙事、守灯人行、完成纪念与发现列表', () => {
@@ -2258,7 +2319,7 @@ test('3B 邮局样式与资产：320 五页签收紧、奶油纸不反转、等�
     assert.ok(svg.includes('<svg'))
     assert.equal(/\b(script|foreignObject|onload|href=)/.test(svg), false)
   }
-  // The mail view only references the two approved decorative stationery assets.
+  // Mail keeps its frozen two mail-* stationery files; 3C-06 adds a separate portrait/band list.
   const friendsView = mailViewState({ friends: true, deliveredLetterIds: ['axi-1', 'axi-2', 'axi-3', 'axi-4'] })
   const mailTree = renderMailPanel({
     mailView: friendsView,
@@ -2271,13 +2332,105 @@ test('3B 邮局样式与资产：320 五页签收紧、奶油纸不反转、等�
   })
   const artNames = findMail(mailTree, node => typeof node.type === 'function' && node.type.name === 'Art').map(node => node.props.name)
   assert.ok(artNames.length > 0)
-  assert.equal(artNames.every(name => names.includes(name)), true)
-  assert.equal(artNames.join(','), 'mail-seal.svg')
+  assert.equal(artNames.every(name => names.includes(name) || T.mailArtAssets.includes(name)), true)
+  assert.equal(artNames.join(','), 'mail-seal.svg,letter-keepsake-band.svg,portrait-axi.svg')
   const letterArt = findMail(
     renderMailPanel({ mailView: mailViewState({ currentLetterId: 'axi-1', deliveredLetterIds: ['axi-1'] }) }),
     node => typeof node.type === 'function' && node.type.name === 'Art',
   ).map(node => node.props.name)
-  assert.equal(letterArt.join(','), 'mail-postmark.svg')
+  assert.equal(letterArt.join(','), 'mail-postmark.svg,portrait-axi.svg')
+})
+
+test('3C-06 Axi 小像与留页饰带：MAIL_ART 映射、四个发件人槽、留页饰带/小像、封蜡保持、无额外装饰', () => {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const letterIds = MAIL_LETTERS.map(letter => letter.id)
+  assert.deepEqual(JSON.parse(JSON.stringify(T.mailArtAssets)), ['portrait-axi.svg', 'letter-keepsake-band.svg'])
+  assert.deepEqual(JSON.parse(JSON.stringify(T.mailAssets)), ['mail-postmark.svg', 'mail-seal.svg'])
+  assert.equal(Object.isFrozen(T.mailArt), true)
+  assert.equal(Object.isFrozen(T.mailArtAssets), true)
+  assert.deepEqual(Object.keys(T.mailArt).sort(), [...letterIds, 'axi-keepsake'].sort())
+  for (const id of letterIds) {
+    assert.deepEqual({ ...T.mailArt[id] }, { portrait: 'portrait-axi.svg' })
+    assert.equal(Object.isFrozen(T.mailArt[id]), true)
+  }
+  assert.deepEqual({ ...T.mailArt['axi-keepsake'] }, { portrait: 'portrait-axi.svg', band: 'letter-keepsake-band.svg' })
+  assert.equal(Object.isFrozen(T.mailArt['axi-keepsake']), true)
+  assert.equal(JSON.stringify(T.mailArt).includes('mail-'), false, '新美术映射不应使用 mail-* 前缀')
+  assert.equal(JSON.stringify(T.mailArt).includes('stamp-cup'), false, 'G0 排除可选杯印')
+
+  // 四封完整信纸的发件人槽各有一枚 32px 小像；现有邮戳与发件人文案保留。
+  for (const [index, id] of letterIds.entries()) {
+    const tree = renderMailPanel({
+      mailView: mailViewState({ currentLetterId: id, deliveredLetterIds: letterIds.slice(0, index + 1) }),
+    })
+    assert.equal(findMail(tree, node => node.props && node.props['data-fw'] === 'mail-letter').length, 1, `${id} 应显示一张完整信纸`)
+    const portraits = findMail(tree, node => node.props && node.props.name === 'portrait-axi.svg')
+    assert.equal(portraits.length, 1, `${id} 应有且仅有一枚发件人小像`)
+    assert.equal(portraits[0].props.alt, '')
+    assert.equal(portraits[0].props['aria-hidden'], 'true')
+    assert.equal(portraits[0].props.width, 32)
+    assert.equal(portraits[0].props.height, 32)
+    assert.equal(portraits[0].props['data-fw'], 'mail-portrait-sender')
+    assert.equal(portraits[0].props.className, 'fw-mail-portrait fw-mail-sender-portrait')
+    assert.equal(findMail(tree, node => node.props && node.props.className === 'fw-mail-sender').length, 1)
+    assert.equal(findMail(tree, node => node.props && node.props.name === 'mail-postmark.svg').length, 1)
+    assert.equal(findMail(tree, node => node.props && node.props['data-fw'] === 'mail-from').length, 1)
+    assert.ok(textMail(tree).includes(translateWith(T.zh)('mailFromAxi')))
+  }
+
+  const replies = MAIL_LETTERS.map((letter, index) => ({ replyId: letter.replies[0].id, sentAt: index + 1 }))
+  const allView = mailViewState({ deliveredLetterIds: letterIds, friends: true })
+
+  // thread 仍是完整信纸：显示发件人小像，但没有回复表单。
+  const thread = renderMailPanel({ mailView: allView, replies, view: 'thread', threadId: 'axi-2' })
+  assert.equal(findMail(thread, node => node.props && node.props.name === 'portrait-axi.svg').length, 1)
+  assert.equal(findMail(thread, node => node.type === 'input' && node.props.type === 'radio').length, 0)
+  // archive 行只保留邮戳，不出现小像。
+  const archive = renderMailPanel({ mailView: allView, replies, view: 'archive' })
+  assert.equal(findMail(archive, node => node.props && node.props['data-fw'] === 'mail-archive-row').length, 4)
+  assert.equal(findMail(archive, node => node.props && node.props.name === 'portrait-axi.svg').length, 0)
+  assert.equal(findMail(archive, node => node.props && node.props.name === 'mail-postmark.svg').length, 4)
+
+  // 留页：封蜡保持，顶部恰一条饰带 + 一枚 56px 小像，顺序是 seal → band → portrait → eyebrow/title。
+  const keepTree = renderMailPanel({ mailView: allView, replies })
+  const keep = findMail(keepTree, node => node.props && node.props['data-fw'] === 'mail-keepsake')
+  assert.equal(keep.length, 1)
+  const keepArt = findMail(keepTree, node => typeof node.type === 'function' && node.type.name === 'Art').map(node => node.props.name)
+  assert.deepEqual(keepArt, ['mail-seal.svg', 'letter-keepsake-band.svg', 'portrait-axi.svg'])
+  const seal = findMail(keepTree, node => node.props && node.props.name === 'mail-seal.svg')
+  assert.equal(seal.length, 1)
+  assert.equal(seal[0].props.width, 50)
+  assert.equal(seal[0].props.height, 50)
+  assert.equal(seal[0].props['aria-hidden'], 'true')
+  const band = findMail(keepTree, node => node.props && node.props['data-fw'] === 'mail-keep-band')
+  assert.equal(band.length, 1)
+  assert.equal(band[0].props.name, 'letter-keepsake-band.svg')
+  assert.equal(band[0].props.width, 320)
+  assert.equal(band[0].props.height, 48)
+  assert.equal(band[0].props.alt, '')
+  assert.equal(band[0].props['aria-hidden'], 'true')
+  assert.equal(band[0].props.className, 'fw-mail-keep-band')
+  const keepPortrait = findMail(keepTree, node => node.props && node.props['data-fw'] === 'mail-portrait-keepsake')
+  assert.equal(keepPortrait.length, 1)
+  assert.equal(keepPortrait[0].props.name, 'portrait-axi.svg')
+  assert.equal(keepPortrait[0].props.width, 56)
+  assert.equal(keepPortrait[0].props.height, 56)
+  assert.equal(keepPortrait[0].props.alt, '')
+  assert.equal(keepPortrait[0].props['aria-hidden'], 'true')
+  assert.equal(keepPortrait[0].props.className, 'fw-mail-portrait fw-mail-keep-portrait')
+  assert.equal(findMail(keepTree, node => node.type === 'input' && node.props.type === 'radio').length, 0)
+  assert.equal(findMail(keepTree, node => node.props && node.props['data-fw'] === 'mail-keep-quote').length, 1)
+
+  // CSS 布局合同：发件人行居中 32px、留页饰带可收缩至 min(100%,320px)、小像 56px；奶油纸不反转、无新增动画。
+  assert.match(source, /\.fw-mail-sender \{ display: flex; align-items: center; gap: 7px; min-width: 0; \}/)
+  assert.match(source, /\.fw-mail-portrait \{ display: block; flex: none; object-fit: contain; \}/)
+  assert.match(source, /\.fw-mail-sender-portrait \{ width: 32px; height: 32px; \}/)
+  assert.match(source, /\.fw-mail-keep-band \{ display: block; width: min\(100%, 320px\); height: auto; margin: 0 auto 4px; \}/)
+  assert.match(source, /\.fw-mail-keep-portrait \{ width: 56px; height: 56px; margin: 0 auto 2px; \}/)
+  assert.match(source, /\.fw-mail-sheet \{[^}]*background: #fff8e8;/)
+  assert.match(source, /\.fw-mail-keep \{[^}]*background: #fff8e8;/)
+  assert.equal(source.includes('.fw-mail-portrait { animation'), false)
+  assert.equal(source.includes('.fw-mail-keep-band { animation'), false)
 })
 
 test('版本与模块标识：client.js VERSION 与包版本一致，模块 id 与包名一致', () => {
@@ -2606,4 +2759,387 @@ test('3B MailReplyForm 回归：旧信遗留的 selectedReplyId 不能让当前�
   radios[0].props.onChange()
   view = renderStatefulMailPanel(props)
   assert.equal(findMail(view, isSend, TH_MAIL_COMPONENTS)[0].props.disabled, false)
+})
+
+function recordedNodes(node, out = []) {
+  if (!node || typeof node !== 'object') return out
+  out.push(node)
+  for (const child of node.children || []) recordedNodes(child, out)
+  return out
+}
+
+test('3C-01 deriveSeasonWeather：四季边界、同日确定性与天气域（雨/雪不越季）', () => {
+  const seasonOfMonth = month => T.deriveSeasonWeather(new Date(2026, month, 15, 12, 0, 0)).season
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(seasonOfMonth),
+    ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'],
+  )
+  const boundaries = [
+    [new Date(2026, 1, 28, 23, 59, 59), 'winter'],
+    [new Date(2026, 2, 1, 0, 0, 0), 'spring'],
+    [new Date(2026, 4, 31, 23, 59, 59), 'spring'],
+    [new Date(2026, 5, 1, 0, 0, 0), 'summer'],
+    [new Date(2026, 7, 31, 23, 59, 59), 'summer'],
+    [new Date(2026, 8, 1, 0, 0, 0), 'autumn'],
+    [new Date(2026, 10, 30, 23, 59, 59), 'autumn'],
+    [new Date(2026, 11, 1, 0, 0, 0), 'winter'],
+  ]
+  for (const [date, expected] of boundaries) {
+    const first = T.deriveSeasonWeather(date)
+    const second = T.deriveSeasonWeather(new Date(date.getTime()))
+    assert.equal(first.season, expected, '季界应正确')
+    assert.deepEqual(first, second, '同日同分应确定性一致')
+    assert.match(first.dayKey, /^\d{4}-\d{2}-\d{2}$/)
+    assert.ok(['clear', 'rain', 'snow'].includes(first.weather))
+    if (first.weather === 'snow') assert.equal(first.season, 'winter', '雪只能出现在冬季')
+    if (first.weather === 'rain') assert.notEqual(first.season, 'winter', '冬季降水应为 snow')
+  }
+  const seen = new Set()
+  for (let day = 0; day < 366; day += 1) {
+    const info = T.deriveSeasonWeather(new Date(2026, 0, 1 + day, 12, 0, 0))
+    assert.ok(['clear', 'rain', 'snow'].includes(info.weather))
+    seen.add(info.weather)
+  }
+  assert.deepEqual([...seen].sort(), ['clear', 'rain', 'snow'])
+})
+
+test('3C-03 sceneLayerPlan：4 季 × 4 时段 × 3 天气 × enabled × lantern 的 layered/plain 精确合同', () => {
+  assert.deepEqual({ ...T.sceneBaseAssets }, {
+    spring: 'island-base-spring.svg',
+    summer: 'island-base-summer.svg',
+    autumn: 'island-base-autumn.svg',
+    winter: 'island-base-winter.svg',
+  })
+  assert.deepEqual({ ...T.sceneFeatureAssets }, {
+    spring: 'island-feature-spring.svg',
+    summer: 'island-feature-summer.svg',
+    autumn: 'island-feature-autumn.svg',
+    winter: 'island-feature-winter.svg',
+  })
+  assert.deepEqual({ ...T.sceneWeatherAssets }, { rain: 'island-weather-rain.svg', snow: 'island-weather-snow.svg' })
+  assert.deepEqual({ ...T.sceneLightAssets }, {
+    morning: 'island-light-morning.svg',
+    afternoon: 'island-light-afternoon.svg',
+    dusk: 'island-light-dusk.svg',
+    night: 'island-light-night.svg',
+  })
+  assert.deepEqual({ ...T.sceneGlowAssets }, { lights: 'island-glow-lights.svg', lantern: 'island-glow-lantern.svg' })
+  const seasons = ['spring', 'summer', 'autumn', 'winter']
+  const weathers = ['clear', 'rain', 'snow']
+  const times = ['morning', 'afternoon', 'dusk', 'night']
+  for (const season of seasons) {
+    for (const weather of weathers) {
+      for (const time of times) {
+        for (const enabled of [false, true]) {
+          for (const lanternOwned of [false, true]) {
+            const plan = T.sceneLayerPlan({ season, weather, time, enabled, lanternOwned })
+            const active = enabled === true
+            const dark = time === 'dusk' || time === 'night'
+            assert.equal(plan.mode, active ? 'layered' : 'plain')
+            assert.equal(plan.season, season)
+            assert.equal(plan.weather, weather)
+            assert.equal(plan.time, time)
+            assert.equal(plan.base, active ? T.sceneBaseAssets[season] : 'island.svg')
+            assert.equal(plan.feature, active ? T.sceneFeatureAssets[season] : null)
+            assert.equal(plan.light, active ? T.sceneLightAssets[time] : null)
+            assert.equal(plan.weatherOverlay, active && weather !== 'clear' ? T.sceneWeatherAssets[weather] : null)
+            assert.equal(plan.glowLights, active && dark ? T.sceneGlowAssets.lights : null)
+            assert.equal(plan.glowLantern, active && dark && lanternOwned ? T.sceneGlowAssets.lantern : null)
+            assert.equal(plan.seasonTint, false, 'layered/plain 都不挂旧 season-tint')
+            assert.equal(plan.timeTint, false, 'layered/plain 都不挂旧 time-tint')
+            assert.equal(plan.fallback, active ? 'legacy' : null)
+            const mounted = [plan.base, plan.feature, plan.light, plan.weatherOverlay, plan.glowLights, plan.glowLantern].filter(Boolean)
+            if (active) {
+              assert.ok(mounted.length >= 3 && mounted.length <= 6, `最多 6 个活动层、最少 3 个：${mounted.length}`)
+              assert.equal(mounted.includes('island.svg'), false, 'layered 不得混入 legacy island.svg')
+              assert.equal(new Set(mounted).size, mounted.length, '同一层不得重复挂载')
+              if (weather === 'clear' && !dark) assert.equal(mounted.length, 3, '晴天白天只有 base+feature+light')
+              if (weather === 'clear' && dark && lanternOwned) assert.equal(mounted.length, 5, '夜间晴天拥灯 = base+feature+light+2 glow')
+              if (weather !== 'clear' && dark && lanternOwned) assert.equal(mounted.length, 6, '夜间雨雪拥灯 = 6 个活动层上限')
+              if (weather !== 'clear' && !dark) assert.equal(mounted.length, 4, '白天雨雪 = base+feature+light+weather')
+            } else {
+              assert.deepEqual(mounted, ['island.svg'], 'sceneEffects=false 只留原版 island.svg')
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.equal(T.sceneLayerPlan().mode, 'plain', 'enabled 缺省为 plain（只有严格 true 才启用 layered）')
+  for (const enabled of [1, 'true', null, {}, false]) {
+    const plan = T.sceneLayerPlan({ time: 'night', season: 'winter', weather: 'snow', enabled })
+    assert.equal(plan.mode, 'plain', `enabled 非严格 true 应为 plain：${String(enabled)}`)
+    assert.equal(plan.base, 'island.svg')
+    assert.equal(plan.weatherOverlay, null)
+  }
+  for (const lanternOwned of [1, 'true', null, {}, false]) {
+    assert.equal(
+      T.sceneLayerPlan({ time: 'night', enabled: true, lanternOwned }).glowLantern,
+      null,
+      `lanternOwned 非严格 true 不应亮灯笼：${String(lanternOwned)}`,
+    )
+  }
+  const unknown = T.sceneLayerPlan({ season: 'bogus', weather: 'bogus', time: 'bogus', enabled: true, lanternOwned: false })
+  assert.equal(unknown.mode, 'layered')
+  assert.equal(unknown.season, 'spring')
+  assert.equal(unknown.weather, 'clear')
+  assert.equal(unknown.time, 'afternoon')
+  assert.equal(unknown.base, 'island-base-spring.svg')
+  assert.equal(unknown.feature, 'island-feature-spring.svg')
+  assert.equal(unknown.light, 'island-light-afternoon.svg')
+  assert.equal(unknown.weatherOverlay, null)
+  assert.equal(unknown.glowLights, null)
+  assert.equal(unknown.glowLantern, null)
+  assert.equal(unknown.seasonTint, false)
+  assert.equal(unknown.timeTint, false)
+  assert.equal(unknown.fallback, 'legacy')
+})
+
+test('3C-03 seasonEffectsHint：C2+C3 终稿逐字（不再说季节色调/seasonal tint/plain scene）', () => {
+  assert.equal(
+    T.zh.seasonEffectsHint,
+    '根据本机日期与时间，为小岛换上四季景色、晨/午/昏/夜的光线与少量天气和季节细节；纯装饰，不影响任何数值。关闭后回到原来的小岛。',
+  )
+  assert.equal(
+    T.en.seasonEffectsHint,
+    'Dresses the island in seasonal scenery, morning/afternoon/dusk/night light, and a little weather and seasonal detail — all from your local date and time. Decorative only — it never changes any numbers. Turn it off for the original island.',
+  )
+  assert.doesNotMatch(T.zh.seasonEffectsHint, /季节色调|天气粒子|关闭后场景保持原样/)
+  assert.doesNotMatch(T.en.seasonEffectsHint, /seasonal tint|weather particles|plain scene/i)
+})
+
+test('3C-03 粒子可读性守卫：少量小精灵、31% 以下、overflow hidden，禁止回退到整幅大 tile', () => {
+  const src = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  assert.match(src, /\.fw-particles \{\s*position: absolute;\s*inset: 31% 0 0 0;[\s\S]*?overflow: hidden;/)
+  assert.match(src, /\.fw-particle \{[\s\S]*?background-image: var\(--fw-particle-sprite\);[\s\S]*?background-size: contain;/)
+  assert.match(src, /\.fw-art-stack \.fw-particles \{ z-index: 5; \}/)
+  assert.match(src, /spring: \{ count: 8, min: 11, max: 15, duration: 18, seed: 3 \}/)
+  assert.match(src, /summer: \{ count: 7, min: 8, max: 11, duration: 22, seed: 5 \}/)
+  assert.match(src, /autumn: \{ count: 8, min: 11, max: 15, duration: 15, seed: 7 \}/)
+  assert.match(src, /winter: \{ count: 9, min: 10, max: 14, duration: 26, seed: 11 \}/)
+  assert.match(src, /particleDots\(9, 8, 12, 13\)/, '雨粒子也应是少量小精灵')
+  assert.match(src, /inset: 31% 0 0 0/)
+  assert.match(src, /@keyframes fw-particle-fall/)
+  assert.doesNotMatch(src, /fw-tile-|--fw-tile/, '旧的整幅 background-position tile 不得回归')
+})
+
+test('3C-03 SeasonLayer：layered 栈/顺序、base+feature+light+条件 glow/weather、无 tints；雨藏飞季粒子、冬雪只一套雪粒子', () => {
+  const t = translateWith(T.zh)
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+    for (const weather of ['clear', 'rain', 'snow']) {
+      for (const time of ['morning', 'afternoon', 'dusk', 'night']) {
+        for (const lanternOwned of [false, true]) {
+          HOOK_RUNTIME.reset()
+          const plan = T.sceneLayerPlan({ season, weather, time, enabled: true, lanternOwned })
+          const tree = HOOK_RUNTIME.render(TH.components.SeasonLayer, {
+            plan,
+            seasonInfo: { season, weather },
+            timeOfDay: time,
+            t,
+          })
+          assert.equal(tree.type, 'div')
+          assert.equal(tree.props.className, 'fw-art-stack')
+          assert.equal(tree.props['data-fw'], 'art-stack')
+          assert.equal(tree.props['aria-hidden'], 'true')
+          const nodes = recordedNodes(tree)
+          const names = nodes.map(node => node.props && node.props.name).filter(Boolean)
+          const dark = time === 'dusk' || time === 'night'
+          const expectedNames = [
+            T.sceneBaseAssets[season],
+            T.sceneFeatureAssets[season],
+            T.sceneLightAssets[time],
+            ...(dark ? [T.sceneGlowAssets.lights] : []),
+            ...(dark && lanternOwned ? [T.sceneGlowAssets.lantern] : []),
+            ...(weather !== 'clear' ? [T.sceneWeatherAssets[weather]] : []),
+          ]
+          assert.deepEqual(names, expectedNames, '栈内顺序：base → feature → light → glows → weather')
+          assert.ok(names.length >= 3 && names.length <= 6, '最多 6 张活动图片、最少 3 张')
+          assert.equal(nodes.some(node => node.props && (node.props['data-fw'] === 'time-tint' || node.props['data-fw'] === 'season-tint')), false, 'layered 不得挂旧 tints')
+          const artNodes = nodes.filter(node => node.props && typeof node.props.name === 'string')
+          for (const artNode of artNodes) assert.equal(artNode.props.alt, '', '场景层图片必须 alt=""')
+          const baseNode = nodes.find(node => node.props && node.props['data-fw'] === 'art-base')
+          assert.ok(baseNode && baseNode.props.name === T.sceneBaseAssets[season])
+          assert.equal(baseNode.props.className, 'fw-scene-img fw-art-base')
+          assert.equal(typeof baseNode.props.onError, 'function', 'base 失败必须能触发原子回退')
+          const featureNode = nodes.find(node => node.props && node.props['data-fw'] === 'art-feature')
+          assert.ok(featureNode && featureNode.props.name === T.sceneFeatureAssets[season])
+          assert.match(featureNode.props.className, /\bfw-art-layer\b.*\bfw-art-feature\b/)
+          assert.equal(featureNode.props.onError, undefined, 'feature 失败只由 Art 默认隐藏该层，不得触发原子回退')
+          const lightNode = nodes.find(node => node.props && node.props['data-fw'] === 'art-light')
+          assert.ok(lightNode && lightNode.props.name === T.sceneLightAssets[time])
+          assert.match(lightNode.props.className, new RegExp(`\\bfw-art-light\\b.*\\bis-${time}\\b`))
+          assert.equal(lightNode.props['data-time'], time)
+          assert.equal(typeof lightNode.props.onError, 'function', 'light 失败必须能触发原子回退')
+          const glowNodes = nodes.filter(node => node.props && String(node.props.className || '').includes('fw-art-glow'))
+          assert.equal(glowNodes.length, dark ? (lanternOwned ? 2 : 1) : 0)
+          for (const glow of glowNodes) assert.equal(glow.props.onError, undefined, 'glow 失败只丢该层，不得触发原子回退')
+          const weatherNode = nodes.find(node => node.props && node.props['data-fw'] === 'art-weather')
+          if (weather === 'clear') {
+            assert.equal(weatherNode, undefined, '晴天不得挂静态天气层')
+          } else {
+            assert.ok(weatherNode && weatherNode.props.name === T.sceneWeatherAssets[weather])
+            assert.match(weatherNode.props.className, new RegExp(`\\bfw-art-weather\\b.*\\bis-${weather}\\b`))
+            assert.equal(weatherNode.props['data-weather'], weather)
+            assert.equal(weatherNode.props.onError, undefined, 'weather 失败只丢该层，不得触发原子回退')
+          }
+          const particles = tree.children.find(child => child && child.type && child.type.name === 'SceneParticles')
+          assert.ok(particles, 'layered 栈保留既有粒子包装')
+          const particleNodes = recordedNodes(particles.type(particles.props))
+          const particleFws = particleNodes.map(node => node.props && node.props['data-fw']).filter(Boolean).sort()
+          const expectedParticles = weather === 'rain'
+            ? ['weather-overlay']
+            : (season === 'winter' && weather === 'clear' ? [] : ['season-overlay'])
+          assert.deepEqual(particleFws, expectedParticles, '雨天只留雨粒子；冬雪只有一套雪粒子；冬晴无飞雪粒子')
+          if (expectedParticles.includes('weather-overlay')) {
+            const weatherParticle = particleNodes.find(node => node.props && node.props['data-fw'] === 'weather-overlay')
+            assert.match(String(weatherParticle.props.style['--fw-particle-sprite']), /weather-rain\.svg/, '雨天粒子必须用既有 weather-rain.svg sprite')
+            assert.equal(weatherParticle.children.length, 9, '雨天只保留 9 个小雨滴，不再铺满整幅大 tile')
+            assert.ok(weatherParticle.children.every(child => child.props.className === 'fw-particle' && child.type === 'span'))
+          }
+          if (expectedParticles.includes('season-overlay')) {
+            const seasonParticle = particleNodes.find(node => node.props && node.props['data-fw'] === 'season-overlay')
+            const seasonSprite = {
+              spring: 'season-petal.svg', summer: 'season-firefly.svg', autumn: 'season-leaf.svg', winter: 'season-snow.svg',
+            }[season]
+            assert.match(String(seasonParticle.props.style['--fw-particle-sprite']), new RegExp(seasonSprite.replace('.', '\\.')), '季节粒子必须用对应的单粒子 sprite')
+            if (season === 'winter') assert.match(String(seasonParticle.props.style['--fw-particle-sprite']), /season-snow\.svg/, '冬雪只有 season-snow.svg 这一套雪粒子')
+            const expectedCount = { spring: 8, summer: 7, autumn: 8, winter: 9 }[season]
+            assert.equal(seasonParticle.children.length, expectedCount, '季节粒子应为少量手摆位小精灵，避免整幅大 tile 盖住底图')
+            assert.ok(seasonParticle.children.every(child => child.props.className === 'fw-particle' && child.type === 'span'))
+          }
+        }
+      }
+    }
+  }
+  HOOK_RUNTIME.reset()
+  assert.equal(HOOK_RUNTIME.render(TH.components.SeasonLayer, { plan: T.sceneLayerPlan({ enabled: false }), t }), null)
+  HOOK_RUNTIME.reset()
+})
+
+test('3C-03 SeasonLayer：base/light 失败原子回退 legacy（无新层、双旧色调、粒子保留）；换 plan key 重试 layered', () => {
+  const t = translateWith(T.zh)
+  const winterProps = {
+    plan: T.sceneLayerPlan({ season: 'winter', weather: 'snow', time: 'night', enabled: true, lanternOwned: true }),
+    seasonInfo: { season: 'winter', weather: 'snow' },
+    timeOfDay: 'night',
+    t,
+  }
+  HOOK_RUNTIME.reset()
+  const live = HOOK_RUNTIME.render(TH.components.SeasonLayer, winterProps)
+  assert.deepEqual(
+    recordedNodes(live).map(node => node.props && node.props.name).filter(Boolean),
+    ['island-base-winter.svg', 'island-feature-winter.svg', 'island-light-night.svg', 'island-glow-lights.svg', 'island-glow-lantern.svg', 'island-weather-snow.svg'],
+    '冬夜雪 + 拥灯应有 6 张活动图片',
+  )
+  const lightNode = recordedNodes(live).find(node => node.props && node.props['data-fw'] === 'art-light')
+  lightNode.props.onError()
+  const fallback = HOOK_RUNTIME.render(TH.components.SeasonLayer, winterProps)
+  const fallbackNodes = recordedNodes(fallback)
+  assert.equal(fallbackNodes.some(node => node.props && node.props['data-fw'] === 'art-stack'), false)
+  for (const fw of ['art-base', 'art-feature', 'art-light', 'art-weather', 'art-glow-lights', 'art-glow-lantern']) {
+    assert.equal(fallbackNodes.some(node => node.props && node.props['data-fw'] === fw), false, `legacy fallback 不应挂新层：${fw}`)
+  }
+  assert.equal(fallbackNodes.some(node => node.props && node.props.name === 'island.svg'), true)
+  const seasonTint = fallbackNodes.find(node => node.props && node.props['data-fw'] === 'season-tint')
+  assert.ok(seasonTint)
+  assert.match(seasonTint.props.className, /\bis-winter\b/)
+  assert.match(seasonTint.props.className, /\bis-snow\b/)
+  const timeTint = fallbackNodes.find(node => node.props && node.props['data-fw'] === 'time-tint')
+  assert.ok(timeTint)
+  assert.match(timeTint.props.className, /\bis-night\b/)
+  const fallbackParticles = fallback.children.find(child => child && child.type && child.type.name === 'SceneParticles')
+  assert.ok(fallbackParticles)
+  assert.deepEqual(
+    recordedNodes(fallbackParticles.type(fallbackParticles.props)).map(node => node.props && node.props['data-fw']).filter(Boolean),
+    ['season-overlay'],
+    'legacy 冬夜雪保留一套雪粒子',
+  )
+  // 同 key 再 render 仍是 legacy（无重试循环）。
+  const fallbackAgain = HOOK_RUNTIME.render(TH.components.SeasonLayer, winterProps)
+  assert.equal(recordedNodes(fallbackAgain).some(node => node.props && node.props['data-fw'] === 'art-stack'), false)
+
+  // 换 plan key（春晨晴）重新尝试 layered，不挂旧色 tint。
+  const springPlan = T.sceneLayerPlan({ season: 'spring', weather: 'clear', time: 'morning', enabled: true, lanternOwned: true })
+  const retry = HOOK_RUNTIME.render(TH.components.SeasonLayer, {
+    ...winterProps,
+    plan: springPlan,
+    seasonInfo: { season: 'spring', weather: 'clear' },
+    timeOfDay: 'morning',
+  })
+  assert.equal(retry.type, 'div')
+  assert.equal(retry.props.className, 'fw-art-stack')
+  assert.deepEqual(
+    recordedNodes(retry).map(node => node.props && node.props.name).filter(Boolean),
+    ['island-base-spring.svg', 'island-feature-spring.svg', 'island-light-morning.svg'],
+    '春晨晴即使拥灯也不得挂 glow',
+  )
+
+  // base 失败同样原子回退；同 key 保持 legacy；再换 key 重试。
+  HOOK_RUNTIME.reset()
+  const springLive = HOOK_RUNTIME.render(TH.components.SeasonLayer, {
+    ...winterProps,
+    plan: springPlan,
+    seasonInfo: { season: 'spring', weather: 'clear' },
+    timeOfDay: 'morning',
+  })
+  const baseNode = recordedNodes(springLive).find(node => node.props && node.props['data-fw'] === 'art-base')
+  assert.ok(baseNode && typeof baseNode.props.onError === 'function')
+  baseNode.props.onError()
+  const springFallback = HOOK_RUNTIME.render(TH.components.SeasonLayer, {
+    ...winterProps,
+    plan: springPlan,
+    seasonInfo: { season: 'spring', weather: 'clear' },
+    timeOfDay: 'morning',
+  })
+  const springFallbackNodes = recordedNodes(springFallback)
+  assert.equal(springFallbackNodes.some(node => node.props && node.props['data-fw'] === 'art-stack'), false)
+  assert.equal(springFallbackNodes.some(node => node.props && node.props.name === 'island.svg'), true)
+  const springSeasonTint = springFallbackNodes.find(node => node.props && node.props['data-fw'] === 'season-tint')
+  const springTimeTint = springFallbackNodes.find(node => node.props && node.props['data-fw'] === 'time-tint')
+  assert.match(springSeasonTint.props.className, /\bis-spring\b/)
+  assert.match(springTimeTint.props.className, /\bis-morning\b/)
+  assert.equal(springFallbackNodes.some(node => node.props && node.props['data-fw'] === 'art-feature'), false)
+  const springParticles = springFallback.children.find(child => child && child.type && child.type.name === 'SceneParticles')
+  assert.deepEqual(
+    recordedNodes(springParticles.type(springParticles.props)).map(node => node.props && node.props['data-fw']).filter(Boolean),
+    ['season-overlay'],
+  )
+  const afternoonPlan = T.sceneLayerPlan({ season: 'summer', weather: 'rain', time: 'afternoon', enabled: true, lanternOwned: false })
+  const summerRetry = HOOK_RUNTIME.render(TH.components.SeasonLayer, {
+    ...winterProps,
+    plan: afternoonPlan,
+    seasonInfo: { season: 'summer', weather: 'rain' },
+    timeOfDay: 'afternoon',
+  })
+  assert.equal(summerRetry.type, 'div')
+  assert.equal(summerRetry.props.className, 'fw-art-stack')
+  assert.deepEqual(
+    recordedNodes(summerRetry).map(node => node.props && node.props.name).filter(Boolean),
+    ['island-base-summer.svg', 'island-feature-summer.svg', 'island-light-afternoon.svg', 'island-weather-rain.svg'],
+  )
+
+  // legacy fallback 遇雨：旧色 tint 保留，但飞行季节粒子仍须隐藏，只留雨粒子。
+  HOOK_RUNTIME.reset()
+  const rainFallbackProps = {
+    plan: T.sceneLayerPlan({ season: 'autumn', weather: 'rain', time: 'afternoon', enabled: true, lanternOwned: false }),
+    seasonInfo: { season: 'autumn', weather: 'rain' },
+    timeOfDay: 'afternoon',
+    t,
+  }
+  const rainLive = HOOK_RUNTIME.render(TH.components.SeasonLayer, rainFallbackProps)
+  const rainLightNode = recordedNodes(rainLive).find(node => node.props && node.props['data-fw'] === 'art-light')
+  rainLightNode.props.onError()
+  const rainFallback = HOOK_RUNTIME.render(TH.components.SeasonLayer, rainFallbackProps)
+  const rainFallbackNodes = recordedNodes(rainFallback)
+  assert.equal(rainFallbackNodes.some(node => node.props && node.props['data-fw'] === 'art-stack'), false)
+  assert.equal(rainFallbackNodes.some(node => node.props && node.props.name === 'island.svg'), true)
+  assert.match(rainFallbackNodes.find(node => node.props && node.props['data-fw'] === 'season-tint').props.className, /\bis-rain\b/)
+  const rainFallbackParticles = rainFallback.children.find(child => child && child.type && child.type.name === 'SceneParticles')
+  const rainFallbackParticleNodes = recordedNodes(rainFallbackParticles.type(rainFallbackParticles.props))
+  assert.deepEqual(
+    rainFallbackParticleNodes.map(node => node.props && node.props['data-fw']).filter(Boolean),
+    ['weather-overlay'],
+    'legacy 雨天也只留雨粒子，不能再飘花瓣',
+  )
+  HOOK_RUNTIME.reset()
 })

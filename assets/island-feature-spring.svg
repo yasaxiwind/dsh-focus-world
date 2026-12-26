@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260" role="img" aria-label="春日花信：左侧大树与小树的粉色花簇、草甸花瓣与奶油金三叶草点缀">
+<defs>
+<g id="bl"><rect x="-3" y="-9" width="6" height="8"/><rect x="-3" y="1" width="6" height="8"/><rect x="-9" y="-3" width="8" height="6"/><rect x="1" y="-3" width="8" height="6"/><rect x="-5" y="-7" width="3" height="3" fill="#FBE2E0"/><rect x="-7" y="-3" width="3" height="3" fill="#FBE2E0"/><rect x="-3" y="-3" width="6" height="6" fill="#F2D084"/><rect x="-3" y="-3" width="2" height="2" fill="#FFF8E8"/></g>
+<g id="bs"><rect x="-2" y="-6" width="4" height="5" fill="#F4C3CA"/><rect x="-2" y="1" width="4" height="5" fill="#F4C3CA"/><rect x="-6" y="-2" width="5" height="4" fill="#F4C3CA"/><rect x="1" y="-2" width="5" height="4" fill="#F4C3CA"/><rect x="-4" y="-4" width="2" height="2" fill="#FBE2E0"/><rect x="-2" y="-2" width="4" height="4" fill="#F2D084"/></g>
+<g id="bc"><use href="#bl" fill="#F4C3CA"/><use href="#bs" transform="translate(9 7)"/><use href="#bs" transform="translate(-10 5)scale(.8)"/><circle cx="11" cy="-6" r="2.4" fill="#FBE2E0"/><circle cx="-5" cy="11" r="2.2" fill="#F4C3CA"/><circle cx="5" cy="-10" r="1.8" fill="#F2D084"/></g>
+<g id="p"><path d="M-4 0l2-2h4l1 2-2 2h-4z" fill="#F5C7CD"/><rect x="-2" y="-1" width="3" height="1" fill="#FBE2E0"/></g>
+<g id="cv"><circle cx="-2.5" cy="-2" r="2.6"/><circle cx="2.5" cy="-2" r="2.6"/><circle cx="0" cy="2.4" r="2.6"/><rect x="-.7" y="4" width="1.4" height="3"/><circle cx="0" cy="0" r="1.5" fill="#F2D084"/></g>
+</defs>
+<g fill="#F4C3CA">
+<use href="#bc" transform="translate(119 105)"/>
+<use href="#bc" transform="translate(137 99)scale(.92)"/>
+<use href="#bc" transform="translate(155 112)scale(.95)"/>
+<use href="#bc" transform="translate(110 124)scale(.82)"/>
+<use href="#bc" transform="translate(130 119)scale(.85)"/>
+<use href="#bc" transform="translate(149 127)scale(.9)"/>
+<use href="#bc" transform="translate(163 132)scale(.7)"/>
+<use href="#bc" transform="translate(212 113)scale(.72)"/>
+<use href="#bc" transform="translate(229 112)scale(.72)"/>
+<use href="#bc" transform="translate(218 127)scale(.72)"/>
+<use href="#bs" transform="translate(112 101)"/>
+<use href="#bs" transform="translate(146 111)scale(.8)"/>
+<use href="#bs" transform="translate(166 121)scale(.7)"/>
+<use href="#bs" transform="translate(127 141)scale(.7)"/>
+</g>
+<g fill="#F5C7CD">
+<use href="#p" transform="translate(129 155)rotate(25)"/>
+<use href="#p" transform="translate(141 161)rotate(-30)"/>
+<use href="#p" transform="translate(160 177)rotate(40)"/>
+<use href="#p" transform="translate(170 158)rotate(-20)"/>
+<use href="#p" transform="translate(179 169)rotate(-45)"/>
+<use href="#p" transform="translate(201 160)rotate(35)"/>
+<use href="#p" transform="translate(214 170)rotate(-15)"/>
+<use href="#p" transform="translate(228 162)rotate(60)"/>
+<use href="#p" transform="translate(244 174)rotate(-30)"/>
+<use href="#p" transform="translate(318 168)rotate(45)"/>
+</g>
+<g fill="#FFF8E8">
+<use href="#cv" transform="translate(166 162)"/>
+<use href="#cv" transform="translate(173 158)scale(.8)"/>
+<use href="#cv" transform="translate(204 158)"/>
+<use href="#cv" transform="translate(215 175)"/>
+<use href="#cv" transform="translate(233 161)"/>
+<use href="#cv" transform="translate(248 168)"/>
+<use href="#cv" transform="translate(264 158)"/>
+<use href="#cv" transform="translate(277 177)"/>
+<use href="#cv" transform="translate(299 165)"/>
+<use href="#cv" transform="translate(309 179)"/>
+<use href="#cv" transform="translate(331 164)"/>
+<use href="#cv" transform="translate(340 170)scale(.8)"/>
+</g>
+<path fill="#FFF8E8" d="M158 165h3v3h-3zM179 165h3v3h-3zM209 163h3v3h-3zM242 175h3v3h-3zM259 162h3v3h-3zM293 171h3v3h-3zM303 156h3v3h-3zM347 164h3v3h-3z"/>
+<path fill="#F2D084" d="M162 172h3v3h-3zM187 156h3v3h-3zM246 161h3v3h-3zM281 165h3v3h-3zM325 176h3v3h-3z"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260" role="img" aria-label="细雨：稀疏的斜向雨丝与草地、屋檐上的小水花">
+<g fill="none" stroke="#8CB2C5" stroke-width="2.2" stroke-linecap="round">
+<path d="M150 72 144 90M216 64 209 84M286 88 278 112M338 66 331 85M110 118 104 136M188 116 180 140M252 132 245 152M320 118 314 136M352 150 345 170M140 138 134 152M490 92 484 110M512 140 505 160M498 168 492 186M168 104 162 122M268 70 262 88M418 118 412 136M486 62 480 80"/>
+</g>
+<g fill="none" stroke="#D7EAF0" stroke-width="2" stroke-linecap="round">
+<path d="M172 70 166 88M246 86 240 104M372 98 366 116M404 88 397 108M432 100 426 118M300 134 294 152M240 164 234 180M470 146 464 164"/>
+</g>
+<g fill="none" stroke="#5F859B" stroke-width="2.2" stroke-linecap="round">
+<path d="M118 72 112 90M312 74 306 92M232 114 225 134M364 134 357 154M144 160 139 174M210 172 204 188M330 178 324 194M506 116 500 134M478 180 472 196"/>
+</g>
+<g fill="none" stroke="#D7EAF0" stroke-width="1.5" stroke-linecap="round">
+<path d="M196 178c4-1 8-1 12 0M194 175l-3-3M210 175l3-3"/>
+<path d="M280 190c4-1 8-1 12 0M278 187l-3-3M294 187l3-3"/>
+<path d="M352 172c3-1 6-1 9 0M350 170l-2-2M363 170l2-2"/>
+<path d="M446 190c3-1 6-1 9 0M444 188l-2-2M457 188l2-2"/>
+</g>
+<g fill="none" stroke="#8CB2C5" stroke-width="1.4">
+<ellipse cx="168" cy="168" rx="7" ry="2.4"/>
+<ellipse cx="242" cy="186" rx="6" ry="2"/>
+<ellipse cx="310" cy="176" rx="7" ry="2.4"/>
+<ellipse cx="384" cy="188" rx="6" ry="2"/>
+<ellipse cx="428" cy="170" rx="5" ry="1.8"/>
+</g>
+</svg>

@@ -1841,11 +1841,36 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
     DISCOVERIES.filter(item => item.destinationId === 'wickholm-cape').map(item => item.title),
     ['雾里的灯', '潮水写的台阶', '朝着海的邮筒', '第二只杯子', '没有地址的信', '灯里的黄昏', '守灯日志', '守灯的人'],
   )
-  // 旧 24 条保持无 art、无 companionId
+  // 旧 24 条：3C-02+3C-04+3C-05 后近郊林径 8 + 风铃谷 8 + 萤火湿地 8 全部有 art（24/24）；
+  // 所有旧发现都没有 companionId，总数/正文冻结不变。
   const oldDiscoveries = DISCOVERIES.filter(item => item.destinationId !== 'wickholm-cape')
   assert.equal(oldDiscoveries.length, 24)
+  const nearForestDiscoveries = oldDiscoveries.filter(item => item.destinationId === 'near-forest')
+  const windbellDiscoveries = oldDiscoveries.filter(item => item.destinationId === 'windbell-valley')
+  const fireflyDiscoveries = oldDiscoveries.filter(item => item.destinationId === 'firefly-marsh')
+  assert.equal(nearForestDiscoveries.length, 8)
+  assert.equal(windbellDiscoveries.length, 8)
+  assert.equal(fireflyDiscoveries.length, 8)
+  assert.deepEqual(
+    nearForestDiscoveries.map(item => item.art),
+    Array.from({ length: 8 }, (_, index) => `discovery-near-forest-0${index + 1}.svg`),
+  )
+  assert.deepEqual(
+    windbellDiscoveries.map(item => item.art),
+    Array.from({ length: 8 }, (_, index) => `discovery-windbell-valley-0${index + 1}.svg`),
+  )
+  assert.deepEqual(
+    fireflyDiscoveries.map(item => item.art),
+    Array.from({ length: 8 }, (_, index) => `discovery-firefly-marsh-0${index + 1}.svg`),
+  )
   for (const discovery of oldDiscoveries) {
-    assert.equal(Object.hasOwn(discovery, 'art'), false, `旧发现 ${discovery.id} 不应有 art`)
+    if (discovery.destinationId === 'near-forest') {
+      assert.equal(discovery.art, `discovery-near-forest-${discovery.id.slice(-2)}.svg`, `近郊林径 art 应匹配编号：${discovery.id}`)
+    } else if (discovery.destinationId === 'windbell-valley') {
+      assert.equal(discovery.art, `discovery-windbell-valley-${discovery.id.slice(-2)}.svg`, `风铃谷 art 应匹配编号：${discovery.id}`)
+    } else {
+      assert.equal(discovery.art, `discovery-firefly-marsh-${discovery.id.slice(-2)}.svg`, `萤火湿地 art 应匹配编号：${discovery.id}`)
+    }
     assert.equal(Object.hasOwn(discovery, 'companionId'), false, `旧发现 ${discovery.id} 不应有 companionId`)
   }
   // 伙伴身份表（只含阿汐；不是存档状态）

@@ -71,7 +71,7 @@ npm run market:build
 
 The current declared DSH range is `^0.3.0-rc.2`, verified with `0.3.0-rc.4`.
 Update the package, READMEs, market index, and verification together if the
-range changes. 0.2.5 writes save schema version 5; release notes and the
+range changes. 0.3.0 keeps save schema version 5; release notes and the
 changelog must say that 0.2.4 (schema 3) and schema 4 builds cannot read
 schema 5 saves.
 
@@ -120,10 +120,12 @@ dsh --profile <clean-profile> --no-open
 Run the core smoke test: open the panel, start and end a focus session, check the
 journal and statistics tabs, toggle an ambient track, verify the Settings version,
 and confirm `focus_world_status` is registered and returns state only. Remove the
-test profile afterwards. For 0.2.5, also check the Wickholm Cape region page and
-the conditional Mail tab (including that it is absent before “The Keeper of the
-Lamp” is found). The upgrade checklist in `UPGRADING.md` lists the full set of
-checks when validating a new DSH version.
+test profile afterwards. For 0.3.0, also check the seasonal scene layers and
+weather with “Scene atmosphere” on and off, postcards for all 32 discoveries,
+and Axi's portrait/keepsake band on Mail. The Wickholm Cape region page and the
+conditional Mail tab (including that it is absent before “The Keeper of the
+Lamp” is found) remain regression checks. The upgrade checklist in
+`UPGRADING.md` lists the full set of checks when validating a new DSH version.
 
 ## 6. Tag, CI, and GitHub Release — **publish**
 
@@ -147,8 +149,9 @@ tarball with `npm pack dsh-focus-world@<version> --pack-destination release-asse
 verify its SHA-512 against `npm view dsh-focus-world@<version> dist.integrity`
 (and SHA-1 against `dist.shasum`), and create the Release with that downloaded
 tarball, not a local pack. Release notes should cover the changes, install
-command, npm package link, and DSH compatibility; for 0.2.5, also note schema
-version 5 and that 0.2.4 or schema 4 cannot read it.
+command, npm package link, and DSH compatibility; for 0.3.0, also note that save
+schema remains version 5 with no new fields or migrations, and that 0.2.4 or
+schema 4 cannot read schema 5 saves.
 
 ## 7. Mirrors
 

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260" role="img" aria-label="檐下暖灯的光晕：灯芯、层叠光晕与脚下地面光池">
+<rect x="342" y="101" width="64" height="64" rx="22" fill="#6F5637"/>
+<rect x="348" y="107" width="52" height="54" rx="18" fill="#9B6F3C"/>
+<rect x="354" y="113" width="40" height="42" rx="14" fill="#C99650"/>
+<rect x="360" y="119" width="28" height="30" rx="10" fill="#E8BB66"/>
+<rect x="365" y="124" width="18" height="20" rx="7" fill="#F8D488"/>
+<rect x="368.5" y="127.5" width="11" height="13" rx="4.5" fill="#FFE9AC"/>
+<rect x="371.5" y="130.5" width="5" height="7" rx="2.5" fill="#FFF5CE"/>
+<ellipse cx="374" cy="176" rx="30" ry="10" fill="#8A673F"/>
+<ellipse cx="374" cy="176" rx="23" ry="7.5" fill="#B98A4E"/>
+<ellipse cx="374" cy="176" rx="16" ry="5" fill="#D6A75F"/>
+<ellipse cx="374" cy="176" rx="9" ry="3" fill="#EAC078"/>
+</svg>

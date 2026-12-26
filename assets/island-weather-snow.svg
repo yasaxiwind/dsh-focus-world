@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260" role="img" aria-label="飞雪：稀疏飘落的雪片与几簇较大的雪花">
+<defs>
+<g id="cl">
+<path d="M-4-14H4V-10H8V-6H12V-2H16V2H12V6H8V10H4V14H-4V10H-8V6H-12V2H-16V-2H-12V-6H-8V-10H-4Z" fill="#D6E8F2"/>
+<path d="M-4-10H4V-6H8V-2H12V2H8V6H4V10H-4V6H-8V2H-12V-2H-8V-6H-4Z" fill="#F5FAFD"/>
+<path d="M-4-6H4V-2H8V2H4V6H-4V2H-8V-2H-4Z" fill="#FFFFFF"/>
+<path d="M-22-4h3v3h-3zM19-6h3v3h-3zM-18 16h3v3h-3zM15 15h3v3h-3z" fill="#D6E8F2"/>
+</g>
+</defs>
+<use href="#cl" transform="translate(150 128)"/>
+<use href="#cl" transform="translate(298 96)scale(.85)"/>
+<use href="#cl" transform="translate(492 148)scale(1.1)"/>
+<g fill="#D6E8F2">
+<circle cx="66" cy="96" r="3.2"/><circle cx="146" cy="72" r="3.4"/><circle cx="206" cy="98" r="3"/><circle cx="286" cy="70" r="3.2"/><circle cx="334" cy="112" r="3.4"/><circle cx="424" cy="128" r="3.2"/><circle cx="516" cy="118" r="3.2"/><circle cx="88" cy="150" r="3.4"/><circle cx="150" cy="160" r="3"/><circle cx="170" cy="190" r="3.3"/><circle cx="230" cy="196" r="3.2"/><circle cx="312" cy="135" r="3.2"/><circle cx="350" cy="196" r="3"/><circle cx="438" cy="196" r="3.2"/><circle cx="460" cy="124" r="3"/>
+</g>
+<g fill="#FFFFFF">
+<circle cx="66" cy="96" r="2.2"/><circle cx="146" cy="72" r="2.4"/><circle cx="206" cy="98" r="2"/><circle cx="286" cy="70" r="2.2"/><circle cx="334" cy="112" r="2.4"/><circle cx="424" cy="128" r="2.2"/><circle cx="516" cy="118" r="2.2"/>
+</g>
+<g fill="#F5FAFD">
+<circle cx="88" cy="150" r="2.4"/><circle cx="150" cy="160" r="2"/><circle cx="170" cy="190" r="2.3"/><circle cx="230" cy="196" r="2.2"/><circle cx="312" cy="135" r="2.2"/><circle cx="350" cy="196" r="2"/><circle cx="438" cy="196" r="2.2"/><circle cx="460" cy="124" r="2"/>
+<circle cx="112" cy="132" r="1.8"/><circle cx="248" cy="116" r="1.8"/><circle cx="380" cy="102" r="1.8"/><circle cx="468" cy="88" r="1.7"/><circle cx="492" cy="184" r="1.9"/><circle cx="200" cy="136" r="1.8"/><circle cx="272" cy="152" r="1.8"/><circle cx="398" cy="160" r="1.7"/><circle cx="536" cy="164" r="2.1"/>
+</g>
+<path fill="#D6E8F2" d="M58 122h3v3h-3zM56 124h7v1h-7zM92 132h3v3h-3zM90 134h7v1h-7zM116 108h2v2h-2zM152 150h3v3h-3zM150 152h7v1h-7zM184 106h2v2h-2zM218 172h3v3h-3zM216 174h7v1h-7zM262 98h3v3h-3zM260 100h7v1h-7zM300 118h2v2h-2zM338 152h2v2h-2zM366 168h3v3h-3zM364 170h7v1h-7zM408 108h2v2h-2zM446 166h3v3h-3zM444 168h7v1h-7zM484 136h3v3h-3zM482 138h7v1h-7zM526 92h2v2h-2z"/>
+<path fill="#FFFFFF" d="M60 140h2v8h-2zM57 143h8v2h-8zM160 108h2v8h-2zM157 111h8v2h-8zM256 190h2v8h-2zM253 193h8v2h-8zM388 132h2v8h-2zM385 135h8v2h-8zM478 154h2v8h-2zM475 157h8v2h-8zM312 72h2v8h-2zM309 75h8v2h-8z"/>
+<path fill="#F5FAFD" d="M156 194h2v6h-2zM154 196h6v2h-6zM302 82h2v6h-2zM300 84h6v2h-6zM414 148h2v6h-2zM412 150h6v2h-6z"/>
+<path fill="#FFFFFF" d="M134 96h3v3h-3zM132 98h7v1h-7zM240 132h3v3h-3zM238 134h7v1h-7zM442 90h3v3h-3zM440 92h7v1h-7z"/>
+</svg>

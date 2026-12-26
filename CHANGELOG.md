@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.3.0 — 2026-12-26
+
+Early test build update — **3C “The Lantern Almanac” / 岁时灯册**. The island gains hand-drawn seasonal scene layers and weather, all 32 discoveries now have their own postcards, and Axi gets a small adult portrait and a keepsake band. No new destination, crop, setting, reward, or save field is added.
+
+### Discovery postcards — all 32 illustrated
+
+- The original 24 discoveries now have original 240×160 flat postcard illustrations (24 new SVG files): **Edgewood Trail** in fern-paper greens, **Windbell Valley** in oat-paper with air blue and bell gold, and **Firefly Marsh** in reed-mist paper with framed dusk-pond windows on the four night scenes. Six common and two rare cards per route; rare cards use the deeper dusk field.
+- Each card shows the object, place, or small moment named in its discovery text — a wind chime under the eaves, blue vines on a wall, a moon reflection, a driftwood bridge, a star-filled shard in the mud, and so on. There are no people, readable writing, logos, or cross-region motifs.
+- All 32 discoveries now carry a valid `art` file and mapping: the eight Wickholm Cape postcards from 0.2.5, the eight Edgewood, eight Windbell, and eight Firefly postcards added here. **Original titles, bodies, rarity, and order are unchanged**, including the old “traveler” wording. Postcards appear full-width in the journal and settlement report; repeated discoveries remain text rows.
+- Test locks cover every postcard's dimensions, file budget, flat-SVG safety, common/rare field colours, mapping, asset route, and the frozen original 24 titles and bodies.
+
+### Seasonal scene layers and weather
+
+- The island now uses a family of **16 original 560×260 SVGs** — four seasonal bases (spring blossoms, summer shade, autumn gold, winter snow), four matching feature layers, rain and snow overlays, four time-of-day light veils, and two optional glow layers — layered in order: base → season feature → time light → public window/star-path lights at dusk/night (the Warm Lantern glow only when owned and at dusk/night) → rain or snow weather.
+- The existing **Scene atmosphere** setting still switches all atmosphere decoration off and on without changing any numbers. With it off, the original island scene is used. If a base or light layer cannot load, the scene falls back to the original island with both legacy time/season tints instead of leaving missing art.
+- Winter snow combines its snow-covered feature with a static snow layer; the existing gentle seasonal particles remain subtle and stay visible in reduced-motion mode. Rainy weather hides the flying seasonal particles. The Warm Lantern's glow appears only at dusk/night when that decoration is owned.
+- No route, discovery, crop, upgrade, timer, coin, or save changes are made by this atmosphere work.
+
+### Axi's portrait and keepsake band
+
+- **Axi portrait** (`portrait-axi.svg`, 96×96, 3,883 bytes): a bust of the same adult Axi met in Wickholm Cape — ochre oilskin hat with a short crown and narrow drooping brim, short dark fringe with a pale temple strand, warm tan face, straight brows, level eyes, a small closed half-smile, coral neckerchief, storm-indigo coat, cream collar, and sea-glass pin — inside a small cream stamp medallion with a warm cocoa rim. No lamp, envelope, letter prop, or other extra character appears in it.
+- The portrait sits at **32×32 px** beside the live “From Axi / 阿汐” sender text on every full letter sheet, and at **56×56 px** at the top of the friendship keepsake. It is decorative (`alt=""`, hidden from assistive technology). The keepsake also gains **`letter-keepsake-band.svg`** (320×48, 2,399 bytes): a quiet tide-stitch strip with two wave rows, three gold lamp ticks, one smaller pale glimmer, and small cream cup accents at its ends. It is used once above the keepsake heading and scales down to fit narrow layouts.
+- The two existing stationery files, `mail-postmark.svg` and `mail-seal.svg`, are byte-for-byte unchanged and remain the only `mail-*` assets. The new artwork is mapped separately by `MAIL_ART` / `MAIL_ART_ASSETS`. The optional cup stamp was deliberately not added.
+- Letters, replies, opener variants, the 8-hour wait, archive/thread/keepsake flow, and all mail copy are unchanged. The first four letters still use the same sender text and history; only decorative artwork and a small amount of layout room are added.
+
+### Saves and compatibility
+
+- **Save schema stays at version 5.** No new save fields, migrations, or content ids are added; 0.2.5 saves load without migration. Version 1–4 saves and exports still migrate automatically as before (with versioned safety copies); imports still accept 1–5 and reject 6 or later.
+- Schema 5 saves cannot be read by 0.2.4 (schema 3) or a schema-4 Wickholm Cape preview build. Export a save before rolling back. Older exports remain importable into 0.3.0.
+- DSH compatibility remains `^0.3.0-rc.2`, verified with `0.3.0-rc.4`; Node.js 20 or newer is required. The package remains dependency-free and local-only, with no telemetry, external network requests, or model calls.
+- The automated suite covers **148 tests** (60 engine, 43 host, 45 client helper). Browser QA passed the final build with no open product defects: 48 Mail state cells across 320/430, Chinese/English, light/dark and reduced motion; a 32-discovery illustrated matrix; shared-scene coexistence; and a reduced-motion pass. Independent code and art reviews returned **PASS WITH MINOR** with no blocker or major findings.
+
 ## 0.2.5 — 2026-12-23
 
 Early test build update: a fourth destination, Wickholm Cape, brings a lighthouse, eight illustrated discoveries, and Axi the Lamp Keeper. Meeting Axi opens the Mail tab, where four letters become a quiet, eight-hour-at-a-time correspondence.

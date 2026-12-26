@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.2.5'
+    const VERSION = '0.3.0'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -358,7 +358,7 @@ const BUBBLE_LEAVE_MS = 180
       weatherSnow: '雪',
       seasonTitle: '季节与天气',
       seasonEffectsLabel: '场景氛围',
-      seasonEffectsHint: '根据本机日期与时间，为小岛加上季节色调、少量天气粒子和晨/午/昏/夜的光线变化；纯装饰，不影响任何数值。关闭后场景保持原样。',
+    seasonEffectsHint: '根据本机日期与时间，为小岛换上四季景色、晨/午/昏/夜的光线与少量天气和季节细节；纯装饰，不影响任何数值。关闭后回到原来的小岛。',
 
       capsuleLabel: '小岛胶囊位置',
       capsuleHint: '按住胶囊拖动可移动；拖到靠近左右边缘的地方松手，会收入侧边；点按侧边把手可再展开。位置只保存在本机，窗口变化时会自动收回可视区域。',
@@ -785,7 +785,7 @@ const BUBBLE_LEAVE_MS = 180
       weatherSnow: 'Snow',
       seasonTitle: 'Season & weather',
       seasonEffectsLabel: 'Scene atmosphere',
-      seasonEffectsHint: 'Adds a seasonal tint, a few weather particles, and morning/afternoon/dusk/night lighting based on the local date and time. Decorative only — it never changes any numbers. Turn it off for a plain scene.',
+    seasonEffectsHint: 'Dresses the island in seasonal scenery, morning/afternoon/dusk/night light, and a little weather and seasonal detail — all from your local date and time. Decorative only — it never changes any numbers. Turn it off for the original island.',
 
       capsuleLabel: 'Capsule position',
       capsuleHint: 'Press and drag the capsule to move it; release near the left or right edge to tuck it into a side tab, and click the tab to bring it back. The position is stored locally and pulled back into view when the window changes.',
@@ -1336,6 +1336,17 @@ const BUBBLE_LEAVE_MS = 180
     const MAIL_POSTMARK_ASSET = 'mail-postmark.svg'
     const MAIL_SEAL_ASSET = 'mail-seal.svg'
     const MAIL_ASSETS = Object.freeze([MAIL_POSTMARK_ASSET, MAIL_SEAL_ASSET])
+    // 3C-06: Axi portrait + keepsake band are separate from the two frozen mail-* stationery files.
+    const MAIL_ART_PORTRAIT_ASSET = 'portrait-axi.svg'
+    const MAIL_ART_KEEPSAKE_BAND_ASSET = 'letter-keepsake-band.svg'
+    const MAIL_ART_ASSETS = Object.freeze([MAIL_ART_PORTRAIT_ASSET, MAIL_ART_KEEPSAKE_BAND_ASSET])
+    const MAIL_ART = Object.freeze({
+      'axi-1': Object.freeze({ portrait: MAIL_ART_PORTRAIT_ASSET }),
+      'axi-2': Object.freeze({ portrait: MAIL_ART_PORTRAIT_ASSET }),
+      'axi-3': Object.freeze({ portrait: MAIL_ART_PORTRAIT_ASSET }),
+      'axi-4': Object.freeze({ portrait: MAIL_ART_PORTRAIT_ASSET }),
+      [MAIL_KEEPSAKE_ID]: Object.freeze({ portrait: MAIL_ART_PORTRAIT_ASSET, band: MAIL_ART_KEEPSAKE_BAND_ASSET }),
+    })
     const BASE_TAB_ORDER = Object.freeze(['island', 'journal', 'stats', 'settings'])
     const MAIL_TAB_ORDER = Object.freeze(['island', 'journal', 'mail', 'stats', 'settings'])
 
@@ -1863,7 +1874,35 @@ const BUBBLE_LEAVE_MS = 180
       autumn: 'season-leaf.svg',
       winter: 'season-snow.svg',
     }
+    // Snow uses the single season-snow.svg sprite through SEASON_ASSETS; the
+    // snow entry here is kept only for the read-only testing export.
     const WEATHER_ASSETS = { rain: 'weather-rain.svg', snow: 'season-snow.svg' }
+    const SCENE_LIGHT_ASSETS = {
+      morning: 'island-light-morning.svg',
+      afternoon: 'island-light-afternoon.svg',
+      dusk: 'island-light-dusk.svg',
+      night: 'island-light-night.svg',
+    }
+    const SCENE_GLOW_ASSETS = {
+      lights: 'island-glow-lights.svg',
+      lantern: 'island-glow-lantern.svg',
+    }
+    const SCENE_BASE_ASSETS = {
+      spring: 'island-base-spring.svg',
+      summer: 'island-base-summer.svg',
+      autumn: 'island-base-autumn.svg',
+      winter: 'island-base-winter.svg',
+    }
+    const SCENE_FEATURE_ASSETS = {
+      spring: 'island-feature-spring.svg',
+      summer: 'island-feature-summer.svg',
+      autumn: 'island-feature-autumn.svg',
+      winter: 'island-feature-winter.svg',
+    }
+    const SCENE_WEATHER_ASSETS = {
+      rain: 'island-weather-rain.svg',
+      snow: 'island-weather-snow.svg',
+    }
 
     function deriveSeasonWeather(date) {
       const day = date && typeof date.getTime === 'function' && !Number.isNaN(date.getTime()) ? date : new Date()
@@ -1898,6 +1937,35 @@ const BUBBLE_LEAVE_MS = 180
       if (hour >= 12 && hour < 17) return 'afternoon'
       if (hour >= 17 && hour < 20) return 'dusk'
       return 'night'
+    }
+
+    /**
+     * Deterministic scene-layer contract for the 3C layered stage.
+     * It never reads the clock/state; callers pass the derived values and the
+     * effective seasonEffects switch. Unknown values normalize to safe defaults.
+     * Legacy island.svg + CSS tints remain only the runtime fallback.
+     */
+    function sceneLayerPlan({ season, weather, time, enabled, lanternOwned } = {}) {
+      const active = enabled === true
+      const safeSeason = Object.prototype.hasOwnProperty.call(SEASON_LABEL_KEYS, season) ? season : 'spring'
+      const safeWeather = Object.prototype.hasOwnProperty.call(WEATHER_LABEL_KEYS, weather) ? weather : 'clear'
+      const safeTime = Object.prototype.hasOwnProperty.call(SCENE_LIGHT_ASSETS, time) ? time : 'afternoon'
+      const dark = safeTime === 'dusk' || safeTime === 'night'
+      return {
+        mode: active ? 'layered' : 'plain',
+        season: safeSeason,
+        weather: safeWeather,
+        time: safeTime,
+        base: active ? SCENE_BASE_ASSETS[safeSeason] : 'island.svg',
+        feature: active ? SCENE_FEATURE_ASSETS[safeSeason] : null,
+        light: active ? SCENE_LIGHT_ASSETS[safeTime] : null,
+        weatherOverlay: active && safeWeather !== 'clear' ? SCENE_WEATHER_ASSETS[safeWeather] : null,
+        glowLights: active && dark ? SCENE_GLOW_ASSETS.lights : null,
+        glowLantern: active && dark && lanternOwned === true ? SCENE_GLOW_ASSETS.lantern : null,
+        seasonTint: false,
+        timeTint: false,
+        fallback: active ? 'legacy' : null,
+      }
     }
 
     // ------------------------------------------------------------------ capsule geometry
@@ -3271,21 +3339,45 @@ const BUBBLE_LEAVE_MS = 180
 .fw-time-tint.is-afternoon, .fw-capsule-art.is-afternoon::after { background: linear-gradient(180deg, rgba(255, 250, 228, .05), rgba(255, 255, 255, 0)); }
 .fw-time-tint.is-dusk, .fw-capsule-art.is-dusk::after { background: linear-gradient(180deg, rgba(255, 156, 104, .16), rgba(132, 86, 120, .10)); }
 .fw-time-tint.is-night, .fw-capsule-art.is-night::after { background: linear-gradient(180deg, rgba(38, 56, 104, .24), rgba(20, 31, 62, .18)); }
+.fw-art-stack { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; isolation: isolate; pointer-events: none; }
+.fw-art-base { position: absolute; inset: 0; z-index: 0; opacity: 1; mix-blend-mode: normal; }
+.fw-art-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.fw-art-feature { z-index: 1; opacity: 1; mix-blend-mode: normal; }
+.fw-art-light { z-index: 2; transition: opacity .45s ease; }
+.fw-art-light.is-morning { opacity: .24; mix-blend-mode: normal; }
+.fw-art-light.is-afternoon { opacity: .15; mix-blend-mode: normal; }
+.fw-art-light.is-dusk { opacity: .82; mix-blend-mode: multiply; }
+.fw-art-light.is-night { opacity: .94; mix-blend-mode: multiply; }
+.fw-art-glow { z-index: 3; opacity: .86; mix-blend-mode: screen; }
+.fw-art-weather { z-index: 4; mix-blend-mode: normal; }
+.fw-art-weather.is-rain { opacity: .66; }
+.fw-art-weather.is-snow { opacity: .86; }
+.fw-art-stack .fw-particles { z-index: 5; }
 .fw-particles {
   position: absolute;
-  inset: 0;
+  inset: 31% 0 0 0;
   z-index: 2;
   pointer-events: none;
-  background-repeat: repeat;
-  opacity: .5;
+  overflow: hidden;
 }
-.fw-particles--weather { z-index: 2; opacity: .45; }
-.fw-particles--season { animation: fw-tile-down 18s linear infinite; }
-.fw-particles--season.is-summer { animation-name: fw-tile-up; animation-duration: 22s; opacity: .52; }
-.fw-particles--season.is-autumn { animation-duration: 15s; }
-.fw-particles--season.is-winter { animation-duration: 26s; opacity: .36; }
-.fw-particles--weather.is-rain { animation: fw-tile-rain .95s linear infinite; opacity: .36; }
-.fw-particles--weather.is-snow { animation: fw-tile-snow 17s linear infinite; opacity: .55; }
+.fw-particles--weather { z-index: 2; }
+.fw-particle {
+  position: absolute;
+  display: block;
+  background-image: var(--fw-particle-sprite);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  animation-duration: var(--fw-particle-duration, 18s);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  opacity: .82;
+}
+.fw-particles--season .fw-particle { animation-name: fw-particle-fall; }
+.fw-particles--season.is-summer .fw-particle { animation-name: fw-particle-rise; animation-duration: 22s; opacity: .88; }
+.fw-particles--season.is-autumn .fw-particle { animation-duration: 15s; }
+.fw-particles--season.is-winter .fw-particle { animation-duration: 26s; opacity: .8; }
+.fw-particles--weather.is-rain .fw-particle { animation-name: fw-particle-rain; animation-duration: 1.05s; opacity: .8; }
 .fw-panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 18px; }
 .fw-panel-scroll::-webkit-scrollbar { width: 8px; }
 .fw-panel-scroll::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l1, rgba(80, 65, 45, .18)); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
@@ -3810,7 +3902,10 @@ const BUBBLE_LEAVE_MS = 180
   color: #3a3129;
   box-shadow: 0 3px 0 rgba(74, 63, 53, .16), 0 10px 22px rgba(38, 31, 22, .10);
 }
-.fw-mail-sheet-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-height: 24px; padding-right: 42px; }
+.fw-mail-sheet-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 24px; padding-right: 42px; }
+.fw-mail-sender { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.fw-mail-portrait { display: block; flex: none; object-fit: contain; }
+.fw-mail-sender-portrait { width: 32px; height: 32px; }
 .fw-mail-from { font-size: 12.5px; line-height: 1.4; font-weight: 650; letter-spacing: .01em; color: #3a3129; }
 .fw-mail-postmark { position: absolute; top: -10px; right: 8px; width: 46px; height: 46px; transform: rotate(-7deg); pointer-events: none; }
 .fw-mail-letter-title {
@@ -4029,6 +4124,8 @@ const BUBBLE_LEAVE_MS = 180
 }
 .fw-mail-keep::before { content: ''; position: absolute; inset: 5px; border: 1.5px solid #e3b65a; border-radius: 11px; pointer-events: none; }
 .fw-mail-keep-seal { position: absolute; left: 50%; top: -25px; width: 50px; height: 50px; transform: translateX(-50%); }
+.fw-mail-keep-band { display: block; width: min(100%, 320px); height: auto; margin: 0 auto 4px; }
+.fw-mail-keep-portrait { width: 56px; height: 56px; margin: 0 auto 2px; }
 .fw-mail-keep-eyebrow { font-size: 10px; line-height: 1.4; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: #8a6a3e; }
 .fw-mail-keep-title {
   margin: 4px 0 10px;
@@ -4093,10 +4190,9 @@ const BUBBLE_LEAVE_MS = 180
 @keyframes fw-whale-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes fw-whale-arrival { from { opacity: 0; transform: translate(28px, 10px); } to { opacity: 1; transform: translate(0, 0); } }
 @keyframes fw-whale-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
-@keyframes fw-tile-down { from { background-position: 0 0; } to { background-position: var(--fw-tile, 64px) calc(var(--fw-tile, 64px) * 4); } }
-@keyframes fw-tile-up { from { background-position: 0 0; } to { background-position: calc(var(--fw-tile, 96px) * -1) calc(var(--fw-tile, 96px) * -3); } }
-@keyframes fw-tile-rain { from { background-position: 0 0; } to { background-position: var(--fw-tile, 34px) calc(var(--fw-tile, 34px) * 6); } }
-@keyframes fw-tile-snow { from { background-position: 0 0; } to { background-position: var(--fw-tile, 50px) calc(var(--fw-tile, 50px) * 4); } }
+@keyframes fw-particle-fall { from { transform: translate3d(0, -16px, 0) rotate(0deg); } to { transform: translate3d(16px, 190px, 0) rotate(20deg); } }
+@keyframes fw-particle-rise { from { transform: translate3d(0, 14px, 0); } to { transform: translate3d(-16px, -170px, 0); } }
+@keyframes fw-particle-rain { from { transform: translate3d(0, -14px, 0); } to { transform: translate3d(5px, 110px, 0); } }
 @media (max-width: 1024px) {
   .fw-root { right: 12px; bottom: 12px; }
   .fw-capsule { width: 294px; }
@@ -4896,6 +4992,7 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     function MailLetterSheet({ letter, opener, t, lang, titleRef, focusTitle }) {
+      const portrait = MAIL_ART[letter.id] ? MAIL_ART[letter.id].portrait : null
       return h(
         'article',
         {
@@ -4908,7 +5005,22 @@ const BUBBLE_LEAVE_MS = 180
         h(
           'div',
           { className: 'fw-mail-sheet-top' },
-          h('div', { className: 'fw-mail-from', 'data-fw': 'mail-from' }, t('mailFromAxi')),
+          h(
+            'div',
+            { className: 'fw-mail-sender' },
+            portrait
+              ? h(Art, {
+                name: portrait,
+                alt: '',
+                className: 'fw-mail-portrait fw-mail-sender-portrait',
+                width: 32,
+                height: 32,
+                'aria-hidden': 'true',
+                'data-fw': 'mail-portrait-sender',
+              })
+              : null,
+            h('div', { className: 'fw-mail-from', 'data-fw': 'mail-from' }, t('mailFromAxi')),
+          ),
         ),
         h(
           'h3',
@@ -5096,6 +5208,7 @@ const BUBBLE_LEAVE_MS = 180
         )
       } else if (items.kind === 'keepsake') {
         const keepsake = items.keepsake || mail.keepsake
+        const keepsakeArt = MAIL_ART[MAIL_KEEPSAKE_ID] || {}
         body = h(
           React.Fragment,
           null,
@@ -5103,6 +5216,28 @@ const BUBBLE_LEAVE_MS = 180
             'article',
             { className: 'fw-mail-keep', 'data-fw': 'mail-keepsake', 'aria-labelledby': 'fw-mail-keep-title' },
             h(Art, { name: MAIL_SEAL_ASSET, alt: '', className: 'fw-mail-keep-seal', width: 50, height: 50, 'aria-hidden': 'true' }),
+            keepsakeArt.band
+              ? h(Art, {
+                name: keepsakeArt.band,
+                alt: '',
+                className: 'fw-mail-keep-band',
+                width: 320,
+                height: 48,
+                'aria-hidden': 'true',
+                'data-fw': 'mail-keep-band',
+              })
+              : null,
+            keepsakeArt.portrait
+              ? h(Art, {
+                name: keepsakeArt.portrait,
+                alt: '',
+                className: 'fw-mail-portrait fw-mail-keep-portrait',
+                width: 56,
+                height: 56,
+                'aria-hidden': 'true',
+                'data-fw': 'mail-portrait-keepsake',
+              })
+              : null,
             h('div', { className: 'fw-mail-keep-eyebrow' }, keepsake.eyebrow),
             h('h3', { id: 'fw-mail-keep-title', className: 'fw-mail-keep-title' }, keepsake.title),
             items.replyText
@@ -5990,6 +6125,13 @@ const BUBBLE_LEAVE_MS = 180
       const seasonLabel = t(SEASON_LABEL_KEYS[seasonInfo?.season] || 'seasonSpring')
       const weatherLabel = t(WEATHER_LABEL_KEYS[seasonInfo?.weather] || 'weatherClear')
       const tabItems = tabAriaState(effectiveTab, mailUnlocked, mailIndicator)
+      const scenePlan = sceneLayerPlan({
+        season: seasonInfo?.season,
+        weather: seasonInfo?.weather,
+        time: timeOfDay,
+        enabled: seasonEffects,
+        lanternOwned: decorations.some(deco => deco.id === 'deco-lantern'),
+      })
 
       return h(
         'section',
@@ -6014,8 +6156,9 @@ const BUBBLE_LEAVE_MS = 180
           h(
             'div',
             { className: 'fw-scene', 'data-fw': 'scene' },
-            h(Art, { name: 'island.svg', alt: '', className: 'fw-scene-img' }),
-            seasonEffects ? h(SeasonLayer, { seasonInfo, timeOfDay, t }) : null,
+            scenePlan.mode === 'layered'
+              ? h(SeasonLayer, { plan: scenePlan, seasonInfo, timeOfDay, t })
+              : h(Art, { name: 'island.svg', alt: '', className: 'fw-scene-img' }),
             decorations.map(deco => h(Art, {
               key: deco.id,
               name: deco.asset,
@@ -6870,45 +7013,60 @@ const BUBBLE_LEAVE_MS = 180
 
 
     // ------------------------------------------------------------------ season overlay
-    // Particle assets are small transparent sprites; they are tiled through CSS
-    // backgrounds (silently invisible if an asset is missing) and animated via
-    // background-position. Reduced motion is handled by the CSS media query.
-    function SeasonLayer({ seasonInfo, timeOfDay, t }) {
-      const season = seasonInfo?.season || 'spring'
-      const weather = seasonInfo?.weather || 'clear'
-      const time = timeOfDay || 'afternoon'
+    // Few small transparent sprites (existing 16×16 art) fall/rise only in the
+    // lower story area, leaving the top label band and whale lane calm. Reduced
+    // motion stops the transform animations but keeps the static sprites.
+    function SceneParticles({ season, weather }) {
       const seasonAsset = SEASON_ASSETS[season] || SEASON_ASSETS.spring
-      const seasonTile = season === 'spring' ? 72 : season === 'summer' ? 104 : season === 'autumn' ? 84 : 56
+      const particleDots = (count, minSize, maxSize, seed) => {
+        const dots = []
+        for (let index = 0; index < count; index += 1) {
+          const hash = Math.imul((seed + index * 977) >>> 0, 2654435761) >>> 0
+          dots.push({
+            x: 4 + ((hash >>> 8) % 88),
+            y: 4 + ((hash >>> 17) % 82),
+            size: minSize + ((hash >>> 26) % (maxSize - minSize + 1)),
+            delay: (((hash >>> 4) % 200) / 10).toFixed(1),
+          })
+        }
+        return dots
+      }
+      const seasonConfig = {
+        spring: { count: 8, min: 11, max: 15, duration: 18, seed: 3 },
+        summer: { count: 7, min: 8, max: 11, duration: 22, seed: 5 },
+        autumn: { count: 8, min: 11, max: 15, duration: 15, seed: 7 },
+        winter: { count: 9, min: 10, max: 14, duration: 26, seed: 11 },
+      }[season] || { count: 8, min: 11, max: 15, duration: 18, seed: 3 }
       // Winter snow is the seasonal particle itself; for other seasons clear
-      // skies carry a light seasonal drift (petals/fireflies/leaves). Rain is
-      // always an extra layer. This keeps "Clear" and "Snow" visually honest.
-      const showSeasonParticles = season !== 'winter' || weather === 'snow'
+      // skies carry a light seasonal drift (petals/fireflies/leaves). C3:
+      // rain hides those flying seasonal particles and keeps only the rain
+      // particle sprites; winter snow never adds a second snow set.
+      const showSeasonParticles = weather !== 'rain' && (season !== 'winter' || weather === 'snow')
       const weatherAsset = weather === 'rain' ? WEATHER_ASSETS.rain : null
-      const weatherTile = 56
       return h(
         React.Fragment,
         null,
-        h('div', {
-          className: cx('fw-season-tint', `is-${season}`, weather === 'rain' && 'is-rain', weather === 'snow' && 'is-snow'),
-          'aria-hidden': 'true',
-          'data-fw': 'season-tint',
-        }),
-        h('div', {
-          className: cx('fw-time-tint', `is-${time}`),
-          'aria-hidden': 'true',
-          'data-fw': 'time-tint',
-        }),
         showSeasonParticles
           ? h('div', {
             className: cx('fw-particles fw-particles--season', `is-${season}`),
             'aria-hidden': 'true',
             'data-fw': 'season-overlay',
             style: {
-              backgroundImage: `url("${ASSET(seasonAsset)}")`,
-              backgroundSize: `${seasonTile}px ${seasonTile}px`,
-              '--fw-tile': `${seasonTile}px`,
+              '--fw-particle-sprite': `url("${ASSET(seasonAsset)}")`,
+              '--fw-particle-duration': `${seasonConfig.duration}s`,
             },
-          })
+          }, particleDots(seasonConfig.count, seasonConfig.min, seasonConfig.max, seasonConfig.seed).map((dot, index) => h('span', {
+            key: index,
+            className: 'fw-particle',
+            'aria-hidden': 'true',
+            style: {
+              left: `${dot.x}%`,
+              top: `${dot.y}%`,
+              width: `${dot.size}px`,
+              height: `${dot.size}px`,
+              animationDelay: `-${dot.delay}s`,
+            },
+          })))
           : null,
         weatherAsset
           ? h('div', {
@@ -6916,12 +7074,130 @@ const BUBBLE_LEAVE_MS = 180
             'aria-hidden': 'true',
             'data-fw': 'weather-overlay',
             style: {
-              backgroundImage: `url("${ASSET(weatherAsset)}")`,
-              backgroundSize: `${weatherTile}px ${weatherTile}px`,
-              '--fw-tile': `${weatherTile}px`,
+              '--fw-particle-sprite': `url("${ASSET(weatherAsset)}")`,
+              '--fw-particle-duration': '1.05s',
             },
+          }, particleDots(9, 8, 12, 13).map((dot, index) => h('span', {
+            key: index,
+            className: 'fw-particle',
+            'aria-hidden': 'true',
+            style: {
+              left: `${dot.x}%`,
+              top: `${dot.y}%`,
+              width: `${dot.size}px`,
+              height: `${dot.size}px`,
+              animationDelay: `-${dot.delay}s`,
+            },
+          })))
+          : null,
+      )
+    }
+
+    // ------------------------------------------------------------------ season overlay (3C-03 layered stage)
+    // .fw-art-stack is one isolated blend group: seasonal base -> feature ->
+    // light veil -> conditional glows -> conditional weather -> particles.
+    // Legacy island.svg + CSS tints are only the atomic fallback.
+    function SeasonLayer({ plan, seasonInfo, timeOfDay, t }) {
+      const effectivePlan = plan || sceneLayerPlan({
+        season: seasonInfo?.season,
+        weather: seasonInfo?.weather,
+        time: timeOfDay,
+        enabled: true,
+        lanternOwned: false,
+      })
+      const attemptKey = [
+        effectivePlan.mode,
+        effectivePlan.season,
+        effectivePlan.weather,
+        effectivePlan.time,
+        effectivePlan.base || '',
+        effectivePlan.feature || '',
+        effectivePlan.light || '',
+        effectivePlan.weatherOverlay || '',
+        effectivePlan.glowLights || '',
+        effectivePlan.glowLantern || '',
+      ].join('|')
+      const [failedKey, setFailedKey] = useState(null)
+      if (effectivePlan.mode !== 'layered') return null
+      const season = effectivePlan.season
+      const weather = effectivePlan.weather
+      const time = effectivePlan.time
+      const failed = failedKey === attemptKey
+      const seasonTint = h('div', {
+        className: cx('fw-season-tint', `is-${season}`, weather === 'rain' && 'is-rain', weather === 'snow' && 'is-snow'),
+        'aria-hidden': 'true',
+        'data-fw': 'season-tint',
+      })
+
+      if (failed) {
+        return h(
+          React.Fragment,
+          null,
+          h(Art, { name: 'island.svg', alt: '', className: 'fw-scene-img' }),
+          seasonTint,
+          h('div', {
+            className: cx('fw-time-tint', `is-${time}`),
+            'aria-hidden': 'true',
+            'data-fw': 'time-tint',
+          }),
+          h(SceneParticles, { season, weather }),
+        )
+      }
+
+      return h(
+        'div',
+        { className: 'fw-art-stack', 'data-fw': 'art-stack', 'aria-hidden': 'true' },
+        h(Art, {
+          name: effectivePlan.base,
+          alt: '',
+          className: 'fw-scene-img fw-art-base',
+          'data-fw': 'art-base',
+          onError: () => setFailedKey(attemptKey),
+        }),
+        h(Art, {
+          key: `feature:${attemptKey}`,
+          name: effectivePlan.feature,
+          alt: '',
+          className: 'fw-art-layer fw-art-feature',
+          'data-fw': 'art-feature',
+        }),
+        h(Art, {
+          name: effectivePlan.light,
+          alt: '',
+          className: cx('fw-art-layer fw-art-light', `is-${time}`),
+          'data-fw': 'art-light',
+          'data-time': time,
+          onError: () => setFailedKey(attemptKey),
+        }),
+        effectivePlan.glowLights
+          ? h(Art, {
+            key: `glow-lights:${attemptKey}`,
+            name: effectivePlan.glowLights,
+            alt: '',
+            className: 'fw-art-layer fw-art-glow fw-art-glow--lights',
+            'data-fw': 'art-glow-lights',
           })
           : null,
+        effectivePlan.glowLantern
+          ? h(Art, {
+            key: `glow-lantern:${attemptKey}`,
+            name: effectivePlan.glowLantern,
+            alt: '',
+            className: 'fw-art-layer fw-art-glow fw-art-glow--lantern',
+            'data-fw': 'art-glow-lantern',
+          })
+          : null,
+        effectivePlan.weatherOverlay
+          ? h(Art, {
+            key: `weather:${attemptKey}`,
+            name: effectivePlan.weatherOverlay,
+            alt: '',
+            className: cx('fw-art-layer fw-art-weather', `is-${weather}`),
+            'data-fw': 'art-weather',
+            'data-weather': weather,
+          })
+          : null,
+        h(SceneParticles, { season, weather }),
       )
     }
 
@@ -8045,11 +8321,17 @@ const BUBBLE_LEAVE_MS = 180
         ambientAssets: AMBIENT_ASSETS,
         seasonAssets: SEASON_ASSETS,
         weatherAssets: WEATHER_ASSETS,
+        sceneLightAssets: SCENE_LIGHT_ASSETS,
+        sceneGlowAssets: SCENE_GLOW_ASSETS,
+        sceneBaseAssets: SCENE_BASE_ASSETS,
+        sceneFeatureAssets: SCENE_FEATURE_ASSETS,
+        sceneWeatherAssets: SCENE_WEATHER_ASSETS,
         WHALE_ASSETS,
         whalePoseForSession,
         whaleSceneAsset,
         deriveSeasonWeather,
         deriveTimeOfDay,
+        sceneLayerPlan,
         validCapsuleDock,
         capsuleDockSide,
         capsuleWorldText,
@@ -8087,6 +8369,8 @@ const BUBBLE_LEAVE_MS = 180
         nextTabId,
         tabAriaState,
         mailAssets: MAIL_ASSETS,
+        mailArt: MAIL_ART,
+        mailArtAssets: MAIL_ART_ASSETS,
         MAIL_KEEPSAKE_ID,
         pickDshSessions,
         destinationName,

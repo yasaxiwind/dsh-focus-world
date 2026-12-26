@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260" role="img" aria-label="暮夜公共灯火：暖窗、踏脚石上的路光与稀疏星星">
+<g fill="#FBEBB9">
+<circle cx="42" cy="78" r="1.6"/><circle cx="80" cy="106" r="1.2"/><circle cx="116" cy="76" r="1.4"/><circle cx="146" cy="98" r="1.1"/><circle cx="30" cy="128" r="1.2"/>
+<circle cx="236" cy="94" r="1.1"/><circle cx="266" cy="74" r="1.5"/><circle cx="294" cy="92" r="1.1"/>
+<circle cx="488" cy="62" r="1.2"/><circle cx="506" cy="86" r="1.6"/><circle cx="532" cy="112" r="1.2"/><circle cx="512" cy="134" r="1.1"/>
+<path d="M72 82l1.5 4.9 4.9 1.5-4.9 1.5-1.5 4.9-1.5-4.9-4.9-1.5 4.9-1.5z"/>
+<path d="M500 102l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2z"/>
+</g>
+<rect x="389" y="134" width="44" height="40" rx="4" fill="#8F6638"/>
+<rect x="392.5" y="137.5" width="37" height="33" rx="3" fill="#C99650"/>
+<rect x="396" y="141" width="30" height="26" rx="2" fill="#E7B965"/>
+<rect x="399.5" y="150.5" width="22" height="12.5" rx="1.2" fill="#FFE8A4"/>
+<rect x="401.2" y="152" width="18.6" height="9.5" rx="0.8" fill="#FFF5CE"/>
+<g fill="#D7A65E">
+<rect x="409.4" y="150.5" width="1.9" height="12.5"/>
+<rect x="399.5" y="155.6" width="22" height="1.9"/>
+<rect x="396" y="166.8" width="30" height="2.4" rx="1.2"/>
+</g>
+<g fill="#F0C77F">
+<rect x="379.7" y="178.8" width="8" height="2.4" rx="1.2"/>
+<rect x="385.3" y="187.8" width="8" height="2.4" rx="1.2"/>
+</g>
+<g fill="#D7A65E">
+<rect x="400.2" y="185.8" width="8" height="2.4" rx="1.2"/>
+<rect x="415.1" y="180.8" width="8" height="2.4" rx="1.2"/>
+<rect x="430.9" y="176.8" width="8" height="2.4" rx="1.2"/>
+</g>
+</svg>

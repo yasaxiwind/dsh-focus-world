@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：风铃谷的宽缓草坡上，一大片云影慢慢滑过；云影里的草尖一起朝右弯腰，影子后面还亮着一片向阳的草色，天上浮着一朵普通的软云" stroke-linejoin="round" stroke-linecap="round">
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F4EFE1"/>
+<circle cx="108" cy="68" r="54" fill="#FBF5E7"/>
+<rect x="24" y="24" width="32" height="5.5" rx="2.8" fill="#DFE9E7"/>
+<rect x="28.5" y="26.6" width="18.6" height="2.1" rx="1" fill="#DFE9E7"/>
+<rect x="29.1" y="24.9" width="10.9" height="1.1" rx=".6" fill="#FBF5E7"/>
+<rect x="184" y="22" width="30" height="4.6" rx="2.3" fill="#DFE9E7"/>
+<rect x="188.2" y="24.2" width="17.4" height="1.7" rx=".9" fill="#DFE9E7"/>
+<rect x="188.8" y="22.8" width="10.2" height=".9" rx=".5" fill="#FBF5E7"/>
+<rect x="84" y="46" width="24" height="4.2" rx="2.1" fill="#DFE9E7"/>
+<rect x="87.4" y="48" width="13.9" height="1.6" rx=".8" fill="#DFE9E7"/>
+<rect x="87.8" y="46.7" width="8.2" height=".8" rx=".4" fill="#FBF5E7"/>
+<g transform="translate(148 44) scale(1)"><path d="M-30 9Q-36 9 -36 2Q-36 -5 -28 -6Q-27 -15 -17 -15Q-9 -15 -6 -8Q-1 -17 9 -16Q18 -15 20 -6Q29 -6 30 1Q31 9 23 9Z" fill="#FBF5E7" stroke="#4A3F35" stroke-width="2.5"/><path d="M-26 5.6Q-12 3.4 2 5.2Q12 6.4 24 5.2" fill="none" stroke="#DFE9E7" stroke-width="1.8"/></g>
+<path d="M16 92C48 77 82 73 116 81C150 88 186 87 226 99L226 147L16 147Z" fill="#BCD1AC"/>
+<path d="M16 92C48 77 82 73 116 81C131 85 146 87 161 88C138 86 114 85 92 89C66 94 40 97 16 101Z" fill="#D7E4C0"/>
+<path d="M16 107C44 96 72 94 101 99C76 99 53 104 33 114Z" fill="#CCDDB3"/>
+<path d="M26 104Q35 97 45 100Q51 103 50 105L26 105Z" fill="#9BB79A"/>
+<path d="M30 102Q36 98 42 101" fill="none" stroke="#B7CDB2" stroke-width="1.4"/>
+<path d="M58 147C76 132 100 121 128 111C158 100 192 96 226 98L226 147Z" fill="#A5BF9F"/>
+<path d="M80 147C95 135 116 125 140 117C166 108 196 104 226 106L226 147Z" fill="#90AD99"/>
+<path d="M108 147C119 138 137 131 157 124C180 117 204 114 226 117L226 147Z" fill="#7F9E8C"/>
+<path d="M138 147C145 141 159 137 175 132C193 127 210 126 226 128L226 147Z" fill="#749384"/>
+<g transform="translate(40 116)"><path d="M0 0Q-2 -7 -4.4 -11M0 0Q0 -9 1.2 -14M0 0Q3 -6 6.4 -9" fill="none" stroke="#6E906F" stroke-width="2.2"/><path d="M0 -1Q0 -8 1.2 -13M0 -1Q3 -5 6 -8.4" fill="none" stroke="#A7C28E" stroke-width="1.1"/></g>
+<g transform="translate(61 105)"><path d="M0 0Q-2 -7 -4.4 -11M0 0Q0 -9 1.2 -14M0 0Q3 -6 6.4 -9" fill="none" stroke="#6E906F" stroke-width="2.2"/><path d="M0 -1Q0 -8 1.2 -13M0 -1Q3 -5 6 -8.4" fill="none" stroke="#A7C28E" stroke-width="1.1"/></g>
+<g transform="translate(84 99)"><path d="M0 0Q-2.2 -7.7 -4.8 -12.1M0 0Q0 -9.9 1.3 -15.4M0 0Q3.3 -6.6 7 -9.9" fill="none" stroke="#6E906F" stroke-width="2.2"/><path d="M0 -1Q0 -8.8 1.3 -14.3M0 -1Q3.3 -5.5 6.6 -9.2" fill="none" stroke="#A7C28E" stroke-width="1.1"/></g>
+<g transform="translate(103 94)"><path d="M0 0Q-1.8 -6.3 -4 -9.9M0 0Q0 -8.1 1.1 -12.6M0 0Q2.7 -5.4 5.8 -8.1" fill="none" stroke="#6E906F" stroke-width="2.2"/><path d="M0 -1Q0 -7.2 1.1 -11.7M0 -1Q2.7 -4.5 5.4 -7.6" fill="none" stroke="#A7C28E" stroke-width="1.1"/></g>
+<g transform="translate(116 127)"><path d="M0 0Q-1 -8 4.8 -11.4Q7.6 -12.8 10.4 -11.2M-1 0Q1 -9.4 7 -13.6Q10 -15.2 13.8 -13.6M1 0Q4 -6.6 9.2 -8.6Q11.4 -9.2 13.4 -8.2" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q1 -9 7 -13.2Q9.6 -14.6 13.2 -13" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<g transform="translate(139 137)"><path d="M0 0Q-1 -8 4.8 -11.4Q7.6 -12.8 10.4 -11.2M-1 0Q1 -9.4 7 -13.6Q10 -15.2 13.8 -13.6M1 0Q4 -6.6 9.2 -8.6Q11.4 -9.2 13.4 -8.2" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q1 -9 7 -13.2Q9.6 -14.6 13.2 -13" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<g transform="translate(160 124)"><path d="M0 0Q-1 -8 4.8 -11.4Q7.6 -12.8 10.4 -11.2M-1 0Q1 -9.4 7 -13.6Q10 -15.2 13.8 -13.6M1 0Q4 -6.6 9.2 -8.6Q11.4 -9.2 13.4 -8.2" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q1 -9 7 -13.2Q9.6 -14.6 13.2 -13" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<g transform="translate(183 134)"><path d="M0 0Q-1 -8 4.8 -11.4Q7.6 -12.8 10.4 -11.2M-1 0Q1 -9.4 7 -13.6Q10 -15.2 13.8 -13.6M1 0Q4 -6.6 9.2 -8.6Q11.4 -9.2 13.4 -8.2" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q1 -9 7 -13.2Q9.6 -14.6 13.2 -13" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<g transform="translate(200 122)"><path d="M0 0Q-1 -8 4.8 -11.4Q7.6 -12.8 10.4 -11.2M-1 0Q1 -9.4 7 -13.6Q10 -15.2 13.8 -13.6M1 0Q4 -6.6 9.2 -8.6Q11.4 -9.2 13.4 -8.2" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q1 -9 7 -13.2Q9.6 -14.6 13.2 -13" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<g transform="translate(126 143)"><path d="M0 0Q-.9 -7.2 4.3 -10.3Q6.8 -11.5 9.4 -10.1M-.9 0Q.9 -8.5 6.3 -12.2Q9 -13.7 12.4 -12.2M.9 0Q3.6 -5.9 8.3 -7.7Q10.3 -8.3 12.1 -7.4" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q.9 -8.1 6.3 -11.9Q8.6 -13.1 11.9 -11.7" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<g transform="translate(210 140)"><path d="M0 0Q-.9 -7.2 4.3 -10.3Q6.8 -11.5 9.4 -10.1M-.9 0Q.9 -8.5 6.3 -12.2Q9 -13.7 12.4 -12.2M.9 0Q3.6 -5.9 8.3 -7.7Q10.3 -8.3 12.1 -7.4" fill="none" stroke="#527161" stroke-width="2.2"/><path d="M0 -1Q.9 -8.1 6.3 -11.9Q8.6 -13.1 11.9 -11.7" fill="none" stroke="#7D9F84" stroke-width="1.1"/></g>
+<circle cx="51" cy="119" r="1.6" fill="#FBF5E7"/>
+<circle cx="53" cy="121.4" r="1.1" fill="#E7B65C"/>
+<circle cx="93" cy="105" r="1.5" fill="#D9795E"/>
+<circle cx="73" cy="111" r="1.3" fill="#FBF5E7"/>
+<circle cx="26" cy="42" r="2" fill="#83B3C1"/>
+<circle cx="32" cy="46" r="1.3" fill="#83B3C1"/>
+<circle cx="22" cy="51" r="1.2" fill="#E7B65C"/>
+<circle cx="38" cy="37" r="1.2" fill="#4F7A86"/>
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+</svg>

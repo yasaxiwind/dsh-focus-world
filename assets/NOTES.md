@@ -79,3 +79,68 @@
 - 方向 **A — 灯下信笺 / The Lamp-Lit Letter**：信纸是画面主角，不是收件箱。暮色条页头（3+1 灯刻度）用深暮靛 `#1B2A40` / `#21354E` / `#29415B` / `#2F4861` 与余晖线 `#9D8581`；信纸在浅色与深色主题下都保持奶油纸 `#FFF8E8` / `#F6EDDA`；暖可可描边 `#4A3F35`，墨色正文 `#3A3129`、次要文字 `#6B5B45`、纸边 `#D8C9B0` / `#CDBEA6`；珊瑚 `#D9795E` / `#F0A083` / `#C86952`（回信条左边、蜡封）；灯金 `#E3B65A` / `#F4D88F` / `#FBEAB8`（灯刻度、选中单选、留页内金线）。信纸用局部衬线栈，界面外壳继续使用 DSH token。
 - 3B 只新增 2 个原创 SVG：`mail-seal.svg`（64×64，1,334 B，SHA-256 `589ac978f78bbc8a126c5032fed0b5f4a344bb466ef9b85837d35993a4ce3ade`）是蜡封：十二瓣珊瑚色圆印、可可线、奶油四角星与第二只杯子；只用在最终友谊留页，绝不用作普通信件徽章或奖励徽章。`mail-postmark.svg`（72×72，1,350 B，SHA-256 `70f8b8ad594a0fd3eb910af99607b1376efbd082d935434261b6eafed4b7399a`）是邮戳：可可外环、海青内环、三枚金灯加一枚小亮光（3+1）与两道潮线；用于信纸 46px、往来信件列表 34px，旋转 −7°。合计 **2,684 B**（每枚 ≤2.5 KB、合计 ≤5 KB），均以 `alt=""` 作纯装饰引用，不烘焙文字、数字、日期或品牌标志。
 - 无 3B 角色立绘、信件插画、头像或额外信封资产：等待/占位用组件内联的简化信封图形（`aria-hidden`），不进入资产表。留页金线、页头刻度、回信条左边线与信封折叠均用 CSS/内联 SVG；无渐变、滤镜、蒙版、动画或外链。更新过的 `assets/NOTES.md` 3A 资产（10 件）与 2B 鲸鱼 4 件保持不变。
+
+## 3C-01 光影与灯火 / Light, veil & owned lantern（Wave 0 lite）
+
+- 方向 **A — 岁时灯册 / The Lantern Almanac** 的 Wave 0：在现有 `island.svg` 上叠 4 张时段光幕与 2 张光晕，全部 560×260、原创扁平静态 SVG；不改旧资产。透明度/混合只在宿主 CSS：晨/午 `normal`（.24 / .15），昏/夜 `multiply`（.82 / .94），两张 glow 均为 `screen`（.86）。
+- `island-light-morning.svg`（560×260，683 B）：暖玫瑰奶油全幅罩染、左上阶梯光带/顶边高光、玫瑰地平绶带与底部冷色云缘；`normal` .24。
+- `island-light-afternoon.svg`（560×260，496 B）：近中性顶边奶白光、左侧日光条与下后方凉青楔形；`normal` .15，最轻一层。
+- `island-light-dusk.svg`（560×260，1,344 B）：薰衣草天顶 / 杏色地平线 / 玫瑰中景 / 紫罗兰前景与两侧角，原有太阳加杏色阶梯光晕；`multiply` .82。
+- `island-light-night.svg`（560×260，1,968 B）：靛蓝天顶与侧带、阶梯月光环围住小岛、深靛前景，原有太阳变安静的阶梯月盘；`multiply` .94，轮廓/色块仍可辨。
+- `island-glow-lights.svg`（560×260，1,677 B）：公共灯火——暖窗（叠框/热窗格/窗棂/窗台）、五颗踏脚石路光短条、12 颗稀疏小星 + 2 颗四角星；不含檐灯；黄昏/夜晚 `screen` .86。
+- `island-glow-lantern.svg`（560×260，921 B）：只画已购「檐下暖灯」的层叠灯晕、亮芯与椭圆地面光池（中心 374,133，对应 `.fw-deco--lantern` left 64% / top 45% / width 5.6%）；无窗光无星；仅黄昏/夜晚且拥有 `deco-lantern` 时 `screen` .86 挂载。
+- 合计 **7,089 B**（≤18 KiB；各文件 683 / 496 / 1,344 / 1,968 / 1,677 / 921 B）。6 张均通过 `host.test.mjs` 的 `assertSafeFlatSvg`（无透明度/渐变/滤镜/蒙版/文字/脚本/外链）；星点与光晕避开标题带、鲸鱼位、帮手与状态块。字节表与哈希见 `focus-world-reviews-20261216/3c-01-art-report.md`，预览板在 `focus-world-reviews-20261216/3c-01-art/`。
+
+## 3C-02 近郊林径 8 张旧发现邮片 / Edgewood Trail postcards
+
+- 方向 **A — 蕨纸墨线 / Fern paper & warm ink**：为旧 24 条中的近郊林径这一批补 8 张原创 240×160 扁平静态 SVG（**普通 01–06，稀有 07–08**）；只新增 `art` 文件，不改旧标题、正文、稀有度、顺序，其余 16 条旧发现仍为纯文字。全部 `alt=""` 装饰引用，根元素带 `role="img"` 与非空中文 `aria-label`；画面无文字、无人物（旅者/阿汐/云舟等）、无动物角色、无可读字形/数字/logo。
+- 普通版式：底 `#EEF0E3` 蕨纸 + 雾条 `#D8E1D1` / `#F7F5EA` + 暖可可墨线框 `#4A3F35` 2.6（inset 5.5，rx 12）；主色鼠尾草 `#7FA072`、橡果赭 `#C9963F`、陶土 `#C88E6B`、珊瑚 `#D9795E`；每张 2–4 处安静的页边记号（金四角星 + 小点/小橡叶）。稀有版式：暮蓝 `#2C4050` + 深带 `#243646`/`#1F3242` + 墨线框、内金线 `#EFC06A`（inset 11，2.0）+ 四角金星 + 暖色叠晕，主体为奶油/珊瑚/金受光，高光 `#DDE6C7`。
+- 题材锁：01 一枚卷起的蕨芽螺旋 + 苔藓岸 + 单枚橡叶（1 螺旋）；02 一枚侧躺空橡果壳、带齿印的浅色内缘 + 干卷叶 + 小叶与 2–3 条沙沙短弧（1 壳）；03 腐木上恰好 5 朵灰褐菇、浅柄、歪斜如伞的一朵、伞缘水珠 + 一小汪水光（5 伞）；04 溪中圆石厚苔 + 恰好 3 株小蕨芽同向点头 + 单圈涟漪（3 蕨）；05 歪斜旧木路牌（木纹/钉子/藤蔓让到一旁/抽象绿漆刷痕，绝不画字）；06 一串三趾小脚印斜向上游，末枚在清浅溪边化淡消失（每枚 3 趾）；07 老橡树皮近景：浅月牙 + 2 簇顺树轮拉长的抽象划痕 + 深秋暖光带（2 簇、1 月）；08 暮色溪湾：金/奶油碎光与涟漪、细星屑旋涡、涡心小片平静凉水（无手/无萤火虫/无星片）。
+- 体积（全部通过 host `assertSafeFlatSvg`；8 张合计 **74,145 B** ≤ 120 KiB；普通各 ≤12 KiB、稀有各 ≤16 KiB）：`discovery-near-forest-01.svg` 8,571 B · `-02` 7,403 B · `-03` 10,452 B · `-04` 9,368 B · `-05` 8,883 B · `-06` 8,156 B · `-07` 10,586 B（稀有）· `-08` 10,726 B（稀有）。字节表、SHA-256、G1/G2 自评与题材映射见 `focus-world-reviews-20261216/3c-02-art-report.md`，预览板与校验脚本在 `focus-world-reviews-20261216/3c-02-art/`。
+
+## 3C-03 四季与天气 / Four seasons, features & weather（16 张场景家族）
+
+- 方向 **A — 岁时灯册 / The Lantern Almanac** 的 Wave 1：4 张 opaque 季节底图 + 4 张透明季节特征 decal + 4 张既有光幕 + 2 张透明静态天气叠层 + 2 张既有光晕 = **16 张 560×260** 场景 SVG。`island.svg`（39,203 B，旧版含渐变）保持原样，仅作为原子降级底图；3A/3B/3C-01/3C-02 资产不改。
+- **季节底图**（各 ≤28 KiB，4 张共 92,966 B）：`island-base-spring.svg`（25,508 B，樱粉花信：薄荷天空/暖绿草地/鲜叶树冠）、`island-base-summer.svg`（20,926 B，浓荫：青蓝天/祖母绿草地/浓密树冠）、`island-base-autumn.svg`（25,752 B，金信：薄暖天空/赭金草地/琥珀树冠）、`island-base-winter.svg`（20,780 B，雪眠：蓝白天空/霜草/蓝灰树冠；**不烘焙雪毯/雪帽/冰凌**）。四张同岛同锚点（树/小屋/路/浮土），flat static（无渐变/滤镜/透明度/文字/脚本/外链/位图）。
+- **季节特征**（透明 decal，各 ≤4 KiB，4 张共 16,003 B）：`island-feature-spring.svg`（3,942 B，左树+小树粉花团、三叶草、落瓣 10 片）、`island-feature-summer.svg`（4,012 B，绿/金三叶草、亮枝、6 只奶油金蝶）、`island-feature-autumn.svg`（3,987 B，10 处叶团、14 片飘叶、7 处叶堆、金点）、`island-feature-winter.svg`（4,062 B，8 段雪毯+屋顶雪+檐边/三树雪帽+石径/大石雪+6 冰凌+草尖；透明孔洞）。特征只加装饰，不重复底图同一物；safe band 内为透明。
+- **天气叠层**（透明，各 ≤3 KiB，共 4,534 B）：`island-weather-rain.svg`（1,575 B，34 道冷雨斜线 + 树冠水花/水面环）、`island-weather-snow.svg`（2,959 B，3 个大阶梯雪团 + 39 个圆/菱/十字雪片；只做空中飘雪，不含地面积雪）。冬季雪天 = `island-feature-winter` 地面积雪 + `island-weather-snow` 静态飘雪 + 既有 `season-snow` 粒子（只有一套雪粒子）；冬晴只有 feature 积雪；雨天隐藏飞行的季节粒子（只保留雨粒子）。
+- 宿主机合成：base z0 normal 1 → feature z1 normal 1 → light z2（晨 .24/午 .15 normal；昏 .82/夜 .94 multiply）→ glow z3 .86 screen → weather z4（雨 .66 / 雪 .86 normal）→ particles z5；`.fw-art-stack` isolate；decoration z3/whale+helper z4/labels z5/close z6 不变。`seasonEffects=false` 只有原版 `island.svg`；base/light 失败原子降级 `island.svg` + 旧色 tint；feature/weather/glow 失败只丢该层；reduced motion 只停动画/转场，粒子仍可见。未加可访问性 summary（保留 alt="" + aria-hidden，404 字典键不变）。
+- 合计：16 张 **120,592 B**（≤152 KiB hard，≤120 KiB target）；最大活动路径（冬夜+雪+拥灯 6 张）32,367 B（≤44 KiB）。字节与 SHA-256 详见 `focus-world-reviews-20261216/3c-03-art-report.md`、`3c-03-art/base/base-report.md`、`3c-03-art/overlays/report.md`；预览板在 `focus-world-reviews-20261216/3c-03-art/`。
+
+## 3C-04 风铃谷 8 张旧发现邮片 / Windbell Valley postcards（旧 24 第二批）
+
+- 方向 **A — 岁时灯册 / The Lantern Almanac** 的 D2 批次：8 张 240×160 原创扁平静态 SVG（6 普通 + 2 稀有），共 **66,075 B**（≤120 KiB 预算；普通 42,827 B，稀有 23,248 B）。**仅** `windbell-valley-01..08` 有 `art`；加上 3C-02 的 `near-forest-01..08`，旧 24 中 **16 条已有插画，`firefly-marsh-01..08` 仍纯文字**；命名沿用规范 `discovery-${discovery.id}.svg`（`discovery-windbell-valley-0N.svg`，不设短名别名）。
+- 风铃谷纸色/气质：燕麦风纸底 `#F4EFE1` + 雾条 `#DFE9E7`/`#FBF5E7` + 墨线框 `#4A3F35`（2.6, inset 5.5, r12）；点缀空气蓝 `#83B3C1`、石板青 `#4F7A86`、风铃金 `#E7B65C`、珊瑚 `#D9795E`、鼠尾草 `#9BB79A`。稀有（07/08）暮蓝底 `#31465B` + 深带 `#283B50` + 金线 `#EFC06A`（2.0, inset 11）+ 四角星 + 冷高光 `#E3EAF0`/堆叠光晕。无人物/旅者/手/鲸鱼/阿汐/小苔/云舟/可读文字/logo/UI。
+- `discovery-windbell-valley-01.svg`（common，10,067 B；G1 锚点字节冻结）：谷口第一户屋檐（板瓦/檐口/梁/墙+小圆窗）+ **一条**风铃串（四管、一颗溪石铃舌）+ 低宽闷声弧飘向打哈欠的远山；无招牌/多串/闪星/店面。
+- `discovery-windbell-valley-02.svg`（common，11,573 B）：石墙+蓝藤蔓（薄透光叶）+ 摊开空白横线笔记本（**无字**），一页只有**一枚蓝叶印**与角落**一枚小薄荷叶**；无手/发光藤/品牌蓝。预算余 715 B。
+- `discovery-windbell-valley-03.svg`（common，7,198 B）：半坡石木旧风车，四片布帆，2–3 道淡淡转动弧，一片帆带微粒；宽缓天空、两朵普通云；无现代风机/粮袋/忙碌农庄/村庄。
+- `discovery-windbell-valley-04.svg`（common，3,162 B）：地形天然浅凹谷（**不是手/脸/嘴**），恰两组柔环（共四椭圆：近处一组大/深，返回一组小/浅，含在谷湾）；无对话框/文字/漫画声波。
+- `discovery-windbell-valley-05.svg`（common，4,807 B）：田边一只晒白的**纸风车** + 地上清晰的**第二只影子风车**（同叶片几何、压扁旋转、自己的影柄）+ 一小道风线；浅纸色、无塑料高光/儿童/手。
+- `discovery-windbell-valley-06.svg`（common，6,020 B）：草坡上一大片 4 段柔和云影（阴处 7 丛向右弯腰草尖，亮处 4 丛直立草尖，亮暗分明），上方一朵普通软云；无鲸形云/雨/旅者/硬边黑影。
+- `discovery-windbell-valley-07.svg`（**rare**，15,654 B；G1 锚点字节冻结）：夜晚砾石溪岸，12 块冷亮石围着浅凹暗环，5 粒极小绿金种子带微弱平光晕（仅环内），一小角折起的口袋布沾 8 点淡淡亮屑；`#31465B` 暮蓝 + 金线 + 四角星；无大手电/大光球/成熟夜光草/手/过亮。预算余 730 B。
+- `discovery-windbell-valley-08.svg`（**rare**，7,594 B）：**12 级**渐窄石阶爬升入淡雾（4 层雾带遮住顶端，非 900 级），坡顶低石上**一只小铜铃**（非风铃串），**恰三圈**金色声环荡过山谷，远处松影；无寺/山门/塔/人群/铭文。稀有暮蓝 + 金线 + 四角星。
+- 与既有 3A 潮灯岬/3C-02 近郊林径卡并排不混：无灯塔/信/邮筒/海雾邮戳，无蕨/橡果/蘑菇/树皮刻痕/脚印；3A/3C-02/3C-01/3C-03 与旧 `island.svg` 全部未改。字节与 SHA-256 详见 `focus-world-reviews-20261216/3c-04-art/3c-04-art-report.md`，预览在 `focus-world-reviews-20261216/3c-04-art/`。
+
+## 3C-05 萤火湿地 8 张旧发现邮片 / Firefly Marsh postcards（旧 24 收尾，全部有图）
+
+- 方向 **A — 岁时灯册 / The Lantern Almanac** 的 D3 批次、旧 24 第三批：8 张 240×160 原创扁平静态 SVG（6 普通 + 2 稀有），共 **88,510 B**（≤120 KiB；普通 64,363 B，稀有 24,147 B）。**仅** `firefly-marsh-01..08` 补 `art`；3C-02 近郊 8、3C-04 风铃谷 8 未改。至此旧 24 **24/24 有插画**，加上 3A 潮灯岬 8 张，**全部 32/32 发现均有合法 art 与文件**。命名沿用规范 `discovery-${discovery.id}.svg`（`discovery-firefly-marsh-0N.svg`，不设短名别名）。
+- 萤火湿地纸色/气质：芦苇雾纸底 `#E8EFE5` + 雾条 `#D2E1DA`/`#F4F6E9` + 墨线框 `#4A3F35`（2.6, inset 5.5, r12）；芦苇绿 `#6F8E79`、暮青 `#375A68`、灯金 `#F2D184`、暖光奶油 `#F7E7B6`；稀有（07/08）暮蓝底 `#1F3344` + 深带 `#182A39` + 金线 `#EFC06A`（2.0, inset 11）+ 四角星 + 湿地高光 `#BFD7CD`。**普通 01/03/05/06 = 浅纸内嵌一个圆角暮色水塘窗**（窗内 `#203B47`/`#2D4E5A`），**02/04 = 整幅浅纸场景**（无窗）；稀有 07/08 = 整幅暮蓝金线（不是只换边框）。无人物/旅者/手/鲸鱼/阿汐/小苔/云舟/可读文字/logo/UI/音乐符号/地图箭头。
+- `discovery-firefly-marsh-01.svg`（common，11,666 B；G1 锚点字节冻结）：暮色塘窗内，断断续续的**水面金色灯带**从芦苇根蜿蜒到远处，倒影金点、涟漪和一处手若探水会留下的漩涡；金点只在水面（无飞萤、无实心霓虹条、无手、无明亮白日水）。G0/G1。
+- `discovery-firefly-marsh-02.svg`（common，10,153 B）：整幅浅纸无窗：两侧高芦苇墙随风相倾，前方一小片浅色开阔水洼 + 低低一丛带穗芦苇记号，一条窄窄的去路；无迷宫图标/箭头/地图/人物/巨迷宫/大湖。
+- `discovery-firefly-marsh-03.svg`（common，11,607 B）：暮色塘窗内 **4 只**岸蛙、圆形喉囊，一只张口正在鸣叫、一只转头像察觉你来晚；5 道柔和起伏的鸣声弧与 2 片睡莲叶；无乐器/音符/人物/青蛙乐队/拟人衣服。
+- `discovery-firefly-marsh-04.svg`（common，11,681 B）：整幅浅纸无窗：一截旧浮木横在窄水道，**恰好三块**磨圆木板钉在木上、中间一块略沉（4.2px 处带小水洼/弯月面）；周围水圈像在呼吸；低平安静的水，无栏杆/绳索/人/深急水。
+- `discovery-firefly-marsh-05.svg`（common，8,878 B）：暮色塘窗内，一轮完整奶油色水中月被 4 条深色水草切成数瓣而仍拼成整圆；右上角一弯更细小的天上月；一圈断开的椭圆涟漪，15 枚浮萍被拨到月盘之外；无月中脸/第二个圆月/3A 灯塔月亮。
+- `discovery-firefly-marsh-06.svg`（common，10,378 B）：暮色塘窗内，一丛 9 朵绽放小小白花 + 2 枚花苞，花瓣边缘微乳白、4 层淡光晕；花心上方 7 道极小沙沙细划；背后暗水边；无香迹/人脸眼睛/巨型莲花/强魔法光/白日花。
+- `discovery-firefly-marsh-07.svg`（**rare**，9,464 B）：整幅暮蓝 + 金线 + 四角星；**一只**萤火虫停在芦苇叶尖，灯金小灯 + 最后一粒亮星；身后 **3 道**柔和金色光圈表示绕了三圈；叶基处一根褪色红绳（缠带 + 小结 + 两细尾，均暗红）系着；7 层冷暖光环。无萤群/手/鲜红新缎带/纸条契约文字/谁系的解释。
+- `discovery-firefly-marsh-08.svg`（**rare**，14,683 B；G1 锚点字节冻结）：整幅暮蓝金线；浅滩泥地近景，**一块**半嵌玻璃碎片，干净一侧里是整片完好夜空：99 颗小星点 + 6 枚闪星（105 点）、3 条银河带、3 道擦净弧线；四周朴素暗泥、两处小水光、金框角星呼应；恰好一块、无流星/海星/天洞/灯塔/阿汐/整幅风景。
+- 与既有批次不混：无灯塔/信/邮筒/海雾，无蕨/橡果/蘑菇/树皮刻痕/脚印，无屋檐风铃/蓝藤/风车/纸风车/石阶/夜光种子场景；3A/3C-02/3C-04 原 24 张旧邮片、3A 8 张、3C-01/3C-03 场景与旧 `island.svg` 全部未改。字节/SHA-256 全表见 `focus-world-reviews-20261216/3c-05-art/3c-05-art-report.md`；预览在 `focus-world-reviews-20261216/3c-05-art/`。
+
+## 3C-06 阿汐小像 + 留页饰带 / Axi portrait + keepsake band（邮局第二版美术，核心收尾）
+
+- 方向 **A — 灯下信笺 / The Lamp-Lit Letter, second printing**：仅 2 张核心美术 + 客户端侧 `MAIL_ART` 接入；**可选杯印按 G0 默认排除**（无 `letter-stamp-cup.svg` / `mail-stamp-cup.svg`、无集邮奖励）。新增资产生效于 2026-12-26 开发副本，未发布。
+- `portrait-axi.svg`（**96×96，3,883 B ≤4 KiB**，SHA-256 `58f123ef2463f080fcd346b909168dd3762e3ea5e5587f39871498358573d6f9`）：3A 08 同一位成年阿汐的胸像——奶油印章圆场 `#FFF8E8` + 暖可可 2.4 外圈 + 内细环；赭色油布帽 `#E6AE55`（**短冠 + 窄而下垂的檐**，珊瑚帽带 + 金扣，非宽檐草帽/碟帽）、短深发 + 右侧浅色鬓发束、暖褐肤色、微收下颌、平眉、平视眼、闭嘴浅笑；珊瑚领巾、风暴靛外套、奶油领口、海玻璃别针。**无手灯/提灯、无信封/信纸道具、无波纹/鲸尾、无爱心腮红眨眼、无儿童比例、无文字/数字/签名/logo/UI。** 在奶油纸与深色壳 32/40/56 px 均可辨；发件人槽 **32×32**（`fw-mail-sender-portrait`），留页头部 **56×56**（`fw-mail-keep-portrait`），装饰性 `alt=""`+`aria-hidden=true`，紧邻 `From Axi / 阿汐` 活文字。
+- `letter-keepsake-band.svg`（**320×48，2,399 B ≤3.5 KiB**，SHA-256 `2da79666d6b3d8e291c5ab19999064000f06059e43f865133890712e5f8bfbdc`）：透明底横向潮线绣饰带——两行镜像波纹 + 中央 **恰 3 盏金灯芯 + 1 枚更小更淡的微光**（3+1 信号）+ 两端各一奶油小杯（珊瑚点）；无文字/数字/日期、不是第二枚火漆、不是横幅。CSS `display:block;width:min(100%,320px);height:auto`；430 视口 320×48，320 视口约 220×33（实际留页内容宽，仍清晰可读），只在留页顶部用一次。装饰性 `alt=""`+`aria-hidden=true`。
+- **两枚新资产不用 `mail-*` 前缀**：`mail-seal.svg`（1,334 B、64×64）与 `mail-postmark.svg`（1,350 B、72×72）仍是唯一的 `mail-*` 文件且字节未改；`MAIL_ASSETS` 仍为这两枚。新增独立客户端常量：`MAIL_ART_ASSETS = ['portrait-axi.svg','letter-keepsake-band.svg']`；`MAIL_ART`（冻结）按 letterId / 留页 id 映射：`axi-1..4 → { portrait: 'portrait-axi.svg' }`，`axi-keepsake → { portrait: 'portrait-axi.svg', band: 'letter-keepsake-band.svg' }`。未改 `MAIL_LETTERS` / `MAIL_KEEPSAKE` 对象与全部文案/回信/等待/留页规则；`mailAssets` 导出不变，新增 `mailArt` / `mailArtAssets`。
+- 接入：`MailLetterSheet` 的 `.fw-mail-sheet-top` 内新增 `.fw-mail-sender`，先 32px 小像、后原 `.fw-mail-from` 文案；原 46px 邮戳与 `padding-right:42px` 未动。留页 `.fw-mail-keep` 在原封蜡之后依次新增饰带、56px 小像，然后才是原 eyebrow → title → quote → body → signature；原封蜡 50px/CSS（64×64 本质）与金内线、无回复表单、归档按钮/收束语不变。归档列表仍只有邮戳行标，无小像；thread 完整信纸有发件人小像。奶油纸 `#fff8e8` 在两个主题都保持不变；无新动画/文案键/live region/声音/焦点改动，共享深色 muted 色未动。
+- 测试：新增 host test 41（2 张资产尺寸/预算/静态安全/独立清单/路由 200+404、别名与杯印拒绝、旧 mail-* 字节 hash 未改）；client 新增 3C-06 测试（MAIL_ART 映射冻结、四封发件人槽 32px 小像、thread/archive/keep 顺序、封蜡保留、CSS 合同）；旧 3B 的 Mail 美术全名单断言按新独立名单独更新，不削弱 `MAIL_ASSETS` 两枚不变。全量 **148/148**（engine 60、host 43、client 45）。旧 `discovery-wickholm-08.svg` 未改；`mail-seal.svg`/`mail-postmark.svg` 字节未改。
+- 证据与预览：`focus-world-reviews-20261216/3c-06-art/3c-06-art-report.md`、`g1-self-review.md`、`validation.txt`、`metrics.json`、`focus-world-reviews-20261216/3c-06-dev-report.md`。预览包含 portrait 32/40/56/96/192 on cream/dark、band 320/248、3A08 vs 新像对照、430/320 sender-row & keepsake 静态模拟。

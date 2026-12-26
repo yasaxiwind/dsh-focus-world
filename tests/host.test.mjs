@@ -114,6 +114,61 @@ const NEW_ART_BUDGETS = Object.freeze({
   'discovery-wickholm-08.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
   'whale-hail.svg': { width: 160, height: 96, maxBytes: 6.5 * 1024 },
 })
+// 3C-01 光影/灯火家族：6 张 560×260 flat static SVG，总 ≤18 KiB。
+const SCENE_LIGHT_BUDGETS = Object.freeze({
+  'island-light-morning.svg': { width: 560, height: 260, maxBytes: 3 * 1024 },
+  'island-light-afternoon.svg': { width: 560, height: 260, maxBytes: 3 * 1024 },
+  'island-light-dusk.svg': { width: 560, height: 260, maxBytes: 3 * 1024 },
+  'island-light-night.svg': { width: 560, height: 260, maxBytes: 3 * 1024 },
+  'island-glow-lights.svg': { width: 560, height: 260, maxBytes: 3.5 * 1024 },
+  'island-glow-lantern.svg': { width: 560, height: 260, maxBytes: 2.5 * 1024 },
+})
+// 3C-02 近郊林径 8 张旧发现邮片：6 普通（≤12 KiB）+ 2 稀有（≤16 KiB），整批 ≤120 KiB。
+const NEAR_FOREST_ART_BUDGETS = Object.freeze({
+  'discovery-near-forest-01.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-near-forest-02.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-near-forest-03.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-near-forest-04.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-near-forest-05.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-near-forest-06.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-near-forest-07.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
+  'discovery-near-forest-08.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
+})
+// 3C-04 风铃谷 8 张旧发现邮片：6 普通（≤12 KiB）+ 2 稀有（≤16 KiB），整批 ≤120 KiB。
+const WINDBELL_ART_BUDGETS = Object.freeze({
+  'discovery-windbell-valley-01.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-windbell-valley-02.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-windbell-valley-03.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-windbell-valley-04.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-windbell-valley-05.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-windbell-valley-06.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-windbell-valley-07.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
+  'discovery-windbell-valley-08.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
+})
+// 3C-05 萤火湿地 8 张旧发现邮片（旧 24 收尾批）：6 普通（≤12 KiB）+ 2 稀有（≤16 KiB），整批 ≤120 KiB。
+const FIREFLY_ART_BUDGETS = Object.freeze({
+  'discovery-firefly-marsh-01.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-firefly-marsh-02.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-firefly-marsh-03.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-firefly-marsh-04.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-firefly-marsh-05.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-firefly-marsh-06.svg': { width: 240, height: 160, maxBytes: 12 * 1024 },
+  'discovery-firefly-marsh-07.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
+  'discovery-firefly-marsh-08.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
+})
+// 3C-03 四季底图 + 季节特征 + 天气叠层：10 张新 560×260 SVG，与 3C-01 六张组成 16 张场景家族。
+const SCENE_WAVE1_BUDGETS = Object.freeze({
+  'island-base-spring.svg': { role: 'base', width: 560, height: 260, maxBytes: 28 * 1024 },
+  'island-base-summer.svg': { role: 'base', width: 560, height: 260, maxBytes: 28 * 1024 },
+  'island-base-autumn.svg': { role: 'base', width: 560, height: 260, maxBytes: 28 * 1024 },
+  'island-base-winter.svg': { role: 'base', width: 560, height: 260, maxBytes: 28 * 1024 },
+  'island-feature-spring.svg': { role: 'feature', width: 560, height: 260, maxBytes: 4 * 1024 },
+  'island-feature-summer.svg': { role: 'feature', width: 560, height: 260, maxBytes: 4 * 1024 },
+  'island-feature-autumn.svg': { role: 'feature', width: 560, height: 260, maxBytes: 4 * 1024 },
+  'island-feature-winter.svg': { role: 'feature', width: 560, height: 260, maxBytes: 4 * 1024 },
+  'island-weather-rain.svg': { role: 'weather', width: 560, height: 260, maxBytes: 3 * 1024 },
+  'island-weather-snow.svg': { role: 'weather', width: 560, height: 260, maxBytes: 3 * 1024 },
+})
 // 2B 已发布的 4 个鲸鱼 SVG 冻结：SHA-256 与公开仓 7fda44f（v0.2.4）字节一致。
 const OLD_WHALE_ASSETS = Object.freeze({
   'whale-idle.svg': {
@@ -1037,7 +1092,7 @@ const postImportText = (host, text) => callRoute(host, 'POST', '/api/focus-world
 
 test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail；v3/v2/v1→v5 保留全部用户数据并补齐 16 格', () => {
   assert.equal(T.STATE_VERSION, 5)
-  assert.equal(T.APP_VERSION, '0.2.5')
+  assert.equal(T.APP_VERSION, '0.3.0')
   assert.equal(MAX_PLOT_COUNT, 16)
   const current = engine.createInitialState(T0)
   assert.equal(current.schemaVersion, 5)
@@ -4705,7 +4760,7 @@ test('26. 3A 美术资产：10 个新 SVG 的尺寸/预算/静态安全/资产�
 // 27. 3A 内容引用契约：发现 art 映射、普通/稀有分组、伙伴字段与场景元数据
 // ---------------------------------------------------------------------------
 
-test('27. 3A 内容引用契约：发现 art 映射/稀有度分组、旧 24 无 art、仅 08 带伙伴、场景无烘焙角色', () => {
+test('27. 3A 内容引用契约：潮灯岬 art 映射/稀有度分组；3C-05 后旧 24 全部有 art（近郊/风铃谷/萤火各 8），仅 08 带伙伴', () => {
   // 目的地场景引用：只有潮灯岬带 art 且文件存在；旧三区无 art。
   assert.equal(DESTINATIONS['wickholm-cape'].art, 'region-wickholm-cape.svg')
   assert.ok(T.resolveAsset(DESTINATIONS['wickholm-cape'].art), '区域场景 art 应指向存在的文件')
@@ -4719,9 +4774,29 @@ test('27. 3A 内容引用契约：发现 art 映射/稀有度分组、旧 24 无
   assert.equal(oldOnes.length, 24)
   assert.deepEqual(oldOnes.map(item => item.id), OLD_DISCOVERY_IDS)
   assert.deepEqual(newOnes.map(item => item.id), WICKHOLM_DISCOVERY_IDS)
-  for (const item of oldOnes) {
-    assert.equal('art' in item, false, `旧发现不应有插画 art：${item.id}`)
+  const nearForestOnes = oldOnes.filter(item => item.destinationId === 'near-forest')
+  const windbellOnes = oldOnes.filter(item => item.destinationId === 'windbell-valley')
+  const fireflyOnes = oldOnes.filter(item => item.destinationId === 'firefly-marsh')
+  assert.equal(nearForestOnes.length, 8)
+  assert.equal(windbellOnes.length, 8)
+  assert.equal(fireflyOnes.length, 8)
+  for (const item of nearForestOnes) {
+    assert.equal(item.art, `discovery-near-forest-${item.id.slice(-2)}.svg`, `3C-02 art 应匹配编号：${item.id}`)
     assert.equal('companionId' in item, false, `旧发现不应有 companionId：${item.id}`)
+    const { bytes } = readAssetContract(item.art)
+    assert.ok(bytes.length > 0)
+  }
+  for (const item of windbellOnes) {
+    assert.equal(item.art, `discovery-windbell-valley-${item.id.slice(-2)}.svg`, `3C-04 art 应匹配编号：${item.id}`)
+    assert.equal('companionId' in item, false, `旧发现不应有 companionId：${item.id}`)
+    const { bytes } = readAssetContract(item.art)
+    assert.ok(bytes.length > 0)
+  }
+  for (const item of fireflyOnes) {
+    assert.equal(item.art, `discovery-firefly-marsh-${item.id.slice(-2)}.svg`, `3C-05 art 应匹配编号：${item.id}`)
+    assert.equal('companionId' in item, false, `旧发现不应有 companionId：${item.id}`)
+    const { bytes } = readAssetContract(item.art)
+    assert.ok(bytes.length > 0)
   }
 
   // 8 条新发现的 art 与发现编号一一对应，文件必须真实存在且非空。
@@ -5728,5 +5803,366 @@ test('35. 3B 集成：v4 已见 08 启动迁移后立即回信；8h 到点边界
     assert.equal(snap.state.mail.nextReplyAt, boundary + delay)
     assert.equal(snap.derived.mail.waiting, true)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0)
+  })
+})
+test('36. 3C-01 光影与灯火资产：6 个 560×260 SVG 的尺寸/预算/静态安全/路由', async () => {
+  assert.deepEqual(Object.keys(SCENE_LIGHT_BUDGETS).sort(), [
+    'island-glow-lantern.svg', 'island-glow-lights.svg',
+    'island-light-afternoon.svg', 'island-light-dusk.svg',
+    'island-light-morning.svg', 'island-light-night.svg',
+  ])
+  let total = 0
+  let lightTotal = 0
+  let glowTotal = 0
+  for (const [name, spec] of Object.entries(SCENE_LIGHT_BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assertSafeFlatSvg(name, source)
+    if (name.startsWith('island-light-')) lightTotal += bytes.length
+    else glowTotal += bytes.length
+    total += bytes.length
+  }
+  assert.ok(lightTotal <= 12 * 1024, `4 张光幕合计 ${lightTotal} B 应 ≤12 KiB`)
+  assert.ok(glowTotal <= 6 * 1024, `2 张光晕合计 ${glowTotal} B 应 ≤6 KiB`)
+  assert.ok(total <= 18 * 1024, `6 张光影合计 ${total} B 应 ≤18 KiB`)
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(SCENE_LIGHT_BUDGETS)) {
+      const { source } = readAssetContract(name)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+    }
+    for (const name of ['island-light-dawn.svg', 'island-glow-lantern.png', 'island-light-night.svg.bak']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记资产应 404：${name}`)
+    }
+  })
+})
+test('37. 3C-02 近郊林径邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/路由', async () => {
+  assert.deepEqual(Object.keys(NEAR_FOREST_ART_BUDGETS).sort(), Array.from({ length: 8 }, (_, index) => `discovery-near-forest-0${index + 1}.svg`))
+  const nearItems = DISCOVERIES.filter(item => item.destinationId === 'near-forest')
+  assert.equal(nearItems.length, 8)
+  assert.deepEqual(nearItems.filter(item => item.rarity === 'rare').map(item => item.id), ['near-forest-07', 'near-forest-08'])
+  let total = 0
+  const byRarity = { common: [], rare: [] }
+  for (const [name, spec] of Object.entries(NEAR_FOREST_ART_BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assertSafeFlatSvg(name, source)
+    total += bytes.length
+    const firstRect = source.replace(/<!--[\s\S]*?-->/g, '').match(/<rect\b[^>]*\bfill="#[0-9a-fA-F]{3,6}"[^>]*>/)
+    assert.ok(firstRect, `${name} 应有填色 rect`)
+    for (const [attr, value] of [['x', '0'], ['y', '0'], ['width', '240'], ['height', '160']]) {
+      assert.match(firstRect[0], new RegExp(`\\b${attr}="${value}"`), `${name} 的首个填色 rect 应是 240×160 整幅底场`)
+    }
+    const item = nearItems.find(discovery => discovery.art === name)
+    assert.ok(item, `${name} 应有对应的发现数据`)
+    byRarity[item.rarity].push(firstRectFill(source))
+  }
+  assert.ok(total <= 120 * 1024, `8 张近郊林径邮片合计 ${total} B 应 ≤120 KiB`)
+  assert.equal(byRarity.common.length, 6, '近郊林径应为 6 张普通邮片')
+  assert.equal(byRarity.rare.length, 2, '近郊林径应为 2 张稀有邮片')
+  assert.equal(new Set(byRarity.common).size, 1, '近郊林径 6 张普通邮片应共用同一雾纸底色')
+  assert.equal(new Set(byRarity.rare).size, 1, '近郊林径 2 张稀有邮片应共用同一暮蓝底色')
+  assert.equal([...new Set(byRarity.common)][0], '#eef0e3')
+  assert.equal([...new Set(byRarity.rare)][0], '#2c4050')
+
+  // 数据引用：3C-02 近郊林径 art 保持不变；3C-05 后旧 24 全部已有 art（final 全部 32/32 在 test 40）。
+  const nearArt = DISCOVERIES.filter(item => item.destinationId === 'near-forest').map(item => item.art)
+  assert.deepEqual(nearArt, Object.keys(NEAR_FOREST_ART_BUDGETS))
+  for (const item of DISCOVERIES.filter(discovery => discovery.destinationId === 'firefly-marsh')) {
+    assert.equal(item.art, `discovery-firefly-marsh-${item.id.slice(-2)}.svg`, `3C-05 后应在 art 中：${item.id}`)
+  }
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(NEAR_FOREST_ART_BUDGETS)) {
+      const { source } = readAssetContract(name)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+    }
+    for (const name of ['discovery-near-forest-09.svg', 'discovery-near-forest-00.svg', 'discovery-windbell-01.svg']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记资产应 404：${name}`)
+    }
+  })
+})
+test('38. 3C-03 四季底图/特征/天气：10 张 560×260 SVG 的尺寸/预算/静态安全/家族总预算/路由', async () => {
+  const wave1Names = Object.keys(SCENE_WAVE1_BUDGETS).sort()
+  const sceneFamily = [...Object.keys(SCENE_LIGHT_BUDGETS), ...wave1Names].sort()
+  assert.equal(wave1Names.length, 10)
+  assert.equal(sceneFamily.length, 16)
+  assert.equal(new Set(sceneFamily).size, 16, '场景家族应恰为 16 个不同文件')
+  assert.deepEqual(wave1Names, [
+    'island-base-autumn.svg', 'island-base-spring.svg', 'island-base-summer.svg', 'island-base-winter.svg',
+    'island-feature-autumn.svg', 'island-feature-spring.svg', 'island-feature-summer.svg', 'island-feature-winter.svg',
+    'island-weather-rain.svg', 'island-weather-snow.svg',
+  ])
+
+  const totals = { base: 0, feature: 0, weather: 0 }
+  for (const [name, spec] of Object.entries(SCENE_WAVE1_BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assertSafeFlatSvg(name, source)
+    const rectTags = [...source.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<rect\b[^>]*>/g)].map(match => match[0])
+    if (spec.role === 'base') {
+      assert.ok(firstRectFill(source), `${name} 应有不透明底场 rect`)
+      assert.ok(
+        rectTags.some(tag => /\bx="0"/.test(tag) && /\by="0"/.test(tag) && /\bwidth="560"/.test(tag) && /\bheight="260"/.test(tag)),
+        `${name} 的首个不透明 rect 应是整幅 560×260 底场`,
+      )
+    } else {
+      assert.equal(
+        rectTags.some(tag => /\bwidth="560"/.test(tag) && /\bheight="260"/.test(tag)),
+        false,
+        `${name} 是透明叠层，不应有整幅 560×260 rect 背景`,
+      )
+    }
+    totals[spec.role] += bytes.length
+  }
+  assert.ok(totals.base <= 112 * 1024, `4 张季节底图合计 ${totals.base} B 应 ≤112 KiB`)
+  assert.ok(totals.feature <= 16 * 1024, `4 张季节特征合计 ${totals.feature} B 应 ≤16 KiB`)
+  assert.ok(totals.weather <= 6 * 1024, `2 张天气叠层合计 ${totals.weather} B 应 ≤6 KiB`)
+  const bytesOf = name => readAssetContract(name).bytes.length
+  const oldSceneBytes = Object.keys(SCENE_LIGHT_BUDGETS).reduce((sum, name) => sum + bytesOf(name), 0)
+  const familyBytes = oldSceneBytes + totals.base + totals.feature + totals.weather
+  assert.equal(familyBytes, sceneFamily.reduce((sum, name) => sum + bytesOf(name), 0))
+  assert.ok(familyBytes <= 152 * 1024, `16 张场景家族合计 ${familyBytes} B 应 ≤152 KiB`)
+  assert.ok(familyBytes <= 120 * 1024, `16 张场景家族合计 ${familyBytes} B 应达 ≤120 KiB 目标`)
+  // 最大活动路径：冬夜 + 雪 + 已购灯 = base + feature + light + weather + lights + lantern（6 张，不预载其它季节）。
+  const maxActiveNames = [
+    'island-base-winter.svg', 'island-feature-winter.svg', 'island-light-night.svg',
+    'island-weather-snow.svg', 'island-glow-lights.svg', 'island-glow-lantern.svg',
+  ]
+  const maxActiveBytes = maxActiveNames.reduce((sum, name) => sum + bytesOf(name), 0)
+  assert.ok(maxActiveBytes <= 44 * 1024, `最大活动路径 ${maxActiveBytes} B 应 ≤44 KiB`)
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of wave1Names) {
+      const { source } = readAssetContract(name)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+    }
+    for (const name of ['island-base-spring.png', 'island-feature-summer.png', 'island-weather-fog.svg', 'island-base-winter.svg.bak']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记资产应 404：${name}`)
+    }
+  })
+})
+test('39. 3C-04 风铃谷邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/数据映射/路由', async () => {
+  assert.deepEqual(Object.keys(WINDBELL_ART_BUDGETS).sort(), Array.from({ length: 8 }, (_, index) => `discovery-windbell-valley-0${index + 1}.svg`))
+  const windbellItems = DISCOVERIES.filter(item => item.destinationId === 'windbell-valley')
+  assert.equal(windbellItems.length, 8)
+  assert.deepEqual(windbellItems.filter(item => item.rarity === 'rare').map(item => item.id), ['windbell-valley-07', 'windbell-valley-08'])
+  let total = 0
+  const byRarity = { common: [], rare: [] }
+  for (const [name, spec] of Object.entries(WINDBELL_ART_BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assertSafeFlatSvg(name, source)
+    total += bytes.length
+    const rectTags = [...source.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<rect\b[^>]*>/g)].map(match => match[0])
+    const firstRect = rectTags.find(tag => /\bfill="#[0-9a-fA-F]{3,6}"/.test(tag))
+    assert.ok(firstRect, `${name} 应有填色 rect`)
+    for (const [attr, value] of [['x', '0'], ['y', '0'], ['width', '240'], ['height', '160']]) {
+      assert.match(firstRect, new RegExp(`\\b${attr}="${value}"`), `${name} 的首个填色 rect 应是 240×160 整幅底场`)
+    }
+    assert.equal(firstRectFill(source), firstRect.match(/\bfill="(#[0-9a-fA-F]{3,6})"/)[1].toLowerCase())
+    const item = windbellItems.find(discovery => discovery.art === name)
+    assert.ok(item, `${name} 应有对应的风铃谷发现数据`)
+    byRarity[item.rarity].push(firstRectFill(source))
+  }
+  assert.ok(total <= 120 * 1024, `8 张风铃谷邮片合计 ${total} B 应 ≤120 KiB`)
+  assert.equal(byRarity.common.length, 6, '风铃谷应为 6 张普通邮片')
+  assert.equal(byRarity.rare.length, 2, '风铃谷应为 2 张稀有邮片')
+  assert.equal(new Set(byRarity.common).size, 1, '风铃谷 6 张普通邮片应共用同一燕麦风纸底色')
+  assert.equal(new Set(byRarity.rare).size, 1, '风铃谷 2 张稀有邮片应共用同一暮蓝底色')
+  assert.equal([...new Set(byRarity.common)][0], '#f4efe1')
+  assert.equal([...new Set(byRarity.rare)][0], '#31465b')
+
+  // 数据引用：3C-05 后旧 24 全部有 art（近郊 8 + 风铃谷 8 + 萤火 8）；32/32 的最终断言在 test 40。
+  const oldItems = DISCOVERIES.filter(item => !WICKHOLM_DISCOVERY_IDS.includes(item.id))
+  const artOld = oldItems.filter(item => item.art !== undefined).map(item => item.id)
+  assert.equal(artOld.length, 24)
+  assert.deepEqual(
+    artOld,
+    [
+      ...Array.from({ length: 8 }, (_, index) => `near-forest-0${index + 1}`),
+      ...Array.from({ length: 8 }, (_, index) => `windbell-valley-0${index + 1}`),
+      ...Array.from({ length: 8 }, (_, index) => `firefly-marsh-0${index + 1}`),
+    ],
+  )
+  for (const item of DISCOVERIES.filter(discovery => discovery.destinationId === 'firefly-marsh')) {
+    assert.equal(item.art, `discovery-firefly-marsh-${item.id.slice(-2)}.svg`, `3C-05 后 ${item.id} 应有 art`)
+  }
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(WINDBELL_ART_BUDGETS)) {
+      const { source } = readAssetContract(name)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+    }
+    for (const name of ['discovery-windbell-valley-09.svg', 'discovery-windbell-01.svg']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记资产/非本批短名应 404：${name}`)
+    }
+  })
+})
+test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/映射/路由；旧 24 收尾为 32/32 全 art', async () => {
+  assert.deepEqual(Object.keys(FIREFLY_ART_BUDGETS).sort(), Array.from({ length: 8 }, (_, index) => `discovery-firefly-marsh-0${index + 1}.svg`))
+  const fireflyItems = DISCOVERIES.filter(item => item.destinationId === 'firefly-marsh')
+  assert.equal(fireflyItems.length, 8)
+  assert.deepEqual(fireflyItems.filter(item => item.rarity === 'rare').map(item => item.id), ['firefly-marsh-07', 'firefly-marsh-08'])
+  let total = 0
+  const byRarity = { common: [], rare: [] }
+  for (const [name, spec] of Object.entries(FIREFLY_ART_BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assertSafeFlatSvg(name, source)
+    total += bytes.length
+    const rectTags = [...source.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<rect\b[^>]*>/g)].map(match => match[0])
+    const firstRect = rectTags.find(tag => /\bfill="#[0-9a-fA-F]{3,6}"/.test(tag))
+    assert.ok(firstRect, `${name} 应有填色 rect`)
+    for (const [attr, value] of [['x', '0'], ['y', '0'], ['width', '240'], ['height', '160']]) {
+      assert.match(firstRect, new RegExp(`\\b${attr}="${value}"`), `${name} 的首个填色 rect 应是 240×160 整幅底场`)
+    }
+    const item = fireflyItems.find(discovery => discovery.art === name)
+    assert.ok(item, `${name} 应有对应的萤火湿地发现数据`)
+    byRarity[item.rarity].push(firstRectFill(source))
+  }
+  assert.ok(total <= 120 * 1024, `8 张萤火湿地邮片合计 ${total} B 应 ≤120 KiB`)
+  assert.equal(byRarity.common.length, 6, '萤火湿地应为 6 张普通邮片')
+  assert.equal(byRarity.rare.length, 2, '萤火湿地应为 2 张稀有邮片')
+  assert.equal(new Set(byRarity.common).size, 1, '萤火湿地 6 张普通邮片应共用同一芦苇雾纸底色')
+  assert.equal(new Set(byRarity.rare).size, 1, '萤火湿地 2 张稀有邮片应共用同一暮蓝底色')
+  assert.equal([...new Set(byRarity.common)][0], '#e8efe5')
+  assert.equal([...new Set(byRarity.rare)][0], '#1f3344')
+
+  // 3C-05 收尾：旧 24 全部有 art；计算 + 3A 8 条 = 全部 32 条发现均有合法 art 且文件存在。
+  assert.equal(DISCOVERIES.length, 32)
+  const withArt = DISCOVERIES.filter(item => typeof item.art === 'string')
+  assert.equal(withArt.length, 32, '3C-05 后 32/32 发现都应有 art')
+  for (const item of DISCOVERIES) {
+    assert.match(item.art, /^discovery-[a-z0-9-]+\.svg$/, `${item.id} art 名应合法`)
+    assert.ok(T.resolveAsset(item.art), `${item.id} art 应指向存在的资产：${item.art}`)
+    const { bytes } = readAssetContract(item.art)
+    assert.ok(bytes.length > 0, `${item.art} 不应为空`)
+  }
+  for (const item of fireflyItems) {
+    assert.equal(item.art, `discovery-firefly-marsh-${item.id.slice(-2)}.svg`, `3C-05 art 应匹配编号：${item.id}`)
+    assert.equal('companionId' in item, false, `萤火湿地不应有 companionId：${item.id}`)
+  }
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(FIREFLY_ART_BUDGETS)) {
+      const { source } = readAssetContract(name)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+    }
+    for (const name of ['discovery-firefly-marsh-09.svg', 'discovery-firefly-01.svg', 'discovery-firefly-marsh-01.svg.bak']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记资产/短名别名应 404：${name}`)
+    }
+  })
+})
+test('41. 3C-06 阿汐小像与留页饰带：2 张新资产尺寸/预算/静态安全/独立清单/路由；两枚 mail-* 字节未改', async () => {
+  const NEW_ART = {
+    'portrait-axi.svg': { width: 96, height: 96, maxBytes: 4 * 1024 },
+    'letter-keepsake-band.svg': { width: 320, height: 48, maxBytes: 3.5 * 1024 },
+  }
+  const assetDir = new URL('../assets/', import.meta.url)
+  // 新美术不用 mail-* 前缀：两枚 3B 文具仍是唯一的 mail-* 文件。
+  assert.deepEqual(
+    readdirSync(assetDir).filter(name => /^mail-/.test(name)).sort(),
+    ['mail-postmark.svg', 'mail-seal.svg'],
+    '3C-06 不应新增或改名任何 mail-* 文件',
+  )
+  for (const name of Object.keys(NEW_ART)) assert.ok(existsSync(new URL(name, assetDir)), `${name} 应存在`)
+  for (const alias of ['mail-portrait-axi.svg', 'mail-keepsake-band.svg', 'mail-stamp-cup.svg', 'letter-stamp-cup.svg', 'portrait-axi-01.svg']) {
+    assert.equal(existsSync(new URL(alias, assetDir)), false, `不应存在别名/可选杯印：${alias}`)
+  }
+  // 3B 两枚文具字节哈希冻结（MAIL_ASSETS 不变、资产不动）。
+  assert.equal(createHash('sha256').update(readFileSync(new URL('mail-seal.svg', assetDir))).digest('hex'), '589ac978f78bbc8a126c5032fed0b5f4a344bb466ef9b85837d35993a4ce3ade')
+  assert.equal(createHash('sha256').update(readFileSync(new URL('mail-postmark.svg', assetDir))).digest('hex'), '70f8b8ad594a0fd3eb910af99607b1376efbd082d935434261b6eafed4b7399a')
+
+  let total = 0
+  for (const [name, spec] of Object.entries(NEW_ART)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    total += bytes.length
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assert.equal(root.role, 'img')
+    assert.ok((root['aria-label'] || '').trim().length > 0, `${name} 应有描述性中文 aria-label`)
+    assertSafeFlatSvg(name, source)
+    assert.doesNotMatch(source, /<text\b|<tspan\b/i, `${name} 不应烘焙文字`)
+    assert.doesNotMatch(source, /<style\b|\bclass=/i, `${name} 不应含样式表或 class`)
+    assert.equal(source.includes('mail-'), false, `${name} 不应引用 mail-* 旧资产`)
+  }
+  assert.ok(total <= 10 * 1024, `3C-06 核心美术合计 ${total} B 应 ≤10 KiB`)
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(NEW_ART)) {
+      const { bytes, source } = readAssetContract(name)
+      assert.equal(T.assetContentType(name), 'image/svg+xml; charset=utf-8')
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8')
+      assert.equal(res.response.headers.get('cache-control'), 'no-store')
+      assert.equal(res.text, source)
+      assert.equal(Buffer.byteLength(res.text, 'utf8'), bytes.length)
+    }
+    for (const name of ['mail-portrait-axi.svg', 'mail-keepsake-band.svg', 'mail-stamp-cup.svg', 'letter-stamp-cup.svg', 'portrait-axi.svg.bak', 'letter-keepsake-band-01.svg']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记别名/可选杯印应 404：${name}`)
+    }
   })
 })

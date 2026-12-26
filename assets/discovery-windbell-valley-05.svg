@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：风铃谷田边的草坡上立着一只被日头晒得发白的四翼纸风车，草坡上投着另一只转动的风车影子，纸风车旁有一道轻轻的风线" stroke-linejoin="round" stroke-linecap="round">
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F4EFE1"/>
+<circle cx="98" cy="78" r="48" fill="#FBF5E7"/>
+<rect x="24" y="22" width="34" height="6" rx="3" fill="#DFE9E7"/>
+<rect x="28.8" y="24.9" width="19.7" height="2.3" rx="1.1" fill="#DFE9E7"/>
+<rect x="29.4" y="23" width="11.6" height="1.2" rx=".6" fill="#FBF5E7"/>
+<rect x="140" y="22" width="26" height="4.5" rx="2.3" fill="#DFE9E7"/>
+<rect x="143.6" y="24.2" width="15.1" height="1.7" rx=".9" fill="#DFE9E7"/>
+<rect x="144.2" y="22.8" width="8.8" height=".9" rx=".5" fill="#FBF5E7"/>
+<rect x="188" y="62" width="26" height="4.5" rx="2.3" fill="#DFE9E7"/>
+<rect x="191.6" y="64.2" width="15.1" height="1.7" rx=".9" fill="#DFE9E7"/>
+<rect x="192.2" y="62.8" width="8.8" height=".9" rx=".5" fill="#FBF5E7"/>
+<circle cx="202" cy="42" r="11.5" fill="#F5DFAD"/>
+<circle cx="202" cy="42" r="7.6" fill="#FBEDCF"/>
+<path d="M16 105C50 101 84 100 118 102C156 104 190 101 226 104L226 112L16 112Z" fill="#D9DEC3"/>
+<path d="M16 109C50 104 84 103 118 105C156 107 190 104 226 107L226 147L16 147Z" fill="#C2D3B1"/>
+<path d="M16 121C50 116 84 118 118 119C156 121 190 118 226 121L226 147L16 147Z" fill="#B0C7A3"/>
+<path d="M16 136C48 132 82 134 116 135C154 136 190 133 226 136L226 147L16 147Z" fill="#9BB79A"/>
+<path d="M30 113Q38 111 46 111M64 110Q72 108 81 108M100 109Q109 108 118 108M140 109Q150 110 160 109M182 111Q192 113 202 114M60 125Q70 123 81 123M104 125Q114 123 125 123M148 126Q158 125 170 125M190 127Q200 127 211 129M40 131Q48 129 57 129M134 132Q144 132 154 133" fill="none" stroke="#8EAB93" stroke-width="1.6"/>
+<defs><path id="pwblade" d="M0 0L4.4 -33.4L27.4 -17.6Q12 -19.2 0 0Z"/><path id="pwfold" d="M0 0L15.6 -15Q19.4 -18 27.4 -17.6Q12 -19.2 0 0Z"/></defs>
+<path d="M165 123L118 143" fill="none" stroke="#7D9B91" stroke-width="4.2"/>
+<g transform="translate(165 123) scale(1 .58) rotate(-38)">
+<use href="#pwblade" transform="rotate(0)" fill="#7E9C92"/>
+<use href="#pwblade" transform="rotate(90)" fill="#7E9C92"/>
+<use href="#pwblade" transform="rotate(180)" fill="#7E9C92"/>
+<use href="#pwblade" transform="rotate(270)" fill="#7E9C92"/>
+<use href="#pwfold" transform="rotate(0)" fill="#708D85"/>
+<use href="#pwfold" transform="rotate(90)" fill="#708D85"/>
+<use href="#pwfold" transform="rotate(180)" fill="#708D85"/>
+<use href="#pwfold" transform="rotate(270)" fill="#708D85"/>
+<circle cx="0" cy="0" r="4.2" fill="#66837B"/>
+</g>
+<path d="M97.6 138L91.2 80" fill="none" stroke="#4A3F35" stroke-width="5.4"/>
+<path d="M97.6 138L91.2 80" fill="none" stroke="#B78A60" stroke-width="2.8"/>
+<path d="M96.8 137L90.8 83" fill="none" stroke="#D9B58B" stroke-width="1.1"/>
+<g transform="translate(91.2 78) rotate(14)">
+<g transform="rotate(0)"><use href="#pwblade" fill="#E8A98F"/><use href="#pwfold" fill="#F2C5AE"/><use href="#pwblade" fill="none" stroke="#4A3F35" stroke-width="2.8"/></g>
+<g transform="rotate(90)"><use href="#pwblade" fill="#F0D28D"/><use href="#pwfold" fill="#F8E6B9"/><use href="#pwblade" fill="none" stroke="#4A3F35" stroke-width="2.8"/></g>
+<g transform="rotate(180)"><use href="#pwblade" fill="#A7CAD1"/><use href="#pwfold" fill="#CCE0E1"/><use href="#pwblade" fill="none" stroke="#4A3F35" stroke-width="2.8"/></g>
+<g transform="rotate(270)"><use href="#pwblade" fill="#B6CEB1"/><use href="#pwfold" fill="#DBE4C7"/><use href="#pwblade" fill="none" stroke="#4A3F35" stroke-width="2.8"/></g>
+<circle cx="0" cy="0" r="4.6" fill="#E7B65C" stroke="#4A3F35" stroke-width="2.6"/>
+<circle cx="0" cy="0" r="1.4" fill="#8E6A45"/>
+</g>
+<path d="M128 58Q140 50 152 55Q160 59 155 64" fill="none" stroke="#9EC2CA" stroke-width="2"/>
+<path d="M39 136Q41 129 38 124M45 135Q47 128 50 125M60 131Q61 127 64 125M129 142Q131 136 128 132M135 141Q137 135 140 132M207 132Q209 126 206 122" fill="none" stroke="#6F9178" stroke-width="1.8"/>
+<path d="M93 139Q95 134 92 131M99 139Q101 134 104 132" fill="none" stroke="#6F9178" stroke-width="1.8"/>
+<circle cx="55" cy="124" r="1.5" fill="#D9795E"/>
+<circle cx="57" cy="126.4" r="1.1" fill="#E7B65C"/>
+<circle cx="180" cy="128" r="1.4" fill="#FBF5E7"/>
+<circle cx="182" cy="130.4" r="1" fill="#E7B65C"/>
+<circle cx="36" cy="130" r="1.2" fill="#FBF5E7"/>
+<circle cx="67" cy="21" r="2" fill="#83B3C1"/>
+<circle cx="73" cy="27" r="1.3" fill="#83B3C1"/>
+<circle cx="64" cy="30" r="1.2" fill="#E7B65C"/>
+<circle cx="24" cy="127" r="1.6" fill="#4F7A86"/>
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+</svg>
