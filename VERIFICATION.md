@@ -4,9 +4,9 @@ Release verification for the early test build, covering the **3C “The Lantern
 Almanac” / 岁时灯册** update. This is a public record; it contains no local
 paths, credentials, or personal data.
 
-This file is the pre-publication verification record for 0.3.0. The npm
-tarball copy keeps this pre-publication snapshot; the public repository copy
-records the published distribution details after release.
+This is the release verification record for 0.3.0. The copy inside the npm
+tarball keeps the pre-publication snapshot; this repository copy records the
+published distribution details added after release.
 
 ## Environment
 
@@ -136,7 +136,17 @@ records the published distribution details after release.
 
 ## Distribution record
 
-Details for the published version — npm tarball checksums, GitHub Release
-asset, workflow runs, mirror status, and clean-install result — are recorded
-in the public repository copy after publication. This npm tarball keeps the
-pre-publication snapshot.
+Recorded in the public repository copy after publication; the npm tarball
+keeps the pre-publication snapshot above.
+
+| Item | Record |
+|---|---|
+| Release candidate (pre-publication, final) | `dsh-focus-world-0.3.0.tgz`: **2,296,929 bytes**, 127 files; SHA-256 `e81533dbaadd2241cc35cb21c01afccc26d9f0ac53982dfb6800fb1be2d7ab52`; SHA-1 `3e92d514105b0bfe498e3735aeabb0b027b7aab2`; SHA-512 `sha512-c8YtYDkHfANCVqB4Pf6Jv/8NJ2iZWqZi3ollbRZQlxfxmR9gaePQK3j7BEmR3KrzRBuaq9wokea5Il6WwMDoRA==` |
+| npm version and registry tarball | `0.3.0`; `latest` = `0.3.0`; published `2026-12-26T06:08:26.803Z`; registry tarball <https://registry.npmjs.org/dsh-focus-world/-/dsh-focus-world-0.3.0.tgz> is **2,296,929 bytes**, byte-identical to the final candidate; `dist.shasum` = `3e92d514105b0bfe498e3735aeabb0b027b7aab2`; `dist.integrity` = `sha512-c8YtYDkHfANCVqB4Pf6Jv/8NJ2iZWqZi3ollbRZQlxfxmR9gaePQK3j7BEmR3KrzRBuaq9wokea5Il6WwMDoRA==`; `fileCount` 127; `unpackedSize` 3,473,896 |
+| Post-publication clean install | Passed. A fresh temporary DSH home and clean profile installed `dsh-focus-world@0.3.0` from the registry by exact version; all 127 installed files matched the registry extraction; Settings showed `专注小世界 v0.3.0`. A validated schema-5 keepsake fixture showed the winter layered scene, all 32 journal postcards, the keepsake's seal → band → portrait order and a 32 px sender portrait; export reported appVersion 0.3.0 / schema 5; there were no application HTTP errors, page errors, console errors, or external requests. |
+| GitHub `main` | Release commit `107c1d934cf50efcc44f5d8c9ea8253811bb5dfc` (`Release dsh-focus-world 0.3.0`); CI run `51907578533` succeeded. This post-publication verification record is committed to `main` separately. |
+| GitHub tag `v0.3.0` and Release | Annotated tag `v0.3.0` at the release commit; Release `498105824` published `2026-12-26T06:12:57Z` with asset `dsh-focus-world-0.3.0.tgz` (2,296,929 bytes, GitHub asset digest `sha256:e81533dbaadd2241cc35cb21c01afccc26d9f0ac53982dfb6800fb1be2d7ab52`); <https://github.com/yasaxiwind/dsh-focus-world/releases/tag/v0.3.0> |
+| Release workflow | Run `51907582126` succeeded. `0.3.0` had already been published to npm manually, so the workflow skipped only `npm publish`, then downloaded and verified the registry tarball against `dist.integrity` and `dist.shasum` and created the GitHub Release. |
+| npm mirror | `0.3.0` was visible on `registry.npmmirror.com` (`latest` = `0.3.0`, shasum `3e92d514105b0bfe498e3735aeabb0b027b7aab2`), checked `2026-12-26T06:17Z` |
+| Earlier candidate smoke | Passed on a pre-publication candidate with identical runtime and assets (`2,296,940` bytes, SHA-256 `67959665a696cfc6184e4a9121cf7a02a45ad2d548ea2b9a41afab740e2a7274`). The final candidate changed only four release-doc wording lines, passed an independent preflight, and the post-publication registry install above verified the final artifact. |
+| Marketplace catalog | Pull request submitted to `awesome-dsh-plugin/awesome-dsh-plugin` (one plugin YAML file; the submission gate and checks passed; awaiting maintainer review). |
