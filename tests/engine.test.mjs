@@ -98,6 +98,19 @@ const FIREFLY_MARSH_IDS = new Set(
 const WICKHOLM_CAPE_IDS = new Set(
   DISCOVERIES.filter(item => item.destinationId === 'wickholm-cape').map(item => item.id),
 )
+const EMBER_SPRING_IDS = new Set(
+  DISCOVERIES.filter(item => item.destinationId === 'ember-spring').map(item => item.id),
+)
+// 旧 24 条（3C-02/04/05）：显式 id 冻结，避免后续区域（Wickholm / Ember Spring）被算进"旧 24"。
+const OLD_24_DISCOVERY_IDS = [
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+  'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+  'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+]
+const OLD_24_ID_SET = new Set(OLD_24_DISCOVERY_IDS)
 
 function fresh(now = T0) {
   return createInitialState(now)
@@ -153,10 +166,10 @@ function upgradeView(state, upgradeId) {
 // 1. 新存档形状
 // ---------------------------------------------------------------------------
 
-test('1. 新存档形状（v5）：16 格田地、4 块初始地、2 块预种晨芽、30 金币、初始解锁与空 mail', () => {
+test('1. 新存档形状（v7）：16 格田地、4 块初始地、2 块预种晨芽、30 金币、初始解锁与空 mail', () => {
   const state = fresh()
 
-  assert.equal(state.schemaVersion, 5)
+  assert.equal(state.schemaVersion, 7)
   assert.equal(state.schemaVersion, SCHEMA_VERSION)
   assert.equal(state.createdAt, T0)
   assert.equal(state.lastSettledAt, T0)
@@ -211,7 +224,7 @@ test('1. 新存档形状（v5）：16 格田地、4 块初始地、2 块预种�
   assert.deepEqual(world.unlockedCrops, [...INITIAL_UNLOCKED_CROPS])
   assert.equal(world.unlockedCrops.includes('sprout'), true)
   assert.equal(world.unlockedCrops.includes('gold'), true)
-  for (const id of ['star', 'radish', 'berry', 'glowgrass']) {
+  for (const id of ['star', 'radish', 'berry', 'glowgrass', 'rainbud']) {
     assert.equal(world.unlockedCrops.includes(id), false, `${id} 不应初始解锁`)
   }
 
@@ -219,6 +232,7 @@ test('1. 新存档形状（v5）：16 格田地、4 块初始地、2 块预种�
   assert.deepEqual(world.unlockedDestinations, [...INITIAL_UNLOCKED_DESTINATIONS])
   assert.equal(world.unlockedDestinations.includes('near-forest'), true)
   assert.equal(world.unlockedDestinations.includes('windbell-valley'), false)
+  assert.equal(world.unlockedDestinations.includes('ember-spring'), false)
   assert.equal(world.lastDestinationId, 'near-forest')
 
   assert.deepEqual(world.purchasedUpgrades, [])
@@ -1256,7 +1270,7 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(derived.elapsedMs, 0)
   assert.equal(derived.uniqueDiscoveries, 0)
   assert.equal(derived.totalDiscoveries, DISCOVERIES.length)
-  assert.equal(derived.totalDiscoveries, 32)
+  assert.equal(derived.totalDiscoveries, 40)
   assert.deepEqual(derived.mail, getMailView(state, T0))
   assert.deepEqual(derived.mail, {
     unlocked: false,
@@ -1785,13 +1799,13 @@ test('21. 休息中成熟的作物会在休息期间的结算点收获，而不�
 })
 
 // ---------------------------------------------------------------------------
-// 22. 当前内容与规则：4 目的地、32 条发现、6 种作物、16 块地（12 项扩建）、23 项升级与装饰
+// 22. 当前内容与规则：4 目的地、32 条发现、7 种作物、16 块地（12 项扩建）、24 项升级与装饰
 // ---------------------------------------------------------------------------
 
-test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 普通 + 2 稀有）/ 6 种作物 / 16 格 / 23 项升级', () => {
-  assert.equal(DISCOVERIES.length, 32)
-  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 32)
-  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape'])
+test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、6 普通 + 2 稀有）/ 7 种作物 / 16 格 / 25 项升级', () => {
+  assert.equal(DISCOVERIES.length, 40)
+  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 40)
+  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'])
   for (const destinationId of DESTINATION_ORDER) {
     const destination = DESTINATIONS[destinationId]
     assert.equal(destination.id, destinationId)
@@ -1841,9 +1855,35 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
     DISCOVERIES.filter(item => item.destinationId === 'wickholm-cape').map(item => item.title),
     ['雾里的灯', '潮水写的台阶', '朝着海的邮筒', '第二只杯子', '没有地址的信', '灯里的黄昏', '守灯日志', '守灯的人'],
   )
+
+  // 3C-12 新目的地：暖泉坳（after wickholm-cape）
+  assert.equal(DESTINATIONS['ember-spring'].name, '暖泉坳')
+  assert.equal(DESTINATIONS['ember-spring'].blurb, '山坳里留着一片暖：石池上白气缓缓升腾，霜只结在池沿。')
+  assert.equal(DESTINATIONS['ember-spring'].rareChance, 0.56)
+  assert.equal(DESTINATIONS['ember-spring'].unlockedByDefault, false)
+  assert.equal(DESTINATIONS['ember-spring'].art, 'region-ember-spring.svg')
+  assert.equal(Object.isFrozen(DESTINATIONS['ember-spring']), true)
+  assert.equal(DESTINATIONS['ember-spring'].rareChance > DESTINATIONS['wickholm-cape'].rareChance, true)
+  // 3C-12 新 8 条发现：01–06 common、07–08 rare；art 使用短名 discovery-ember-0N.svg；无 companionId。
+  assert.equal(EMBER_SPRING_IDS.size, 8)
+  for (let index = 1; index <= 8; index += 1) {
+    const id = `ember-spring-0${index}`
+    assert.ok(EMBER_SPRING_IDS.has(id), `${id} 应存在`)
+    const discovery = DISCOVERIES.find(item => item.id === id)
+    assert.equal(discovery.destinationId, 'ember-spring')
+    assert.equal(discovery.art, `discovery-ember-0${index}.svg`)
+    assert.equal(discovery.rarity, index >= 7 ? 'rare' : 'common', `${id} 稀有度`)
+    assert.equal(Object.hasOwn(discovery, 'companionId'), false, `${id} 不应带 companionId`)
+    assert.equal(Object.hasOwn(discovery, 'requiresDiscoveryId'), false)
+    assert.deepEqual(Object.keys(discovery).sort(), ['art', 'destinationId', 'id', 'rarity', 'text', 'title'])
+  }
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'ember-spring').map(item => item.title),
+    ['白气先到', '不结冰的小池', '石缝里的暖', '旧木勺', '水汽写的字', '地底的雨声', '暖处的花', '烘暖的翅膀'],
+  )
   // 旧 24 条：3C-02+3C-04+3C-05 后近郊林径 8 + 风铃谷 8 + 萤火湿地 8 全部有 art（24/24）；
   // 所有旧发现都没有 companionId，总数/正文冻结不变。
-  const oldDiscoveries = DISCOVERIES.filter(item => item.destinationId !== 'wickholm-cape')
+  const oldDiscoveries = DISCOVERIES.filter(item => OLD_24_ID_SET.has(item.id))
   assert.equal(oldDiscoveries.length, 24)
   const nearForestDiscoveries = oldDiscoveries.filter(item => item.destinationId === 'near-forest')
   const windbellDiscoveries = oldDiscoveries.filter(item => item.destinationId === 'windbell-valley')
@@ -1880,13 +1920,17 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
 
   assert.equal(MAX_PLOT_COUNT, 16)
   assert.equal(INITIAL_PLOT_COUNT, 4)
-  assert.equal(UPGRADES.length, 23)
+  assert.equal(UPGRADES.length, 25)
   assert.deepEqual([...UPGRADE_ORDER], [
     'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
     'plot-13', 'plot-14', 'plot-15', 'plot-16',
-    'star', 'radish', 'berry', 'glowgrass', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
-    'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+    'star', 'radish', 'berry', 'glowgrass', 'rainbud', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+    'ember-spring', 'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
   ])
+  assert.equal(UPGRADES.filter(item => item.kind === 'destination').length, 4)
+  assert.equal(UPGRADES.filter(item => item.kind === 'crop').length, 5)
+  assert.equal(UPGRADES.filter(item => item.kind === 'plot').length, 12)
+  assert.equal(UPGRADES.filter(item => item.kind === 'decoration').length, 4)
   const byId = Object.fromEntries(UPGRADES.map(upgrade => [upgrade.id, upgrade]))
 
   // 12 个地块扩建：顺序、价格、plotCount、前置与上限 16
@@ -1907,11 +1951,12 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
   assert.equal(byId['plot-16'].plotCount, MAX_PLOT_COUNT)
   assert.equal(UPGRADES.some(upgrade => upgrade.id === 'plot-17'), false)
 
-  // 6 种作物：生长/种子/收获与稀有度（旧作物不变，新作物按 2A 规格）
-  assert.deepEqual([...CROP_ORDER], ['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
+  // 7 种作物：生长/种子/收获与稀有度（旧作物不变，新作物按 2A/3C-09 规格）
+  assert.deepEqual([...CROP_ORDER], ['sprout', 'rainbud', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
   assert.deepEqual(Object.keys(CROPS).sort(), [...CROP_ORDER].sort())
   const expectedCrops = {
     sprout: { grow: 10, seed: 5, harvest: 12 },
+    rainbud: { grow: 15, seed: 10, harvest: 34 },
     radish: { grow: 20, seed: 16, harvest: 52 },
     gold: { grow: 25, seed: 10, harvest: 32 },
     berry: { grow: 35, seed: 20, harvest: 90 },
@@ -1925,21 +1970,22 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
     assert.equal(CROPS[id].harvestGold, stats.harvest, `${id} 收获`)
   }
   assert.equal(CROPS.glowgrass.rarity, 'rare')
-  for (const id of ['sprout', 'radish', 'gold', 'berry', 'star']) {
+  for (const id of ['sprout', 'rainbud', 'radish', 'gold', 'berry', 'star']) {
     assert.equal(CROPS[id].rarity, undefined, `${id} 不应是稀有作物`)
   }
   assert.equal(CROPS.sprout.unlockedByDefault, true)
   assert.equal(CROPS.gold.unlockedByDefault, true)
-  for (const id of ['radish', 'star', 'berry', 'glowgrass']) {
+  for (const id of ['radish', 'star', 'berry', 'glowgrass', 'rainbud']) {
     assert.equal(CROPS[id].unlockedByDefault, false, `${id} 不应默认解锁`)
   }
 
-  // 4 个作物升级：解锁价、前置与稀有发现门槛
+  // 5 个作物升级：解锁价、前置与稀有发现门槛
   for (const [id, cropId, cost] of [
     ['radish', 'radish', 100],
     ['star', 'star', 120],
     ['berry', 'berry', 180],
     ['glowgrass', 'glowgrass', 260],
+    ['rainbud', 'rainbud', 100],
   ]) {
     assert.equal(byId[id].kind, 'crop', `${id} 应为作物升级`)
     assert.equal(byId[id].cropId, cropId)
@@ -1949,11 +1995,15 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
   assert.deepEqual([...byId.radish.requires], ['star'])
   assert.deepEqual([...byId.berry.requires], ['star'])
   assert.deepEqual([...byId.glowgrass.requires], ['radish', 'berry'])
+  assert.deepEqual([...byId.rainbud.requires], ['star'])
   assert.equal(byId.glowgrass.requiresDiscoveryId, 'windbell-valley-07')
-  for (const id of ['radish', 'star', 'berry']) {
+  for (const id of ['radish', 'star', 'berry', 'rainbud']) {
     assert.equal(byId[id].requiresDiscoveryId, undefined)
   }
   assert.equal(DISCOVERIES.find(item => item.id === byId.glowgrass.requiresDiscoveryId).title, '夜光种子')
+  // rainbud 种子升级紧随 glowgrass、位于 windbell-valley 之前；旧索引相对顺序不变。
+  assert.equal(UPGRADE_ORDER.indexOf('rainbud'), UPGRADE_ORDER.indexOf('glowgrass') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('rainbud'), UPGRADE_ORDER.indexOf('windbell-valley') - 1)
 
   assert.equal(byId['firefly-marsh'].kind, 'destination')
   assert.equal(byId['firefly-marsh'].name, '萤火湿地路线')
@@ -1976,7 +2026,29 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
   assert.equal(capeRoute.destinationId, 'wickholm-cape')
   assert.equal(DISCOVERIES.find(item => item.id === capeRoute.requiresDiscoveryId).title, '沉在泥里的星')
   assert.equal(UPGRADE_ORDER.indexOf('wickholm-cape'), UPGRADE_ORDER.indexOf('firefly-marsh') + 1)
-  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('wickholm-cape') + 1)
+  // 3C-12 新路线：潮灯岬之后、装饰之前；440 金币 + 28 发现 + 前置 wickholm-cape；无 requiresDiscoveryId（Candidate A）。
+  const emberRoute = byId['ember-spring']
+  assert.equal(emberRoute.kind, 'destination')
+  assert.equal(emberRoute.name, '暖泉坳路线')
+  assert.equal(emberRoute.desc, '收集 28 个独特发现后，循着石缝里透出的暖意，云舟可以前往暖泉坳。')
+  assert.equal(emberRoute.costGold, 440)
+  assert.equal(emberRoute.discoveriesRequired, 28)
+  assert.deepEqual([...emberRoute.requires], ['wickholm-cape'])
+  assert.equal(emberRoute.destinationId, 'ember-spring')
+  assert.equal(Object.hasOwn(emberRoute, 'requiresDiscoveryId'), false)
+  assert.equal(emberRoute.requiresDiscoveryId, undefined)
+  assert.equal(Object.hasOwn(emberRoute, 'discoveriesRequired'), true)
+  assert.equal(UPGRADE_ORDER.indexOf('ember-spring'), UPGRADE_ORDER.indexOf('wickholm-cape') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('ember-spring') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('wickholm-cape') + 2)
+  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 16800)
+  // 旧 24 项升级的相对顺序与价格不变（只是插入了 ember-spring 一条路线）。
+  assert.deepEqual(UPGRADE_ORDER.filter(id => id !== 'ember-spring'), [
+    'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+    'plot-13', 'plot-14', 'plot-15', 'plot-16',
+    'star', 'radish', 'berry', 'glowgrass', 'rainbud', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+    'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+  ])
   for (const [id, name, cost] of [
     ['deco-lantern', '檐下暖灯', 60],
     ['deco-birdhouse', '树梢鸟屋', 100],
@@ -2006,6 +2078,17 @@ test('22. 当前内容（3A）：4 目的地 / 32 条发现（每条 8 条、6 �
     'A cape in the sea mist, where the tide marks the steps and a lamp stays awake.',
   )
   assert.equal(EN_CONTENT.upgrades['wickholm-cape'].name, 'Wickholm Cape Route')
+  assert.equal(EN_CONTENT.destinations['ember-spring'].name, 'Ember Spring')
+  assert.equal(
+    EN_CONTENT.destinations['ember-spring'].blurb,
+    'A sheltered hollow where the ground still holds warmth: pale steam rises from stone pools, and frost gathers only at the rim.',
+  )
+  assert.equal(EN_CONTENT.upgrades['ember-spring'].name, 'Ember Spring Route')
+  assert.equal(
+    EN_CONTENT.upgrades['ember-spring'].desc,
+    'With 28 unique discoveries gathered, Yunzhou can follow the warmth rising from the seams and set out for Ember Spring.',
+  )
+  assert.equal(EN_CONTENT.upgrades['ember-spring'].desc.includes('rare'), false)
   assert.equal(EN_CONTENT.companions.axi.name, 'Axi')
 })
 
@@ -3756,7 +3839,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
     plots: { unlocked: 4, planted: 2 },
     unlockedCrops: ['sprout', 'gold'],
     unlockedDestinations: ['near-forest'],
-    journal: { found: 0, total: 32 },
+    journal: { found: 0, total: 40 },
     destination: { id: 'near-forest', name: '近郊林径' },
     sessionExpired: false,
   })
@@ -3776,7 +3859,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.equal(focusStatus.sessionExpired, false)
   assert.equal(focusStatus.coins, 20)
   assert.deepEqual(focusStatus.plots, { unlocked: 4, planted: 4 })
-  assert.deepEqual(focusStatus.journal, { found: 0, total: 32 })
+  assert.deepEqual(focusStatus.journal, { found: 0, total: 40 })
   assert.deepEqual(focusStatus.destination, { id: 'near-forest', name: '近郊林径' })
   assert.equal(JSON.stringify(focusStatus).includes('secret-label'), false)
   // remainingSeconds 向上取整：剩 20min + 0.5s → 1201
@@ -3848,7 +3931,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.equal(afterFlow.sessionExpired, false)
   assert.equal(afterFlow.destination.id, 'near-forest')
   assert.equal(afterFlow.journal.found, getUniqueDiscoveryCount(flow))
-  assert.equal(afterFlow.journal.total, 32)
+  assert.equal(afterFlow.journal.total, 40)
 
   // break：进行中与已到点未结算
   const breakState = fresh()
@@ -3890,7 +3973,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assertBounded(capeStatus)
   assert.deepEqual(capeStatus.destination, { id: 'wickholm-cape', name: '潮灯岬' })
   assert.ok(capeStatus.unlockedDestinations.includes('wickholm-cape'))
-  assert.deepEqual(capeStatus.journal, { found: 0, total: 32 })
+  assert.deepEqual(capeStatus.journal, { found: 0, total: 40 })
   assert.equal(JSON.stringify(capeStatus).includes('label'), false)
 })
 
@@ -3953,7 +4036,7 @@ test('35. getElapsedMs / getRemainingMs：固定专注、暂停、休息、Flowt
 // ---------------------------------------------------------------------------
 
 test('36. 作物成熟文案：中英文均写明实际生长分钟，不出现“日/一轮/两轮/focus session”误导', () => {
-  assert.deepEqual([...CROP_ORDER], ['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
+  assert.deepEqual([...CROP_ORDER], ['sprout', 'rainbud', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
   for (const id of CROP_ORDER) {
     const crop = CROPS[id]
     const minutes = crop.growMs / MINUTE_MS
@@ -3983,6 +4066,7 @@ test('36. 作物成熟文案：中英文均写明实际生长分钟，不出现�
   assert.equal(CROPS.radish.blurb, '需要 20 生长分钟就露出白肩膀的白露萝，脆生生带一点甜。')
   assert.equal(CROPS.berry.blurb, '需要 35 生长分钟才红透的山莓，酸里带一点甜。')
   assert.equal(CROPS.glowgrass.blurb, '需要 80 生长分钟才肯在夜里亮起来的夜光草。')
+  assert.equal(CROPS.rainbud.blurb, '雨还没落，笋尖先探出来；15 生长分钟就能收一茬，咬下去一口脆生生的春。')
   assert.equal(EN_CONTENT.crops.sprout.blurb, 'Needs 10 growth minutes to sprout; crisp and sweet.')
   assert.equal(EN_CONTENT.crops.gold.blurb, 'An ear of wheat that needs 25 growth minutes to ripen.')
   assert.equal(EN_CONTENT.crops.star.blurb, 'A star-blue flower that needs 50 growth minutes to bloom.')
@@ -3992,6 +4076,10 @@ test('36. 作物成熟文案：中英文均写明实际生长分钟，不出现�
   )
   assert.equal(EN_CONTENT.crops.berry.blurb, 'Wild berries that need 35 growth minutes to turn red; a little tart, a little sweet.')
   assert.equal(EN_CONTENT.crops.glowgrass.blurb, 'Glowgrass that needs 80 growth minutes before it will glow at night.')
+  assert.equal(
+    EN_CONTENT.crops.rainbud.blurb,
+    'A crisp shoot that pokes up before the rain. 15 growth minutes to a clean, green crunch.',
+  )
 })
 
 // ---------------------------------------------------------------------------
@@ -4481,7 +4569,7 @@ test('44. 2A 稀有种解锁：glowgrass 需要 star→radish/berry 前置与发
   assert.deepEqual(buyUpgrade(gated, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
   assert.deepEqual(gated, richBefore)
 
-  // 其它 31 条发现（含 3A 新 8 条）都已拥有，只缺 windbell-valley-07 → 仍是 discovery-required
+  // 其它 39 条发现（含 3A/3C-12 新 16 条）都已拥有，只缺 windbell-valley-07 → 仍是 discovery-required
   const others = fresh()
   others.world.unlockedCrops.push('star', 'radish', 'berry')
   others.world.coins = 1000
@@ -4490,7 +4578,7 @@ test('44. 2A 稀有种解锁：glowgrass 需要 star→radish/berry 前置与发
     others.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
   assert.equal(getUniqueDiscoveryCount(others), DISCOVERIES.length - 1)
-  assert.equal(DISCOVERIES.length - 1, 31)
+  assert.equal(DISCOVERIES.length - 1, 39)
   assert.equal(upgradeView(others, 'glowgrass').reason, 'discovery-required')
   assert.equal(upgradeView(others, 'glowgrass').missingGold, 0)
   assert.deepEqual(buyUpgrade(others, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
@@ -5224,7 +5312,7 @@ test('49. 3A 潮灯岬路线：owned→前置→指定发现→发现数量→�
   for (const discovery of DISCOVERIES) {
     prereqOnly.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
-  assert.equal(getUniqueDiscoveryCount(prereqOnly), 32)
+  assert.equal(getUniqueDiscoveryCount(prereqOnly), 40)
   const prereqOnlyView = upgradeView(prereqOnly, route)
   assert.equal(prereqOnlyView.reason, 'prerequisite')
   assert.equal(prereqOnlyView.missingDiscoveries, 0)
@@ -5255,7 +5343,7 @@ test('49. 3A 潮灯岬路线：owned→前置→指定发现→发现数量→�
     if (discovery.id === gateId) continue
     rareOnly.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
-  assert.equal(getUniqueDiscoveryCount(rareOnly), 31)
+  assert.equal(getUniqueDiscoveryCount(rareOnly), 39)
   const rareView = upgradeView(rareOnly, route)
   assert.equal(rareView.reason, 'discovery-required')
   assert.equal(rareView.missingDiscoveries, 0)
@@ -5410,7 +5498,7 @@ test('50. 3A 新内容：8 条发现中英文定稿、无旅者/traveler、仅 0
   for (const title of [...zhTitles, ...enTitles]) assert.doesNotMatch(title, /旅者|traveler/i)
 
   // 旧 24 条仍保留旅者/traveler（与测试 48 的冻结哈希一起锁定旧稿）
-  const oldZh = DISCOVERIES.filter(item => item.destinationId !== 'wickholm-cape')
+  const oldZh = DISCOVERIES.filter(item => OLD_24_ID_SET.has(item.id))
   assert.equal(oldZh.length, 24)
   assert.equal(oldZh.filter(item => item.text.includes('旅者')).length, 24)
   for (const item of oldZh) assert.match(EN_CONTENT.discoveries[item.id].text, /traveler/)
@@ -5427,4 +5515,611 @@ test('50. 3A 新内容：8 条发现中英文定稿、无旅者/traveler、仅 0
     'With 20 unique discoveries gathered and the rare discovery “A Star in the Mud” found, Yunzhou can follow the answering light to Wickholm Cape.',
   )
   assert.equal(EN_CONTENT.companions.axi.name, 'Axi')
+})
+
+// ---------------------------------------------------------------------------
+// 61–65. 3C-09 雨前笋 / Rainbud Shoot（标准非稀有、15 分钟、schema v6）
+// ---------------------------------------------------------------------------
+
+test('61. 3C-09 雨前笋定义、升级价格/前置、中英文定稿与全升级总价；旧六种不变', () => {
+  assert.equal(SCHEMA_VERSION, 7)
+  const crop = CROPS.rainbud
+  assert.equal(Object.isFrozen(crop), true)
+  assert.deepEqual(crop, {
+    id: 'rainbud',
+    name: '雨前笋',
+    blurb: '雨还没落，笋尖先探出来；15 生长分钟就能收一茬，咬下去一口脆生生的春。',
+    growMs: 15 * MIN,
+    seedCost: 10,
+    harvestGold: 34,
+    unlockedByDefault: false,
+  })
+  assert.equal(Object.hasOwn(crop, 'rarity'), false, '雨前笋是标准作物：不得写 rarity 属性（包括 common）')
+  assert.equal(crop.growMs, 900000)
+  assert.equal(crop.harvestGold - crop.seedCost, 24)
+  assert.equal(crop.blurb.includes('15 生长分钟'), true)
+  assert.equal(/日|一轮|两轮/.test(crop.blurb), false)
+
+  const upgrade = UPGRADES.find(item => item.id === 'rainbud')
+  assert.ok(upgrade)
+  assert.equal(Object.isFrozen(upgrade), true)
+  assert.deepEqual(upgrade, {
+    id: 'rainbud',
+    kind: 'crop',
+    name: '雨前笋种子',
+    desc: '解锁雨前笋种子：15 生长分钟成熟，适合 15 分钟专注；更长的专注里每轮只收一茬。',
+    costGold: 100,
+    cropId: 'rainbud',
+    requires: ['star'],
+  })
+  assert.equal(Object.hasOwn(upgrade, 'requiresDiscoveryId'), false)
+  assert.equal(Object.hasOwn(upgrade, 'discoveriesRequired'), false)
+  assert.equal(upgrade.requiresDiscoveryId, undefined)
+  assert.equal(upgrade.discoveriesRequired, undefined)
+  assert.equal(upgrade.desc.includes('15 生长分钟'), true)
+  assert.equal(upgrade.desc.includes('适合 15 分钟专注'), true)
+  assert.equal(upgrade.desc.includes('更长的专注里每轮只收一茬'), true)
+
+  // EN 内容精确锁定
+  assert.deepEqual(EN_CONTENT.crops.rainbud, {
+    name: 'Rainbud Shoot',
+    blurb: 'A crisp shoot that pokes up before the rain. 15 growth minutes to a clean, green crunch.',
+  })
+  assert.deepEqual(EN_CONTENT.upgrades.rainbud, {
+    name: 'Rainbud Shoot Seeds',
+    desc: 'Unlocks Rainbud Shoot seeds: 15 growth minutes to harvest, a fit for 15-minute focus. Longer focus sessions still harvest it only once.',
+  })
+  assert.equal(EN_CONTENT.crops.rainbud.blurb.includes('15 growth minutes'), true)
+  assert.equal(EN_CONTENT.upgrades.rainbud.desc.includes('15 growth minutes'), true)
+  assert.equal(EN_CONTENT.upgrades.rainbud.desc.includes('15-minute focus'), true)
+  assert.equal(EN_CONTENT.upgrades.rainbud.desc.includes('Longer focus sessions still harvest it only once.'), true)
+
+  // 计数、顺序与全升级总价
+  assert.equal(Object.keys(CROPS).length, 7)
+  assert.equal(CROP_ORDER.length, 7)
+  assert.deepEqual([...CROP_ORDER], ['sprout', 'rainbud', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
+  assert.equal(UPGRADES.length, 25)
+  assert.equal(UPGRADES.filter(item => item.kind === 'crop').length, 5)
+  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 16800)
+  assert.equal(UPGRADES.filter(item => item.id !== 'rainbud').reduce((sum, item) => sum + item.costGold, 0), 16700)
+  assert.equal(UPGRADE_ORDER.indexOf('rainbud'), UPGRADE_ORDER.indexOf('glowgrass') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('rainbud'), UPGRADE_ORDER.indexOf('windbell-valley') - 1)
+  assert.equal(UPGRADE_ORDER.indexOf('glowgrass'), UPGRADE_ORDER.indexOf('berry') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('windbell-valley'), UPGRADE_ORDER.indexOf('rainbud') + 1)
+
+  // 旧六种作物：数值、文案、稀有度与顺序全部保持不变
+  assert.deepEqual(CROPS.sprout, {
+    id: 'sprout', name: '晨芽', blurb: '10 生长分钟就能成芽，清甜可口。',
+    growMs: 10 * MIN, seedCost: 5, harvestGold: 12, unlockedByDefault: true,
+  })
+  assert.deepEqual(CROPS.gold, {
+    id: 'gold', name: '金穗', blurb: '需要 25 生长分钟成熟的麦穗。',
+    growMs: 25 * MIN, seedCost: 10, harvestGold: 32, unlockedByDefault: true,
+  })
+  assert.deepEqual(CROPS.star, {
+    id: 'star', name: '星蓝花', blurb: '需要 50 生长分钟才开的星蓝花。',
+    growMs: 50 * MIN, seedCost: 24, harvestGold: 85, unlockedByDefault: false,
+  })
+  assert.deepEqual(CROPS.radish, {
+    id: 'radish', name: '白露萝', blurb: '需要 20 生长分钟就露出白肩膀的白露萝，脆生生带一点甜。',
+    growMs: 20 * MIN, seedCost: 16, harvestGold: 52, unlockedByDefault: false,
+  })
+  assert.deepEqual(CROPS.berry, {
+    id: 'berry', name: '山莓', blurb: '需要 35 生长分钟才红透的山莓，酸里带一点甜。',
+    growMs: 35 * MIN, seedCost: 20, harvestGold: 90, unlockedByDefault: false,
+  })
+  assert.deepEqual(CROPS.glowgrass, {
+    id: 'glowgrass', name: '夜光草', blurb: '需要 80 生长分钟才肯在夜里亮起来的夜光草。',
+    growMs: 80 * MIN, seedCost: 40, harvestGold: 200, rarity: 'rare', unlockedByDefault: false,
+  })
+})
+
+test('62. 3C-09 雨前笋解锁门槛（需星蓝花、100 金币、无发现门槛）、工具状态；未手动种植前不自动补种', () => {
+  const state = fresh()
+  assert.equal(upgradeView(state, 'rainbud').reason, 'prerequisite')
+  assert.equal(upgradeView(state, 'rainbud').available, false)
+  assert.equal(upgradeView(state, 'rainbud').missingGold, 0)
+  assert.deepEqual(buyUpgrade(state, T0, 'rainbud'), { ok: false, error: 'upgrade-locked' })
+  assert.equal(state.world.coins, 30)
+  assert.equal(state.world.unlockedCrops.includes('rainbud'), false)
+
+  state.world.coins = 1000
+  assert.deepEqual(buyUpgrade(state, T0, 'star'), { ok: true })
+  const view = upgradeView(state, 'rainbud')
+  assert.equal(view.available, true)
+  assert.equal(view.reason, null)
+  assert.equal(view.missingGold, 0)
+  assert.equal(view.requiredDiscoveryId, null)
+  assert.deepEqual(buyUpgrade(state, T0, 'rainbud'), { ok: true })
+  assert.equal(state.world.coins, 1000 - 120 - 100)
+  assert.equal(state.world.coins, 780)
+  assert.deepEqual(state.world.unlockedCrops, ['sprout', 'gold', 'star', 'rainbud'])
+  assert.deepEqual(state.world.purchasedUpgrades, ['star', 'rainbud'])
+  assert.deepEqual(state.world.discoveries, {}, '购买雨前笋不需要发现，也不赠送发现')
+  assert.equal(upgradeView(state, 'rainbud').owned, true)
+  assert.equal(upgradeView(state, 'rainbud').reason, 'owned')
+  assert.deepEqual(buyUpgrade(state, T0, 'rainbud'), { ok: false, error: 'upgrade-owned' })
+  assert.equal(state.world.coins, 780)
+
+  // 仅解锁不会自动补种：尚无 lastCropId === 'rainbud' 的地块，2/3 号空地仍补晨芽。
+  const preview = getStartPreview(state)
+  assert.equal(preview.plantings.some(item => item.cropId === 'rainbud'), false)
+  assert.deepEqual(preview.plantings, [
+    { plotIndex: 2, cropId: 'sprout', seedCost: 5 },
+    { plotIndex: 3, cropId: 'sprout', seedCost: 5 },
+  ])
+
+  // 只有 star 前置、没有指定发现门槛：金币差 1 与恰好 100 的边界
+  const poor = fresh()
+  poor.world.unlockedCrops.push('star')
+  poor.world.coins = 99
+  assert.equal(upgradeView(poor, 'rainbud').reason, 'insufficient-gold')
+  assert.equal(upgradeView(poor, 'rainbud').missingGold, 1)
+  assert.deepEqual(buyUpgrade(poor, T0, 'rainbud'), { ok: false, error: 'insufficient-gold' })
+  assert.equal(poor.world.coins, 99)
+  poor.world.coins = 100
+  assert.equal(upgradeView(poor, 'rainbud').available, true)
+  assert.deepEqual(buyUpgrade(poor, T0, 'rainbud'), { ok: true })
+  assert.equal(poor.world.coins, 0)
+  assert.equal(poor.world.unlockedCrops.includes('rainbud'), true)
+
+  // 只读工具：仍是 12 键，unlockedCrops 可含 rainbud，发现总数 40（3C-12）
+  const tool = getToolStatus(state, T0)
+  assert.deepEqual(Object.keys(tool).sort(), [
+    'coins', 'destination', 'elapsedSeconds', 'flow', 'journal', 'mode', 'paused',
+    'plots', 'remainingSeconds', 'sessionExpired', 'unlockedCrops', 'unlockedDestinations',
+  ])
+  assert.deepEqual(tool.unlockedCrops, ['sprout', 'gold', 'star', 'rainbud'])
+  assert.equal(tool.journal.total, 40)
+  assert.equal(tool.journal.found, 0)
+  const toolBefore = structuredClone(tool)
+  assert.deepEqual(getToolStatus(state, T0), toolBefore)
+})
+
+test('63. 3C-09 雨前笋：锁定不可种、手动种植扣 10、15 分钟成熟、收获 34（净 24）、长专注只收一茬', () => {
+  const locked = fresh()
+  assert.deepEqual(plant(locked, T0, { plotIndex: 2, cropId: 'rainbud' }), { ok: false, error: 'crop-locked' })
+  assert.equal(locked.world.coins, 30)
+  assert.equal(locked.world.plots[2].cropId, null)
+
+  const state = fresh()
+  state.world.coins = 500
+  assert.deepEqual(buyUpgrade(state, T0, 'star'), { ok: true })
+  assert.deepEqual(buyUpgrade(state, T0, 'rainbud'), { ok: true })
+  assert.deepEqual(updateSettings(state, { autoReplant: false }), { ok: true })
+  assert.deepEqual(plant(state, T0, { plotIndex: 2, cropId: 'rainbud' }), { ok: true })
+  assert.equal(state.world.coins, 500 - 120 - 100 - 10)
+  assert.equal(state.world.coins, 270)
+  assert.deepEqual(state.world.plots[2], { cropId: 'rainbud', growthMs: 0, lastCropId: 'rainbud' })
+
+  assert.deepEqual(startFocus(state, T0, { minutes: 25 }), { ok: true, planted: 0 })
+  settle(state, T0 + 5 * MIN)
+  assert.equal(state.world.plots[2].growthMs, 5 * MIN)
+  settle(state, T0 + 6 * MIN)
+  assert.equal(state.world.plots[2].growthMs, 6 * MIN)
+  assert.equal(state.world.plots[2].cropId, 'rainbud')
+  settle(state, T0 + 15 * MIN)
+  assert.equal(state.world.plots[2].growthMs, 15 * MIN)
+  assert.equal(state.world.plots[2].growthMs, CROPS.rainbud.growMs)
+  assert.equal(state.world.plots[2].cropId, 'rainbud', '专注进行中即使成熟也不收割')
+  assert.equal(state.history.length, 0)
+  settle(state, T0 + 25 * MIN)
+
+  const entry = state.history[0]
+  const event = focusEvent(state)
+  assert.equal(entry.status, 'completed')
+  assert.equal(entry.focusedMs, 25 * MIN)
+  assert.equal(entry.harvestGold, 24 + 34)
+  assert.deepEqual(entry.harvest, [
+    { cropId: 'sprout', name: '晨芽', count: 2, gold: 24 },
+    { cropId: 'rainbud', name: '雨前笋', count: 1, gold: 34 },
+  ])
+  assert.equal(event.harvestGold, 58)
+  assert.deepEqual(event.harvest, entry.harvest)
+  assert.deepEqual(state.world.plots[2], { cropId: null, growthMs: 0, lastCropId: 'rainbud' })
+  assert.equal(state.world.plots[2].lastCropId, 'rainbud')
+  assert.equal(state.world.stats.totalHarvestGold, 58)
+  assert.equal(state.world.stats.completedFocusCount, 1)
+  assert.equal(state.world.coins, 270 + 58 + entry.duplicateGold)
+  assert.equal(entry.harvest.find(item => item.cropId === 'rainbud').gold - CROPS.rainbud.seedCost, 24)
+
+  // 50 分钟长专注：15 分钟即成熟封顶，但只在结束时收一次 34。
+  const long = fresh()
+  long.world.coins = 300
+  long.world.unlockedCrops.push('rainbud')
+  assert.deepEqual(updateSettings(long, { autoReplant: false }), { ok: true })
+  assert.deepEqual(plant(long, T0, { plotIndex: 2, cropId: 'rainbud' }), { ok: true })
+  assert.deepEqual(startFocus(long, T0, { minutes: 50 }), { ok: true, planted: 0 })
+  settle(long, T0 + 20 * MIN)
+  assert.equal(long.world.plots[2].cropId, 'rainbud')
+  assert.equal(long.world.plots[2].growthMs, CROPS.rainbud.growMs)
+  assert.equal(long.history.length, 0)
+  settle(long, T0 + 50 * MIN)
+  assert.equal(long.history.length, 1)
+  assert.deepEqual(
+    long.history[0].harvest.filter(item => item.cropId === 'rainbud'),
+    [{ cropId: 'rainbud', name: '雨前笋', count: 1, gold: 34 }],
+  )
+  assert.equal(long.history[0].harvest.find(item => item.cropId === 'rainbud').count, 1)
+  assert.equal(long.world.plots[2].cropId, null)
+  assert.equal(long.world.plots[2].lastCropId, 'rainbud')
+  assert.equal(long.world.stats.totalHarvestGold, 58)
+})
+
+test('64. 3C-09 标准自动补种：手动种过才补雨前笋；autoSeedRare 开关无差别；锁定/缺钱/off 回退', () => {
+  const base = fresh()
+  base.world.coins = 500
+  assert.deepEqual(buyUpgrade(base, T0, 'star'), { ok: true })
+  assert.deepEqual(buyUpgrade(base, T0, 'rainbud'), { ok: true })
+  assert.deepEqual(updateSettings(base, { autoReplant: false }), { ok: true })
+  assert.deepEqual(plant(base, T0, { plotIndex: 2, cropId: 'rainbud' }), { ok: true })
+  assert.deepEqual(startFocus(base, T0, { minutes: 25 }), { ok: true, planted: 0 })
+  settle(base, T0 + 25 * MIN)
+  assert.deepEqual(skipBreak(base, T0 + 25 * MIN), { ok: true })
+  assert.equal(base.session, null)
+  assert.deepEqual(base.world.plots.slice(0, 4).map(plot => plot.lastCropId), ['sprout', 'sprout', 'rainbud', null])
+  assert.equal(base.world.plots.slice(0, 4).every(plot => plot.cropId === null), true)
+  assert.deepEqual(updateSettings(base, { autoReplant: true }), { ok: true })
+
+  const coinsBefore = base.world.coins
+  const beforePreview = structuredClone(base)
+  const preview = getStartPreview(base)
+  assert.deepEqual(base, beforePreview, 'getStartPreview 必须只读')
+  assert.equal(preview.enabled, true)
+  assert.deepEqual(preview.plantings, [
+    { plotIndex: 0, cropId: 'sprout', seedCost: 5 },
+    { plotIndex: 1, cropId: 'sprout', seedCost: 5 },
+    { plotIndex: 2, cropId: 'rainbud', seedCost: 10 },
+    { plotIndex: 3, cropId: 'sprout', seedCost: 5 },
+  ])
+  assert.equal(preview.count, 4)
+  assert.equal(preview.costGold, 25)
+  assert.deepEqual(preview.skipped, [])
+  assert.deepEqual(preview.rareFallbacks, [], '标准作物雨前笋绝不进入 rareFallbacks')
+  assert.equal(preview.remainingGold, coinsBefore - 25)
+
+  // autoSeedRare false/true 对雨前笋完全一致
+  for (const autoSeedRare of [false, true]) {
+    const variant = structuredClone(base)
+    assert.deepEqual(updateSettings(variant, { autoSeedRare }), { ok: true })
+    assert.deepEqual(getStartPreview(variant), preview, `autoSeedRare=${autoSeedRare} 时预览应一致`)
+    assert.deepEqual(startFocus(variant, T0 + 25 * MIN, { minutes: 25 }), { ok: true, planted: 4 })
+    assert.equal(variant.world.coins, coinsBefore - 25)
+    assert.deepEqual(variant.world.plots.slice(0, 4).map(plot => plot.cropId), ['sprout', 'sprout', 'rainbud', 'sprout'])
+    assert.deepEqual(variant.world.plots.slice(0, 4).map(plot => plot.lastCropId), ['sprout', 'sprout', 'rainbud', 'sprout'])
+    assert.deepEqual(variant.world.plots.slice(0, 4).map(plot => plot.growthMs), [0, 0, 0, 0])
+  }
+
+  // 未解锁的候选（含旧档手动改写）回退晨芽，不进入 rareFallbacks
+  const lockedCandidate = structuredClone(base)
+  lockedCandidate.world.unlockedCrops = lockedCandidate.world.unlockedCrops.filter(id => id !== 'rainbud')
+  const lockedPreview = getStartPreview(lockedCandidate)
+  assert.deepEqual(lockedPreview.plantings[2], { plotIndex: 2, cropId: 'sprout', seedCost: 5 })
+  assert.equal(lockedPreview.plantings.every(item => item.cropId === 'sprout'), true)
+  assert.equal(lockedPreview.costGold, 20)
+  assert.deepEqual(lockedPreview.rareFallbacks, [])
+
+  // 金币不足：雨前笋以真实 id 进入 skipped，地块保持空，开盘后不扣款不种植
+  const poor = structuredClone(base)
+  poor.world.coins = 7
+  for (const index of [0, 1, 3]) poor.world.plots[index].cropId = 'sprout'
+  const poorPreview = getStartPreview(poor)
+  assert.deepEqual(poorPreview.plantings, [])
+  assert.equal(poorPreview.count, 0)
+  assert.equal(poorPreview.costGold, 0)
+  assert.deepEqual(poorPreview.skipped, [{ plotIndex: 2, cropId: 'rainbud', seedCost: 10 }])
+  assert.deepEqual(poorPreview.rareFallbacks, [])
+  assert.equal(poorPreview.remainingGold, 7)
+  const poorPlotsBefore = structuredClone(poor.world.plots)
+  assert.deepEqual(startFocus(poor, T0 + 25 * MIN, { minutes: 25 }), { ok: true, planted: 0 })
+  assert.equal(poor.world.coins, 7)
+  assert.equal(poor.world.plots[2].cropId, null)
+  assert.equal(poor.world.plots[2].lastCropId, 'rainbud')
+  assert.deepEqual(poor.world.plots[0], poorPlotsBefore[0])
+  assert.deepEqual(poor.world.plots[1], poorPlotsBefore[1])
+  assert.deepEqual(poor.world.plots[3], poorPlotsBefore[3])
+
+  // autoReplant 关闭：不自动补种，画面/金币保持不变
+  const off = structuredClone(base)
+  assert.deepEqual(updateSettings(off, { autoReplant: false }), { ok: true })
+  const offPreview = getStartPreview(off)
+  assert.equal(offPreview.enabled, false)
+  assert.equal(offPreview.count, 0)
+  assert.deepEqual(offPreview.plantings, [])
+  assert.deepEqual(offPreview.skipped, [])
+  assert.deepEqual(offPreview.rareFallbacks, [])
+  assert.equal(offPreview.remainingGold, off.world.coins)
+  assert.deepEqual(startFocus(off, T0 + 25 * MIN, { minutes: 25 }), { ok: true, planted: 0 })
+  assert.equal(off.world.coins, coinsBefore)
+  assert.equal(off.world.plots[2].cropId, null)
+})
+
+test('65. 3C-09 雨前笋生长倍率：空闲/休息 ×0.25、专注 ×1、暂停冻结', () => {
+  const state = fresh()
+  state.world.coins = 200
+  state.world.unlockedCrops.push('rainbud')
+  assert.deepEqual(updateSettings(state, { autoReplant: false }), { ok: true })
+  assert.deepEqual(plant(state, T0, { plotIndex: 2, cropId: 'rainbud' }), { ok: true })
+
+  // 空闲 4 分钟 → 生长 1 分钟（×0.25）
+  settle(state, T0 + 4 * MIN)
+  assert.equal(state.world.plots[2].growthMs, 1 * MIN)
+
+  // 5 分钟专注：专注 ×1；暂停期间冻结；结束后休息 ×0.25
+  assert.deepEqual(startFocus(state, T0 + 4 * MIN, { minutes: 5 }), { ok: true, planted: 0 })
+  settle(state, T0 + 6 * MIN)
+  assert.equal(state.world.plots[2].growthMs, 3 * MIN)
+  assert.equal(state.world.plots[2].cropId, 'rainbud')
+  assert.deepEqual(pauseFocus(state, T0 + 6 * MIN), { ok: true, changed: true })
+  settle(state, T0 + 20 * MIN)
+  assert.equal(state.world.plots[2].growthMs, 3 * MIN, '暂停中不生长')
+  assert.deepEqual(resumeFocus(state, T0 + 20 * MIN), { ok: true, changed: true })
+  settle(state, T0 + 23 * MIN)
+  assert.equal(state.session?.kind, 'break')
+  assert.equal(state.world.plots[2].growthMs, 6 * MIN)
+  assert.equal(state.world.plots[2].cropId, 'rainbud')
+  assert.equal(state.history[0].status, 'completed')
+  assert.equal(state.history[0].harvestGold, 0)
+
+  // 5 分钟休息（×0.25）→ +1.25 分钟，总 7.25 分钟；仍未成熟
+  settle(state, T0 + 28 * MIN)
+  assert.equal(state.session, null)
+  assert.equal(state.world.plots[2].growthMs, 7.25 * MIN)
+  assert.equal(state.world.plots[2].cropId, 'rainbud')
+})
+
+// ---------------------------------------------------------------------------
+// 66–67. 3C-12 暖泉坳 / Ember Spring 数据、文案与路线门槛（schema v7）
+// ---------------------------------------------------------------------------
+
+test('66. 3C-12 Ember Spring 内容：8 条发现中英文定稿、稀有度 01–06 common / 07–08 rare、无 companionId、无禁用词与剧透', () => {
+  const ids = [
+    'ember-spring-01',
+    'ember-spring-02',
+    'ember-spring-03',
+    'ember-spring-04',
+    'ember-spring-05',
+    'ember-spring-06',
+    'ember-spring-07',
+    'ember-spring-08',
+  ]
+  const zhTitles = [
+    '白气先到',
+    '不结冰的小池',
+    '石缝里的暖',
+    '旧木勺',
+    '水汽写的字',
+    '地底的雨声',
+    '暖处的花',
+    '烘暖的翅膀',
+  ]
+  const enTitles = [
+    'The Steam Arrives First',
+    'The Pool That Never Freezes',
+    'Warmth in the Seams',
+    'The Old Ladle',
+    'Written in Steam',
+    'Rain Underground',
+    'The Warm-Place Flower',
+    'Warm Wings',
+  ]
+  const zhBodies = [
+    '还没看见水，先看见白气。山坳的口子窄，云舟刚贴着岩壁转进去，一线白气就迎面漫过来，带着暖石头的味道。灯笼的玻璃上蒙了一层水汽，那点星光晕成软软的一团；云舟往前飞了一点，白气后面，隐约传来细细的水声。',
+    '山坳深处有一口圆圆的小池，池水清得能看见底下每一粒石子。池沿结着一圈薄霜，白白的，界线分明；霜只停在石头边缘，再往里一寸也不肯走。池水却是温的，连一丝冰也没有，白气贴着水面慢慢升起来。云舟沿着池沿飞了半圈，云翼尖擦过的地方，霜化了一小片，露出底下温润的石色。',
+    '背风的大石上还留着最后一点残雪，藏在石缝的阴影里，要化不化。云舟落下去，把一侧云翼轻轻搭在石面上。石头是暖的，那股暖从石缝里透上来，顺着云翼慢慢爬开；贴着石的雪先化了，变成一小汪清水，沿着石缝往下渗，缝口还冒起一缕几乎看不见的白气。',
+    '池边一块平整的暖石上，搁着一把旧木勺。勺口被水磨得圆润，勺柄上有一道浅浅的握痕，木头叫热气熏得发红。云舟落低了些，绕着它看了半圈：四周静悄悄的，只有勺底存着一小汪水，还映着慢慢升起的白气。像是有人在这里舀过水、歇过脚，又把木勺轻轻放回原处，走了很久了。',
+    '池子对面的冷石板上，水汽慢慢聚成一道弯曲的白痕，像一个字，又像一条没流完的小溪。云舟凑近去看，还没看清，下一缕热气就漫了上来，把白痕润湿、拉长，重新化成一粒粒水珠，顺着石面滑走了。这里没有留下什么；字是水汽写的，水汽自己又把它收了回去。',
+    '低处的石池比别处都小，水面上却一直冒着一串串细小的气泡。气泡升到池面就碎了，发出淅淅沥沥的轻响，像一场雨隔着厚厚的石头，在很深的地方下着。云舟贴着池沿停下来，听了好一会儿；池水是温的，那雨声却凉丝丝的，仿佛地底的暖一路走来，走得太远，听起来就成了雨。',
+    '白气最浓的池沿上，从发烫的石缝里探出几朵淡色的小花。花瓣薄得透光，几乎是奶白的，花心却有一点暖橘；石沿外面还结着霜，它们却像不知道冷，一朵挨着一朵，开得不慌不忙。云舟把鼻尖轻轻凑过去，花心回了一点暖，花瓣上的水汽颤了颤，没有落下来。',
+    '山坳最深处有一块大石，被地底的暖意烘得温热，石面又宽又平。云舟飞过去，慢慢收拢云翼，又在石面上松松地摊开，让暖意从腹部一寸寸漫上来。灯笼放在身旁，光收得很低，只照亮石面一小圈；眼睛半合着，白气从鼻尖前缓缓升起，又散开。这一回它哪里也不急着去——山坳把它拢在怀里，它也安安静静地，在这里暖着。',
+  ]
+  const enBodies = [
+    'Before the water came into view, there was steam in the air. The mouth of the hollow was narrow; Yunzhou had only just slipped in along the rock wall when a pale thread of steam drifted across its path, carrying the smell of warm stone. A thin veil of moisture gathered on the lantern glass, and the starlight inside softened into a small round blur. Yunzhou drifted a little further in; behind the steam, a fine trickle of water could be heard.',
+    'Deep in the hollow lay a small, round pool, so clear that every pebble on its floor showed. A thin ring of frost hugged the rim, white and sharply drawn; it went no farther than the stone’s edge. Just inside the rim, the water was warm, without a trace of ice, and steam rose slowly along the surface. Yunzhou flew half a circle along the rim; where a cloud wing tip brushed the stone, the frost gave way and showed the warm color beneath.',
+    'On the big leeward boulder, a last scrap of snow still lingered in the shade of a crack, half unwilling to melt. Yunzhou settled and laid one cloud wing gently against the stone. The rock was warm; the warmth seeped up through the seam and crept slowly along the wing. Where it touched, the snow nearest the stone melted first, turning into a small pool of clear water that trickled down into the crack, and a thread of steam rose from the seam, so faint it was almost invisible.',
+    'On a flat, warm stone beside the pool rested an old wooden ladle. Its bowl was worn round by water, its handle carried a shallow dent where a grip had held it, and the wood was flushed red by the steam. Yunzhou dropped lower and circled halfway around it: all was quiet, with no voices anywhere, only a little water left in the bowl, still holding the reflection of the rising steam. Someone had once scooped from the pool and rested here, then set the ladle back down and gone — a long while ago.',
+    'On the cold slab across the pool, the steam slowly gathered into a crooked white mark, like a written character, like a little stream that had not finished running. Yunzhou leaned closer, but before its shape could settle, the next breath of warmth drifted over, moistened the mark, stretched it longer, and turned it back into beads of water that slid down the stone. Nothing was left behind; the steam had written it, and the steam had taken it back.',
+    'The low pool was smaller than the others, yet a steady string of tiny bubbles kept rising through it. Each bubble broke at the surface with a soft patter, like rain falling far below thick stone. Yunzhou settled by the rim and listened for a long while; the water was warm, but the rain-sound was cool, as if the warmth from deep underground had come so far to get here that it arrived sounding like rain.',
+    'At the rim where the steam rose thickest, a few pale flowers leaned out of a hot crack in the stone. Their petals were thin enough to let light through, almost cream, with a speck of warm orange at each heart; frost still ringed the stone outside, but the flowers seemed not to know the cold — heads close together, opening in no hurry. Yunzhou brought a nose gently near, and the hearts gave back a little warmth; the dewdrops on the petals trembled, but did not fall.',
+    'Deep in the hollow lay a broad, flat slab, warmed through by the ground beneath. Yunzhou flew down and slowly folded its cloud wings in, then let them loosen and spread across the stone, so the warmth could creep up through its belly, inch by inch. The lantern came to rest beside it with its light turned low, just enough to hold a small ring of stone. Eyes half closed, Yunzhou let the pale steam rise past its nose and drift away. This time it was in no hurry to go anywhere; the hollow held it close, and it stayed there, quiet and warm.',
+  ]
+  // 追加在旧 32 条之后，顺序固定。
+  assert.deepEqual(DISCOVERIES.slice(32).map(item => item.id), ids)
+  assert.equal(DISCOVERIES.length, 40)
+  assert.equal(ids.length, 8)
+  assert.equal(new Set(ids).size, 8)
+
+  for (const [index, id] of ids.entries()) {
+    const zh = DISCOVERIES.find(item => item.id === id)
+    assert.ok(zh, `暖泉坳发现应存在：${id}`)
+    assert.deepEqual(Object.keys(zh).sort(), ['art', 'destinationId', 'id', 'rarity', 'text', 'title'])
+    assert.equal(zh.destinationId, 'ember-spring')
+    assert.equal(zh.art, `discovery-ember-0${index + 1}.svg`)
+    assert.equal(zh.title, zhTitles[index])
+    assert.equal(zh.text, zhBodies[index])
+    assert.equal(zh.rarity, index < 6 ? 'common' : 'rare')
+    assert.equal(Object.hasOwn(zh, 'companionId'), false)
+    const en = EN_CONTENT.discoveries[id]
+    assert.ok(en, `暖泉坳英文应存在：${id}`)
+    assert.equal(en.title, enTitles[index])
+    assert.equal(en.text, enBodies[index])
+  }
+
+  // 稀有发现 07/08 的标题与英文名锁定（相交旧版命名模式 06/08 不同）。
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'ember-spring' && item.rarity === 'rare').map(item => item.id),
+    ['ember-spring-07', 'ember-spring-08'],
+  )
+  assert.equal(DISCOVERIES.find(item => item.id === 'ember-spring-07').title, '暖处的花')
+  assert.equal(DISCOVERIES.find(item => item.id === 'ember-spring-08').title, '烘暖的翅膀')
+  assert.equal(EN_CONTENT.discoveries['ember-spring-07'].title, 'The Warm-Place Flower')
+  assert.equal(EN_CONTENT.discoveries['ember-spring-08'].title, 'Warm Wings')
+
+  // 新文案不沿用旧 24 条的"旅者/traveler"口吻。
+  for (const body of zhBodies) assert.doesNotMatch(body, /旅者|旅行者/)
+  for (const body of enBodies) assert.doesNotMatch(body, /traveler|traveller/i)
+  for (const title of [...zhTitles, ...enTitles]) assert.doesNotMatch(title, /旅者|traveler/i)
+
+  // 无 Axi / Mail / Wickholm / keeper / 灯塔 / 信件 等剧透词；Ember 路线可在 wickholm-cape-08 之前到达。
+  const allZh = [...zhTitles, ...zhBodies]
+  const allEn = [...enTitles, ...enBodies]
+  for (const word of ['阿汐', '信', '邮', '灯塔', '守灯', '风铃', '风车', '萤火', '沼泽', '蕨', '橡果', '蘑菇', '苔', '路标', '月亮', '温泉', '客栈', '旅馆', '猴子', '毛巾', '水桶', '春', '秋', '冬', '夏']) {
+    assert.equal(allZh.some(text => text.includes(word)), false, `Ember 文案不应含禁用词：${word}`)
+  }
+  for (const re of [/Axi\b/, /\bletters?\b/i, /\bmail\b/i, /postbox/i, /postcard/i, /envelope/i, /\bstamp/i, /\bpen\b/i, /\bink\b/i, /lighthouse/i, /keeper/i, /\blamp\b/i, /wind ?chime/i, /windmill/i, /pinwheel/i, /firefl/i, /marsh/i, /fern/i, /acorn/i, /mushroom/i, /moss/i, /signpost/i, /\bmoon\b/i, /onsen/i, /\binn\b/i, /monkey/i, /towel/i, /bucket/i, /\bwinter\b/i, /\bautumn\b/i, /\bsummer\b/i]) {
+    assert.equal(allEn.some(text => re.test(text)), false, `Ember 文案不应命中禁用词：${re}`)
+  }
+  for (const text of [...zhBodies, ...enBodies]) {
+    assert.doesNotMatch(text, /[0-9０-９]/, 'Ember 正文不写数字')
+    assert.doesNotMatch(text, /[!！]/, 'Ember 正文不用感叹号')
+  }
+
+  // 暖泉坳 8 条全部有 art、8 条不同；任何 companionId 仍只有 wickholm-cape-08。
+  const emberArt = DISCOVERIES.filter(item => item.destinationId === 'ember-spring').map(item => item.art)
+  assert.equal(new Set(emberArt).size, 8)
+  for (let index = 0; index < 8; index += 1) assert.equal(emberArt[index], `discovery-ember-0${index + 1}.svg`)
+  assert.deepEqual(DISCOVERIES.filter(item => item.companionId).map(item => item.id), ['wickholm-cape-08'])
+
+  // 目的地记录：全部 G0 锁定字段；追加在 wickholm-cape 之后。
+  assert.deepEqual(Object.keys(DESTINATIONS['ember-spring']).sort(), ['art', 'blurb', 'id', 'name', 'rareChance', 'unlockedByDefault'])
+  assert.deepEqual({ ...DESTINATIONS['ember-spring'] }, {
+    id: 'ember-spring',
+    name: '暖泉坳',
+    blurb: '山坳里留着一片暖：石池上白气缓缓升腾，霜只结在池沿。',
+    rareChance: 0.56,
+    unlockedByDefault: false,
+    art: 'region-ember-spring.svg',
+  })
+  assert.equal(DESTINATION_ORDER.indexOf('ember-spring'), DESTINATION_ORDER.indexOf('wickholm-cape') + 1)
+  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'ember-spring')
+  assert.deepEqual([...DESTINATION_ORDER].slice(0, 4), ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape'])
+  // rareChance 阶梯：0.18 / 0.30 / 0.42 / 0.50 → 0.56；仍 > 0 且 < 1。
+  assert.deepEqual(DESTINATION_ORDER.map(id => DESTINATIONS[id].rareChance), [0.18, 0.3, 0.42, 0.5, 0.56])
+  assert.equal(EN_CONTENT.destinations['ember-spring'].name, 'Ember Spring')
+  assert.equal(
+    EN_CONTENT.destinations['ember-spring'].blurb,
+    'A sheltered hollow where the ground still holds warmth: pale steam rises from stone pools, and frost gathers only at the rim.',
+  )
+
+  // 新路线中英锁定；无稀有门槛（Candidate A），没有 requiresDiscoveryId 属性。
+  const route = UPGRADES.find(item => item.id === 'ember-spring')
+  assert.deepEqual(Object.keys(route).sort(), ['costGold', 'desc', 'destinationId', 'discoveriesRequired', 'id', 'kind', 'name', 'requires'])
+  assert.equal(route.kind, 'destination')
+  assert.equal(route.name, '暖泉坳路线')
+  assert.equal(route.desc, '收集 28 个独特发现后，循着石缝里透出的暖意，云舟可以前往暖泉坳。')
+  assert.equal(route.costGold, 440)
+  assert.equal(route.discoveriesRequired, 28)
+  assert.deepEqual([...route.requires], ['wickholm-cape'])
+  assert.equal(route.destinationId, 'ember-spring')
+  assert.equal(Object.hasOwn(route, 'requiresDiscoveryId'), false)
+  assert.equal(EN_CONTENT.upgrades['ember-spring'].name, 'Ember Spring Route')
+  assert.equal(
+    EN_CONTENT.upgrades['ember-spring'].desc,
+    'With 28 unique discoveries gathered, Yunzhou can follow the warmth rising from the seams and set out for Ember Spring.',
+  )
+})
+
+test('67. 3C-12 暖泉坳路线门槛：前置 → 28 个独特发现 → 440 金币；无 requiresDiscoveryId，不依赖 wickholm-cape-08/Mail；购买后可选可飞', () => {
+  const route = 'ember-spring'
+
+  // 1) 初始：缺前置 → prerequisite；仍如实给出真实缺口 28（不是 0）。
+  const initial = fresh()
+  initial.world.coins = 10_000
+  const initialView = upgradeView(initial, route)
+  assert.equal(initialView.kind, 'destination')
+  assert.equal(initialView.available, false)
+  assert.equal(initialView.reason, 'prerequisite')
+  assert.equal(initialView.missingGold, 0)
+  assert.equal(initialView.missingDiscoveries, 28)
+  assert.equal(initialView.requiredDiscoveryId, null)
+  assert.equal(Object.hasOwn(initialView, 'requiresDiscoveryId'), false)
+  assert.deepEqual(buyUpgrade(initial, T0, route), { ok: false, error: 'upgrade-locked' })
+  assert.equal(initial.world.coins, 10_000)
+  assert.equal(initial.world.unlockedDestinations.includes(route), false)
+
+  // 2) 前置齐但 0 发现：因无稀有门槛，跳过 discovery-required，直接 insufficient-discoveries（真实缺口 28）。
+  const noFinds = fresh()
+  noFinds.world.coins = 30
+  noFinds.world.unlockedDestinations.push('windbell-valley', 'firefly-marsh', 'wickholm-cape')
+  noFinds.world.purchasedUpgrades.push('windbell-valley', 'firefly-marsh', 'wickholm-cape')
+  const noFindsView = upgradeView(noFinds, route)
+  assert.equal(noFindsView.reason, 'insufficient-discoveries')
+  assert.equal(noFindsView.missingDiscoveries, 28)
+  assert.equal(noFindsView.missingGold, 410)
+  assert.deepEqual(buyUpgrade(noFinds, T0, route), { ok: false, error: 'insufficient-discoveries' })
+  assert.equal(noFinds.world.coins, 30)
+  assert.equal(noFinds.world.unlockedDestinations.includes(route), false)
+
+  // 3) 前置 + 27 条发现 + 足够金币：仍缺 1 条；缺口 = 28 − 27。
+  const almost = fresh()
+  almost.world.coins = 10_000
+  almost.world.unlockedDestinations.push('windbell-valley', 'firefly-marsh', 'wickholm-cape')
+  almost.world.purchasedUpgrades.push('windbell-valley', 'firefly-marsh', 'wickholm-cape')
+  seedDiscoveries(almost, 8, 'near-forest', T0)
+  seedDiscoveries(almost, 8, 'windbell-valley', T0)
+  seedDiscoveries(almost, 8, 'firefly-marsh', T0)
+  seedDiscoveries(almost, 3, 'wickholm-cape', T0)
+  assert.equal(getUniqueDiscoveryCount(almost), 27)
+  const almostView = upgradeView(almost, route)
+  assert.equal(almostView.reason, 'insufficient-discoveries')
+  assert.equal(almostView.missingDiscoveries, 1)
+  assert.equal(almostView.missingGold, 0)
+  assert.deepEqual(buyUpgrade(almost, T0, route), { ok: false, error: 'insufficient-discoveries' })
+  almost.world.discoveries['wickholm-cape-04'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(almost), 28)
+
+  // 4) 28 条 + 439 金币：只剩 1 金币门槛 → insufficient-gold。
+  almost.world.coins = 439
+  const poorView = upgradeView(almost, route)
+  assert.equal(poorView.reason, 'insufficient-gold')
+  assert.equal(poorView.missingGold, 1)
+  assert.equal(poorView.missingDiscoveries, 0)
+  assert.equal(poorView.requiredDiscoveryId, null)
+  assert.deepEqual(buyUpgrade(almost, T0, route), { ok: false, error: 'insufficient-gold' })
+  assert.equal(almost.world.coins, 439)
+
+  // 5) 恰好 440 金币 + 28 条发现（未收 wickholm-cape-08、Mail 仍锁定）+ 前置 → 可购买。
+  assert.equal(almost.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(getMailView(almost, T0).unlocked, false)
+  almost.world.coins = 440
+  const readyView = upgradeView(almost, route)
+  assert.equal(readyView.available, true)
+  assert.equal(readyView.reason, null)
+  assert.equal(readyView.missingGold, 0)
+  assert.equal(readyView.missingDiscoveries, 0)
+  assert.equal(readyView.requiredDiscoveryId, null)
+  assert.deepEqual(buyUpgrade(almost, T0, route), { ok: true })
+  assert.equal(almost.world.coins, 0)
+  assert.ok(almost.world.unlockedDestinations.includes(route))
+  assert.ok(almost.world.purchasedUpgrades.includes(route))
+  // 购买 Ember 路线不授予任何发现、不改变 Mail、不要求 08。
+  assert.equal(almost.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(getMailView(almost, T0).unlocked, false)
+  assert.deepEqual(almost.mail, { replies: [], nextReplyAt: null })
+  const ownedView = upgradeView(almost, route)
+  assert.equal(ownedView.owned, true)
+  assert.equal(ownedView.available, false)
+  assert.equal(ownedView.reason, 'owned')
+  assert.deepEqual(buyUpgrade(almost, T0, route), { ok: false, error: 'upgrade-owned' })
+  assert.equal(almost.world.coins, 0)
+
+  // 6) 购买前不可选 Ember；购买后可开始专注，结算出来的新发现只来自 Ember 池（只可能补 4 条旧 28 之后的 Ember 卡或重复）。
+  const locked = fresh()
+  assert.deepEqual(startFocus(locked, T0, { destinationId: route }), { ok: false, error: 'destination-locked' })
+  almost.world.coins = 10 // 购买后留一点种子钱，让两块空地自动补种晨芽
+  assert.deepEqual(startFocus(almost, T0, { minutes: 25, destinationId: route }), { ok: true, planted: 2 })
+  assert.equal(almost.session.destinationId, route)
+  assert.equal(almost.expedition.destinationId, route)
+  assert.equal(almost.world.lastDestinationId, route)
+  settle(almost, T0 + 25 * MIN)
+  const entry = almost.history[0]
+  const event = focusEvent(almost)
+  assert.equal(entry.destinationId, route)
+  assert.equal(event.destinationId, route)
+  assert.equal(event.destinationName, '暖泉坳')
+  assert.ok(entry.discoveries.length >= 1 && entry.discoveries.length <= 2)
+  for (const item of entry.discoveries) {
+    assert.ok(item.id.startsWith('ember-spring-'), `只应来自 Ember 池：${item.id}`)
+  }
+  for (const item of event.discoveries) assert.ok(item.rarity === 'common' || item.rarity === 'rare')
 })

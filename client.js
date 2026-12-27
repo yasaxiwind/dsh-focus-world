@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.3.0'
+    const VERSION = '0.3.1'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -253,6 +253,9 @@ const BUBBLE_LEAVE_MS = 180
       journalCompleteWickholmCape: '潮灯岬的灯里，养着一小片不肯熄的黄昏。潮水写过的台阶、朝着海的邮筒、窗台上的第二只杯子、没有地址的信——我都收在这几页里了。守灯的人叫阿汐；隔着雾，我们互相答了三次，我又多答了一下，门就开了。往后雾还会再起，潮水还会漫上石阶；只要那盏灯亮着，我就知道，雾那边有人留着窗。',
       journalCompleteWickholmCapeSign: '——云舟',
       journalCompleteWickholmCapeEyebrow: '潮灯岬留页',
+      journalCompleteEmberSpringEyebrow: '暖泉坳留页',
+      journalCompleteEmberSpring: '暖泉坳的石头里，藏着一小片不肯凉的地气。池沿的薄霜、石缝里的暖、平石上那把旧木勺、白气写了又散的字，我都收在这几页里了。这里没有谁守着，也没有门要敲；山坳只是暖着，谁飞累了，都可以在热石上歇一歇。往后风还会冷，霜还会落，只要想起这一小片暖，我就知道，自己也有个地方可以停一停。',
+      journalCompleteEmberSpringSign: '——云舟',
       regionPageEyebrow: '手记里的新地方',
       regionUnlockWickholmCapeTitle: '雾外有灯',
       regionUnlockWickholmCape: '云舟把那粒从泥里捡回的星片带在身边，让它挨着灯笼。入夜后，萤火湿地照旧亮成一条河，可更远的水面上，又浮起一点小小的光——不是应和萤火，是隔着雾，朝这边应了一声。云舟循着那点光飞过芦苇，飞过潮声，一直飞到雾的尽头。',
@@ -262,6 +265,9 @@ const BUBBLE_LEAVE_MS = 180
       regionOpenAria: '翻开{destination}这一页',
       regionPageClose: '合上这一页',
       regionSceneAlt: '海雾里的岬角：一座亮着灯的灯塔、守灯人的小屋，石阶通向水边。',
+      regionUnlockEmberSpringTitle: '霜停之处',
+      regionUnlockEmberSpring: '云舟飞过许多地方，手记添了一页又一页，也认得了岛上那些细小的记号。这天清晨，它沿着背风的山脊飞，望见岩缝里升起一线白气，把四周的霜烘化了一小圈。别处的霜还硬着，只有那里是软的、暖的。云舟压低灯笼，跟着白气往里飞；山脊背后，石池一口接一口露出来——原来这山坳一直把一口暖气含在背风处，今天才呼给云舟看。',
+      regionSceneAltEmberSpring: '背风山坳里的几口石池：白气缓缓升起，池沿结着薄霜，石缝里透着暖色，池边的平石上搁着一把旧木勺。',
 
       tabMail: '邮局',
       mailTitle: '邮局',
@@ -377,6 +383,10 @@ const BUBBLE_LEAVE_MS = 180
       capsuleBreakDesc: '小岛正在歇一会儿',
       helperRoleLabel: '小苔 · 照看田地',
       whaleAlt: '云舟，一只带着星光灯笼的小鲸鱼',
+      whaleAltRain: '云舟举着一片大叶子，替星灯挡雨',
+      whaleAltSnow: '云舟戴着一顶雪帽，肩上落着薄雪',
+      whaleAltHush: '云舟在晴夜里安静守灯，翅膀收拢，眼睛半闭',
+      whaleAltEmber: '云舟朝暖融融的石池低下鼻尖，云翼松松收拢，灯笼垂得很低，光落在升起的白气上。',
       capsuleWorldCropRipe: '{crop}已经熟了',
       capsuleWorldCropGrowing: '{crop}正在长',
       capsuleWorldCropEmpty: '田里空着',
@@ -680,6 +690,9 @@ const BUBBLE_LEAVE_MS = 180
       journalCompleteWickholmCape: 'The lamp at Wickholm Cape keeps a small piece of dusk that will not go out. The steps the tide writes, the postbox facing the sea, the second cup on the sill, the letter with no address — I have kept every one of them on these pages. The keeper’s name is Axi. Through the mist, we answered each other three times; I added one more, and the door opened. Mist will come again, and the tide will climb the steps. But as long as that lamp is lit, I will know there is someone on the far side of the mist who leaves the window open.',
       journalCompleteWickholmCapeSign: '— Yunzhou',
       journalCompleteWickholmCapeEyebrow: 'A page kept from Wickholm Cape',
+      journalCompleteEmberSpringEyebrow: 'A page kept from Ember Spring',
+      journalCompleteEmberSpring: 'In the rocks of Ember Spring there is a small warmth that will not cool. The thin frost on the rims, the heat in the seams, the old wooden ladle on the flat stone, the words the steam wrote and let go — I have kept them all on these pages. No one watches over this place, and there is no door to knock on; the hollow is simply warm, and whoever has flown far may rest a while on the hot stone. The wind will turn cold again and the frost will fall; but when I remember this small warmth, I know I too have a place where I can stop for a while.',
+      journalCompleteEmberSpringSign: '— Yunzhou',
       regionPageEyebrow: 'A new place in the journal',
       regionUnlockWickholmCapeTitle: 'A Light Beyond the Mist',
       regionUnlockWickholmCape: 'Yunzhou kept the star from the mud close by the lantern. After dark, Firefly Marsh glowed as it always did, but farther out on the water another small light rose — not answering the fireflies. It was answering Yunzhou, across the mist. Yunzhou followed it over the reeds and the sound of the tide, all the way to the edge of the mist.',
@@ -689,6 +702,9 @@ const BUBBLE_LEAVE_MS = 180
       regionOpenAria: 'Open the {destination} page',
       regionPageClose: 'Close this page',
       regionSceneAlt: "A cape in the sea mist: a lit lighthouse, the keeper's cottage, and stone steps down to the water.",
+      regionUnlockEmberSpringTitle: 'Where the Frost Stops',
+      regionUnlockEmberSpring: 'Yunzhou had flown many places, filled page after page of the journal, and learned the island’s small signs. One morning, flying along the leeward ridge, it saw a thin thread of white rise from a seam in the rock and soften the frost in a small ring around it. Everywhere else the frost still held firm; here alone it had gone soft and warm. Yunzhou lowered the lantern and followed the thread inward; behind the ridge, stone pools came into view one after another — the hollow had held a mouthful of warmth on its sheltered side all along, and only now breathed it out for Yunzhou to see.',
+      regionSceneAltEmberSpring: 'A few stone pools in a sheltered hollow: pale steam rises from the water, thin frost rings the rims, warmth shows in the seams of the rock, and an old wooden ladle rests on a flat stone.',
 
       tabMail: 'Mail',
       mailTitle: 'Post Office',
@@ -804,6 +820,10 @@ const BUBBLE_LEAVE_MS = 180
       capsuleBreakDesc: 'The island is taking a short break',
       helperRoleLabel: 'Xiaotai · tending the fields',
       whaleAlt: 'Yunzhou, a little whale carrying a star lantern',
+      whaleAltRain: 'Yunzhou holding a broad leaf over the star lantern in the rain',
+      whaleAltSnow: 'Yunzhou wearing a snow cap, with a light dusting of snow on its shoulders',
+      whaleAltHush: 'Yunzhou quietly keeping the lantern on a clear night, wings folded and eyes half closed',
+      whaleAltEmber: 'Yunzhou lowering its nose toward the warm stone pool, cloud wings loosely folded, lantern hanging low so its light rests on the rising steam.',
       capsuleWorldCropRipe: '{crop} is ripe',
       capsuleWorldCropGrowing: '{crop} is growing',
       capsuleWorldCropEmpty: 'The fields are empty',
@@ -1177,42 +1197,95 @@ const BUBBLE_LEAVE_MS = 180
       'windbell-valley': 'journalCompleteWindbellValley',
       'firefly-marsh': 'journalCompleteFireflyMarsh',
       'wickholm-cape': 'journalCompleteWickholmCape',
+      'ember-spring': 'journalCompleteEmberSpring',
     }
 
     function journalCompletionKey(destinationId) {
-      return JOURNAL_COMPLETE_KEYS[destinationId] || null
+      return Object.prototype.hasOwnProperty.call(JOURNAL_COMPLETE_KEYS, destinationId)
+        ? JOURNAL_COMPLETE_KEYS[destinationId]
+        : null
     }
 
-    // 3A: the new region's keepsake has its own eyebrow and a signed line; the
-    // three old regions keep the shared eyebrow and no signature.
+    // 3A/3C-12: art-bearing regions have their own eyebrow and a signed line;
+    // the three old regions keep the shared eyebrow and no signature.
     const JOURNAL_COMPLETE_EYEBROW_KEYS = {
       'wickholm-cape': 'journalCompleteWickholmCapeEyebrow',
+      'ember-spring': 'journalCompleteEmberSpringEyebrow',
     }
 
     const JOURNAL_COMPLETE_SIGN_KEYS = {
       'wickholm-cape': 'journalCompleteWickholmCapeSign',
+      'ember-spring': 'journalCompleteEmberSpringSign',
     }
 
     function journalCompletionEyebrowKey(destinationId) {
-      return JOURNAL_COMPLETE_EYEBROW_KEYS[destinationId] || 'journalCompleteEyebrow'
+      return Object.prototype.hasOwnProperty.call(JOURNAL_COMPLETE_EYEBROW_KEYS, destinationId)
+        ? JOURNAL_COMPLETE_EYEBROW_KEYS[destinationId]
+        : 'journalCompleteEyebrow'
     }
 
     function journalCompletionSignKey(destinationId) {
-      return JOURNAL_COMPLETE_SIGN_KEYS[destinationId] || null
+      return Object.prototype.hasOwnProperty.call(JOURNAL_COMPLETE_SIGN_KEYS, destinationId)
+        ? JOURNAL_COMPLETE_SIGN_KEYS[destinationId]
+        : null
     }
 
-    // 3A region page: a destination gets a page only when its definition carries
-    // a safe flat asset name (the old three regions have no art). Art names are
-    // validated before reaching <img>, so content can never inject a path.
+    // 3A/3C-12 region page: a destination gets a page only when its definition
+    // carries a safe flat asset name AND has an explicit REGION_KEYS entry.
+    // Art names are validated before reaching <img>, so content can never
+    // inject a path. Unknown/art-only destinations fail closed (no Wickholm
+    // copy fallback); the old three regions have no art and never open a page.
     const ART_NAME = /^[a-z0-9-]+\.svg$/
-    const REGION_KEEPER_DISCOVERY_ID = 'wickholm-cape-08'
+
+    // 3C-12: per-destination region-page copy/status keys. Explicit and frozen;
+    // Ember Spring has no keeper (keeperDiscoveryId null, no substitute row).
+    const REGION_KEYS = Object.freeze({
+      'wickholm-cape': Object.freeze({
+        unlockTitle: 'regionUnlockWickholmCapeTitle',
+        unlockNarrative: 'regionUnlockWickholmCape',
+        sceneAlt: 'regionSceneAlt',
+        keeperDiscoveryId: 'wickholm-cape-08',
+        keeperMet: 'regionKeeperMet',
+        keeperNotMet: 'regionKeeperNotMet',
+        arrivalWhaleAlt: 'whaleAlt',
+      }),
+      'ember-spring': Object.freeze({
+        unlockTitle: 'regionUnlockEmberSpringTitle',
+        unlockNarrative: 'regionUnlockEmberSpring',
+        sceneAlt: 'regionSceneAltEmberSpring',
+        keeperDiscoveryId: null,
+        arrivalWhaleAlt: 'whaleAltEmber',
+      }),
+    })
+
+    // 3C-12: the region-page arrival whale is separate from the 8-key
+    // session-pose table WHALE_ASSETS (whale-ember is not a session pose).
+    // Missing mapping → no whale node; never fall back to whale-hail.
+    const REGION_ARRIVAL_WHALE = Object.freeze({
+      'wickholm-cape': 'whale-hail.svg',
+      'ember-spring': 'whale-ember.svg',
+    })
+
+    // Fail closed: an unmapped (or malformed) destination has no arrival whale
+    // node at all; the region page never falls back to whale-hail.
+    function regionArrivalWhale(destinationId, map = REGION_ARRIVAL_WHALE) {
+      const whale = map && Object.prototype.hasOwnProperty.call(map, destinationId)
+        ? map[destinationId]
+        : null
+      return typeof whale === 'string' && ART_NAME.test(whale) ? whale : null
+    }
 
     function validArtName(value) {
       return typeof value === 'string' && ART_NAME.test(value) ? value : null
     }
 
     function regionPageAvailable(destination) {
-      return Boolean(destination && typeof destination === 'object' && validArtName(destination.art))
+      return Boolean(
+        destination
+        && typeof destination === 'object'
+        && validArtName(destination.art)
+        && Object.prototype.hasOwnProperty.call(REGION_KEYS, destination.id),
+      )
     }
 
     // A route purchase reveals the region page only for a destination upgrade
@@ -1240,9 +1313,16 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     // Keeper line state: derived only from the encounter discovery, never saved.
-    function regionKeeperKey(state) {
-      const met = Boolean(state?.world?.discoveries && state.world.discoveries[REGION_KEEPER_DISCOVERY_ID])
-      return met ? 'regionKeeperMet' : 'regionKeeperNotMet'
+    // Only destinations with an explicit keeperDiscoveryId have a row; Ember
+    // Spring (null) and unknown destinations fail closed to no row.
+    function regionKeeperKey(state, destinationId) {
+      const region = Object.prototype.hasOwnProperty.call(REGION_KEYS, destinationId)
+        ? REGION_KEYS[destinationId]
+        : null
+      const keeperId = region?.keeperDiscoveryId
+      if (!keeperId) return null
+      const met = Boolean(state?.world?.discoveries && state.world.discoveries[keeperId])
+      return met ? region.keeperMet : region.keeperNotMet
     }
 
     function reportBubbleCopy(report, t) {
@@ -1299,6 +1379,9 @@ const BUBBLE_LEAVE_MS = 180
       back: 'whale-back.svg',
       icon: 'whale-icon.svg',
       hail: 'whale-hail.svg',
+      rain: 'whale-rain.svg',
+      snow: 'whale-snow.svg',
+      hush: 'whale-hush.svg',
     })
 
     function whalePoseForSession(session) {
@@ -1309,6 +1392,30 @@ const BUBBLE_LEAVE_MS = 180
 
     function whaleSceneAsset(session) {
       return WHALE_ASSETS[whalePoseForSession(session)]
+    }
+
+    // 3C-08: only an idle base pose may pick a seasonal context pose. Focus,
+    // paused focus and break keep their 2B meanings; hail belongs to the
+    // region page only. Unknown enums fall back to the original idle.
+    function whaleIdlePose(context) {
+      const { season, weather, time, enabled } = context || {}
+      if (enabled !== true) return 'idle'
+      if (weather === 'rain') return 'rain'
+      if (season === 'winter' && weather === 'snow') return 'snow'
+      if (weather === 'clear' && time === 'night') return 'hush'
+      return 'idle'
+    }
+
+    function whaleScenePose(session, context) {
+      const pose = whalePoseForSession(session)
+      return pose === 'idle' ? whaleIdlePose(context) : pose
+    }
+
+    function whaleAltKey(pose) {
+      if (pose === 'rain') return 'whaleAltRain'
+      if (pose === 'snow') return 'whaleAltSnow'
+      if (pose === 'hush') return 'whaleAltHush'
+      return 'whaleAlt'
     }
 
     function capsuleWorldText(snapshot, content, now, t) {
@@ -1903,6 +2010,21 @@ const BUBBLE_LEAVE_MS = 180
       rain: 'island-weather-rain.svg',
       snow: 'island-weather-snow.svg',
     }
+    // 3C-07 field season decals: a pure, enabled-gated lookup that reuses the
+    // 3C-03 derived season. Unknown seasons are safer to leave undecorated.
+    const PLOT_SEASON_ASSETS = Object.freeze({
+      spring: 'plot-season-spring.svg',
+      summer: 'plot-season-summer.svg',
+      autumn: 'plot-season-autumn.svg',
+      winter: 'plot-season-winter.svg',
+    })
+
+    function plotSeasonDecal(season, enabled) {
+      if (enabled !== true) return null
+      return Object.prototype.hasOwnProperty.call(PLOT_SEASON_ASSETS, season)
+        ? PLOT_SEASON_ASSETS[season]
+        : null
+    }
 
     function deriveSeasonWeather(date) {
       const day = date && typeof date.getTime === 'function' && !Number.isNaN(date.getTime()) ? date : new Date()
@@ -2105,7 +2227,7 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     // Local shape/size validation for an import file. The Host remains the
-    // authority for strict save validation (including v1-v5 migration).
+    // authority for strict save validation (including v1-v7 migration).
     function validateImportText(text) {
       if (typeof text !== 'string' || text.trim() === '') return { ok: false, key: 'importEmpty' }
       let data = null
@@ -2119,7 +2241,8 @@ const BUBBLE_LEAVE_MS = 180
       const save = data.state
       if (!save || typeof save !== 'object' || Array.isArray(save)) return { ok: false, key: 'importInvalidFormat' }
       const schemaVersion = save.schemaVersion
-      if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== 4 && schemaVersion !== 5) {
+      if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== 4 &&
+        schemaVersion !== 5 && schemaVersion !== 6 && schemaVersion !== 7) {
         return { ok: false, key: 'importInvalidFormat' }
       }
       return { ok: true, envelope: data }
@@ -2412,6 +2535,20 @@ const BUBBLE_LEAVE_MS = 180
           event.currentTarget.style.visibility = 'hidden'
         },
         ...rest,
+      })
+    }
+
+    function PlotSeasonDecal({ season, enabled, locked }) {
+      if (locked === true) return null
+      const name = plotSeasonDecal(season, enabled)
+      if (!name) return null
+      return h(Art, {
+        name,
+        alt: '',
+        'aria-hidden': 'true',
+        className: 'fw-plot-season',
+        'data-fw': 'plot-season',
+        'data-season': season,
       })
     }
 
@@ -3509,6 +3646,7 @@ const BUBBLE_LEAVE_MS = 180
 .fw-plot:hover:not(:disabled) { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 45%, var(--dsw-alias-border-l1, rgba(80, 65, 45, .14))); }
 .fw-plot:disabled { cursor: default; }
 .fw-plot-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: .95; }
+.fw-plot-season { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; pointer-events: none; user-select: none; }
 .fw-plot-art {
   position: absolute;
   left: 50%;
@@ -4741,14 +4879,24 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     function RegionPageModal({ destinationId, content, state, t, onClose }) {
+      // Local-only arrival-whale failure state. If the image fails we remove the
+      // overlay for this destination; never fall back to another whale asset.
+      const [whaleFailedFor, setWhaleFailedFor] = useState(null)
       const destination = destinationId && content?.destinations ? content.destinations[destinationId] : null
-      if (!destination || !regionPageAvailable(destination)) return null
+      const region = Object.prototype.hasOwnProperty.call(REGION_KEYS, destinationId)
+        ? REGION_KEYS[destinationId]
+        : null
+      if (!destination || !region || !regionPageAvailable(destination)) return null
       const allDiscoveries = Array.isArray(content.discoveries) ? content.discoveries : []
       const items = allDiscoveries.filter(item => item && item.destinationId === destinationId)
       const foundMap = (state && state.world && state.world.discoveries) || {}
       const foundItems = items.filter(item => Boolean(foundMap[item.id]))
       const completeKey = items.length > 0 && foundItems.length >= items.length ? journalCompletionKey(destinationId) : null
       const completeSignKey = completeKey ? journalCompletionSignKey(destinationId) : null
+      const arrivalWhale = regionArrivalWhale(destinationId)
+      const arrivalWhalePose = arrivalWhale ? arrivalWhale.replace(/^whale-/, '').replace(/\.svg$/, '') : null
+      const showArrivalWhale = Boolean(arrivalWhale) && whaleFailedFor !== destinationId
+      const keeperKey = regionKeeperKey(state, destinationId)
       return h(
         Modal,
         {
@@ -4776,25 +4924,33 @@ const BUBBLE_LEAVE_MS = 180
           { className: 'fw-region-stage', 'data-fw': 'region-stage' },
           h(Art, {
             name: destination.art,
-            alt: t('regionSceneAlt'),
+            alt: t(region.sceneAlt),
             className: 'fw-region-scene',
             'data-fw': 'region-scene',
           }),
-          h(Art, {
-            name: WHALE_ASSETS.hail,
-            alt: t('whaleAlt'),
-            className: 'fw-region-whale',
-            'data-fw': 'region-whale',
-            'data-whale-pose': 'hail',
-          }),
+          showArrivalWhale
+            ? h(Art, {
+              name: arrivalWhale,
+              alt: t(region.arrivalWhaleAlt),
+              className: 'fw-region-whale',
+              'data-fw': 'region-whale',
+              'data-whale-pose': arrivalWhalePose,
+              onError: event => {
+                if (event?.currentTarget?.style) event.currentTarget.style.visibility = 'hidden'
+                setWhaleFailedFor(destinationId)
+              },
+            })
+            : null,
         ),
         h(
           'div',
           { className: 'fw-region-unlock' },
-          h('h3', { className: 'fw-region-unlock-title' }, t('regionUnlockWickholmCapeTitle')),
-          h('p', { className: 'fw-region-narrative' }, t('regionUnlockWickholmCape')),
+          h('h3', { className: 'fw-region-unlock-title' }, t(region.unlockTitle)),
+          h('p', { className: 'fw-region-narrative' }, t(region.unlockNarrative)),
         ),
-        h('p', { className: 'fw-region-keeper', 'data-fw': 'region-keeper' }, t(regionKeeperKey(state))),
+        keeperKey
+          ? h('p', { className: 'fw-region-keeper', 'data-fw': 'region-keeper' }, t(keeperKey))
+          : null,
         completeKey
           ? h(
             'div',
@@ -6099,8 +6255,13 @@ const BUBBLE_LEAVE_MS = 180
         : mode === 'break' || (mode === 'focus' && session?.pausedAt != null)
           ? 'helper-rest.svg'
           : 'helper-idle.svg'
-      const whalePose = whalePoseForSession(session)
-      const whaleAsset = whaleSceneAsset(session)
+      const whalePose = whaleScenePose(session, {
+        season: seasonInfo?.season,
+        weather: seasonInfo?.weather,
+        time: timeOfDay,
+        enabled: seasonEffects,
+      })
+      const whaleAsset = WHALE_ASSETS[whalePose]
       const statusLabel = mode === 'focus'
         ? (session?.pausedAt != null ? t('statusPaused') : t('statusFocusing'))
         : mode === 'break'
@@ -6132,6 +6293,7 @@ const BUBBLE_LEAVE_MS = 180
         enabled: seasonEffects,
         lanternOwned: decorations.some(deco => deco.id === 'deco-lantern'),
       })
+      const plotSeasonName = plotSeasonDecal(seasonInfo?.season, seasonEffects)
 
       return h(
         'section',
@@ -6168,7 +6330,7 @@ const BUBBLE_LEAVE_MS = 180
             })),
             h(Art, {
               name: whaleAsset,
-              alt: t('whaleAlt'),
+              alt: t(whaleAltKey(whalePose)),
               className: cx('fw-whale', `is-${whalePose}`),
               'data-fw': 'whale',
               'data-whale-pose': whalePose,
@@ -6338,7 +6500,7 @@ const BUBBLE_LEAVE_MS = 180
                 h('p', { className: 'fw-section-copy' }, fieldsCopy),
                 h(
                   'div',
-                  { className: 'fw-plots' },
+                  { className: 'fw-plots', 'data-season': plotSeasonName ? seasonInfo?.season : undefined },
                   plots.map(plot => {
                     const locked = !plot.unlocked
                     const boardUpgrade = locked ? plotUpgradeForIndex(upgrades, plot.index) : null
@@ -6388,6 +6550,7 @@ const BUBBLE_LEAVE_MS = 180
                       locked && board
                         ? null
                         : h(Art, { name: 'plot-empty.svg', alt: '', className: 'fw-plot-bg' }),
+                      h(PlotSeasonDecal, { season: seasonInfo?.season, enabled: seasonEffects, locked }),
                       plot.crop ? h(Art, { name: cropArt(plot.plot.cropId, plot.stage), alt: '', className: 'fw-plot-art' }) : null,
                       locked && board
                         ? h(
@@ -8326,9 +8489,17 @@ const BUBBLE_LEAVE_MS = 180
         sceneBaseAssets: SCENE_BASE_ASSETS,
         sceneFeatureAssets: SCENE_FEATURE_ASSETS,
         sceneWeatherAssets: SCENE_WEATHER_ASSETS,
+        plotSeasonAssets: PLOT_SEASON_ASSETS,
+        plotSeasonDecal,
         WHALE_ASSETS,
+        REGION_KEYS,
+        REGION_ARRIVAL_WHALE,
+        regionArrivalWhale,
         whalePoseForSession,
         whaleSceneAsset,
+        whaleIdlePose,
+        whaleScenePose,
+        whaleAltKey,
         deriveSeasonWeather,
         deriveTimeOfDay,
         sceneLayerPlan,
@@ -8352,6 +8523,8 @@ const BUBBLE_LEAVE_MS = 180
         stampForFile,
         validateImportText,
         validateImportEnvelopeShape: validateImportText,
+        cropStage,
+        cropArt,
         reportTitle,
         isFlowSession,
         isFlowEvent,
@@ -8388,7 +8561,7 @@ const BUBBLE_LEAVE_MS = 180
         capsulePresetPosition,
         activeCapsuleCorner,
         toastText,
-        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, PlotUnlockModal, RegionPageModal, WelcomeModal, DshSessionPicker, SeasonLayer, Modal, Toast, HarvestBlock, DiscoveryCard, MailPanel, MailPanelView, MailHead, MailLights, MailLetterSheet, MailSlip, MailReplyForm, MailEnvelopeGlyph },
+        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, PlotUnlockModal, RegionPageModal, WelcomeModal, DshSessionPicker, SeasonLayer, PlotSeasonDecal, Modal, Toast, HarvestBlock, DiscoveryCard, MailPanel, MailPanelView, MailHead, MailLights, MailLetterSheet, MailSlip, MailReplyForm, MailEnvelopeGlyph },
         hooks: { useFocusWorld, useAmbientAudio, useActiveLocale },
       },
     }

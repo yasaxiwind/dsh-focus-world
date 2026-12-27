@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="雨前笋 · 成熟阶段：一株饱满的金乳色春笋，层层笋壳，基部一片卷叶">
+  <!-- 专注小世界 · 原创作物「雨前笋」：ripe 成熟阶段（48×48，透明背景） -->
+  <!-- 饱满的笋身：上乳白、中暖金、下青绿三层笋壳 -->
+  <path d="M24 5 L27.5 8.5 L30 12 L32.5 16 L35 20.5 L37 25 L38 29.5 L37.5 33 L35 36 L31 38 L17 38 L13 36 L10.5 33 L10 29.5 L11 25 L13 20.5 L15.5 16 L18 12 L20.5 8.5 Z" fill="#E6C07A"/>
+  <path d="M24 5 L27.5 8.5 L30 12 L32.5 16 L35 20.5 L24 13.4 L13 20.5 L15.5 16 L18 12 L20.5 8.5 Z" fill="#FFF4C9"/>
+  <path d="M26.2 8.2 L28 10.4 L30.4 14.2 L32.8 18 L34.4 20.6 L31.2 18.4 L29.2 14.8 L27.2 11.2 L25.4 8.8 Z" fill="#F3E8C7"/>
+  <path d="M13.6 22.8 L24 15.6 L34.4 22.8 L34 24.6 L24 18.2 L14 24.6 Z" fill="#C99F55"/>
+  <path d="M15.4 24.4 L22.8 18.2 L23.8 19.8 L16.8 26 Z" fill="#F3E8C7"/>
+  <path d="M33.4 21.2 L35 20.5 L37 25 L38 29.5 L37.6 30.6 L36 25.4 L34 21.8 Z" fill="#C99F55"/>
+  <path d="M10.3 31.8 L24 26.8 L37.7 31.8 L37.5 33 L35 36 L31 38 L17 38 L13 36 L10.5 33 Z" fill="#A8BE87"/>
+  <path d="M11.6 33.4 L24 28.6 L36.4 33.4 L36.4 35.2 L24 30.36 L11.8 35.2 Z" fill="#7F9F6B"/>
+  <path d="M15.4 28.6 L24 21.6 L32.6 28.6" fill="none" stroke="#C99F55" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M31.6 33.2 L37.6 32.2 L37.5 33 L35 36 L31.4 37.6 L30.4 36 L34 34.2 L36 32.8 L36 32.5 Z" fill="#7F9F6B"/>
+  <path d="M12.6 32.4 L17 30.2 L18.2 31.6 L13.6 34 Z" fill="#F3E8C7"/>
+  <!-- 笋壳边沿探出的一枚小尖 -->
+  <path d="M13 20.5 L9.2 18.6 L12 24.2 Z" fill="#FFF4C9" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 笋身描边与笋壳分层线 -->
+  <path d="M24 5 L27.5 8.5 L30 12 L32.5 16 L35 20.5 L37 25 L38 29.5 L37.5 33 L35 36 L31 38 L17 38 L13 36 L10.5 33 L10 29.5 L11 25 L13 20.5 L15.5 16 L18 12 L20.5 8.5 Z" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M13 20.5 L24 13.4 L35 20.5" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M10.3 31.8 L24 26.8 L37.7 31.8" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 基部卷起的绿叶 -->
+  <path d="M28 36 L33 36.5 L38 35 L42 32 L44.5 27.5 L44 22.5 L41 20.5 L41.2 24.5 L40 28 L37 31 L33 33 L28 34.5 Z" fill="#6F9465" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M31.4 34.8 L36 34.2 L39.8 31.8 L42.2 28 L43 24.4" fill="none" stroke="#A8BE87" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M28 36 L33 36.5 L38 35 L42 32 L44.5 27.5 L44 22.5 L41 20.5 L41.2 24.5 L40 28 L37 31 L33 33 L28 34.5 Z" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 两滴凉露：一滴在左上空处，一滴停在叶尖 -->
+  <path d="M9 8h2v2h1v2h-1v1h-2v-1H8v-2h1z" fill="#7FA6B3"/>
+  <rect x="9" y="10" width="1" height="2" fill="#FFF4C9"/>
+  <circle cx="43.4" cy="25.6" r="1.5" fill="#7FA6B3"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

@@ -12,8 +12,8 @@
  * - 注册只读 agent 工具 focus_world_status（不 settle、不写盘、不返回标签/历史/设置）。
  * - 将状态保存到当前 profile 数据目录下的 focus-world/state.json
  *   （DSH_PROFILE_DIR/focus-world，临时文件 + rename，保留上一版 .bak）。
- * - 读取旧版（schemaVersion 1–4）存档时先写 state.v<原版本>-<时间>.json
- *   安全副本，再迁移到当前 v5；安全副本写失败则拒绝加载。
+ * - 读取旧版（schemaVersion 1–6）存档时先写 state.v<原版本>-<时间>.json
+ *   安全副本，再迁移到当前 v7；安全副本写失败则拒绝加载。
  *
  * 不联网、不读工作区、不读会话内容、不调用模型、不注册全局 HTTP 裸路由。
  */
@@ -55,16 +55,11 @@ import {
 import {
   AMBIENT_TRACKS,
   CAPSULE_DOCK_SIDES,
-  CROPS,
   DEFAULT_SETTINGS,
-  DESTINATION_ORDER,
   HISTORY_LIMIT,
   MAX_FOCUS_MINUTES,
-  MAX_PLOT_COUNT,
   MIN_FOCUS_MINUTES,
-  UPGRADE_ORDER,
 } from './lib/rules.js'
-import { DISCOVERIES } from './lib/discoveries.js'
 import { MAIL_LETTERS, MAIL_UNLOCK_DISCOVERY_ID } from './lib/letters.js'
 
 export const name = 'focus-world'
@@ -75,7 +70,10 @@ const LEGACY_STATE_VERSION = 1
 const V2_STATE_VERSION = 2
 const V3_STATE_VERSION = 3
 const V4_STATE_VERSION = 4
-const APP_VERSION = '0.3.0'
+const V5_STATE_VERSION = 5
+const V6_STATE_VERSION = 6
+const V7_STATE_VERSION = 7
+const APP_VERSION = '0.3.1'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 
@@ -166,11 +164,77 @@ const V4_DISCOVERY_IDS = new Set([
   'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
 ])
 const V4_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
-// v5（3B 当前）：3B 不新增世界内容 id（仍为 4/23/32/6/16），集合单独取自当前规则。
-const V5_DESTINATION_IDS = new Set(DESTINATION_ORDER)
-const V5_UPGRADE_IDS = new Set(UPGRADE_ORDER)
-const V5_DISCOVERY_IDS = new Set(DISCOVERIES.map(discovery => discovery.id))
-const V5_CROP_IDS = new Set(Object.keys(CROPS))
+// v5（3B 冻结）：4 个目的地、23 项升级、32 条发现、6 种作物、16 格田地。
+// 3C-09 新增 Rainbud 之前先冻结这些字面量，确保新作物/新升级不会泄漏进 v5 校验。
+const V5_DESTINATION_IDS = new Set([
+  'near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+])
+const V5_UPGRADE_IDS = new Set([
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+])
+const V5_DISCOVERY_IDS = new Set([
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+  'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+  'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+  'wickholm-cape-01', 'wickholm-cape-02', 'wickholm-cape-03', 'wickholm-cape-04',
+  'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
+])
+const V5_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
+// v6（3C-09 冻结，3C-12 起为字面量）：4 个目的地、24 项升级、32 条发现、7 种作物、16 格田地。
+// 在加入 Ember Spring（v7）之前先固定为字面量：旧 v6 存档/导出必须永远按 4/24/32/7 校验。
+const V6_DESTINATION_IDS = new Set([
+  'near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+])
+const V6_UPGRADE_IDS = new Set([
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass', 'rainbud',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+])
+const V6_DISCOVERY_IDS = new Set([
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+  'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+  'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+  'wickholm-cape-01', 'wickholm-cape-02', 'wickholm-cape-03', 'wickholm-cape-04',
+  'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
+])
+const V6_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'])
+// v7（3C-12 当前）：5 个目的地、25 项升级、40 条发现、7 种作物、16 格田地。
+// 同样使用字面量：不引用任何当前内容或规则常量。
+const V7_DESTINATION_IDS = new Set([
+  'near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
+])
+const V7_UPGRADE_IDS = new Set([
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass', 'rainbud',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+])
+const V7_DISCOVERY_IDS = new Set([
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+  'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+  'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+  'wickholm-cape-01', 'wickholm-cape-02', 'wickholm-cape-03', 'wickholm-cape-04',
+  'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
+  'ember-spring-01', 'ember-spring-02', 'ember-spring-03', 'ember-spring-04',
+  'ember-spring-05', 'ember-spring-06', 'ember-spring-07', 'ember-spring-08',
+])
+const V7_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'])
 
 const CONTENT_BY_VERSION = Object.freeze({
   1: Object.freeze({
@@ -210,12 +274,28 @@ const CONTENT_BY_VERSION = Object.freeze({
     upgrades: V5_UPGRADE_IDS,
     discoveries: V5_DISCOVERY_IDS,
     crops: V5_CROP_IDS,
-    maxPlots: MAX_PLOT_COUNT,
-    plotsLength: MAX_PLOT_COUNT,
+    maxPlots: 16,
+    plotsLength: 16,
+  }),
+  6: Object.freeze({
+    destinations: V6_DESTINATION_IDS,
+    upgrades: V6_UPGRADE_IDS,
+    discoveries: V6_DISCOVERY_IDS,
+    crops: V6_CROP_IDS,
+    maxPlots: 16,
+    plotsLength: 16,
+  }),
+  7: Object.freeze({
+    destinations: V7_DESTINATION_IDS,
+    upgrades: V7_UPGRADE_IDS,
+    discoveries: V7_DISCOVERY_IDS,
+    crops: V7_CROP_IDS,
+    maxPlots: 16,
+    plotsLength: 16,
   }),
 })
 
-// v1–v4 顶层键冻结（不含 mail）；v5 必须带 mail 并由 isValidMail 校验。
+// v1–v4 顶层键冻结（不含 mail）；v5/v6/v7 同一键集，都必须带 mail 并由 isValidMail 校验。
 const STATE_KEYS_V1_4 = new Set([
   'schemaVersion', 'createdAt', 'lastSettledAt', 'onboardingDone', 'settings', 'world',
   'session', 'expedition', 'history', 'pendingReport',
@@ -343,7 +423,7 @@ function containsDangerousKeys(value) {
 }
 
 // ---------------------------------------------------------------------------
-// 严格校验（v1 = P0 形状，v2 = 0.2.2 形状，v3 = 0.2.4 冻结形状，v4 = 3A 冻结形状，v5 = 3B 当前形状）
+// 严格校验（v1 = P0 形状，v2 = 0.2.2 形状，v3 = 0.2.4 冻结形状，v4 = 3A 冻结形状，v5 = 3B 冻结形状，v6 = 3C-09 冻结形状，v7 = 3C-12 当前形状）
 // ---------------------------------------------------------------------------
 
 function isValidPlot(plot, content) {
@@ -591,7 +671,8 @@ function isValidMail(mail) {
 
 function isValidStateWithVersion(value, version) {
   if (!CONTENT_BY_VERSION[version]) return false
-  const stateKeys = version === 5 ? STATE_KEYS_V5 : STATE_KEYS_V1_4
+  // v5/v6/v7 共用同一顶层键集（v6/v7 不新增任何 state 字段，只扩展内容 id）。
+  const stateKeys = version >= V5_STATE_VERSION ? STATE_KEYS_V5 : STATE_KEYS_V1_4
   if (!isPlainObject(value) || !hasOnlyKeys(value, stateKeys)) return false
   if (value.schemaVersion !== version) return false
   if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.lastSettledAt)) return false
@@ -605,7 +686,7 @@ function isValidStateWithVersion(value, version) {
   if (!Array.isArray(value.history) || value.history.length > HISTORY_LIMIT) return false
   if (!value.history.every(entry => isValidHistoryEntry(entry, version))) return false
   if (!isValidReport(value.pendingReport, version)) return false
-  if (version === 5) {
+  if (version >= V5_STATE_VERSION) {
     if (!isValidMail(value.mail)) return false
     // 回过信就必然见过阿汐；发现不会被移除（除非重置/导入别的档）。
     if (value.mail.replies.length > 0 && !value.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID]) return false
@@ -632,12 +713,22 @@ function isValidStateV4(value) {
   return isValidStateWithVersion(value, V4_STATE_VERSION)
 }
 
-/** 当前 v5（3B）状态的显式校验。 */
+/** 历史 v5（3B）状态的显式校验：固定按 v5 内容校验，不接受 v6 的 rainbud 或 v7 的 Ember Spring。 */
 function isValidStateV5(value) {
-  return isValidStateWithVersion(value, STATE_VERSION)
+  return isValidStateWithVersion(value, V5_STATE_VERSION)
 }
 
-/** 当前版本的完整状态（isValidStateV5 的当前版本别名）。 */
+/** 历史 v6（3C-09）状态的显式校验：固定按 v6 内容校验，不接受 Ember Spring（v7）。 */
+function isValidStateV6(value) {
+  return isValidStateWithVersion(value, V6_STATE_VERSION)
+}
+
+/** 当前 v7（3C-12）状态的显式校验。 */
+function isValidStateV7(value) {
+  return isValidStateWithVersion(value, V7_STATE_VERSION)
+}
+
+/** 当前版本的完整状态（isValidStateV7 的当前版本别名）。 */
 function isValidState(value) {
   return isValidStateWithVersion(value, STATE_VERSION)
 }
@@ -774,11 +865,31 @@ function migrateV4ToV5(v4) {
 }
 
 /**
- * 校验任意来源的状态：有效 v1 → v2 → v3 → v4 → v5；v2 → v3 → v4 → v5；
- * v3 → v4 → v5；v4 → v5（仅改版本号 + 空 mail）；有效 v5 原样返回（深拷贝）；其余拒绝。
- * 返回值 migratedFrom 为原版本（1 / 2 / 3 / 4 / 5）。
+ * v5（3B）→ v6（3C-09）：仅深拷贝并把 schemaVersion 改为 6，其它字段（含 mail）完全不变。
+ * 不授予新作物/新升级/发现/回信，也不补任何字段。
+ */
+function migrateV5ToV6(v5) {
+  const next = structuredClone(v5)
+  next.schemaVersion = 6
+  return next
+}
+
+/**
+ * v6（3C-09）→ v7（3C-12）：仅深拷贝并把 schemaVersion 改为 7，其它字段完全不变。
+ * 不授予 Ember Spring 的路线/发现/新内容，也不补任何字段。
+ */
+function migrateV6ToV7(v6) {
+  const next = structuredClone(v6)
+  next.schemaVersion = 7
+  return next
+}
+
+/**
+ * 校验任意来源的状态：v1 → v2 → v3 → v4 → v5 → v6 → v7；v2 → … → v7；v3 → … → v7；
+ * v4 → v5 → v6 → v7；v5 → v6 → v7；v6 → v7；有效 v7 原样返回（深拷贝）；其余拒绝。
+ * 返回值 migratedFrom 为原版本（1 / 2 / 3 / 4 / 5 / 6 / 7）。
  * @param {unknown} value - 候选状态。
- * @returns {{ok: true, state: object, migratedFrom: 1|2|3|4|5} | {ok: false}} 结果。
+ * @returns {{ok: true, state: object, migratedFrom: 1|2|3|4|5|6|7} | {ok: false}} 结果。
  */
 function validateAndMigrateState(value) {
   if (!isPlainObject(value)) return { ok: false }
@@ -786,7 +897,7 @@ function validateAndMigrateState(value) {
     if (!isValidStateV1(value)) return { ok: false }
     return {
       ok: true,
-      state: migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(value)))),
+      state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(value)))))),
       migratedFrom: LEGACY_STATE_VERSION,
     }
   }
@@ -794,17 +905,29 @@ function validateAndMigrateState(value) {
     if (!isValidStateV2(value)) return { ok: false }
     return {
       ok: true,
-      state: migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(value))),
+      state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(value))))),
       migratedFrom: V2_STATE_VERSION,
     }
   }
   if (value.schemaVersion === V3_STATE_VERSION) {
     if (!isValidStateV3(value)) return { ok: false }
-    return { ok: true, state: migrateV4ToV5(migrateV3ToV4(value)), migratedFrom: V3_STATE_VERSION }
+    return {
+      ok: true,
+      state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(value)))),
+      migratedFrom: V3_STATE_VERSION,
+    }
   }
   if (value.schemaVersion === V4_STATE_VERSION) {
     if (!isValidStateV4(value)) return { ok: false }
-    return { ok: true, state: migrateV4ToV5(value), migratedFrom: V4_STATE_VERSION }
+    return { ok: true, state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(value))), migratedFrom: V4_STATE_VERSION }
+  }
+  if (value.schemaVersion === V5_STATE_VERSION) {
+    if (!isValidStateV5(value)) return { ok: false }
+    return { ok: true, state: migrateV6ToV7(migrateV5ToV6(value)), migratedFrom: V5_STATE_VERSION }
+  }
+  if (value.schemaVersion === V6_STATE_VERSION) {
+    if (!isValidStateV6(value)) return { ok: false }
+    return { ok: true, state: migrateV6ToV7(value), migratedFrom: V6_STATE_VERSION }
   }
   if (value.schemaVersion === STATE_VERSION) {
     if (!isValidState(value)) return { ok: false }
@@ -1050,7 +1173,7 @@ function writePreImportBackup(currentState, now = Date.now()) {
 /**
  * 读取存档。解析失败或结构非法时尝试 .bak；若是首次运行则创建新存档。
  * 不静默清空：损坏文件会另存为 state.corrupt-<time>.json 供排查。
- * v1–v4 存档会先写 state.v<原版本>-<时间>.json 安全副本，再迁移成 v5 返回；
+ * v1–v6 存档会先写 state.v<原版本>-<时间>.json 安全副本，再迁移成 v7 返回；
  * 安全副本写失败时抛出，拒绝加载迁移后的状态（原文件保持不动）。
  * @returns {{ state: object, loadedFrom: string, migratedFrom: number|null }}
  */
@@ -1323,7 +1446,7 @@ export function mountHost(ctx, io = {}) {
     const changed = settle(state, initialNow)
     // Also restore the primary when we recovered from .bak (the corrupt
     // primary was moved aside), create it on first run, and persist any
-    // v1–v4 → v5 migration even when there was nothing to settle.
+    // v1–v6 → v7 migration even when there was nothing to settle.
     const migrated = typeof loaded.migratedFrom === 'number' && loaded.migratedFrom < STATE_VERSION
     if (changed || loaded.loadedFrom !== 'state' || migrated) {
       try {
@@ -1577,12 +1700,16 @@ export const __testing = {
   isValidStateV3,
   isValidStateV4,
   isValidStateV5,
+  isValidStateV6,
+  isValidStateV7,
   isValidMail,
   validateAndMigrateState,
   migrateV1ToV2,
   migrateV2ToV3,
   migrateV3ToV4,
   migrateV4ToV5,
+  migrateV5ToV6,
+  migrateV6ToV7,
   validateImportEnvelope,
   parseImportText,
   readImportText,

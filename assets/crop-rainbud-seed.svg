@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="雨前笋 · 种子阶段：两颗带奶油尖的浅绿笋芽从土垄探出">
+  <!-- 专注小世界 · 原创作物「雨前笋」：seed 种子阶段（48×48，透明背景） -->
+  <!-- 后排较高的笋芽 -->
+  <path d="M30 15 L33 20 L35 26 L36 32 L36 38 L23 38 L24 32 L25 26 L27 20 Z" fill="#7F9F6B" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M26.6 28 L27.8 22 L29.2 20 L28.2 27 L26.4 34 L25 36.5 L24.2 34.5 Z" fill="#A8BE87"/>
+  <path d="M30 15 L33 20 L33.6 22 L30 24.4 L26.4 22 L27 20 Z" fill="#FFF4C9"/>
+  <path d="M26.4 22 L30 24.4 L33.6 22 L34.1 24.6 L30 27.2 L25.9 24.6 Z" fill="#C99F55"/>
+  <path d="M34.4 26 L35.2 28 L35.8 32 L35.8 37 L34.2 37 L34.2 32 L33.6 27 Z" fill="#567A5C"/>
+  <path d="M30 15 L33 20 L35 26 L36 32 L36 38 L23 38 L24 32 L25 26 L27 20 Z" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 前排较矮的笋芽 -->
+  <path d="M19 23 L22 27 L24.5 32 L25.5 38 L12.5 38 L13.5 32 L16 27 Z" fill="#A8BE87" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M19 23 L22 27 L22.8 29.5 L19 32.4 L15.2 29.5 L16 27 Z" fill="#FFF4C9"/>
+  <path d="M15.2 29.5 L19 32.4 L22.8 29.5 L23.4 32 L19 35.4 L14.6 32 Z" fill="#C99F55"/>
+  <path d="M22.4 30 L24.5 32 L25.5 38 L23.5 38 L22.4 32 Z" fill="#7F9F6B"/>
+  <path d="M15.8 32.6 L19.2 35.4" fill="none" stroke="#7FA6B3" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M19 23 L22 27 L24.5 32 L25.5 38 L12.5 38 L13.5 32 L16 27 Z" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <!-- 一点凉露 -->
+  <path d="M9 20h2v2h1v2h-1v1h-2v-1H8v-2h1z" fill="#7FA6B3"/>
+  <rect x="9" y="22" width="1" height="2" fill="#FFF4C9"/>
+  <!-- 土地（共用的田垄） -->
+  <path d="M17 38H31V39H34V41H35V42H34V43H14V42H13V41H14V39H17Z" fill="#9C7B61" stroke="#4A3F35" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M17 40h5v1h-5zM15 41h2v1h-2z" fill="#BC9B7E"/>
+  <path d="M28 40h2v1h-2zM23 41h2v1h-2z" fill="#7C5F4C"/>
+  <rect x="26" y="41" width="1" height="1" fill="#6B5041"/>
+</svg>

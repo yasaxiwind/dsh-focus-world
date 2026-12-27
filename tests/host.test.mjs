@@ -1,15 +1,15 @@
 /**
- * 专注小世界 · Host 纯逻辑与路由集成测试（3B，schema v5）
+ * 专注小世界 · Host 纯逻辑与路由集成测试（3C-12，schema v7）
  *
  * 运行方式（在 focus-world 目录下）：
  *   node --test tests/host.test.mjs
  *
  * 覆盖：
- * - v1–v4 → v5 迁移与 v1–v5 严格校验（冻结的历史内容集、v3/v4 冻结、autoSeedRare、mail、
- *   Flowtime、历史/报告、原型污染）
+ * - v1–v6 → v7 迁移与 v1–v7 严格校验（冻结的历史内容集、v3/v4/v5/v6 冻结、autoSeedRare、mail、
+ *   Flowtime、历史/报告、原型污染、3C-09 rainbud、3C-12 Ember Spring）
  * - 存档导出 envelope、导入 envelope/大小限制、导入失败的原子性（不改变当前存档）
  * - 资产名/MIME/大小限制、目录 containment
- * - loadState/saveState 的 v1–v4 安全副本、.bak 恢复、损坏隔离
+ * - loadState/saveState 的 v1–v6 安全副本、.bak 恢复、损坏隔离
  * - 通过假 ctx 调用 apply()：路由注册、只读 agent 工具、action 透传、export/import 路由端到端
  *
  * 不联网、不访问真实 DSH profile（DSH_PROFILE_DIR 指向临时目录并在测试后清理）。
@@ -94,6 +94,42 @@ const V4_DESTINATION_IDS = ['near-forest', 'windbell-valley', 'firefly-marsh', '
 const V4_UPGRADE_IDS = [...V3_UPGRADE_IDS, 'wickholm-cape']
 const V4_DISCOVERY_IDS = [...OLD_DISCOVERY_IDS, ...WICKHOLM_DISCOVERY_IDS]
 const V4_CROP_IDS = [...V3_CROP_IDS]
+// 3B（v5）冻结内容：与 v4 同为 4/23/32/6/16，不含 3C-09 的 rainbud。
+const V5_DESTINATION_IDS = [...V4_DESTINATION_IDS]
+const V5_UPGRADE_IDS = [...V4_UPGRADE_IDS]
+const V5_UPGRADE_COUNT = 12 + 4 + 3 + 4
+const V5_DISCOVERY_IDS = [...V4_DISCOVERY_IDS]
+const V5_CROP_IDS = [...V4_CROP_IDS]
+// 3C-09（v6）当前内容：4 个目的地、24 项升级、32 条发现、7 种作物、16 格田地。
+const V6_UPGRADE_IDS = [
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass', 'rainbud',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+]
+const V6_CROP_IDS = ['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud']
+// 3C-12：v6 冻结集合（4 目的地 / 24 升级 / 32 发现 / 7 作物）显式列出；v7 在其上追加 ember-spring 的三类新 id。
+const V6_DESTINATION_IDS = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape']
+const V6_DISCOVERY_IDS = [...OLD_DISCOVERY_IDS, ...WICKHOLM_DISCOVERY_IDS]
+const V6_DESTINATION_COUNT = 4
+const V6_UPGRADE_COUNT = 12 + 5 + 3 + 4
+const V6_DISCOVERY_COUNT = 32
+const V6_CROP_COUNT = 7
+const EMBER_SPRING_DISCOVERY_IDS = [
+  'ember-spring-01', 'ember-spring-02', 'ember-spring-03', 'ember-spring-04',
+  'ember-spring-05', 'ember-spring-06', 'ember-spring-07', 'ember-spring-08',
+]
+const V7_DESTINATION_IDS = [...V6_DESTINATION_IDS, 'ember-spring']
+const V7_UPGRADE_IDS = [
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass', 'rainbud',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+]
+const V7_DISCOVERY_IDS = [...V6_DISCOVERY_IDS, ...EMBER_SPRING_DISCOVERY_IDS]
+const V7_CROP_IDS = [...V6_CROP_IDS]
 const NEW_ART_NAMES = [
   'region-wickholm-cape.svg',
   'discovery-wickholm-01.svg', 'discovery-wickholm-02.svg', 'discovery-wickholm-03.svg',
@@ -113,6 +149,33 @@ const NEW_ART_BUDGETS = Object.freeze({
   'discovery-wickholm-07.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
   'discovery-wickholm-08.svg': { width: 240, height: 160, maxBytes: 16 * 1024 },
   'whale-hail.svg': { width: 160, height: 96, maxBytes: 6.5 * 1024 },
+})
+// 3C-09 雨前笋三阶段作物 SVG：48×48，单张 ≤5 KiB、合计 ≤15 KiB。
+const RAINBUD_ART_BUDGETS = Object.freeze({
+  'crop-rainbud-seed.svg': { width: 48, height: 48, maxBytes: 5 * 1024 },
+  'crop-rainbud-young.svg': { width: 48, height: 48, maxBytes: 5 * 1024 },
+  'crop-rainbud-ripe.svg': { width: 48, height: 48, maxBytes: 5 * 1024 },
+})
+// 既有 6 种作物 × 3 阶段共 18 张 SVG 的 SHA-256 冻结（3C-09 不得修改旧作物素材）。
+const OLD_CROP_ASSET_SHA256 = Object.freeze({
+  'crop-sprout-seed.svg': '429fc52787efa44dcbe1d2cf2248e8e635c78b6a9e37952819c689570ff17cf0',
+  'crop-sprout-young.svg': 'd9e0b974ae57d1aa3f3883a5b94ba823c2467dcc8ee29b174f8d823732af2bf5',
+  'crop-sprout-ripe.svg': 'f99a7e8bbd8b53f283c2f392418f33482370436355c3a8021acda155ba305ae3',
+  'crop-gold-seed.svg': '34ab1944f02f528933eccbf6370ca0a576ef13c60294d2cb4f66a5eb560cace1',
+  'crop-gold-young.svg': '7aa3e1634649a0a5541536b770b1ae43301a5b7afe0ca5396078c4aed14665d4',
+  'crop-gold-ripe.svg': 'ae6102c74df268ecef96c9ee1549b64be95c198f47784b4502f70d4c19d02894',
+  'crop-star-seed.svg': 'ee05f0d368c49372c4306cd80f9dfae4dd9a6748ceea12e58d3144e611d9eb8e',
+  'crop-star-young.svg': 'fd7b0eabff32fa85a674020abc0a8bf1a19ffb2e08f9ab2933dd9f0b7f0a3ecc',
+  'crop-star-ripe.svg': '7fd5f422947e44d76d5dac8e32be1646f6e39d00716ff0b5be1044149def4d18',
+  'crop-radish-seed.svg': '860c1a445ccd3b5196583d6a4f434ffc7008ce615913402f411df7d58f3b0a5f',
+  'crop-radish-young.svg': '2edff76495d781b6dec5330c6807f4936e03a342b99b40c3ce6056b6bd68feca',
+  'crop-radish-ripe.svg': '8e9c179d9586ba221b2c67ec5898e589799744b648ac8927572bd39c15b8e1d8',
+  'crop-berry-seed.svg': '03f430f730ddb3e13e3d2baea38fdb8523618cb833b5d9bf3333c882a2ea97f6',
+  'crop-berry-young.svg': '63b2cfcfc1b97ceb6f0a3a167dbbdd48217a14f26347a803713301af1776eb15',
+  'crop-berry-ripe.svg': '4b7a26d7511a1a1de2ea1aebe2a57b6097ad2f063b4bb0b26fb27630b0d8a731',
+  'crop-glowgrass-seed.svg': '37b6ed5190fcf020c62bc7f1d3a9af0329cc38860b9cb9e1a7313830154525ee',
+  'crop-glowgrass-young.svg': 'dc094db7beb7b2ebd2c8e87ee9cfa7171557f71627b4dd2c5754bcdac523c2d9',
+  'crop-glowgrass-ripe.svg': 'b3f8dd337268b3dd2bcd67b93bfee6e433d68ab2a24197a6650812a591241dbb',
 })
 // 3C-01 光影/灯火家族：6 张 560×260 flat static SVG，总 ≤18 KiB。
 const SCENE_LIGHT_BUDGETS = Object.freeze({
@@ -199,11 +262,12 @@ const V3_NEW_UPGRADE_IDS = [
 const V3_NEW_CROPS = ['radish', 'berry', 'glowgrass']
 // 0.2.4（v3）冻结的升级总数：12 个地块 + 4 个种子 + 2 条路线 + 4 个装饰。
 const V3_UPGRADE_COUNT = 12 + 4 + 2 + 4
-// 当前 3A 升级总数：12 个地块 + 4 个种子 + 3 条路线 + 4 个装饰。
-const CURRENT_UPGRADE_COUNT = 12 + 4 + 3 + 4
-// 当前 3A 内容总数。
-const CURRENT_DESTINATION_COUNT = 4
-const CURRENT_DISCOVERY_COUNT = 32
+// 当前 3C-12 升级总数：12 个地块 + 5 个种子 + 4 条路线 + 4 个装饰。
+const CURRENT_UPGRADE_COUNT = 12 + 5 + 4 + 4
+// 当前 3C-12 内容总数。
+const CURRENT_DESTINATION_COUNT = 5
+const CURRENT_DISCOVERY_COUNT = 40
+const CURRENT_CROP_COUNT = 7
 // 2B 鲸鱼伙伴的四个正式 SVG（3 个场景姿态 + 1 个胶囊/贴边把手图标）。
 const WHALE_ASSET_NAMES = ['whale-idle.svg', 'whale-away.svg', 'whale-back.svg', 'whale-icon.svg']
 
@@ -724,7 +788,74 @@ function makeV4State(now = T0) {
 }
 
 /**
- * 把引擎生成的当前（v5）状态转换为内容等价的 v2 状态，用于验证 v2 校验器接受
+ * 完整的 3B（v5）存档 fixture：内容与 v4 完全相同（4/23/32/6/16），
+ * 顶层新增 mail；不含 3C-09 的 rainbud。用于验证 v5 校验器与迁移边界保持冻结。
+ */
+function makeV5State(now = T0) {
+  const v5 = structuredClone(makeV4State(now))
+  v5.schemaVersion = 5
+  v5.mail = { replies: [], nextReplyAt: null }
+  return v5
+}
+
+/** 3C-09 冻结的 v6 内容（4/24/32/7）fixture：v4 内容 + 空 mail + schemaVersion 6。 */
+function makeV6State(now = T0) {
+  const v6 = structuredClone(makeV5State(now))
+  v6.schemaVersion = 6
+  return v6
+}
+
+/** 把引擎生成的当前（v7）状态转换为内容等价的 v6 状态（去掉 Ember Spring 内容 id）。 */
+function toV6(state) {
+  const v6 = structuredClone(state)
+  v6.schemaVersion = 6
+  const scrubDestination = value => {
+    if (value === 'ember-spring') return 'near-forest'
+    return value
+  }
+  const scrubList = (list, predicate) => (Array.isArray(list) ? list.filter(item => !predicate(item)) : list)
+  const isEmberDiscovery = value => typeof value === 'string' && value.startsWith('ember-spring-')
+  if (v6.world) {
+    v6.world.unlockedDestinations = scrubList(v6.world.unlockedDestinations, id => id === 'ember-spring')
+    v6.world.purchasedUpgrades = scrubList(v6.world.purchasedUpgrades, id => id === 'ember-spring')
+    v6.world.lastDestinationId = scrubDestination(v6.world.lastDestinationId)
+    for (const id of Object.keys(v6.world.discoveries || {})) {
+      if (isEmberDiscovery(id)) delete v6.world.discoveries[id]
+    }
+  }
+  if (v6.session && v6.session.destinationId === 'ember-spring') v6.session.destinationId = 'near-forest'
+  if (v6.expedition && v6.expedition.destinationId === 'ember-spring') v6.expedition.destinationId = 'near-forest'
+  for (const entry of v6.history || []) {
+    if (entry.destinationId === 'ember-spring') entry.destinationId = 'near-forest'
+    entry.discoveries = (entry.discoveries || []).filter(item => !isEmberDiscovery(item.id))
+  }
+  for (const event of v6.pendingReport?.events || []) {
+    if (event.destinationId === 'ember-spring') event.destinationId = 'near-forest'
+    event.discoveries = (event.discoveries || []).filter(item => !isEmberDiscovery(item.id))
+  }
+  return v6
+}
+
+/** 把引擎生成的当前（v7）状态转换为内容等价的 v5 状态（去掉 rainbud / Ember Spring 内容 id）。 */
+function toV5(state) {
+  // 先用 toV6 去掉全部 Ember Spring 字段（world/会话/历史/报告），再降为 v5 并去掉 rainbud。
+  const v5 = toV6(state)
+  v5.schemaVersion = 5
+  if (v5.world) {
+    v5.world.unlockedCrops = (v5.world.unlockedCrops || []).filter(id => V5_CROP_IDS.includes(id))
+    v5.world.purchasedUpgrades = (v5.world.purchasedUpgrades || []).filter(id => V5_UPGRADE_IDS.includes(id))
+    v5.world.unlockedDestinations = (v5.world.unlockedDestinations || []).filter(id => V5_DESTINATION_IDS.includes(id))
+    if (!V5_DESTINATION_IDS.includes(v5.world.lastDestinationId)) v5.world.lastDestinationId = 'near-forest'
+    for (const plot of v5.world.plots || []) {
+      if (plot.cropId && !V5_CROP_IDS.includes(plot.cropId)) plot.cropId = null
+      if (plot.lastCropId && !V5_CROP_IDS.includes(plot.lastCropId)) plot.lastCropId = null
+    }
+  }
+  return v5
+}
+
+/**
+ * 把引擎生成的当前（v7）状态转换为内容等价的 v2 状态，用于验证 v2 校验器接受
  * Flowtime 等历史形状。只保留 v2 合法内容：8 格地、3 种作物、11 项升级、v2 设置。
  */
 function toV2(state) {
@@ -785,12 +916,28 @@ function rejectV2(label, base, mutate) {
   assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
 }
 
-/** 当前 v5 状态的拒绝断言。 */
+/** 当前 v7 状态的拒绝断言。 */
 function rejectCurrent(label, base, mutate) {
   const state = structuredClone(base)
   mutate(state)
-  assert.equal(T.isValidStateV5(state), false, `v5 应拒绝：${label}`)
+  assert.equal(T.isValidStateV7(state), false, `v7 应拒绝：${label}`)
   assert.equal(T.isValidState(state), false, `isValidState 应拒绝：${label}`)
+  assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
+}
+
+/** 冻结 v6（3C-09）状态的拒绝断言：v6 校验失败，且不会被迁移链放行。 */
+function rejectV6(label, base, mutate) {
+  const state = structuredClone(base)
+  mutate(state)
+  assert.equal(T.isValidStateV6(state), false, `v6 应拒绝：${label}`)
+  assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
+}
+
+/** 冻结 v5（3B）状态的拒绝断言：v5 校验失败，且不会被迁移链放行。 */
+function rejectV5(label, base, mutate) {
+  const state = structuredClone(base)
+  mutate(state)
+  assert.equal(T.isValidStateV5(state), false, `v5 应拒绝：${label}`)
   assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
 }
 
@@ -1087,37 +1234,117 @@ const getExport = host => callRoute(host, 'GET', '/api/focus-world/export')
 const postImportText = (host, text) => callRoute(host, 'POST', '/api/focus-world/import', text)
 
 // ---------------------------------------------------------------------------
-// 1. 校验与迁移（正向）：v5 当前、v4→v5、v3/v2/v1 → v5
+// 1. 校验与迁移（正向）：v7 当前、v6→v7、v5→v6→v7、v4→v5→…→v7、v3/v2/v1 → v7
 // ---------------------------------------------------------------------------
 
-test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail；v3/v2/v1→v5 保留全部用户数据并补齐 16 格', () => {
-  assert.equal(T.STATE_VERSION, 5)
-  assert.equal(T.APP_VERSION, '0.3.0')
+test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v7 仅改版本；v4→v5→…→v7 补空 mail；v3/v2/v1→v7 保留全部用户数据并补齐 16 格', () => {
+  assert.equal(T.STATE_VERSION, 7)
+  assert.equal(T.APP_VERSION, '0.3.1')
   assert.equal(MAX_PLOT_COUNT, 16)
   const current = engine.createInitialState(T0)
-  assert.equal(current.schemaVersion, 5)
+  assert.equal(current.schemaVersion, 7)
   assert.equal(current.world.plots.length, 16)
   assert.deepEqual(current.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV5(current), true)
+  assert.equal(T.isValidStateV7(current), true)
+  assert.equal(T.isValidStateV6(current), false, 'v6 校验器必须拒绝 v7 状态')
+  assert.equal(T.isValidStateV5(current), false, 'v5 校验器必须拒绝 v7 状态')
   assert.equal(T.isValidStateV4(current), false)
   assert.equal(T.isValidState(current), true)
   assert.equal(T.isValidStateV3(current), false)
   assert.equal(T.isValidStateV2(current), false)
   assert.equal(T.isValidStateV1(current), false)
 
-  // 有效 v5 状态：返回深拷贝，不共享引用，不修改输入
+  // 有效 v7 状态：返回深拷贝，不共享引用，不修改输入
   const currentBefore = structuredClone(current)
   const currentResult = T.validateAndMigrateState(current)
   assert.equal(currentResult.ok, true)
-  assert.equal(currentResult.migratedFrom, 5)
+  assert.equal(currentResult.migratedFrom, 7)
   assert.deepEqual(currentResult.state, currentBefore)
   assert.notEqual(currentResult.state, current)
   assert.deepEqual(current, currentBefore)
 
-  // --- v4（3A）→ v5：深拷贝 + schemaVersion: 5 + 空 mail；其余字段形状完全不变 ---
+  // --- v6（3C-09 冻结）→ v7：仅深拷贝 + schemaVersion: 7；不赠 Ember Spring 内容，mail 原样 ---
+  const v6 = makeV6State(T0)
+  assert.equal(T.isValidStateV6(v6), true)
+  assert.equal(T.isValidStateV7(v6), false)
+  assert.equal(T.isValidState(v6), false)
+  const v6Original = structuredClone(v6)
+  const v6Result = T.validateAndMigrateState(v6)
+  assert.equal(v6Result.ok, true)
+  assert.equal(v6Result.migratedFrom, 6)
+  assert.deepEqual(v6, v6Original, 'v6 校验/迁移不应修改输入')
+  const migratedV6 = v6Result.state
+  assert.notEqual(migratedV6, v6)
+  assert.deepEqual(migratedV6, { ...v6Original, schemaVersion: 7 })
+  assert.equal(T.isValidStateV6(migratedV6), false)
+  assert.equal(T.isValidStateV7(migratedV6), true)
+  assert.deepEqual(migratedV6.mail, v6Original.mail)
+  assert.deepEqual(migratedV6.world, v6Original.world)
+  assert.deepEqual(migratedV6.settings, v6Original.settings)
+  assert.equal(migratedV6.world.unlockedDestinations.includes('ember-spring'), false, 'v6→v7 不赠送暖泉坳')
+  assert.equal(migratedV6.world.purchasedUpgrades.includes('ember-spring'), false)
+  assert.equal(Object.keys(migratedV6.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
+  assert.equal(Object.keys(migratedV6.world.discoveries).length, 32)
+  // 直接 helper：独立深拷贝、不修改输入、只改版本号。
+  const directV6ToV7 = T.migrateV6ToV7(v6)
+  assert.deepEqual(directV6ToV7, { ...v6Original, schemaVersion: 7 })
+  assert.notEqual(directV6ToV7, v6)
+  assert.notEqual(directV6ToV7.world, v6.world)
+  assert.notEqual(directV6ToV7.world.plots, v6.world.plots)
+  assert.notEqual(directV6ToV7.mail, v6.mail)
+  assert.deepEqual(v6, v6Original, 'migrateV6ToV7 不应修改输入')
+  // 已是 v7 再走当前版本深拷贝路径。
+  const againV6 = T.validateAndMigrateState(migratedV6)
+  assert.equal(againV6.ok, true)
+  assert.equal(againV6.migratedFrom, 7)
+  assert.deepEqual(againV6.state, migratedV6)
+  assert.notEqual(againV6.state, migratedV6)
+
+  // --- v5（3B）→ v6 → v7：深拷贝 + schemaVersion: 7；mail 与其余字段形状完全不变 ---
+  const v5 = makeV5State(T0)
+  assert.equal(T.isValidStateV5(v5), true)
+  assert.equal(T.isValidStateV7(v5), false)
+  assert.equal(T.isValidState(v5), false)
+  const v5Original = structuredClone(v5)
+  const v5Result = T.validateAndMigrateState(v5)
+  assert.equal(v5Result.ok, true)
+  assert.equal(v5Result.migratedFrom, 5)
+  assert.deepEqual(v5, v5Original, 'v5 校验/迁移不应修改输入')
+  const migratedV5 = v5Result.state
+  assert.notEqual(migratedV5, v5)
+  assert.deepEqual(migratedV5, { ...v5Original, schemaVersion: 7 })
+  assert.equal(T.isValidStateV5(migratedV5), false)
+  assert.equal(T.isValidStateV7(migratedV5), true)
+  assert.deepEqual(migratedV5.mail, v5Original.mail)
+  assert.deepEqual(migratedV5.world, v5Original.world)
+  assert.deepEqual(migratedV5.settings, v5Original.settings)
+  assert.equal(migratedV5.world.unlockedCrops.includes('rainbud'), false, 'v5→v6 不授予雨前笋')
+  assert.equal(migratedV5.world.purchasedUpgrades.includes('rainbud'), false)
+  // 直接 helper：独立深拷贝且不修改输入
+  const directV5ToV6 = T.migrateV5ToV6(v5)
+  assert.deepEqual(directV5ToV6, { ...v5Original, schemaVersion: 6 })
+  assert.notEqual(directV5ToV6, v5)
+  assert.notEqual(directV5ToV6.world, v5.world)
+  assert.notEqual(directV5ToV6.world.plots, v5.world.plots)
+  assert.notEqual(directV5ToV6.mail, v5.mail)
+  assert.deepEqual(v5, v5Original, 'migrateV5ToV6 不应修改输入')
+  // 再用 v6→v7 helper 链到当前：只改版本，内容不变。
+  const directV5ToV7 = T.migrateV6ToV7(directV5ToV6)
+  assert.deepEqual(directV5ToV7, { ...v5Original, schemaVersion: 7 })
+  assert.equal(T.isValidStateV7(directV5ToV7), true)
+  assert.equal(T.isValidStateV6(directV5ToV7), false)
+  // 幂等：已是 v7，走当前版本深拷贝路径
+  const againV5 = T.validateAndMigrateState(migratedV5)
+  assert.equal(againV5.ok, true)
+  assert.equal(againV5.migratedFrom, 7)
+  assert.deepEqual(againV5.state, migratedV5)
+  assert.notEqual(againV5.state, migratedV5)
+
+  // --- v4（3A）→ v5 → v6 → v7：深拷贝 + schemaVersion: 7 + 空 mail；其余字段形状完全不变 ---
   const v4 = makeV4State(T0)
   assert.equal(T.isValidStateV4(v4), true)
   assert.equal(T.isValidStateV5(v4), false)
+  assert.equal(T.isValidStateV7(v4), false)
   assert.equal(T.isValidStateV3(v4), false)
   assert.equal(T.isValidState(v4), false)
   const v4Original = structuredClone(v4)
@@ -1129,11 +1356,12 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.notEqual(migratedV4, v4)
   assert.deepEqual(migratedV4, {
     ...v4Original,
-    schemaVersion: 5,
+    schemaVersion: 7,
     mail: { replies: [], nextReplyAt: null },
   })
   assert.equal(T.isValidStateV4(migratedV4), false)
-  assert.equal(T.isValidStateV5(migratedV4), true)
+  assert.equal(T.isValidStateV5(migratedV4), false)
+  assert.equal(T.isValidStateV7(migratedV4), true)
   assert.deepEqual(migratedV4.world.discoveries, v4.world.discoveries)
   assert.deepEqual(migratedV4.settings, v4.settings)
   assert.deepEqual(migratedV4.session, v4.session)
@@ -1164,6 +1392,24 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.equal(v4.schemaVersion, 4)
   assert.equal('mail' in v4, false)
   assert.deepEqual(v4, v4Original, 'migrateV4ToV5 不应修改输入')
+  // 再链 v5→v6：只改版本，mail 原样保留
+  const directV4ToV6 = T.migrateV5ToV6(directV4ToV5)
+  assert.deepEqual(directV4ToV6, {
+    ...v4Original,
+    schemaVersion: 6,
+    mail: { replies: [], nextReplyAt: null },
+  })
+  assert.deepEqual(directV4ToV6.mail, directV4ToV5.mail)
+  assert.notEqual(directV4ToV6.mail, directV4ToV5.mail, 'migrateV5ToV6 应深拷贝 mail')
+  assert.notEqual(directV4ToV6, directV4ToV5)
+  const directV4ToV7 = T.migrateV6ToV7(directV4ToV6)
+  assert.deepEqual(directV4ToV7, {
+    ...v4Original,
+    schemaVersion: 7,
+    mail: { replies: [], nextReplyAt: null },
+  })
+  assert.equal(T.isValidStateV7(directV4ToV7), true)
+  assert.equal(T.isValidStateV6(directV4ToV7), false)
   // v4 未遇 08：迁移后仍锁定，mail 为空。
   const v4NoAxi = structuredClone(v4)
   delete v4NoAxi.world.discoveries['wickholm-cape-08']
@@ -1173,13 +1419,13 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.equal(v4NoAxiResult.migratedFrom, 4)
   assert.deepEqual(v4NoAxiResult.state.mail, { replies: [], nextReplyAt: null })
   assert.equal(engine.getMailView(v4NoAxiResult.state, T0).unlocked, false)
-  // 幂等：已是 v5，走当前版本深拷贝路径。
+  // 幂等：已是 v7，走当前版本深拷贝路径。
   const againV4 = T.validateAndMigrateState(migratedV4)
   assert.equal(againV4.ok, true)
-  assert.equal(againV4.migratedFrom, 5)
+  assert.equal(againV4.migratedFrom, 7)
   assert.deepEqual(againV4.state, migratedV4)
 
-  // --- v3（0.2.4）→ v5：仅改版本号 + 新增空 mail，其它字段逐个保持 ---
+  // --- v3（0.2.4）→ v4 → v5 → v6 → v7：仅改版本号 + 新增空 mail，其它字段逐个保持 ---
   const v3 = makeV3State(T0)
   assert.equal(T.isValidStateV3(v3), true)
   assert.equal(T.isValidStateV4(v3), false)
@@ -1192,17 +1438,18 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.deepEqual(v3, v3Original, 'v3 校验/迁移不应修改输入')
   const migratedV3 = v3Result.state
   assert.notEqual(migratedV3, v3)
-  assert.equal(migratedV3.schemaVersion, 5)
+  assert.equal(migratedV3.schemaVersion, 7)
   assert.deepEqual(migratedV3.mail, { replies: [], nextReplyAt: null })
   assert.equal(T.isValidStateV3(migratedV3), false)
-  assert.equal(T.isValidStateV5(migratedV3), true)
+  assert.equal(T.isValidStateV5(migratedV3), false)
+  assert.equal(T.isValidStateV7(migratedV3), true)
   const expectedV3Body = structuredClone(v3)
   delete expectedV3Body.schemaVersion
   const actualV3Body = structuredClone(migratedV3)
   delete actualV3Body.schemaVersion
   assert.deepEqual(actualV3Body.mail, { replies: [], nextReplyAt: null })
   delete actualV3Body.mail
-  assert.deepEqual(actualV3Body, expectedV3Body, 'v3→v5 只应改变 schemaVersion 并新增空 mail')
+  assert.deepEqual(actualV3Body, expectedV3Body, 'v3→v7 只应改变 schemaVersion 并新增空 mail')
   // 不补新设置/新路线/新发现/新目的地：设置键集、世界、会话、历史、报告全部原样
   assert.deepEqual(Object.keys(migratedV3.settings).sort(), Object.keys(v3.settings).sort())
   assert.equal(migratedV3.world.coins, 888)
@@ -1216,10 +1463,10 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.deepEqual(migratedV3.session, v3.session)
   assert.deepEqual(migratedV3.history, v3.history)
   assert.deepEqual(migratedV3.pendingReport, v3.pendingReport)
-  // 幂等：已是 v5，走当前版本深拷贝路径
+  // 幂等：已是 v7，走当前版本深拷贝路径
   const againV3 = T.validateAndMigrateState(migratedV3)
   assert.equal(againV3.ok, true)
-  assert.equal(againV3.migratedFrom, 5)
+  assert.equal(againV3.migratedFrom, 7)
   assert.deepEqual(againV3.state, migratedV3)
   // 直接 helper：返回独立深拷贝且不改输入
   const directV3ToV4 = T.migrateV3ToV4(v3)
@@ -1234,9 +1481,16 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.deepEqual(v3, v3Original, 'migrateV3ToV4 不应修改输入')
   assert.equal('mail' in directV3ToV4, false)
   const chainedV3ToV5 = T.migrateV4ToV5(directV3ToV4)
-  assert.deepEqual(chainedV3ToV5, migratedV3)
+  assert.equal(T.isValidStateV5(chainedV3ToV5), true)
+  const chainedV3ToV6 = T.migrateV5ToV6(chainedV3ToV5)
+  assert.equal(chainedV3ToV6.schemaVersion, 6)
+  assert.equal(T.isValidStateV6(chainedV3ToV6), true)
+  const chainedV3ToV7 = T.migrateV6ToV7(chainedV3ToV6)
+  assert.deepEqual(chainedV3ToV7, migratedV3)
+  assert.equal(chainedV3ToV7.schemaVersion, 7)
+  assert.equal(T.isValidStateV7(chainedV3ToV7), true)
 
-  // --- v2（0.2.2）→ v5 ---
+  // --- v2（0.2.2）→ v7 ---
   const v2 = makeV2State(T0)
   assert.equal(T.isValidStateV2(v2), true)
   assert.equal(T.isValidStateV3(v2), false)
@@ -1248,9 +1502,10 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.deepEqual(v2, v2Original, 'v2 校验/迁移不应修改输入')
   const migratedV2 = v2Result.state
   assert.notEqual(migratedV2, v2)
-  assert.equal(migratedV2.schemaVersion, 5)
+  assert.equal(migratedV2.schemaVersion, 7)
   assert.deepEqual(migratedV2.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV5(migratedV2), true)
+  assert.equal(T.isValidStateV5(migratedV2), false)
+  assert.equal(T.isValidStateV7(migratedV2), true)
   assert.equal(T.isValidStateV2(migratedV2), false)
   assert.equal(T.isValidStateV3(migratedV2), false)
 
@@ -1298,7 +1553,7 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   // 幂等
   const againV2 = T.validateAndMigrateState(migratedV2)
   assert.equal(againV2.ok, true)
-  assert.equal(againV2.migratedFrom, 5)
+  assert.equal(againV2.migratedFrom, 7)
   assert.deepEqual(againV2.state, migratedV2)
   // 迁移结果与输入不共享可变对象
   migratedV2.world.plots[0].cropId = null
@@ -1317,13 +1572,13 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   const oldV2Result = T.validateAndMigrateState(oldV2)
   assert.equal(oldV2Result.ok, true)
   assert.equal(oldV2Result.migratedFrom, 2)
-  assert.equal(oldV2Result.state.schemaVersion, 5)
+  assert.equal(oldV2Result.state.schemaVersion, 7)
   assert.deepEqual(oldV2Result.state.mail, { replies: [], nextReplyAt: null })
   assert.equal(oldV2Result.state.settings.capsuleDock, null)
   assert.equal(oldV2Result.state.settings.autoSeedRare, false)
   assert.equal(oldV2Result.state.world.plots.length, 16)
   assert.deepEqual(oldV2Result.state.world.plots.slice(0, 8), oldV2.world.plots)
-  assert.equal(T.isValidStateV5(oldV2Result.state), true)
+  assert.equal(T.isValidStateV7(oldV2Result.state), true)
 
   // 直接迁移 helper：v1→v2→v3→v4→v5，每一级都是各自真实形状
   const v1 = makeV1State(T0)
@@ -1349,8 +1604,13 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.equal(v4ToV5Chain.schemaVersion, 5)
   assert.deepEqual(v4ToV5Chain.mail, { replies: [], nextReplyAt: null })
   assert.equal(T.isValidStateV5(v4ToV5Chain), true)
+  const v5ToV6Chain = T.migrateV5ToV6(v4ToV5Chain)
+  assert.equal(v5ToV6Chain.schemaVersion, 6)
+  assert.deepEqual(v5ToV6Chain.mail, { replies: [], nextReplyAt: null })
+  assert.equal(T.isValidStateV6(v5ToV6Chain), true)
+  assert.equal(T.isValidStateV5(v5ToV6Chain), false)
 
-  // --- v1（P0）→ v2 → v3 → v4 → v5 ---
+  // --- v1（P0）→ v2 → v3 → v4 → v5 → v6 → v7 ---
   assert.equal(T.isValidStateV1(v1), true)
   assert.equal(T.isValidStateV2(v1), false)
   assert.equal(T.isValidStateV3(v1), false)
@@ -1362,7 +1622,7 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.deepEqual(v1, original, '校验/迁移不应修改输入')
   const migrated = result.state
   assert.notEqual(migrated, v1)
-  assert.equal(migrated.schemaVersion, 5)
+  assert.equal(migrated.schemaVersion, 7)
   assert.deepEqual(migrated.mail, { replies: [], nextReplyAt: null })
   assert.equal(migrated.createdAt, v1.createdAt)
   assert.equal(migrated.lastSettledAt, v1.lastSettledAt)
@@ -1418,11 +1678,12 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.deepEqual(migrated.pendingReport, original.pendingReport)
   assert.equal('flow' in migrated.pendingReport.events[0], false)
 
-  // 迁移结果通过 v5 严格校验，且可再次通过（幂等）
-  assert.equal(T.isValidStateV5(migrated), true)
+  // 迁移结果通过 v7 严格校验（不是 v5/v6），且可再次通过（幂等）
+  assert.equal(T.isValidStateV7(migrated), true)
+  assert.equal(T.isValidStateV5(migrated), false)
   const again = T.validateAndMigrateState(migrated)
   assert.equal(again.ok, true)
-  assert.equal(again.migratedFrom, 5)
+  assert.equal(again.migratedFrom, 7)
   assert.deepEqual(again.state, migrated)
 
   // 迁移结果与输入不共享可变对象
@@ -1448,13 +1709,13 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.equal(pausedMigrated.state.session.pausedAt, T0 - 1000)
   assert.equal(pausedMigrated.state.session.remainingMs, 20 * MIN)
   assert.equal(pausedMigrated.state.expedition.returnsAt, T0 + 20 * MIN)
-  assert.equal(T.isValidStateV5(pausedMigrated.state), true)
+  assert.equal(T.isValidStateV7(pausedMigrated.state), true)
 
-  // 暂停的 flow 会话：v5 直接通过；转换为 v2 形状后 v2 也通过并迁移保留 flow
+  // 暂停的 flow 会话：v7 直接通过；转换为 v2 形状后 v2 也通过并迁移保留 flow
   const flowPaused = makeFlowBase()
   engine.settle(flowPaused, T0 + 6 * MIN)
   engine.pauseFocus(flowPaused, T0 + 6 * MIN)
-  assert.equal(T.isValidStateV5(flowPaused), true)
+  assert.equal(T.isValidStateV7(flowPaused), true)
   assert.equal(T.validateAndMigrateState(flowPaused).ok, true)
   const flowV2 = toV2(flowPaused)
   assert.equal(T.isValidStateV2(flowV2), true)
@@ -1463,21 +1724,25 @@ test('1. 校验与迁移：v5 当前通过；v4→v5 仅改版本并补空 mail�
   assert.equal(flowV2Result.migratedFrom, 2)
   assert.equal(flowV2Result.state.session.flow, true)
   assert.equal(flowV2Result.state.world.plots.length, 16)
-  assert.equal(T.isValidStateV5(flowV2Result.state), true)
+  assert.equal(T.isValidStateV7(flowV2Result.state), true)
 
-  // 未知 schemaVersion（6）一律拒绝
-  for (const base of [makeV1State(T0), makeV2State(T0), makeV3State(T0), makeV4State(T0), structuredClone(current)]) {
-    const unknown = { ...base, schemaVersion: 6 }
+  // 未知 schemaVersion（8，以及 0/字符串）一律拒绝；v5/v6/v7 才能走迁移/当前分支
+  for (const base of [makeV1State(T0), makeV2State(T0), makeV3State(T0), makeV4State(T0), makeV5State(T0), makeV6State(T0), structuredClone(current)]) {
+    const unknown = { ...base, schemaVersion: 8 }
     assert.equal(T.validateAndMigrateState(unknown).ok, false)
+    assert.equal(T.isValidState(unknown), false)
+  }
+  for (const bad of [0, 6.5, '6', null, undefined]) {
+    assert.equal(T.validateAndMigrateState({ ...structuredClone(current), schemaVersion: bad }).ok, false)
   }
 })
 
 // ---------------------------------------------------------------------------
-// 1b. v3（0.2.4）与 v4（3A）内容冻结；v5（3B）当前内容
+// 1b. v3（0.2.4）、v4（3A）、v5（3B）内容冻结；v6（3C-09）当前内容
 // ---------------------------------------------------------------------------
 
-test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v5 当前同 v4；旧版本不泄漏新 id', () => {
-  // 内容表：v3 冻结为 3/22/24/6/16，v4 冻结为 4/23/32/6/16，v5 当前同为 4/23/32/6/16。
+test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）；v6=4/24/32/7/16、v7 当前 5/25/40/7/16；旧版本不泄漏 rainbud/Ember', () => {
+  // 内容表：v3 冻结为 3/22/24/6/16，v4/v5 冻结为 4/23/32/6/16，v6 冻结为 4/24/32/7/16，v7 当前为 5/25/40/7/16。
   const v3Content = T.CONTENT_BY_VERSION[3]
   assert.equal(v3Content.destinations.size, 3)
   assert.equal(v3Content.upgrades.size, V3_UPGRADE_COUNT)
@@ -1509,25 +1774,90 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v
   assert.equal(v4Content.discoveries.has('wickholm-cape-08'), true)
 
   const v5Content = T.CONTENT_BY_VERSION[5]
-  assert.equal(v5Content.destinations.size, CURRENT_DESTINATION_COUNT)
-  assert.equal(v5Content.upgrades.size, CURRENT_UPGRADE_COUNT)
-  assert.equal(v5Content.discoveries.size, CURRENT_DISCOVERY_COUNT)
-  assert.equal(v5Content.crops.size, CROP_ORDER.length)
+  assert.equal(v5Content.destinations.size, 4)
+  assert.equal(v5Content.upgrades.size, V5_UPGRADE_COUNT)
+  assert.equal(v5Content.upgrades.size, 23)
+  assert.equal(v5Content.discoveries.size, 32)
+  assert.equal(v5Content.crops.size, 6)
   assert.equal(v5Content.maxPlots, 16)
   assert.equal(v5Content.plotsLength, 16)
-  assert.deepEqual([...v5Content.destinations].sort(), [...DESTINATION_ORDER].sort())
-  assert.deepEqual([...v5Content.upgrades].sort(), [...UPGRADE_ORDER].sort())
-  assert.deepEqual([...v5Content.discoveries].sort(), DISCOVERIES.map(item => item.id).sort())
-  assert.deepEqual([...v5Content.crops].sort(), [...CROP_ORDER].sort())
+  assert.deepEqual([...v5Content.destinations].sort(), [...V5_DESTINATION_IDS].sort())
+  assert.deepEqual([...v5Content.upgrades].sort(), [...V5_UPGRADE_IDS].sort())
+  assert.deepEqual([...v5Content.discoveries].sort(), [...V5_DISCOVERY_IDS].sort())
+  assert.deepEqual([...v5Content.crops].sort(), [...V5_CROP_IDS].sort())
+  // v5 冻结内容绝不含 3C-09 的 rainbud 与 3C-12 的 Ember Spring id
+  assert.equal(v5Content.crops.has('rainbud'), false)
+  assert.equal(v5Content.upgrades.has('rainbud'), false)
+  assert.equal(v5Content.destinations.has('ember-spring'), false)
+  assert.equal(v5Content.upgrades.has('ember-spring'), false)
+  for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.equal(v5Content.discoveries.has(id), false)
   // 3B 不新增世界内容 id：v5 与冻结 v4 的集合一致，但对象各自独立。
   for (const key of ['destinations', 'upgrades', 'discoveries', 'crops']) {
     assert.deepEqual([...v5Content[key]].sort(), [...v4Content[key]].sort(), `v5 与 v4 的 ${key} 应一致`)
     assert.notEqual(v5Content[key], v4Content[key], `v5 的 ${key} 应为独立集合`)
   }
+
+  // v6（3C-09）已冻结：4 目的地 / 24 升级 / 32 发现 / 7 作物；绝不含 Ember Spring 的新 id。
+  const v6Content = T.CONTENT_BY_VERSION[6]
+  assert.equal(v6Content.destinations.size, V6_DESTINATION_COUNT)
+  assert.equal(v6Content.upgrades.size, V6_UPGRADE_COUNT)
+  assert.equal(v6Content.upgrades.size, 24)
+  assert.equal(v6Content.discoveries.size, V6_DISCOVERY_COUNT)
+  assert.equal(v6Content.crops.size, V6_CROP_COUNT)
+  assert.equal(v6Content.crops.size, 7)
+  assert.equal(v6Content.maxPlots, 16)
+  assert.equal(v6Content.plotsLength, 16)
+  assert.deepEqual([...v6Content.destinations].sort(), [...V6_DESTINATION_IDS].sort())
+  assert.deepEqual([...v6Content.upgrades].sort(), [...V6_UPGRADE_IDS].sort())
+  assert.deepEqual([...v6Content.discoveries].sort(), [...V6_DISCOVERY_IDS].sort())
+  assert.deepEqual([...v6Content.crops].sort(), [...V6_CROP_IDS].sort())
+  assert.equal(v6Content.crops.has('rainbud'), true)
+  assert.equal(v6Content.upgrades.has('rainbud'), true)
+  assert.equal(v6Content.destinations.has('ember-spring'), false, 'v6 不得含 Ember 目的地')
+  assert.equal(v6Content.upgrades.has('ember-spring'), false, 'v6 不得含 Ember 路线')
+  for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.equal(v6Content.discoveries.has(id), false, `v6 不得含 ${id}`)
+  assert.notDeepEqual([...v6Content.upgrades].sort(), [...UPGRADE_ORDER].sort(), 'v6 升级集不再等于当前（v7）顺序')
+  assert.equal(v6Content.crops.size, v5Content.crops.size + 1)
+  assert.equal(v6Content.upgrades.size, v5Content.upgrades.size + 1)
+  assert.equal(v6Content.destinations.size, v5Content.destinations.size)
+  assert.equal(v6Content.discoveries.size, v5Content.discoveries.size)
+
+  // v7（3C-12）当前：5/25/40/7，是 v6 的严格超集，三个 id 族只新增 1 目的地 + 1 路线 + 8 发现。
+  const v7Content = T.CONTENT_BY_VERSION[7]
+  assert.equal(v7Content.destinations.size, CURRENT_DESTINATION_COUNT)
+  assert.equal(v7Content.destinations.size, 5)
+  assert.equal(v7Content.upgrades.size, CURRENT_UPGRADE_COUNT)
+  assert.equal(v7Content.upgrades.size, 25)
+  assert.equal(v7Content.discoveries.size, CURRENT_DISCOVERY_COUNT)
+  assert.equal(v7Content.discoveries.size, 40)
+  assert.equal(v7Content.crops.size, CURRENT_CROP_COUNT)
+  assert.equal(v7Content.crops.size, 7)
+  assert.equal(v7Content.maxPlots, 16)
+  assert.equal(v7Content.plotsLength, 16)
+  assert.deepEqual([...v7Content.destinations].sort(), [...V7_DESTINATION_IDS].sort())
+  assert.deepEqual([...v7Content.upgrades].sort(), [...V7_UPGRADE_IDS].sort())
+  assert.deepEqual([...v7Content.upgrades].sort(), [...UPGRADE_ORDER].sort())
+  assert.deepEqual([...v7Content.discoveries].sort(), [...V7_DISCOVERY_IDS].sort())
+  assert.deepEqual([...v7Content.crops].sort(), [...V7_CROP_IDS].sort())
+  assert.deepEqual([...v7Content.crops].sort(), [...CROP_ORDER].sort())
+  assert.equal(v7Content.destinations.has('ember-spring'), true)
+  assert.equal(v7Content.upgrades.has('ember-spring'), true)
+  for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.equal(v7Content.discoveries.has(id), true)
+  assert.equal(v7Content.crops.has('rainbud'), true)
+  assert.equal(v7Content.upgrades.has('rainbud'), true)
+  assert.equal(v7Content.destinations.size, v6Content.destinations.size + 1)
+  assert.equal(v7Content.upgrades.size, v6Content.upgrades.size + 1)
+  assert.equal(v7Content.discoveries.size, v6Content.discoveries.size + 8)
+  assert.equal(v7Content.crops.size, v6Content.crops.size)
+  for (const key of ['destinations', 'upgrades', 'discoveries', 'crops']) {
+    assert.notEqual(v7Content[key], v6Content[key], `v7 的 ${key} 应为独立集合`)
+  }
   assert.equal(DESTINATION_ORDER.length, CURRENT_DESTINATION_COUNT)
   assert.equal(UPGRADE_ORDER.length, CURRENT_UPGRADE_COUNT)
   assert.equal(DISCOVERIES.length, CURRENT_DISCOVERY_COUNT)
-  // v3/v4/v5 设置键完全一致：3A/3B 不新增设置字段（无伙伴/信件相关键）
+  assert.equal(CROP_ORDER.length, CURRENT_CROP_COUNT)
+
+  // v3/v4/v5/v6/v7 设置键完全一致：3A/3B/3C-09/3C-12 不新增设置字段（无伙伴/信件相关键）
   const v3SettingKeys = Object.keys(makeV3State(T0).settings).sort()
   const v4SettingKeys = Object.keys(makeV4State(T0).settings).sort()
   const currentSettingKeys = Object.keys(engine.createInitialState(T0).settings).sort()
@@ -1540,13 +1870,19 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v
     assert.equal(v4Content.discoveries.has(id), true)
     assert.equal(v3Content.discoveries.has(id), false)
   }
-  // 旧 24 仍与冻结集合一致；新 8 不与旧 24 冲突
+  for (const id of EMBER_SPRING_DISCOVERY_IDS) {
+    assert.equal(v7Content.discoveries.has(id), true)
+    assert.equal(v6Content.discoveries.has(id), false)
+  }
+  // 旧 24 仍与冻结集合一致；新 8（Wickholm）与 Ember 8 不与旧 24 冲突
   assert.equal(V3_DISCOVERY_IDS.length, 24)
   assert.equal(new Set([...OLD_DISCOVERY_IDS, ...WICKHOLM_DISCOVERY_IDS]).size, 32)
+  assert.equal(new Set([...V6_DISCOVERY_IDS, ...EMBER_SPRING_DISCOVERY_IDS]).size, 40)
   for (const id of OLD_DISCOVERY_IDS) assert.ok(DISCOVERIES.some(item => item.id === id), `旧发现应保留：${id}`)
   for (const id of WICKHOLM_DISCOVERY_IDS) assert.ok(DISCOVERIES.some(item => item.id === id), `新发现应存在：${id}`)
+  for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.ok(DISCOVERIES.some(item => item.id === id), `Ember 发现应存在：${id}`)
 
-  // 有效 v3 旧档：identity 迁移到 v4，再到 v5；v4 内容集是超集，旧内容在 v4/v5 下也有效
+  // 有效 v3 旧档：identity 迁移到 v4，再到 v5 → v6 → v7；v4/v5/v6 内容集是超集，旧内容在各版本下也有效。
   const v3 = makeV3State(T0)
   assert.equal(T.isValidStateV3(v3), true)
   const migrated = T.migrateV3ToV4(v3)
@@ -1555,6 +1891,14 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v
   const migratedV5 = T.migrateV4ToV5(migrated)
   assert.equal(T.isValidStateV5(migratedV5), true)
   assert.equal(T.isValidStateV4(migratedV5), false)
+  assert.equal(T.isValidStateV7(migratedV5), false)
+  const migratedV6 = T.migrateV5ToV6(migratedV5)
+  assert.equal(T.isValidStateV6(migratedV6), true)
+  assert.equal(T.isValidStateV7(migratedV6), false)
+  assert.equal(T.isValidStateV5(migratedV6), false)
+  const migratedV7 = T.migrateV6ToV7(migratedV6)
+  assert.equal(T.isValidStateV7(migratedV7), true)
+  assert.equal(T.isValidStateV6(migratedV7), false)
 
   // v3 含任一 3A 新 id：v3 校验与迁移链全部拒绝（不泄漏进旧档）
   const v3Cases = [
@@ -1589,11 +1933,18 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v
   ]
   for (const [label, mutate] of v3Cases) rejectV3(label, v3, mutate)
 
-  // v5 不新增任何状态/设置字段：伙伴是否遇见只由发现记录推导
-  rejectCurrent('v5 设置不得新增伙伴字段', migratedV5, state => { state.settings.metCompanions = ['axi'] })
-  rejectCurrent('v5 顶层不得新增伙伴字段', migratedV5, state => { state.metCompanions = ['axi'] })
-  rejectCurrent('v5 世界不得新增伙伴字段', migratedV5, state => { state.world.metCompanions = ['axi'] })
-  rejectCurrent('v5 设置不得新增 unlockedCompanions', migratedV5, state => { state.settings.unlockedCompanions = ['axi'] })
+  // v5/v6/v7 不新增任何状态/设置字段：伙伴是否遇见只由发现记录推导
+  const forbiddenKeys = [
+    ['设置不得新增伙伴字段', state => { state.settings.metCompanions = ['axi'] }],
+    ['顶层不得新增伙伴字段', state => { state.metCompanions = ['axi'] }],
+    ['世界不得新增伙伴字段', state => { state.world.metCompanions = ['axi'] }],
+    ['设置不得新增 unlockedCompanions', state => { state.settings.unlockedCompanions = ['axi'] }],
+  ]
+  for (const [label, mutate] of forbiddenKeys) {
+    rejectV5(`v5 ${label}`, migratedV5, mutate)
+    rejectV6(`v6 ${label}`, migratedV6, mutate)
+    rejectCurrent(`v7 ${label}`, migratedV7, mutate)
+  }
 
   // 同一批 3A 新内容放进 v4 形状（迁移后的旧档）应被接受
   const v4WithNew = structuredClone(migrated)
@@ -1612,14 +1963,29 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v
   const v5WithNew = T.migrateV4ToV5(v4WithNew)
   assert.equal(T.isValidStateV5(v5WithNew), true)
   assert.deepEqual(v5WithNew.mail, { replies: [], nextReplyAt: null })
+  const v6WithNew = T.migrateV5ToV6(v5WithNew)
+  assert.equal(T.isValidStateV6(v6WithNew), true)
+  assert.equal(T.isValidStateV5(v6WithNew), false)
+  const v7WithNew = T.migrateV6ToV7(v6WithNew)
+  assert.equal(T.isValidStateV7(v7WithNew), true)
+  assert.equal(T.isValidStateV6(v7WithNew), false)
 
-  // v4 接受全部 32 条发现记录；v3 只接受旧 24 条
+  // v4 接受全部 32 条 v4 发现记录；v3 只接受旧 24 条（声明全部 40 条会被 v4 拒绝：Ember 是 v7 内容）。
   const v4All = structuredClone(migrated)
   v4All.world.discoveries = Object.fromEntries(
-    DISCOVERIES.map(discovery => [discovery.id, { firstFoundAt: T0, lastFoundAt: T0, count: 1 }]),
+    V4_DISCOVERY_IDS.map(id => [id, { firstFoundAt: T0, lastFoundAt: T0, count: 1 }]),
   )
+  assert.equal(Object.keys(v4All.world.discoveries).length, 32)
   assert.equal(T.isValidStateV4(v4All), true)
   assert.equal(T.isValidStateV3(v4All), false)
+  const v4WithEmber = structuredClone(migrated)
+  v4WithEmber.world.discoveries['ember-spring-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(T.isValidStateV4(v4WithEmber), false)
+  const v6All = structuredClone(makeV6State(T0))
+  v6All.world.discoveries = Object.fromEntries(
+    V7_DISCOVERY_IDS.map(id => [id, { firstFoundAt: T0, lastFoundAt: T0, count: 1 }]),
+  )
+  assert.equal(T.isValidStateV6(v6All), false, 'v6 不得接受 Ember 发现记录')
 })
 
 // ---------------------------------------------------------------------------
@@ -1629,7 +1995,7 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4=4/23/32/6/16（字面量）；v
 test('2. v1 严格校验：非 P0 形状、v2/v3/v4/v5 新内容、缺字段或多余字段一律拒绝', () => {
   const cases = [
     ['缺少 schemaVersion', state => { delete state.schemaVersion }],
-    ['schemaVersion 未知', state => { state.schemaVersion = 6 }],
+    ['schemaVersion 未知', state => { state.schemaVersion = 8 }],
     ['plots 已补齐到 8（不是 v1 形状）', state => { state.world.plots.push(structuredClone(EMPTY_PLOT), structuredClone(EMPTY_PLOT)) }],
     ['plots 只有 5 块', state => { state.world.plots.pop() }],
     ['plotCount 为 7', state => { state.world.plotCount = 7 }],
@@ -1681,10 +2047,10 @@ test('2. v1 严格校验：非 P0 形状、v2/v3/v4/v5 新内容、缺字段或�
 })
 
 // ---------------------------------------------------------------------------
-// 3. v5 正向：引擎生命周期 / 老记录 / 全部当前 id
+// 3. v7 正向：引擎生命周期 / 老记录 / 全部当前 id
 // ---------------------------------------------------------------------------
 
-test('3. v5 正向：引擎全生命周期状态、缺省 flow 的老记录、全部当前升级/目的地/作物/发现 id 均通过', () => {
+test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、全部当前升级/目的地/作物/发现 id 均通过', () => {
   const states = []
   const initial = engine.createInitialState(T0)
   states.push(['initial', structuredClone(initial)])
@@ -1716,14 +2082,15 @@ test('3. v5 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   states.push(['flow long break', structuredClone(flowLong)])
 
   for (const [label, state] of states) {
-    assert.equal(T.isValidStateV5(state), true, `引擎状态应通过 v5 校验：${label}`)
+    assert.equal(T.isValidStateV7(state), true, `引擎状态应通过 v6 校验：${label}`)
+    assert.equal(T.isValidStateV5(state), false, `v7 引擎状态不应通过 v5 校验：${label}`)
     assert.equal(T.isValidState(state), true, `isValidState 应通过：${label}`)
-    assert.equal(T.isValidStateV4(state), false, `v5 引擎状态不应通过 v4 校验：${label}`)
-    assert.equal(T.isValidStateV3(state), false, `v5 引擎状态不应通过 v3 校验：${label}`)
-    assert.equal(T.isValidStateV2(state), false, `v5 引擎状态不应通过 v2 校验：${label}`)
+    assert.equal(T.isValidStateV4(state), false, `v7 引擎状态不应通过 v4 校验：${label}`)
+    assert.equal(T.isValidStateV3(state), false, `v7 引擎状态不应通过 v3 校验：${label}`)
+    assert.equal(T.isValidStateV2(state), false, `v7 引擎状态不应通过 v2 校验：${label}`)
     const result = T.validateAndMigrateState(state)
     assert.equal(result.ok, true, `validateAndMigrateState：${label}`)
-    assert.equal(result.migratedFrom, 5, `当前版本应报告 migratedFrom 5：${label}`)
+    assert.equal(result.migratedFrom, 7, `当前版本应报告 migratedFrom 6：${label}`)
   }
 
   // v5 中缺省 flow 的历史/报告（老 P0/P1 记录）仍按 fixed 处理
@@ -1732,18 +2099,18 @@ test('3. v5 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   delete legacyRecords.pendingReport.events[0].flow
   assert.equal('flow' in legacyRecords.history[0], false)
   assert.equal('flow' in legacyRecords.pendingReport.events[0], false)
-  assert.equal(T.isValidStateV5(legacyRecords), true)
+  assert.equal(T.isValidStateV7(legacyRecords), true)
 
   // 固定会话 flow:false 与缺省 flow 都有效
   const fixedNoFlow = makeFixedBase()
   delete fixedNoFlow.session.flow
-  assert.equal(T.isValidStateV5(fixedNoFlow), true)
+  assert.equal(T.isValidStateV7(fixedNoFlow), true)
 
-  // v5 设置必填 capsuleDock 与 autoSeedRare（0.2.1 缺 capsuleDock 的 v2 由迁移补齐，见测试 1）
+  // v6 设置必填 capsuleDock 与 autoSeedRare（0.2.1 缺 capsuleDock 的 v2 由迁移补齐，见测试 1）
   for (const key of ['capsuleDock', 'autoSeedRare']) {
     const missing = engine.createInitialState(T0)
     delete missing.settings[key]
-    assert.equal(T.isValidStateV5(missing), false, `v5 应要求设置 ${key}`)
+    assert.equal(T.isValidStateV7(missing), false, `v7 应要求设置 ${key}`)
     assert.equal(T.validateAndMigrateState(missing).ok, false)
   }
   // 0.2.1 的 v2 状态经 updateSettings 补上 capsuleDock 后仍通过 v2 校验
@@ -1753,23 +2120,24 @@ test('3. v5 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   assert.equal(oldV2Docked.settings.capsuleDock, 'left')
   assert.equal(T.isValidStateV2(oldV2Docked), true)
   assert.equal(T.isValidStateV5(oldV2Docked), false)
+  assert.equal(T.isValidStateV7(oldV2Docked), false)
 
   // 2A 设置 autoSeedRare：引擎 updateSettings 接受布尔值、拒绝非布尔
   const settingsState = engine.createInitialState(T0)
   assert.equal(settingsState.settings.autoSeedRare, false)
-  assert.equal(T.isValidStateV5(settingsState), true)
+  assert.equal(T.isValidStateV7(settingsState), true)
   assert.deepEqual(engine.updateSettings(settingsState, { autoSeedRare: true }), { ok: true })
   assert.equal(settingsState.settings.autoSeedRare, true)
-  assert.equal(T.isValidStateV5(settingsState), true)
+  assert.equal(T.isValidStateV7(settingsState), true)
   assert.deepEqual(engine.updateSettings(settingsState, { autoSeedRare: 'yes' }), { ok: false, error: 'invalid-settings' })
   assert.equal(settingsState.settings.autoSeedRare, true, '非法设置不应产生部分更新')
 
-  // 全部当前升级（23）、第四目的地、6 种作物、32 条发现与新设置
+  // 全部当前升级（24）、第四目的地、7 种作物、32 条发现与新设置
   const full = engine.createInitialState(T0)
   full.world.plotCount = 16
   full.world.unlockedCrops = [...CROP_ORDER]
   assert.deepEqual([...full.world.unlockedCrops].sort(), Object.keys(CROPS).sort())
-  assert.equal(CROP_ORDER.length, 6)
+  assert.equal(CROP_ORDER.length, 7)
   full.world.unlockedDestinations = [...DESTINATION_ORDER]
   full.world.lastDestinationId = 'wickholm-cape'
   full.world.purchasedUpgrades = [...UPGRADE_ORDER]
@@ -1795,42 +2163,47 @@ test('3. v5 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   assert.equal(full.world.unlockedDestinations.length, CURRENT_DESTINATION_COUNT)
   assert.equal(Object.keys(full.world.discoveries).length, CURRENT_DISCOVERY_COUNT)
   assert.equal(full.world.plots.length, 16)
-  assert.equal(T.isValidStateV5(full), true)
-  assert.equal(T.validateAndMigrateState(full).migratedFrom, 5)
+  assert.equal(T.isValidStateV7(full), true)
+  assert.equal(T.isValidStateV5(full), false)
+  assert.equal(T.validateAndMigrateState(full).migratedFrom, 7)
   assert.equal(full.world.unlockedDestinations.includes('wickholm-cape'), true)
   assert.equal(full.world.purchasedUpgrades.includes('wickholm-cape'), true)
+  assert.equal(full.world.purchasedUpgrades.includes('rainbud'), true)
+  assert.equal(full.world.unlockedCrops.includes('rainbud'), true)
   assert.ok(full.world.discoveries['wickholm-cape-08'])
 
-  // v5 历史/报告允许新作物与 16 条收获（每个已解锁地块一条）
+  // v6 历史/报告允许新作物（含 rainbud）与 16 条收获（每个已解锁地块一条）
   const allCrops = structuredClone(makeCompletedBase())
-  const sixCrops = CROP_ORDER.map((cropId, index) => ({
+  const allCropEntries = CROP_ORDER.map((cropId, index) => ({
     cropId,
     name: CROPS[cropId].name,
     count: index + 1,
     gold: (index + 1) * CROPS[cropId].harvestGold,
   }))
-  const sixteenHarvest = Array.from({ length: 16 }, (_, index) => ({ ...sixCrops[index % sixCrops.length] }))
+  assert.equal(allCropEntries.some(item => item.cropId === 'rainbud'), true)
+  const sixteenHarvest = Array.from({ length: 16 }, (_, index) => ({ ...allCropEntries[index % allCropEntries.length] }))
+  assert.equal(sixteenHarvest.some(item => item.cropId === 'rainbud'), true)
   allCrops.history[0].harvest = structuredClone(sixteenHarvest)
   allCrops.pendingReport.events[0].harvest = structuredClone(sixteenHarvest)
   const sixteenGold = sixteenHarvest.reduce((sum, item) => sum + item.gold, 0)
   allCrops.history[0].harvestGold = sixteenGold
   allCrops.pendingReport.events[0].harvestGold = sixteenGold
-  assert.equal(T.isValidStateV5(allCrops), true)
+  assert.equal(T.isValidStateV7(allCrops), true)
   assert.equal(T.validateAndMigrateState(allCrops).ok, true)
 
-  // 暂停的固定会话（endsAt null）在 v5 中有效
+  // 暂停的固定会话（endsAt null）在 v6 中有效
   const pausedFixed = makeFixedBase()
   engine.settle(pausedFixed, T0 + 5 * MIN)
   engine.pauseFocus(pausedFixed, T0 + 5 * MIN)
   assert.equal(pausedFixed.session.endsAt, null)
-  assert.equal(T.isValidStateV5(pausedFixed), true)
+  assert.equal(T.isValidStateV7(pausedFixed), true)
 
   // 暂停的 flow 与 flow 目的地 firefly-marsh 有效
   const fireflyFlow = engine.createInitialState(T0)
   fireflyFlow.world.unlockedDestinations.push('firefly-marsh')
   engine.startFocus(fireflyFlow, T0, { mode: 'flow', destinationId: 'firefly-marsh' })
   engine.pauseFocus(fireflyFlow, T0 + MIN)
-  assert.equal(T.isValidStateV5(fireflyFlow), true)
+  assert.equal(T.isValidStateV7(fireflyFlow), true)
 
   // v2 校验器同样支持 Flowtime（v2 形状、flow 字段与旧记录缺省 flow）
   const v2Flow = toV2(makeFlowBase())
@@ -1843,10 +2216,10 @@ test('3. v5 正向：引擎全生命周期状态、缺省 flow 的老记录、�
 })
 
 // ---------------------------------------------------------------------------
-// 4. v5 严格拒绝（设置 / 世界 / 地块）与 v2/v3 历史内容冻结
+// 4. v7 严格拒绝（设置 / 世界 / 地块）与 v2/v3 历史内容冻结
 // ---------------------------------------------------------------------------
 
-test('4. v5 严格校验（设置/世界/地块）：缺失、未知枚举、越界、未知 id、多余字段全部拒绝；v2/v3 拒绝新内容', () => {
+test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越界、未知 id、多余字段全部拒绝；v2/v3 拒绝新内容', () => {
   const initial = engine.createInitialState(T0)
 
   // --- 设置 ---
@@ -1946,10 +2319,10 @@ test('4. v5 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['缺 onboardingDone', state => { delete state.onboardingDone }],
     ['createdAt 字符串', state => { state.createdAt = 'x' }],
     ['lastSettledAt NaN', state => { state.lastSettledAt = Number.NaN }],
-    ['schemaVersion 6（未知）', state => { state.schemaVersion = 6 }],
-    ['schemaVersion 4（v5 形状）', state => { state.schemaVersion = 4 }],
-    ['schemaVersion 2（v5 形状）', state => { state.schemaVersion = 2 }],
-    ['schemaVersion 1（v5 形状）', state => { state.schemaVersion = 1 }],
+    ['schemaVersion 8（未知）', state => { state.schemaVersion = 8 }],
+    ['schemaVersion 4（v7 形状）', state => { state.schemaVersion = 4 }],
+    ['schemaVersion 2（v7 形状）', state => { state.schemaVersion = 2 }],
+    ['schemaVersion 1（v7 形状）', state => { state.schemaVersion = 1 }],
     ['session 字符串', state => { state.session = 'none' }],
     ['history 非数组', state => { state.history = {} }],
     ['pendingReport 数组', state => { state.pendingReport = [] }],
@@ -1994,7 +2367,7 @@ test('4. v5 严格校验（设置/世界/地块）：缺失、未知枚举、越
     assert.equal(V2_UPGRADE_IDS.includes(upgradeId), true)
     assert.equal(v2Base.world.purchasedUpgrades.includes(upgradeId), true)
   }
-  // 历史内容表本身：v1/v2/v3/v4 冻结，v5 对应当前规则（3B 与 v4 id 相同）
+  // 历史内容表本身：v1/v2/v3/v4/v5 冻结，v6 对应当前规则
   assert.deepEqual([...T.CONTENT_BY_VERSION[1].upgrades].sort(), [...V1_UPGRADE_IDS].sort())
   assert.equal(T.CONTENT_BY_VERSION[1].maxPlots, 6)
   assert.equal(T.CONTENT_BY_VERSION[1].plotsLength, 6)
@@ -2017,14 +2390,59 @@ test('4. v5 严格校验（设置/世界/地块）：缺失、未知枚举、越
   assert.equal(T.CONTENT_BY_VERSION[3].destinations.has('wickholm-cape'), false)
   assert.equal(T.CONTENT_BY_VERSION[3].upgrades.has('wickholm-cape'), false)
   assert.equal(T.CONTENT_BY_VERSION[3].discoveries.has('wickholm-cape-01'), false)
-  assert.equal(T.CONTENT_BY_VERSION[4].maxPlots, MAX_PLOT_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[4].maxPlots, 16)
   assert.equal(T.CONTENT_BY_VERSION[4].plotsLength, 16)
-  assert.deepEqual([...T.CONTENT_BY_VERSION[4].upgrades].sort(), [...UPGRADE_ORDER].sort())
-  assert.deepEqual([...T.CONTENT_BY_VERSION[4].discoveries].sort(), DISCOVERIES.map(item => item.id).sort())
-  assert.deepEqual([...T.CONTENT_BY_VERSION[4].crops].sort(), [...CROP_ORDER].sort())
-  assert.deepEqual([...T.CONTENT_BY_VERSION[4].destinations].sort(), [...DESTINATION_ORDER].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[4].upgrades].sort(), [...V4_UPGRADE_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[4].discoveries].sort(), [...V4_DISCOVERY_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[4].crops].sort(), [...V4_CROP_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[4].destinations].sort(), [...V4_DESTINATION_IDS].sort())
   assert.equal(T.CONTENT_BY_VERSION[4].upgrades.has('wickholm-cape'), true)
   assert.equal(T.CONTENT_BY_VERSION[4].destinations.has('wickholm-cape'), true)
+  assert.equal(T.CONTENT_BY_VERSION[4].upgrades.has('rainbud'), false)
+  assert.equal(T.CONTENT_BY_VERSION[4].crops.has('rainbud'), false)
+  // v5 冻结（3B）：4/23/32/6/16，不含 rainbud
+  assert.equal(T.CONTENT_BY_VERSION[5].maxPlots, 16)
+  assert.equal(T.CONTENT_BY_VERSION[5].plotsLength, 16)
+  assert.equal(T.CONTENT_BY_VERSION[5].destinations.size, 4)
+  assert.equal(T.CONTENT_BY_VERSION[5].upgrades.size, 23)
+  assert.equal(T.CONTENT_BY_VERSION[5].discoveries.size, 32)
+  assert.equal(T.CONTENT_BY_VERSION[5].crops.size, 6)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[5].upgrades].sort(), [...V5_UPGRADE_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[5].discoveries].sort(), [...V5_DISCOVERY_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[5].crops].sort(), [...V5_CROP_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[5].destinations].sort(), [...V5_DESTINATION_IDS].sort())
+  assert.equal(T.CONTENT_BY_VERSION[5].upgrades.has('rainbud'), false)
+  assert.equal(T.CONTENT_BY_VERSION[5].crops.has('rainbud'), false)
+  // v6（3C-09 冻结）：4/24/32/7/16，包含 rainbud，但绝不含 Ember Spring 内容。
+  assert.equal(T.CONTENT_BY_VERSION[6].maxPlots, 16)
+  assert.equal(T.CONTENT_BY_VERSION[6].plotsLength, 16)
+  assert.equal(T.CONTENT_BY_VERSION[6].destinations.size, V6_DESTINATION_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[6].upgrades.size, V6_UPGRADE_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[6].discoveries.size, V6_DISCOVERY_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[6].crops.size, V6_CROP_COUNT)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[6].destinations].sort(), [...V6_DESTINATION_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[6].upgrades].sort(), [...V6_UPGRADE_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[6].discoveries].sort(), [...V6_DISCOVERY_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[6].crops].sort(), [...V6_CROP_IDS].sort())
+  assert.equal(T.CONTENT_BY_VERSION[6].upgrades.has('rainbud'), true)
+  assert.equal(T.CONTENT_BY_VERSION[6].crops.has('rainbud'), true)
+  assert.equal(T.CONTENT_BY_VERSION[6].destinations.has('ember-spring'), false)
+  assert.equal(T.CONTENT_BY_VERSION[6].upgrades.has('ember-spring'), false)
+  for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.equal(T.CONTENT_BY_VERSION[6].discoveries.has(id), false)
+
+  // v7 当前（3C-12）：5/25/40/7/16，包含 rainbud 与 Ember Spring 内容。
+  assert.equal(T.CONTENT_BY_VERSION[7].maxPlots, 16)
+  assert.equal(T.CONTENT_BY_VERSION[7].plotsLength, 16)
+  assert.equal(T.CONTENT_BY_VERSION[7].destinations.size, CURRENT_DESTINATION_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[7].upgrades.size, CURRENT_UPGRADE_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[7].discoveries.size, CURRENT_DISCOVERY_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[7].crops.size, CURRENT_CROP_COUNT)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].destinations].sort(), [...DESTINATION_ORDER].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].upgrades].sort(), [...UPGRADE_ORDER].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].discoveries].sort(), DISCOVERIES.map(item => item.id).sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].crops].sort(), [...CROP_ORDER].sort())
+  assert.equal(T.CONTENT_BY_VERSION[7].destinations.has('ember-spring'), true)
+  assert.equal(T.CONTENT_BY_VERSION[7].upgrades.has('ember-spring'), true)
 
   // v2 历史/报告同样不接受新作物或超过 8 条收获
   const v2Completed = toV2(makeCompletedBase())
@@ -2051,7 +2469,7 @@ test('4. v5 严格校验（设置/世界/地块）：缺失、未知枚举、越
 // 5. v5 严格拒绝：会话 / 探险（v2 Flowtime 形状同样校验）
 // ---------------------------------------------------------------------------
 
-test('5. v5 严格校验（会话/探险）：flow 允许 null 形状，fixed/break 仍要求有限数字且禁止未知枚举；v2 flow 形状同样支持', () => {
+test('5. v7 严格校验（会话/探险）：flow 允许 null 形状，fixed/break 仍要求有限数字且禁止未知枚举；v2 flow 形状同样支持', () => {
   const fixedActive = makeFixedBase()
   const fixedPausedState = makeFixedBase()
   engine.settle(fixedPausedState, T0 + 5 * MIN)
@@ -2185,7 +2603,7 @@ test('5. v5 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
 // 6. v5 严格拒绝：历史 / 报告 / 原型污染
 // ---------------------------------------------------------------------------
 
-test('6. v5 严格校验（历史/报告/原型污染）：畸形条目被拒绝，不接受任意对象；新作物与 16 条收获上限', () => {
+test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝，不接受任意对象；新作物与 16 条收获上限', () => {
   const completed = makeCompletedBase()
   const flowCompleted = makeFlowCompletedBase()
   const fixedEntry = completed.history[0]
@@ -2194,20 +2612,30 @@ test('6. v5 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   assert.equal(flowCompleted.history[0].flow, true)
   assert.equal(flowCompleted.history[0].plannedMs, null)
 
-  // v5 接受 2A 新作物（radish/berry/glowgrass）与 16 条收获
+  // v6 接受 2A 新作物（radish/berry/glowgrass）、3C-09 rainbud 与 16 条收获
   const newCropHarvest = [
     { cropId: 'radish', name: CROPS.radish.name, count: 1, gold: 30 },
     { cropId: 'berry', name: CROPS.berry.name, count: 2, gold: 168 },
     { cropId: 'glowgrass', name: CROPS.glowgrass.name, count: 1, gold: 200 },
     { cropId: 'star', name: CROPS.star.name, count: 1, gold: 85 },
+    { cropId: 'rainbud', name: CROPS.rainbud.name, count: 1, gold: 34 },
   ]
   const withNewCrops = structuredClone(completed)
   withNewCrops.history[0].harvest = structuredClone(newCropHarvest)
-  withNewCrops.history[0].harvestGold = 483
+  withNewCrops.history[0].harvestGold = 517
   withNewCrops.pendingReport.events[0].harvest = structuredClone(newCropHarvest)
-  withNewCrops.pendingReport.events[0].harvestGold = 483
-  assert.equal(T.isValidStateV5(withNewCrops), true, 'v5 历史/报告应接受新作物')
+  withNewCrops.pendingReport.events[0].harvestGold = 517
+  assert.equal(T.isValidStateV7(withNewCrops), true, 'v6 历史/报告应接受新作物')
   assert.equal(T.validateAndMigrateState(withNewCrops).ok, true)
+  // 冻结的 v5 校验器必须拒绝同一份含 rainbud 的历史/报告，但接受不含新作物的 v5
+  const v5WithRainbudHarvest = structuredClone(withNewCrops)
+  v5WithRainbudHarvest.schemaVersion = 5
+  v5WithRainbudHarvest.world.unlockedCrops = V5_CROP_IDS.filter(id => v5WithRainbudHarvest.world.unlockedCrops.includes(id))
+  v5WithRainbudHarvest.world.purchasedUpgrades = V5_UPGRADE_IDS.filter(id => v5WithRainbudHarvest.world.purchasedUpgrades.includes(id))
+  assert.equal(T.isValidStateV5(v5WithRainbudHarvest), false, 'v5 历史/报告不得接受 rainbud')
+  assert.equal(T.validateAndMigrateState(v5WithRainbudHarvest).ok, false)
+  const v5OldCompleted = toV5(completed)
+  assert.equal(T.isValidStateV5(v5OldCompleted), true, 'v5 历史/报告仍接受旧作物')
   const sixteenHarvest = Array.from({ length: 16 }, (_, index) => ({
     cropId: CROP_ORDER[index % CROP_ORDER.length],
     name: CROPS[CROP_ORDER[index % CROP_ORDER.length]].name,
@@ -2217,7 +2645,7 @@ test('6. v5 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   const withSixteen = structuredClone(completed)
   withSixteen.history[0].harvest = structuredClone(sixteenHarvest)
   withSixteen.pendingReport.events[0].harvest = structuredClone(sixteenHarvest)
-  assert.equal(T.isValidStateV5(withSixteen), true, 'v5 允许 16 条收获（每格一条）')
+  assert.equal(T.isValidStateV7(withSixteen), true, 'v6 允许 16 条收获（每格一条）')
 
   // --- 历史 ---
   for (const [label, mutate] of [
@@ -2262,7 +2690,7 @@ test('6. v5 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['flow 历史 flow=false', state => { state.history[0].flow = false }],
     ['flow 历史 status 未知', state => { state.history[0].status = 'done' }],
   ]) rejectCurrent(label, flowCompleted, mutate)
-  assert.equal(T.isValidStateV5(flowCompleted), true)
+  assert.equal(T.isValidStateV7(flowCompleted), true)
 
   // --- 报告 ---
   for (const [label, mutate] of [
@@ -2309,13 +2737,13 @@ test('6. v5 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['flow 报告 flow=false', state => { state.pendingReport.events[0].flow = false }],
     ['flow 报告 flow 非布尔', state => { state.pendingReport.events[0].flow = 'yes' }],
   ]) rejectCurrent(label, flowCompleted, mutate)
-  assert.equal(T.isValidStateV5(flowCompleted), true)
+  assert.equal(T.isValidStateV7(flowCompleted), true)
 
-  // 固定记录缺省 flow 的 v5 状态有效（测试 3 已覆盖），flow=false 也有效
+  // 固定记录缺省 flow 的 v7 状态有效（测试 3 已覆盖），flow=false 也有效
   const fixedWithFalse = makeCompletedBase()
   assert.equal(fixedWithFalse.history[0].flow, false)
   assert.equal(fixedWithFalse.pendingReport.events[0].flow, false)
-  assert.equal(T.isValidStateV5(fixedWithFalse), true)
+  assert.equal(T.isValidStateV7(fixedWithFalse), true)
 
   // --- v2 形状的 flow 历史/报告同样支持；老记录缺省 flow 仍有效 ---
   const flowCompletedV2 = toV2(flowCompleted)
@@ -2346,20 +2774,20 @@ test('6. v5 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   ]
   for (const text of injected) {
     const parsed = JSON.parse(text)
-    assert.equal(T.isValidStateV5(parsed), false, '带原型污染键的状态应被拒绝')
+    assert.equal(T.isValidStateV7(parsed), false, '带原型污染键的状态应被拒绝')
     assert.equal(T.validateAndMigrateState(parsed).ok, false)
     assert.equal(({}).polluted, undefined)
     assert.equal(Object.prototype.polluted, undefined)
   }
   // 正常 JSON 往返仍有效
-  assert.equal(T.isValidStateV5(JSON.parse(serialized)), true)
+  assert.equal(T.isValidStateV7(JSON.parse(serialized)), true)
 })
 
 // ---------------------------------------------------------------------------
-// 7. 持久化：v1–v4 迁移备份 / .bak 恢复 / 损坏隔离
+// 7. 持久化：v1–v5 迁移备份 / .bak 恢复 / 损坏隔离
 // ---------------------------------------------------------------------------
 
-test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副本；.bak 可恢复旧版/当前版；损坏主文件被隔离', async () => {
+test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副本；.bak 可恢复旧版/当前版；损坏主文件被隔离', async () => {
   await withProfile(async ({ dataDir }) => {
     const paths = T.statePaths()
     assert.equal(paths.dir, dataDir)
@@ -2368,16 +2796,17 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
       mkdirSync(dataDir, { recursive: true })
     }
 
-    // (a) 首次运行：新 v5 存档（16 格，空 mail）
+    // (a) 首次运行：新 v6 存档（16 格，空 mail）
     const first = T.loadState()
     assert.equal(first.loadedFrom, 'new')
     assert.equal(first.migratedFrom, null)
-    assert.equal(first.state.schemaVersion, 5)
+    assert.equal(first.state.schemaVersion, 7)
     assert.deepEqual(first.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(first.state.world.plots.length, 16)
-    assert.equal(T.isValidStateV5(first.state), true)
+    assert.equal(T.isValidStateV7(first.state), true)
+    assert.equal(T.isValidStateV5(first.state), false)
     T.saveState(first.state)
-    assert.equal(T.isValidStateV5(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(existsSync(paths.backup), false)
     resetDir()
 
@@ -2387,7 +2816,7 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV1 = T.loadState()
     assert.equal(loadedV1.loadedFrom, 'state')
     assert.equal(loadedV1.migratedFrom, 1)
-    assert.equal(loadedV1.state.schemaVersion, 5)
+    assert.equal(loadedV1.state.schemaVersion, 7)
     assert.deepEqual(loadedV1.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(loadedV1.state.world.plots.length, 16)
     assert.equal(loadedV1.state.world.plotCount, 6)
@@ -2398,11 +2827,12 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v1, 'loadState 不应在写备份前覆盖原 v1 文件')
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
 
-    // saveState 后：主文件 v5；.bak 是覆盖前的 v1；安全副本仍在
+    // saveState 后：主文件 v6；.bak 是覆盖前的 v1；安全副本仍在
     T.saveState(loadedV1.state)
     const savedFromV1 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(T.isValidStateV5(savedFromV1), true)
-    assert.equal(savedFromV1.schemaVersion, 5)
+    assert.equal(T.isValidStateV7(savedFromV1), true)
+    assert.equal(T.isValidStateV5(savedFromV1), false)
+    assert.equal(savedFromV1.schemaVersion, 7)
     assert.deepEqual(savedFromV1.mail, { replies: [], nextReplyAt: null })
     assert.equal(savedFromV1.world.plots.length, 16)
     assert.equal(savedFromV1.world.plotCount, 6)
@@ -2419,7 +2849,7 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV2 = T.loadState()
     assert.equal(loadedV2.loadedFrom, 'state')
     assert.equal(loadedV2.migratedFrom, 2)
-    assert.equal(loadedV2.state.schemaVersion, 5)
+    assert.equal(loadedV2.state.schemaVersion, 7)
     assert.deepEqual(loadedV2.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(loadedV2.state.world.plots.length, 16)
     assert.equal(loadedV2.state.world.plotCount, 8)
@@ -2446,11 +2876,11 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v2, 'loadState 不应在写备份前覆盖原 v2 文件')
 
-    // saveState 后：主文件 v5；.bak 是覆盖前的 v2；安全副本仍在
+    // saveState 后：主文件 v6；.bak 是覆盖前的 v2；安全副本仍在
     T.saveState(loadedV2.state)
     const savedFromV2 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(T.isValidStateV5(savedFromV2), true)
-    assert.equal(savedFromV2.schemaVersion, 5)
+    assert.equal(T.isValidStateV7(savedFromV2), true)
+    assert.equal(savedFromV2.schemaVersion, 7)
     assert.equal(savedFromV2.world.plots.length, 16)
     const v2Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
     assert.equal(T.isValidStateV2(v2Bak), true)
@@ -2479,7 +2909,7 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     T.saveState(loadedOldV2.state)
     const savedDock = JSON.parse(readFileSync(paths.state, 'utf8'))
     assert.equal(savedDock.settings.capsuleDock, 'left')
-    assert.equal(T.isValidStateV5(savedDock), true)
+    assert.equal(T.isValidStateV7(savedDock), true)
     resetDir()
 
     // (d) 主文件损坏 + .bak 为有效 v1：隔离损坏主文件，从 .bak 迁移并写 v1 安全副本
@@ -2489,7 +2919,7 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     const recovered = T.loadState()
     assert.equal(recovered.loadedFrom, 'backup')
     assert.equal(recovered.migratedFrom, 1)
-    assert.equal(recovered.state.schemaVersion, 5)
+    assert.equal(recovered.state.schemaVersion, 7)
     assert.equal(recovered.state.world.plots.length, 16)
     assert.equal(recovered.state.world.coins, backupV1.world.coins)
     const corrupt = listFiles(dataDir, /^state\.corrupt-.*\.json$/)
@@ -2500,7 +2930,7 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(recoveryV1Copy.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV1Copy[0]), 'utf8')), backupV1)
     T.saveState(recovered.state)
-    assert.equal(T.isValidStateV5(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(T.isValidStateV1(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     resetDir()
 
@@ -2512,7 +2942,7 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     const recoveredV2 = T.loadState()
     assert.equal(recoveredV2.loadedFrom, 'backup')
     assert.equal(recoveredV2.migratedFrom, 2)
-    assert.equal(recoveredV2.state.schemaVersion, 5)
+    assert.equal(recoveredV2.state.schemaVersion, 7)
     assert.equal(recoveredV2.state.world.plots.length, 16)
     assert.equal(recoveredV2.state.world.plotCount, 8)
     assert.equal(recoveredV2.state.world.coins, 4321)
@@ -2525,62 +2955,64 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV2Copy[0]), 'utf8')), backupV2)
     assert.equal(existsSync(paths.state), false)
     T.saveState(recoveredV2.state)
-    assert.equal(T.isValidStateV5(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     resetDir()
 
-    // (f) 主文件是 schema 非法（JSON 可解析）+ .bak 为当前 v5：回退当前版，不写旧版安全副本
+    // (f) 主文件是 schema 非法（JSON 可解析）+ .bak 为当前 v6：回退当前版，不写旧版安全副本
     writeJsonFile(paths.state, { schemaVersion: 3, broken: true })
     const backupCurrent = engine.createInitialState(T0)
     backupCurrent.world.coins = 4321
     writeJsonFile(paths.backup, backupCurrent)
     const recoveredCurrent = T.loadState()
     assert.equal(recoveredCurrent.loadedFrom, 'backup')
-    assert.equal(recoveredCurrent.migratedFrom, 5)
+    assert.equal(recoveredCurrent.migratedFrom, 7)
     assert.deepEqual(recoveredCurrent.state, backupCurrent)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0)
+    assert.equal(listFiles(dataDir, /^state\.v5-.*\.json$/).length, 0)
     assert.equal(existsSync(paths.state), false)
     resetDir()
 
-    // (g) 主文件无效且 .bak 也损坏：新 v5 存档，且两者都被隔离/保留
+    // (g) 主文件无效且 .bak 也损坏：新 v6 存档，且两者都被隔离/保留
     writeFileSync(paths.state, 'garbage', 'utf8')
     writeFileSync(paths.backup, 'also garbage', 'utf8')
     const none = T.loadState()
     assert.equal(none.loadedFrom, 'new')
-    assert.equal(none.state.schemaVersion, 5)
+    assert.equal(none.state.schemaVersion, 7)
     assert.equal(none.state.world.plots.length, 16)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(readFileSync(paths.backup, 'utf8'), 'also garbage')
     resetDir()
 
-    // (h) 有效 v5 主文件：直接读取，不迁移、不写安全副本
-    const currentV5 = engine.createInitialState(T0)
-    currentV5.world.coins = 777
-    writeJsonFile(paths.state, currentV5)
+    // (h) 有效 v6 主文件：直接读取，不迁移、不写安全副本
+    const currentV6 = engine.createInitialState(T0)
+    currentV6.world.coins = 777
+    writeJsonFile(paths.state, currentV6)
     const loadedCurrent = T.loadState()
     assert.equal(loadedCurrent.loadedFrom, 'state')
-    assert.equal(loadedCurrent.migratedFrom, 5)
-    assert.deepEqual(loadedCurrent.state, currentV5)
+    assert.equal(loadedCurrent.migratedFrom, 7)
+    assert.deepEqual(loadedCurrent.state, currentV6)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0)
+    assert.equal(listFiles(dataDir, /^state\.v5-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 0)
     resetDir()
 
-    // (i) 有效 v3（0.2.4）主文件：先写 state.v3-* 安全副本，再迁移为 v5
+    // (i) 有效 v3（0.2.4）主文件：先写 state.v3-* 安全副本，再迁移为 v6
     const v3Save = makeV3State(T0)
     writeJsonFile(paths.state, v3Save)
     const loadedV3 = T.loadState()
     assert.equal(loadedV3.loadedFrom, 'state')
     assert.equal(loadedV3.migratedFrom, 3)
-    assert.equal(loadedV3.state.schemaVersion, 5)
+    assert.equal(loadedV3.state.schemaVersion, 7)
     assert.deepEqual(loadedV3.state.mail, { replies: [], nextReplyAt: null })
-    assert.equal(T.isValidStateV5(loadedV3.state), true)
+    assert.equal(T.isValidStateV7(loadedV3.state), true)
     const expectedV3 = structuredClone(v3Save)
     delete expectedV3.schemaVersion
     const actualV3 = structuredClone(loadedV3.state)
@@ -2594,44 +3026,44 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v3Save, 'loadState 不应在写备份前覆盖原 v3 文件')
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
-    // saveState 后：主文件 v5；.bak 是覆盖前的 v3；安全副本仍在
+    // saveState 后：主文件 v6；.bak 是覆盖前的 v3；安全副本仍在
     T.saveState(loadedV3.state)
     const savedFromV3 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedFromV3.schemaVersion, 5)
-    assert.equal(T.isValidStateV5(savedFromV3), true)
+    assert.equal(savedFromV3.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(savedFromV3), true)
     assert.deepEqual(savedFromV3, loadedV3.state)
     assert.equal(T.isValidStateV3(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 1)
     resetDir()
 
-    // (j) v3 主文件含 3A 新 id：v3 校验拒绝（不被迁移），隔离后新建 v5 存档且不写 v3 安全副本
+    // (j) v3 主文件含 3A 新 id：v3 校验拒绝（不被迁移），隔离后新建 v6 存档且不写 v3 安全副本
     const invalidV3 = makeV3State(T0)
     invalidV3.world.unlockedDestinations.push('wickholm-cape')
     writeJsonFile(paths.state, invalidV3)
     const rejectedV3 = T.loadState()
     assert.equal(rejectedV3.loadedFrom, 'new')
     assert.equal(rejectedV3.migratedFrom, null)
-    assert.equal(rejectedV3.state.schemaVersion, 5)
+    assert.equal(rejectedV3.state.schemaVersion, 7)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(existsSync(paths.state), false, '无效 v3 主文件已被移走')
     resetDir()
 
     // (k) 有效 v4（3A）主文件：先写 state.v4-* 安全副本（与原档逐字节同义），
-    //     再迁移为 v5；已见 08 时第 1 封立即可读；.bak 保留迁移前的 v4。
+    //     再迁移为 v6；已见 08 时第 1 封立即可读；.bak 保留迁移前的 v4。
     const v4Save = makeV4State(T0)
     writeJsonFile(paths.state, v4Save)
     const loadedV4 = T.loadState()
     assert.equal(loadedV4.loadedFrom, 'state')
     assert.equal(loadedV4.migratedFrom, 4)
-    assert.equal(loadedV4.state.schemaVersion, 5)
+    assert.equal(loadedV4.state.schemaVersion, 7)
     assert.deepEqual(loadedV4.state.mail, { replies: [], nextReplyAt: null })
     assert.deepEqual(loadedV4.state, {
       ...v4Save,
-      schemaVersion: 5,
+      schemaVersion: 7,
       mail: { replies: [], nextReplyAt: null },
     })
-    assert.equal(T.isValidStateV5(loadedV4.state), true)
+    assert.equal(T.isValidStateV7(loadedV4.state), true)
     assert.equal(engine.getMailView(loadedV4.state, T0).currentLetterId, 'axi-1')
     const v4Backups = listFiles(dataDir, /^state\.v4-.*\.json$/)
     assert.equal(v4Backups.length, 1)
@@ -2640,17 +3072,17 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     T.saveState(loadedV4.state)
     const savedFromV4 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedFromV4.schemaVersion, 5)
-    assert.equal(T.isValidStateV5(savedFromV4), true)
+    assert.equal(savedFromV4.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(savedFromV4), true)
     assert.equal(T.isValidStateV4(savedFromV4), false)
     assert.deepEqual(savedFromV4, loadedV4.state)
     const v4Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
     assert.equal(v4Bak.schemaVersion, 4)
     assert.equal(T.isValidStateV4(v4Bak), true)
     assert.deepEqual(v4Bak, v4Save)
-    // 再次读取已是 v5 的主档：不再写任何 v4 安全副本。
+    // 再次读取已是 v6 的主档：不再写任何 v4 安全副本。
     const reloadedV5FromV4 = T.loadState()
-    assert.equal(reloadedV5FromV4.migratedFrom, 5)
+    assert.equal(reloadedV5FromV4.migratedFrom, 7)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 1)
     resetDir()
 
@@ -2664,6 +3096,112 @@ test('7. 持久化：v1–v4 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(engine.getMailView(loadedV4NoAxi.state, T0).unlocked, false)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 1)
     resetDir()
+
+    // (m) 有效 v5（3B）主文件：先写 state.v5-* 安全副本（含 mail），迁移为 v6；
+    //     不授予 rainbud；saveState 后主档 v6、.bak 为迁移前 v5；再次读取不再写副本。
+    const v5Save = makeV5State(T0)
+    v5Save.world.coins = 4321
+    writeJsonFile(paths.state, v5Save)
+    const loadedV5 = T.loadState()
+    assert.equal(loadedV5.loadedFrom, 'state')
+    assert.equal(loadedV5.migratedFrom, 5)
+    assert.equal(loadedV5.state.schemaVersion, 7)
+    assert.deepEqual(loadedV5.state, { ...v5Save, schemaVersion: 7 })
+    assert.deepEqual(loadedV5.state.mail, v5Save.mail)
+    assert.equal(loadedV5.state.world.unlockedCrops.includes('rainbud'), false)
+    assert.equal(loadedV5.state.world.purchasedUpgrades.includes('rainbud'), false)
+    assert.equal(T.isValidStateV7(loadedV5.state), true)
+    assert.equal(T.isValidStateV5(loadedV5.state), false)
+    const v5Backups = listFiles(dataDir, /^state\.v5-.*\.json$/)
+    assert.equal(v5Backups.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v5Backups[0]), 'utf8')), v5Save)
+    assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v5Save, 'loadState 不应在写 v5 备份前覆盖原 v5 文件')
+    assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0)
+    T.saveState(loadedV5.state)
+    const savedFromV5 = JSON.parse(readFileSync(paths.state, 'utf8'))
+    assert.equal(savedFromV5.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(savedFromV5), true)
+    assert.deepEqual(savedFromV5, loadedV5.state)
+    const v5Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
+    assert.equal(v5Bak.schemaVersion, 5)
+    assert.equal(T.isValidStateV5(v5Bak), true)
+    assert.deepEqual(v5Bak, v5Save)
+    const reloadedV6FromV5 = T.loadState()
+    assert.equal(reloadedV6FromV5.migratedFrom, 7)
+    assert.equal(listFiles(dataDir, /^state\.v5-.*\.json$/).length, 1)
+    resetDir()
+
+    // (n) 主文件损坏 + .bak 为有效 v5：隔离损坏主文件，从 .bak 迁移为 v6 并写 v5 安全副本
+    writeFileSync(paths.state, '{not valid json', 'utf8')
+    const backupV5 = makeV5State(T0)
+    backupV5.world.coins = 2468
+    writeJsonFile(paths.backup, backupV5)
+    const recoveredV5 = T.loadState()
+    assert.equal(recoveredV5.loadedFrom, 'backup')
+    assert.equal(recoveredV5.migratedFrom, 5)
+    assert.equal(recoveredV5.state.schemaVersion, 7)
+    assert.deepEqual(recoveredV5.state, { ...backupV5, schemaVersion: 7 })
+    assert.equal(recoveredV5.state.world.coins, 2468)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
+    const recoveryV5Copy = listFiles(dataDir, /^state\.v5-.*\.json$/)
+    assert.equal(recoveryV5Copy.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV5Copy[0]), 'utf8')), backupV5)
+    assert.equal(existsSync(paths.state), false)
+    assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0)
+    resetDir()
+
+    // (o) 有效 v6（3C-09）主文件：先写 state.v6-* 安全副本，迁移为 v7；不赠 Ember Spring 内容；
+    //     saveState 后主档 v7、.bak 为迁移前 v6；再次读取不再写副本。
+    const v6Save = makeV6State(T0)
+    v6Save.world.coins = 6543
+    writeJsonFile(paths.state, v6Save)
+    const loadedV6 = T.loadState()
+    assert.equal(loadedV6.loadedFrom, 'state')
+    assert.equal(loadedV6.migratedFrom, 6)
+    assert.equal(loadedV6.state.schemaVersion, 7)
+    assert.deepEqual(loadedV6.state, { ...v6Save, schemaVersion: 7 })
+    assert.deepEqual(loadedV6.state.mail, v6Save.mail)
+    assert.equal(loadedV6.state.world.unlockedDestinations.includes('ember-spring'), false)
+    assert.equal(loadedV6.state.world.purchasedUpgrades.includes('ember-spring'), false)
+    assert.equal(Object.keys(loadedV6.state.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
+    assert.equal(loadedV6.state.world.unlockedCrops.includes('rainbud'), false)
+    assert.equal(T.isValidStateV7(loadedV6.state), true)
+    assert.equal(T.isValidStateV6(loadedV6.state), false)
+    const v6Backups = listFiles(dataDir, /^state\.v6-.*\.json$/)
+    assert.equal(v6Backups.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v6Backups[0]), 'utf8')), v6Save)
+    assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v6Save, 'loadState 不应在写 v6 备份前覆盖原 v6 文件')
+    T.saveState(loadedV6.state)
+    const savedFromV6 = JSON.parse(readFileSync(paths.state, 'utf8'))
+    assert.equal(savedFromV6.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(savedFromV6), true)
+    assert.deepEqual(savedFromV6, loadedV6.state)
+    const v6Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
+    assert.equal(v6Bak.schemaVersion, 6)
+    assert.equal(T.isValidStateV6(v6Bak), true)
+    assert.deepEqual(v6Bak, v6Save)
+    const reloadedV7FromV6 = T.loadState()
+    assert.equal(reloadedV7FromV6.migratedFrom, 7)
+    assert.equal(listFiles(dataDir, /^state\.v6-.*\.json$/).length, 1)
+    resetDir()
+
+    // (p) 主文件损坏 + .bak 为有效 v6：隔离损坏主文件，从 .bak 迁移为 v7 并写 v6 安全副本。
+    writeFileSync(paths.state, '{not valid json', 'utf8')
+    const backupV6 = makeV6State(T0)
+    backupV6.world.coins = 1357
+    writeJsonFile(paths.backup, backupV6)
+    const recoveredV6 = T.loadState()
+    assert.equal(recoveredV6.loadedFrom, 'backup')
+    assert.equal(recoveredV6.migratedFrom, 6)
+    assert.equal(recoveredV6.state.schemaVersion, 7)
+    assert.deepEqual(recoveredV6.state, { ...backupV6, schemaVersion: 7 })
+    assert.equal(recoveredV6.state.world.coins, 1357)
+    assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
+    const recoveryV6Copy = listFiles(dataDir, /^state\.v6-.*\.json$/)
+    assert.equal(recoveryV6Copy.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV6Copy[0]), 'utf8')), backupV6)
+    assert.equal(existsSync(paths.state), false)
+    resetDir()
   })
 })
 
@@ -2674,10 +3212,10 @@ function fileStamp(now) {
   return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}-${pad(date.getMilliseconds(), 3)}`
 }
 
-test('7b. 迁移安全副本写入失败时拒绝加载：v1–v4 原存档保持不变，修复后可正常迁移', async () => {
+test('7b. 迁移安全副本写入失败时拒绝加载：v1–v6 原存档保持不变，修复后可正常迁移', async () => {
   await withProfile(async ({ dataDir }) => {
     const paths = T.statePaths()
-    for (const [version, makeState] of [[1, makeV1State], [2, makeV2State], [3, makeV3State], [4, makeV4State]]) {
+    for (const [version, makeState] of [[1, makeV1State], [2, makeV2State], [3, makeV3State], [4, makeV4State], [5, makeV5State], [6, makeV6State]]) {
       removePath(dataDir)
       mkdirSync(dataDir, { recursive: true })
       const original = makeState(T0)
@@ -2702,9 +3240,9 @@ test('7b. 迁移安全副本写入失败时拒绝加载：v1–v4 原存档保�
         const loaded = T.loadState()
         assert.equal(loaded.loadedFrom, 'state')
         assert.equal(loaded.migratedFrom, version)
-        assert.equal(loaded.state.schemaVersion, 5)
+        assert.equal(loaded.state.schemaVersion, 7)
         assert.equal(loaded.state.world.plots.length, 16)
-        assert.equal(T.isValidStateV5(loaded.state), true)
+        assert.equal(T.isValidStateV7(loaded.state), true)
         const copies = listFiles(dataDir, new RegExp(`^state\\.v${version}-.*\\.json$`))
         assert.equal(copies.length, 1)
         assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), original)
@@ -2720,7 +3258,7 @@ test('7b. 迁移安全副本写入失败时拒绝加载：v1–v4 原存档保�
 // 8. 导出 envelope 与导入校验（纯逻辑）
 // ---------------------------------------------------------------------------
 
-test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion 1 的 focus-world-save', () => {
+test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion 1 的 focus-world-save，v1–v7 迁移到当前 v7', () => {
   const state = engine.createInitialState(T0)
   const envelope = T.buildExportEnvelope(state, T0)
   assert.deepEqual(Object.keys(envelope).sort(), ['appVersion', 'exportedAt', 'format', 'formatVersion', 'state'])
@@ -2733,40 +3271,72 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(envelope.state, state)
   assert.equal('ok' in envelope, false)
 
-  // 有效 v5 envelope（当前版本）
+  // 有效 v6 envelope（当前版本）
   const parsedCurrent = T.validateImportEnvelope(envelope)
   assert.equal(parsedCurrent.ok, true)
-  assert.equal(parsedCurrent.migratedFrom, 5)
+  assert.equal(parsedCurrent.migratedFrom, 7)
   assert.deepEqual(parsedCurrent.state, state)
   assert.notEqual(parsedCurrent.state, state)
 
-  // 有效 v4（3A 导出）envelope：迁移到 v5，只加空 mail 与版本号
+  // 有效 v6（3C-09 导出）envelope：迁移到 v7，只改版本号；不赠 Ember Spring 内容
+  const v6State = makeV6State(T0)
+  const v6Envelope = T.buildExportEnvelope(v6State, T0)
+  assert.equal(v6Envelope.state.schemaVersion, 6)
+  const parsedV6 = T.validateImportEnvelope(v6Envelope)
+  assert.equal(parsedV6.ok, true)
+  assert.equal(parsedV6.migratedFrom, 6)
+  assert.equal(parsedV6.state.schemaVersion, 7)
+  assert.deepEqual(parsedV6.state, { ...v6State, schemaVersion: 7 })
+  assert.equal(T.isValidStateV7(parsedV6.state), true)
+  assert.equal(T.isValidStateV6(parsedV6.state), false)
+  assert.equal(parsedV6.state.world.unlockedDestinations.includes('ember-spring'), false)
+  assert.equal(parsedV6.state.world.purchasedUpgrades.includes('ember-spring'), false)
+  assert.equal(Object.keys(parsedV6.state.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
+  assert.deepEqual(parsedV6.state.mail, v6State.mail)
+
+  // 有效 v5（3B 导出）envelope：迁移到 v7，只改版本号，mail 与全部字段保留
+  const v5State = makeV5State(T0)
+  const v5Envelope = T.buildExportEnvelope(v5State, T0)
+  assert.equal(v5Envelope.state.schemaVersion, 5)
+  const parsedV5 = T.validateImportEnvelope(v5Envelope)
+  assert.equal(parsedV5.ok, true)
+  assert.equal(parsedV5.migratedFrom, 5)
+  assert.equal(parsedV5.state.schemaVersion, 7)
+  assert.deepEqual(parsedV5.state, { ...v5State, schemaVersion: 7 })
+  assert.equal(T.isValidStateV7(parsedV5.state), true)
+  assert.equal(T.isValidStateV5(parsedV5.state), false)
+  assert.equal(parsedV5.state.world.unlockedCrops.includes('rainbud'), false)
+  assert.notEqual(parsedV5.state, v5State)
+  assert.deepEqual(v5State.mail, { replies: [], nextReplyAt: null })
+
+  // 有效 v4（3A 导出）envelope：迁移到 v6，只加空 mail 与版本号
   const v4State = makeV4State(T0)
   const v4Envelope = T.buildExportEnvelope(v4State, T0)
   assert.equal(v4Envelope.state.schemaVersion, 4)
   const parsedV4 = T.validateImportEnvelope(v4Envelope)
   assert.equal(parsedV4.ok, true)
   assert.equal(parsedV4.migratedFrom, 4)
-  assert.equal(parsedV4.state.schemaVersion, 5)
+  assert.equal(parsedV4.state.schemaVersion, 7)
   assert.deepEqual(parsedV4.state.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV5(parsedV4.state), true)
+  assert.equal(T.isValidStateV7(parsedV4.state), true)
+  assert.equal(T.isValidStateV5(parsedV4.state), false)
   assert.deepEqual(parsedV4.state, {
     ...v4State,
-    schemaVersion: 5,
+    schemaVersion: 7,
     mail: { replies: [], nextReplyAt: null },
   })
   assert.equal(engine.getMailView(parsedV4.state, T0).currentLetterId, 'axi-1')
 
-  // 有效 v3（0.2.4 导出）envelope：迁移到 v5，内容不增不减（只多空 mail）
+  // 有效 v3（0.2.4 导出）envelope：迁移到 v6，内容不增不减（只多空 mail）
   const v3State = makeV3State(T0)
   const v3Envelope = T.buildExportEnvelope(v3State, T0)
   assert.equal(v3Envelope.state.schemaVersion, 3)
   const parsedV3 = T.validateImportEnvelope(v3Envelope)
   assert.equal(parsedV3.ok, true)
   assert.equal(parsedV3.migratedFrom, 3)
-  assert.equal(parsedV3.state.schemaVersion, 5)
+  assert.equal(parsedV3.state.schemaVersion, 7)
   assert.deepEqual(parsedV3.state.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV5(parsedV3.state), true)
+  assert.equal(T.isValidStateV7(parsedV3.state), true)
   const parsedV3Body = structuredClone(parsedV3.state)
   delete parsedV3Body.schemaVersion
   assert.deepEqual(parsedV3Body.mail, { replies: [], nextReplyAt: null })
@@ -2777,14 +3347,14 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(parsedV3.state.world.unlockedDestinations.includes('wickholm-cape'), false)
   assert.equal(Object.keys(parsedV3.state.world.discoveries).length, 24)
 
-  // 有效 v2（0.2.2 导出）envelope：接受并迁移到 v5
+  // 有效 v2（0.2.2 导出）envelope：接受并迁移到 v6
   const v2State = makeV2State(T0)
   const v2Envelope = T.buildExportEnvelope(v2State, T0)
   assert.equal(v2Envelope.state.schemaVersion, 2)
   const parsedV2 = T.validateImportEnvelope(v2Envelope)
   assert.equal(parsedV2.ok, true)
   assert.equal(parsedV2.migratedFrom, 2)
-  assert.equal(parsedV2.state.schemaVersion, 5)
+  assert.equal(parsedV2.state.schemaVersion, 7)
   assert.equal(parsedV2.state.world.plots.length, 16)
   assert.equal(parsedV2.state.world.plotCount, 8)
   assert.deepEqual(parsedV2.state.world.plots.slice(0, 8), v2State.world.plots)
@@ -2796,7 +3366,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.deepEqual(parsedV2.state.pendingReport, v2State.pendingReport)
   assert.equal(parsedV2.state.settings.autoSeedRare, false)
   assert.equal(parsedV2.state.settings.capsuleDock, 'left')
-  assert.equal(T.isValidStateV5(parsedV2.state), true)
+  assert.equal(T.isValidStateV7(parsedV2.state), true)
 
   // 有效 v1（P0 导出）envelope：接受并迁移
   const v1Envelope = {
@@ -2809,14 +3379,14 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const parsedV1 = T.validateImportEnvelope(v1Envelope)
   assert.equal(parsedV1.ok, true)
   assert.equal(parsedV1.migratedFrom, 1)
-  assert.equal(parsedV1.state.schemaVersion, 5)
+  assert.equal(parsedV1.state.schemaVersion, 7)
   assert.equal(parsedV1.state.world.plots.length, 16)
   assert.equal(parsedV1.state.world.plotCount, 6)
   assert.equal(parsedV1.state.world.coins, 123)
   assert.equal(parsedV1.state.settings.autoSeedRare, false)
-  assert.equal(T.isValidStateV5(parsedV1.state), true)
+  assert.equal(T.isValidStateV7(parsedV1.state), true)
 
-  // flow 会话的 v5 / v3 / v2 envelope 都有效
+  // flow 会话的 v6 / v3 / v2 envelope 都有效
   assert.equal(T.validateImportEnvelope(T.buildExportEnvelope(makeFlowBase(), T0)).ok, true)
   const v3Flow = makeV3State(T0)
   v3Flow.session = {
@@ -2837,10 +3407,10 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const flowV3 = T.validateImportEnvelope(T.buildExportEnvelope(v3Flow, T0))
   assert.equal(flowV3.ok, true)
   assert.equal(flowV3.migratedFrom, 3)
-  assert.equal(flowV3.state.schemaVersion, 5)
+  assert.equal(flowV3.state.schemaVersion, 7)
   assert.equal(flowV3.state.session.flow, true)
   assert.equal(flowV3.state.session.destinationId, 'firefly-marsh')
-  assert.equal(T.isValidStateV5(flowV3.state), true)
+  assert.equal(T.isValidStateV7(flowV3.state), true)
   const flowV2 = T.validateImportEnvelope(T.buildExportEnvelope(toV2(makeFlowBase()), T0))
   assert.equal(flowV2.ok, true)
   assert.equal(flowV2.migratedFrom, 2)
@@ -2855,7 +3425,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     assert.equal(exported.state.settings.capsuleDock, dock)
     const roundTrip = T.validateImportEnvelope(exported)
     assert.equal(roundTrip.ok, true)
-    assert.equal(roundTrip.migratedFrom, 5)
+    assert.equal(roundTrip.migratedFrom, 7)
     assert.equal(roundTrip.state.settings.capsuleDock, dock)
     assert.deepEqual(roundTrip.state.settings.capsulePos, { x: 0.01, y: 0.5 })
     assert.notEqual(roundTrip.state, docked)
@@ -2869,8 +3439,8 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(oldV2RoundTrip.state.settings.capsuleDock, null)
   assert.equal(oldV2RoundTrip.state.settings.autoSeedRare, false)
   assert.equal(oldV2RoundTrip.state.world.plots.length, 16)
-  assert.equal(T.isValidStateV5(oldV2RoundTrip.state), true)
-  // 含 3A 新内容的 v5 存档 export/import 往返保留（含 mail 字段）
+  assert.equal(T.isValidStateV7(oldV2RoundTrip.state), true)
+  // 含 3A 新内容的 v6 存档 export/import 往返保留（含 mail 字段）
   const wickholm = engine.createInitialState(T0)
   wickholm.world.coins = 99
   wickholm.world.unlockedDestinations.push('wickholm-cape')
@@ -2879,7 +3449,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   wickholm.world.discoveries['wickholm-cape-08'] = { firstFoundAt: T0, lastFoundAt: T0, count: 2 }
   const wickholmRoundTrip = T.validateImportEnvelope(T.buildExportEnvelope(wickholm, T0))
   assert.equal(wickholmRoundTrip.ok, true)
-  assert.equal(wickholmRoundTrip.migratedFrom, 5)
+  assert.equal(wickholmRoundTrip.migratedFrom, 7)
   assert.deepEqual(wickholmRoundTrip.state.world.discoveries, wickholm.world.discoveries)
   assert.ok(wickholmRoundTrip.state.world.unlockedDestinations.includes('wickholm-cape'))
   assert.ok(wickholmRoundTrip.state.world.purchasedUpgrades.includes('wickholm-cape'))
@@ -2914,10 +3484,17 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     ['state capsuleDock 布尔', (() => { const e = clone(); e.state.settings.capsuleDock = true; return e })()],
     ['state 缺 autoSeedRare', (() => { const e = clone(); delete e.state.settings.autoSeedRare; return e })()],
     ['state autoSeedRare 非布尔', (() => { const e = clone(); e.state.settings.autoSeedRare = 'false'; return e })()],
-    ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 6; return e })()],
-    ['state schemaVersion 2（v5 形状）', (() => { const e = clone(); e.state.schemaVersion = 2; return e })()],
-    ['state schemaVersion 4（v5 形状）', (() => { const e = clone(); e.state.schemaVersion = 4; return e })()],
-    ['state v5 缺 mail', (() => { const e = clone(); delete e.state.mail; return e })()],
+    ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 8; return e })()],
+    ['state schemaVersion 2（v7 形状）', (() => { const e = clone(); e.state.schemaVersion = 2; return e })()],
+    ['state schemaVersion 4（v7 形状）', (() => { const e = clone(); e.state.schemaVersion = 4; return e })()],
+    ['state 缺 mail', (() => { const e = clone(); delete e.state.mail; return e })()],
+    ['state schemaVersion 5 含 rainbud', (() => {
+      const e = clone()
+      e.state.schemaVersion = 5
+      e.state.world.unlockedCrops.push('rainbud')
+      e.state.world.purchasedUpgrades.push('rainbud')
+      return e
+    })()],
     ['state v4 带 mail', (() => { const e = clone(); e.state = { ...makeV4State(T0), mail: { replies: [], nextReplyAt: null } }; return e })()],
     ['state v3 含潮灯岬发现', (() => {
       const e = clone()
@@ -2983,7 +3560,7 @@ test('9. 导入文本与请求体：512 KiB 上限（含多字节与流式）、
 
   const okResult = T.parseImportText(base)
   assert.equal(okResult.ok, true)
-  assert.equal(okResult.state.schemaVersion, 5)
+  assert.equal(okResult.state.schemaVersion, 7)
   // BOM 前缀也可解析
   assert.equal(T.parseImportText(`\uFEFF${base}`).ok, true)
 
@@ -3192,7 +3769,7 @@ test('11. Host 注册：路由集合与只读 agent 工具（假 ctx），工具
     assert.equal(status.mode, 'idle')
     assert.equal(status.coins, 30)
     assert.deepEqual(status.plots, { unlocked: 4, planted: 2 })
-    assert.deepEqual(status.journal, { found: 0, total: 32 })
+    assert.deepEqual(status.journal, { found: 0, total: 40 })
     assert.equal(initial.includes('history'), false)
     assert.equal(initial.includes('settings'), false)
     assert.equal(initial.includes('label'), false)
@@ -3221,7 +3798,7 @@ test('11. Host 注册：路由集合与只读 agent 工具（假 ctx），工具
 // 12. action 路由：mode / 新设置透传、错误 code、resetSave
 // ---------------------------------------------------------------------------
 
-test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错误 code 稳定且失败不改存档、discovery-required、resetSave 生成 v5', async () => {
+test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错误 code 稳定且失败不改存档、discovery-required、resetSave 生成 v7', async () => {
   await withProfile(async ({ dataDir }) => {
     const host = createHost()
 
@@ -3357,7 +3934,7 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     const afterGlowFail = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.equal(afterGlowFail.world.purchasedUpgrades.includes('glowgrass'), false)
     assert.equal(afterGlowFail.world.coins, 1000)
-    assert.equal(T.isValidStateV5(afterGlowFail), true)
+    assert.equal(T.isValidStateV7(afterGlowFail), true)
     // 注入稀有发现后，同一条 action 可以购买（扣 260 金币并解锁 glowgrass）
     const withDiscovery = structuredClone((await getSnapshot(host)).json.snapshot.state)
     withDiscovery.world.discoveries['windbell-valley-07'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
@@ -3390,14 +3967,14 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     // resetSave → v5 新存档（含新设置默认值、16 个地块槽位与空 mail）
     res = await postAction(host, { type: 'resetSave' })
     assert.equal(res.response.status, 200)
-    assert.equal(res.json.snapshot.state.schemaVersion, 5)
+    assert.equal(res.json.snapshot.state.schemaVersion, 7)
     assert.deepEqual(res.json.snapshot.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(res.json.snapshot.derived.mail.unlocked, false)
     assert.equal(res.json.snapshot.state.world.plots.length, 16)
     assert.deepEqual(res.json.snapshot.state.settings, { ...DEFAULT_SETTINGS })
     assert.equal(res.json.snapshot.state.settings.autoSeedRare, false)
     const savedReset = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(savedReset.schemaVersion, 5)
+    assert.equal(savedReset.schemaVersion, 7)
     assert.deepEqual(savedReset.mail, { replies: [], nextReplyAt: null })
     assert.equal(savedReset.world.plots.length, 16)
     assert.equal(savedReset.settings.autoSeedRare, false)
@@ -3438,7 +4015,7 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
     assert.equal(body.formatVersion, 1)
   assert.equal(body.appVersion, T.APP_VERSION)
     assert.equal(Number.isFinite(Date.parse(body.exportedAt)), true)
-    assert.equal(body.state.schemaVersion, 5)
+    assert.equal(body.state.schemaVersion, 7)
     assert.equal(body.state.session.flow, true)
     assert.equal(body.state.session.label, 'export-flow')
     // 导出时按 now settle（内存）：elapsedMs 至少增长等待时长
@@ -3460,7 +4037,7 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
 // 14. import 路由：成功路径
 // ---------------------------------------------------------------------------
 
-test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5、按 now settle、写前置备份与 .bak', async () => {
+test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7、按 now settle、写前置备份与 .bak', async () => {
   await withProfile(async ({ dataDir }) => {
     const host = createHost()
     const initialEnvelope = (await getExport(host)).json
@@ -3500,16 +4077,16 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(JSON.parse(readFileSync(join(dataDir, preImport[0]), 'utf8')).world.coins, initialCoins)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(bak.world.coins, initialCoins)
-    assert.equal(T.isValidStateV5(bak), true)
+    assert.equal(T.isValidStateV7(bak), true)
     // 存档与内存状态同步
     const snapped = await getSnapshot(host)
     assert.equal(snapped.json.snapshot.state.world.coins, 777)
     const onDisk = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.equal(onDisk.world.coins, 777)
-    assert.equal(onDisk.schemaVersion, 5)
+    assert.equal(onDisk.schemaVersion, 7)
     assert.equal(onDisk.world.plots.length, 16)
 
-    // 导入 v1 envelope（P0 导出）：迁移到 v5，保留用户数据
+    // 导入 v1 envelope（P0 导出）：迁移到 v6，保留用户数据
     const v1Now = Date.now()
     const v1Fixture = makeV1State(v1Now)
     const v1Envelope = {
@@ -3523,7 +4100,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(v1Result.response.status, 200)
     assert.equal(v1Result.json.ok, true)
     const v1Snapshot = v1Result.json.snapshot
-    assert.equal(v1Snapshot.state.schemaVersion, 5)
+    assert.equal(v1Snapshot.state.schemaVersion, 7)
     assert.deepEqual(v1Snapshot.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(v1Snapshot.state.world.plots.length, 16)
     assert.equal(v1Snapshot.state.world.plotCount, 6)
@@ -3544,12 +4121,12 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(v1Snapshot.state.session.destinationId, 'windbell-valley')
     assert.equal(v1Snapshot.state.history[0].label, '旧固定轮')
     const diskAfterV1 = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV1.schemaVersion, 5)
+    assert.equal(diskAfterV1.schemaVersion, 7)
     assert.equal(diskAfterV1.world.plots.length, 16)
     assert.equal(diskAfterV1.world.coins, 123)
-    assert.equal(T.isValidStateV5(diskAfterV1), true)
+    assert.equal(T.isValidStateV7(diskAfterV1), true)
 
-    // 导入 v2（0.2.2 导出）envelope：迁移到 v5，8 → 16 格并保留 v2 数据
+    // 导入 v2（0.2.2 导出）envelope：迁移到 v6，8 → 16 格并保留 v2 数据
     const v2Now = Date.now()
     const v2Fixture = makeV2State(v2Now)
     const v2Envelope = {
@@ -3563,7 +4140,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(v2Result.response.status, 200)
     assert.equal(v2Result.json.ok, true)
     const v2Snapshot = v2Result.json.snapshot
-    assert.equal(v2Snapshot.state.schemaVersion, 5)
+    assert.equal(v2Snapshot.state.schemaVersion, 7)
     assert.equal(v2Snapshot.state.world.plots.length, 16)
     assert.equal(v2Snapshot.state.world.plotCount, 8)
     assert.equal(v2Snapshot.state.world.coins, 555)
@@ -3595,19 +4172,19 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.deepEqual(v2Snapshot.state.history, v2Fixture.history)
     assert.deepEqual(v2Snapshot.state.pendingReport, v2Fixture.pendingReport)
     const diskAfterV2 = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV2.schemaVersion, 5)
+    assert.equal(diskAfterV2.schemaVersion, 7)
     assert.equal(diskAfterV2.world.plots.length, 16)
     assert.equal(diskAfterV2.world.coins, 555)
-    assert.equal(T.isValidStateV5(diskAfterV2), true)
+    assert.equal(T.isValidStateV7(diskAfterV2), true)
     // import 也应写自己的前置备份：最新备份是导入 v2 之前的 v1 迁移状态
     const preImportAfterV2 = listFiles(dataDir, /^state\.pre-import-.*\.json$/)
     assert.equal(preImportAfterV2.length >= 1, true)
     const latestPreImport = JSON.parse(
       readFileSync(join(dataDir, preImportAfterV2[preImportAfterV2.length - 1]), 'utf8'),
     )
-    assert.equal(latestPreImport.schemaVersion, 5)
+    assert.equal(latestPreImport.schemaVersion, 7)
 
-    // 导入 v3（0.2.4 导出）envelope：迁移到 v5，保留全部旧内容且不写迁移安全副本
+    // 导入 v3（0.2.4 导出）envelope：迁移到 v6，保留全部旧内容且不写迁移安全副本
     const v3Now = Date.now()
     const v3Fixture = makeV3State(v3Now)
     v3Fixture.session = null
@@ -3628,9 +4205,9 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(v3Result.response.status, 200)
     assert.equal(v3Result.json.ok, true)
     const v3Snapshot = v3Result.json.snapshot
-    assert.equal(v3Snapshot.state.schemaVersion, 5)
+    assert.equal(v3Snapshot.state.schemaVersion, 7)
     assert.deepEqual(v3Snapshot.state.mail, { replies: [], nextReplyAt: null })
-    assert.equal(T.isValidStateV5(v3Snapshot.state), true)
+    assert.equal(T.isValidStateV7(v3Snapshot.state), true)
     const importedV3Body = structuredClone(v3Snapshot.state)
     delete importedV3Body.lastSettledAt
     delete importedV3Body.schemaVersion
@@ -3644,11 +4221,11 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(v3Snapshot.state.world.unlockedDestinations.includes('wickholm-cape'), false)
     assert.equal(v3Snapshot.state.world.purchasedUpgrades.includes('wickholm-cape'), false)
     const diskAfterV3Import = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV3Import.schemaVersion, 5)
-    assert.equal(T.isValidStateV5(diskAfterV3Import), true)
+    assert.equal(diskAfterV3Import.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(diskAfterV3Import), true)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0, 'import 不写迁移安全副本（仅 loadState 写）')
 
-    // 导入 v4（3A 导出）envelope：迁移到 v5；已见 08 → 第 1 封立即可读。
+    // 导入 v4（3A 导出）envelope：迁移到 v6；已见 08 → 第 1 封立即可读。
     const v4Now = Date.now()
     const v4Fixture = makeV4State(v4Now)
     v4Fixture.session = null
@@ -3669,9 +4246,9 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(v4Result.response.status, 200)
     assert.equal(v4Result.json.ok, true)
     const v4Snapshot = v4Result.json.snapshot
-    assert.equal(v4Snapshot.state.schemaVersion, 5)
+    assert.equal(v4Snapshot.state.schemaVersion, 7)
     assert.deepEqual(v4Snapshot.state.mail, { replies: [], nextReplyAt: null })
-    assert.equal(T.isValidStateV5(v4Snapshot.state), true)
+    assert.equal(T.isValidStateV7(v4Snapshot.state), true)
     assert.equal(v4Snapshot.derived.mail.unlocked, true)
     assert.equal(v4Snapshot.derived.mail.currentLetterId, 'axi-1')
     assert.equal(v4Snapshot.derived.mail.waiting, false)
@@ -3688,8 +4265,8 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.deepEqual(importedV4Body, expectedImportV4Body)
     assert.equal(Object.keys(v4Snapshot.state.world.discoveries).length, 32)
     const diskAfterV4Import = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV4Import.schemaVersion, 5)
-    assert.equal(T.isValidStateV5(diskAfterV4Import), true)
+    assert.equal(diskAfterV4Import.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(diskAfterV4Import), true)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0, 'import 不写迁移安全副本（仅 loadState 写）')
 
     // 导入 0.2.1 的 v2 导出（缺 capsuleDock）：迁移补 null
@@ -3707,7 +4284,42 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(oldV2Result.json.snapshot.state.settings.autoSeedRare, false)
     assert.equal(oldV2Result.json.snapshot.state.world.plots.length, 16)
     assert.equal(oldV2Result.json.snapshot.state.world.plotCount, 8)
-    assert.equal(T.isValidStateV5(oldV2Result.json.snapshot.state), true)
+    assert.equal(T.isValidStateV7(oldV2Result.json.snapshot.state), true)
+
+    // 导入 v6（3C-09 导出）envelope：迁移到 v7；不赠 Ember Spring 内容；用户数据与 mail 保持。
+    const v6Now = Date.now()
+    const v6Fixture = makeV6State(v6Now)
+    v6Fixture.session = null
+    v6Fixture.expedition = null
+    v6Fixture.lastSettledAt = v6Now
+    for (const plot of v6Fixture.world.plots) {
+      plot.cropId = null
+      plot.growthMs = 0
+    }
+    const v6ImportEnvelope = {
+      format: 'focus-world-save',
+      formatVersion: 1,
+      appVersion: '0.3.0',
+      exportedAt: new Date(v6Now).toISOString(),
+      state: v6Fixture,
+    }
+    const v6ImportResult = await postImportText(host, JSON.stringify(v6ImportEnvelope))
+    assert.equal(v6ImportResult.response.status, 200)
+    assert.equal(v6ImportResult.json.ok, true)
+    const v6ImportSnapshot = v6ImportResult.json.snapshot
+    assert.equal(v6ImportSnapshot.state.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(v6ImportSnapshot.state), true)
+    assert.equal(T.isValidStateV6(v6ImportSnapshot.state), false)
+    assert.equal(v6ImportSnapshot.state.world.unlockedDestinations.includes('ember-spring'), false)
+    assert.equal(v6ImportSnapshot.state.world.purchasedUpgrades.includes('ember-spring'), false)
+    assert.equal(Object.keys(v6ImportSnapshot.state.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
+    assert.equal(v6ImportSnapshot.state.world.coins, v6Fixture.world.coins)
+    assert.deepEqual(v6ImportSnapshot.state.world.discoveries, v6Fixture.world.discoveries)
+    assert.deepEqual(v6ImportSnapshot.state.settings, v6Fixture.settings)
+    const diskAfterV6Import = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(diskAfterV6Import.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(diskAfterV6Import), true)
+    assert.equal(listFiles(dataDir, /^state\.v6-.*\.json$/).length, 0, 'import 不写迁移安全副本（仅 loadState 写）')
 
     // 导入时按 now settle：导入一个已经到点的固定专注（10 分钟前开始、5 分钟时长）
     const now = Date.now()
@@ -3718,7 +4330,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     const settledImport = await postImportText(host, JSON.stringify(expiredEnvelope))
     assert.equal(settledImport.response.status, 200)
     const settledState = settledImport.json.snapshot.state
-    assert.equal(settledState.schemaVersion, 5)
+    assert.equal(settledState.schemaVersion, 7)
     assert.equal(settledState.session, null, '导入后应按 now 结算到点会话')
     assert.equal(settledState.history.length, 1)
     assert.equal(settledState.history[0].status, 'completed')
@@ -3727,7 +4339,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v4 迁移到 v5�
     assert.equal(settledState.world.stats.completedFocusCount, 1)
     assert.equal(settledState.world.stats.totalFocusMs, 5 * MIN)
     assert.equal(settledState.world.plots.length, 16)
-    assert.equal(T.isValidStateV5(settledState), true)
+    assert.equal(T.isValidStateV7(settledState), true)
   })
 })
 
@@ -3753,7 +4365,7 @@ test('15. import 失败不改状态/存档并返回稳定 code；前置备份只
       ['formatVersion 2', JSON.stringify({ ...envelope, formatVersion: 2 })],
       ['缺 state', JSON.stringify((() => { const e = structuredClone(envelope); delete e.state; return e })())],
       ['state 是数组', JSON.stringify({ ...envelope, state: [] })],
-      ['state 未知版本', JSON.stringify({ ...envelope, state: { schemaVersion: 6 } })],
+    ['state 未知版本', JSON.stringify({ ...envelope, state: { schemaVersion: 8 } })],
       ['state v5 缺 autoSeedRare', JSON.stringify((() => {
         const e = structuredClone(envelope)
         delete e.state.settings.autoSeedRare
@@ -3855,10 +4467,10 @@ test('15. import 失败不改状态/存档并返回稳定 code；前置备份只
     // 最新一份前置备份应是第 4 次导入前的状态（coins = 1003）
     const latest = JSON.parse(readFileSync(join(dataDir, backups[backups.length - 1]), 'utf8'))
     assert.equal(latest.world.coins, 1003)
-    assert.equal(latest.schemaVersion, 5)
+    assert.equal(latest.schemaVersion, 7)
     assert.equal(latest.world.plots.length, 16)
     for (const name of backups) {
-      assert.equal(T.isValidStateV5(JSON.parse(readFileSync(join(dataDir, name), 'utf8'))), true, `${name} 应为合法 v5 状态`)
+      assert.equal(T.isValidStateV7(JSON.parse(readFileSync(join(dataDir, name), 'utf8'))), true, `${name} 应为合法 v5 状态`)
     }
   })
 })
@@ -3927,15 +4539,15 @@ test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），鲸鱼 SVG
 // 17. apply() 启动迁移 + 错误消息
 // ---------------------------------------------------------------------------
 
-test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5（含 save-on-migrate）；所有错误 code 有中文兜底', async () => {
+test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7（含 save-on-migrate）；所有错误 code 有中文兜底', async () => {
   await withProfile(async ({ dataDir }) => {
     const now = Date.now()
     const v1 = makeV1State(now)
     writeJsonFile(join(dataDir, 'state.json'), v1)
     const host = createHost()
-    // state.json 已覆盖为 v5；.bak 保留 v1；state.v1-* 安全副本保留 v1
+    // state.json 已覆盖为 v6；.bak 保留 v1；state.v1-* 安全副本保留 v1
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 5)
+    assert.equal(stateFile.schemaVersion, 7)
     assert.deepEqual(stateFile.mail, { replies: [], nextReplyAt: null })
     assert.equal(stateFile.world.plots.length, 16)
     assert.equal(stateFile.world.plotCount, 6)
@@ -3943,7 +4555,7 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.equal(stateFile.world.discoveries['windbell-valley-02'].count, 2)
     assert.equal(stateFile.session.kind, 'focus')
     assert.equal(stateFile.session.label, '旧存档')
-    assert.equal(T.isValidStateV5(stateFile), true)
+    assert.equal(T.isValidStateV7(stateFile), true)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(T.isValidStateV1(bak), true)
     const v1Copies = listFiles(dataDir, /^state\.v1-.*\.json$/)
@@ -3959,9 +4571,9 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
       linkDshSession: false,
       autoSeedRare: false,
     })
-    // 快照看到迁移后的 v5 状态与当前内容（16 格、6 种作物、23 项升级、4 个目的地）
+    // 快照看到迁移后的 v7 状态与当前内容（16 格、7 种作物、25 项升级、5 个目的地）
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 5)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
     assert.equal(snap.json.snapshot.state.settings.defaultFocusMin, 15)
     assert.equal(snap.json.snapshot.state.world.plotCount, 6)
     assert.equal(snap.json.snapshot.state.world.plots.length, 16)
@@ -3980,7 +4592,7 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.equal(toolOutput.flow, false)
     assert.equal(toolOutput.plots.unlocked, 6)
     assert.equal(toolOutput.journal.found, 2)
-    assert.equal(toolOutput.journal.total, 32)
+    assert.equal(toolOutput.journal.total, 40)
     assert.equal(toolOutput.destination.id, 'windbell-valley')
     assert.equal(toolOutput.destination.name, '风铃谷')
     assert.equal(toolOutput.unlockedDestinations.includes('windbell-valley'), true)
@@ -3988,7 +4600,7 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.equal(JSON.stringify(toolOutput).includes('旧存档'), false)
   })
 
-  // v2 主文件：apply 启动迁移到 v5，写 state.v2-* 安全副本并保存迁移后的状态
+    // v2 主文件：apply 启动迁移到 v6，写 state.v2-* 安全副本并保存迁移后的状态
   await withProfile(async ({ dataDir }) => {
     // 会话为空且结算基线等于注入的“现在”，使 settle 不推进；仍必须因迁移而落盘。
     const fixedNow = Date.now()
@@ -4002,7 +4614,7 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 5)
+    assert.equal(stateFile.schemaVersion, 7)
     assert.equal(stateFile.world.plots.length, 16)
     assert.equal(stateFile.world.plotCount, 8)
     assert.equal(stateFile.world.coins, 555)
@@ -4012,7 +4624,7 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.equal(Object.keys(stateFile.world.discoveries).length, 24)
     assert.deepEqual(stateFile.world.stats, v2.world.stats)
     assert.deepEqual(stateFile.settings, { ...v2.settings, autoSeedRare: false })
-    assert.equal(T.isValidStateV5(stateFile), true)
+    assert.equal(T.isValidStateV7(stateFile), true)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(T.isValidStateV2(bak), true)
     assert.deepEqual(bak, v2)
@@ -4022,14 +4634,14 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     // 快照与磁盘一致，内容为 3A 当前规则
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 5)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
     assert.equal(snap.json.snapshot.state.world.plotCount, 8)
     assert.equal(snap.json.snapshot.state.world.plots.length, 16)
     assert.equal(snap.json.snapshot.derived.upgrades.length, CURRENT_UPGRADE_COUNT)
     assert.equal(snap.json.snapshot.content.destinationOrder.includes('wickholm-cape'), true)
   })
 
-  // v3 主文件：apply 启动迁移到 v5，写 state.v3-* 安全副本并保存迁移后的状态
+    // v3 主文件：apply 启动迁移到 v6，写 state.v3-* 安全副本并保存迁移后的状态
   await withProfile(async ({ dataDir }) => {
     const fixedNow = Date.now()
     const v3 = makeV3State(fixedNow)
@@ -4046,8 +4658,8 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 5)
-    assert.equal(T.isValidStateV5(stateFile), true)
+    assert.equal(stateFile.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(stateFile), true)
     const actualBody = structuredClone(stateFile)
     delete actualBody.schemaVersion
     assert.deepEqual(actualBody.mail, { replies: [], nextReplyAt: null })
@@ -4068,17 +4680,17 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 5)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
     assert.equal(snap.json.snapshot.derived.upgrades.length, CURRENT_UPGRADE_COUNT)
     assert.equal(snap.json.snapshot.content.destinationOrder.includes('wickholm-cape'), true)
     assert.deepEqual(snap.json.snapshot.content.companions, COMPANIONS)
     // 只读工具也看到迁移后的状态
     const toolOutput = JSON.parse(await host.tools[0].execute({}, {}))
-    assert.equal(toolOutput.journal.total, 32)
+    assert.equal(toolOutput.journal.total, 40)
     assert.equal(toolOutput.destination.name, '萤火湿地')
   })
 
-  // v4（3A）主文件：apply 启动先写 state.v4-* 安全副本，再迁移到 v5 并落盘；
+  // v4（3A）主文件：apply 启动先写 state.v4-* 安全副本，再迁移到 v6 并落盘；
   // 已见 08 → 快照 derived.mail 立即可回第 1 封；工具输出仍无邮件信息。
   await withProfile(async ({ dataDir }) => {
     const fixedNow = Date.now()
@@ -4096,14 +4708,14 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 5)
+    assert.equal(stateFile.schemaVersion, 7)
     assert.deepEqual(stateFile.mail, { replies: [], nextReplyAt: null })
     assert.deepEqual(stateFile, {
       ...v4,
-      schemaVersion: 5,
+      schemaVersion: 7,
       mail: { replies: [], nextReplyAt: null },
     })
-    assert.equal(T.isValidStateV5(stateFile), true)
+    assert.equal(T.isValidStateV7(stateFile), true)
     const v4Copies = listFiles(dataDir, /^state\.v4-.*\.json$/)
     assert.equal(v4Copies.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v4Copies[0]), 'utf8')), v4)
@@ -4112,7 +4724,7 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     assert.deepEqual(bak, v4)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 5)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
     assert.equal(snap.json.snapshot.derived.mail.unlocked, true)
     assert.equal(snap.json.snapshot.derived.mail.currentLetterId, 'axi-1')
     assert.deepEqual(snap.json.snapshot.derived.mail.deliveredLetterIds, ['axi-1'])
@@ -4122,6 +4734,82 @@ test('17. apply 启动：读取 v1–v4 存档先写安全副本再覆盖为 v5�
     for (const forbidden of ['mail', 'Axi', 'axi-', '阿汐', 'nextReplyAt', 'replyId']) {
       assert.equal(toolText.includes(forbidden), false, `工具输出不应含 ${forbidden}`)
     }
+  })
+
+  // v5（3B）主文件：apply 启动先写 state.v5-* 安全副本，再仅改版本号迁移到 v6 并落盘；
+  // mail 与全部内容保持，不授予 rainbud；派生升级表为 24 项。
+  await withProfile(async ({ dataDir }) => {
+    const fixedNow = Date.now()
+    const v5 = makeV5State(fixedNow)
+    v5.session = null
+    v5.expedition = null
+    v5.lastSettledAt = fixedNow
+    for (const plot of v5.world.plots) {
+      plot.cropId = null
+      plot.growthMs = 0
+    }
+    writeJsonFile(join(dataDir, 'state.json'), v5)
+    const host = createHost({
+      now: () => fixedNow,
+      saveState: (state, options) => T.saveState(state, options),
+    })
+    const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(stateFile.schemaVersion, 7)
+    assert.deepEqual(stateFile, { ...v5, schemaVersion: 7 })
+    assert.deepEqual(stateFile.mail, v5.mail)
+    assert.equal(stateFile.world.unlockedCrops.includes('rainbud'), false)
+    assert.equal(stateFile.world.purchasedUpgrades.includes('rainbud'), false)
+    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(T.isValidStateV5(stateFile), false)
+    const v5Copies = listFiles(dataDir, /^state\.v5-.*\.json$/)
+    assert.equal(v5Copies.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v5Copies[0]), 'utf8')), v5)
+    const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
+    assert.equal(bak.schemaVersion, 5)
+    assert.equal(T.isValidStateV5(bak), true)
+    assert.deepEqual(bak, v5)
+    const snap = await getSnapshot(host)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.derived.upgrades.length, 25)
+    assert.equal(snap.json.snapshot.content.cropOrder.includes('rainbud'), true)
+  })
+
+  // v6（3C-09）主文件：apply 启动先写 state.v6-* 安全副本，再仅改版本号迁移到 v7 并落盘；
+  // 不赠 Ember Spring 内容；派生升级表为 25 项。
+  await withProfile(async ({ dataDir }) => {
+    const fixedNow = Date.now()
+    const v6 = makeV6State(fixedNow)
+    v6.session = null
+    v6.expedition = null
+    v6.lastSettledAt = fixedNow
+    for (const plot of v6.world.plots) {
+      plot.cropId = null
+      plot.growthMs = 0
+    }
+    writeJsonFile(join(dataDir, 'state.json'), v6)
+    const host = createHost({
+      now: () => fixedNow,
+      saveState: (state, options) => T.saveState(state, options),
+    })
+    const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(stateFile.schemaVersion, 7)
+    assert.deepEqual(stateFile, { ...v6, schemaVersion: 7 })
+    assert.deepEqual(stateFile.mail, v6.mail)
+    assert.equal(stateFile.world.unlockedDestinations.includes('ember-spring'), false)
+    assert.equal(stateFile.world.purchasedUpgrades.includes('ember-spring'), false)
+    assert.equal(Object.keys(stateFile.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
+    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(T.isValidStateV6(stateFile), false)
+    const v6Copies = listFiles(dataDir, /^state\.v6-.*\.json$/)
+    assert.equal(v6Copies.length, 1)
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v6Copies[0]), 'utf8')), v6)
+    const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
+    assert.equal(bak.schemaVersion, 6)
+    assert.equal(T.isValidStateV6(bak), true)
+    assert.deepEqual(bak, v6)
+    const snap = await getSnapshot(host)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.derived.upgrades.length, 25)
   })
 
   // 所有错误码都有非空中文字符串；未知 code 有兜底
@@ -4393,7 +5081,7 @@ test('21. action 保存失败不提交内存/磁盘：返回 500 internal、保�
     assert.equal(disk.session.plannedMs, 50 * MIN)
     assert.equal(disk.settings.defaultFocusMin, 50)
     assert.equal(disk.settings.ambientTrack, 'rain')
-    assert.equal(T.isValidStateV5(disk), true)
+    assert.equal(T.isValidStateV7(disk), true)
   })
 })
 
@@ -4418,7 +5106,7 @@ test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一�
     assert.equal(saveCalls, 1)
     const initialDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(initialDisk.lastSettledAt, now)
-    assert.equal(T.isValidStateV5(initialDisk), true)
+    assert.equal(T.isValidStateV7(initialDisk), true)
 
     // 前进 10s 后由 action 开始 Flowtime：在节流窗口内也立即保存
     now += 10_000
@@ -4510,7 +5198,7 @@ test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一�
 
     // 磁盘仍是合法 v5 状态（import 时的 70s 快照，尚未被节流窗口内的快照覆盖）
     const finalDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
-    assert.equal(T.isValidStateV5(finalDisk), true)
+    assert.equal(T.isValidStateV7(finalDisk), true)
     assert.equal(finalDisk.session.elapsedMs, 70_000)
   })
 })
@@ -4606,7 +5294,7 @@ test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载�
     let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.lastSettledAt, startAt + 25_000)
     assert.equal(disk.session.elapsedMs, 25_000)
-    assert.equal(T.isValidStateV5(disk), true)
+    assert.equal(T.isValidStateV7(disk), true)
 
     // 回拨仍在继续：后续快照不再重复写盘
     now += 5_000
@@ -4634,7 +5322,7 @@ test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载�
     disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.session.elapsedMs, 30_000)
     assert.equal(disk.lastSettledAt, now)
-    assert.equal(T.isValidStateV5(disk), true)
+    assert.equal(T.isValidStateV7(disk), true)
   })
 })
 
@@ -4673,7 +5361,7 @@ test('25. 回拨期间被拒绝的 action 仍会补写未落盘的时间推进�
     let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.session.elapsedMs, 25_000)
     assert.equal(disk.lastSettledAt, startAt + 25_000)
-    assert.equal(T.isValidStateV5(disk), true)
+    assert.equal(T.isValidStateV7(disk), true)
 
     // 同一回拨时段内再次被拒绝：不再重复写盘
     now += 5_000
@@ -4769,7 +5457,7 @@ test('27. 3A 内容引用契约：潮灯岬 art 映射/稀有度分组；3C-05 �
   }
 
   assert.equal(DISCOVERIES.length, CURRENT_DISCOVERY_COUNT)
-  const oldOnes = DISCOVERIES.filter(item => !WICKHOLM_DISCOVERY_IDS.includes(item.id))
+  const oldOnes = DISCOVERIES.filter(item => OLD_DISCOVERY_IDS.includes(item.id))
   const newOnes = DISCOVERIES.filter(item => WICKHOLM_DISCOVERY_IDS.includes(item.id))
   assert.equal(oldOnes.length, 24)
   assert.deepEqual(oldOnes.map(item => item.id), OLD_DISCOVERY_IDS)
@@ -4850,7 +5538,7 @@ test('27. 3A 内容引用契约：潮灯岬 art 映射/稀有度分组；3C-05 �
 })
 
 // ---------------------------------------------------------------------------
-// 28. 3A 集成：v3 旧档（20 发现/旧路线/足够金币）→ v5 → 购买潮灯岬 → 专注 → 导出导入
+// 28. 3A 集成：v3 旧档（20 发现/旧路线/足够金币）→ v6 → 购买潮灯岬 → 专注 → 导出导入
 // ---------------------------------------------------------------------------
 
 /** 3A 集成测试用合法 v3 旧档：20 条发现（含 firefly-marsh-08）、两条旧路线均拥有、金币充足。 */
@@ -4882,12 +5570,12 @@ function makeV3IntegrationState(now) {
   }
 }
 
-test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始专注 → 导出导入 → 资产路由', async () => {
+test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始专注 → 导出导入 → 资产路由', async () => {
   const fixedNow = Date.UTC(2026, 11, 18, 4, 0, 0)
   const v3 = makeV3IntegrationState(fixedNow)
   assert.equal(T.isValidStateV3(v3), true, '集成 fixture 应为合法 v3')
   assert.equal(T.isValidStateV4(v3), false)
-  assert.equal(T.isValidStateV5(v3), false)
+  assert.equal(T.isValidStateV7(v3), false)
   assert.equal(v3.world.discoveries['firefly-marsh-08'].count, 1)
   assert.equal(Object.keys(v3.world.discoveries).length, 20)
   for (const routeId of ['windbell-valley', 'firefly-marsh']) {
@@ -4910,8 +5598,8 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), v3, '安全副本应等于迁移前旧档')
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$|^state\.v2-.*\.json$/).length, 0)
     const diskMigrated = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskMigrated.schemaVersion, 5)
-    assert.equal(T.isValidStateV5(diskMigrated), true)
+    assert.equal(diskMigrated.schemaVersion, 7)
+    assert.equal(T.isValidStateV7(diskMigrated), true)
     const actualBody = structuredClone(diskMigrated)
     delete actualBody.schemaVersion
     assert.deepEqual(actualBody.mail, { replies: [], nextReplyAt: null })
@@ -4925,7 +5613,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
 
     let snap = await getSnapshot(host)
     assert.equal(snap.response.status, 200)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 5)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
     assert.equal(Object.keys(snap.json.snapshot.state.world.discoveries).length, 20)
     assert.deepEqual(snap.json.snapshot.content.destinationOrder, [...DESTINATION_ORDER])
     assert.equal(snap.json.snapshot.content.destinations['wickholm-cape'].art, 'region-wickholm-cape.svg')
@@ -4954,7 +5642,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
     assert.equal(bought.world.lastDestinationId, 'firefly-marsh')
     const diskBought = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(diskBought, bought, '购买成功后应立即落盘')
-    assert.equal(T.isValidStateV5(diskBought), true)
+    assert.equal(T.isValidStateV7(diskBought), true)
 
     // 3) 前往潮灯岬开始 25 分钟专注。
     const preview = buy.json.snapshot.derived.startPreview
@@ -4974,7 +5662,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
     assert.equal(focusing.expedition.returnsAt, fixedNow + 25 * MIN)
     assert.equal(focusing.world.coins, 180 - preview.costGold)
     assert.equal(start.json.snapshot.derived.mode, 'focus')
-    assert.equal(T.isValidStateV5(focusing), true)
+    assert.equal(T.isValidStateV7(focusing), true)
     const diskFocusing = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(diskFocusing, focusing, '开始专注成功后应立即落盘')
     // 迁移安全副本保持唯一且原样，不被后续保存覆盖。
@@ -4996,11 +5684,11 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
     assert.equal(exp.json.format, 'focus-world-save')
     assert.equal(exp.json.formatVersion, 1)
     assert.equal(exp.json.appVersion, T.APP_VERSION)
-    assert.equal(exp.json.state.schemaVersion, 5)
+    assert.equal(exp.json.state.schemaVersion, 7)
     assert.deepEqual(exp.json.state, focusing, '导出状态应等于开始专注后的快照状态')
     assert.ok(exp.json.state.world.purchasedUpgrades.includes('wickholm-cape'))
     assert.equal(exp.json.state.session.destinationId, 'wickholm-cape')
-    assert.equal(T.isValidStateV5(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))), true)
+    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))), true)
     return exp.json
   })
 
@@ -5019,7 +5707,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
     assert.equal(imported.response.status, 200)
     assert.equal(imported.json.ok, true)
     assert.deepEqual(imported.json.snapshot.state, exported.state, 'v5 导入应完整恢复导出状态')
-    assert.equal(T.isValidStateV5(imported.json.snapshot.state), true)
+    assert.equal(T.isValidStateV7(imported.json.snapshot.state), true)
     const importedState = imported.json.snapshot.state
     assert.equal(importedState.world.coins, exported.state.world.coins)
     assert.ok(importedState.world.coins < 180, '开始专注已扣种子费用')
@@ -5029,14 +5717,14 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
     assert.equal(importedState.session.destinationId, 'wickholm-cape')
     const diskImported = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(diskImported, importedState)
-    assert.equal(T.isValidStateV5(diskImported), true)
+    assert.equal(T.isValidStateV7(diskImported), true)
 
     // 再次导出与首次导出一致（v5 往返）。
     const reExport = await getExport(host)
     assert.equal(reExport.response.status, 200)
-    assert.equal(reExport.json.state.schemaVersion, 5)
+    assert.equal(reExport.json.state.schemaVersion, 7)
     assert.deepEqual(reExport.json.state, exported.state)
-    assert.equal(T.isValidStateV5(reExport.json.state), true)
+    assert.equal(T.isValidStateV7(reExport.json.state), true)
 
     // 含 3A 新内容 id 的 v3 旧档：校验拒绝，且通过 host 导入也不改变当前 v5 状态/磁盘。
     const beforeInvalid = readFileSync(join(dataDir, 'state.json'), 'utf8')
@@ -5052,7 +5740,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
       mutate(invalid)
       assert.equal(T.isValidStateV3(invalid), false, `v3 校验应拒绝：${label}`)
       assert.equal(T.isValidStateV4(invalid), false, `v4 校验应拒绝旧版本号：${label}`)
-      assert.equal(T.isValidStateV5(invalid), false, `v5 校验应拒绝旧版本号：${label}`)
+      assert.equal(T.isValidStateV7(invalid), false, `v5 校验应拒绝旧版本号：${label}`)
       assert.equal(T.validateAndMigrateState(invalid).ok, false, `迁移链应拒绝：${label}`)
       const envelope = {
         format: 'focus-world-save',
@@ -5079,10 +5767,10 @@ test('28. 3A 集成：合法 v3 旧档迁移 v5 → 购买潮灯岬 → 开始�
 })
 
 // ---------------------------------------------------------------------------
-// 29. 3B v5 mail 严格校验、版本化顶层键与内容引用契约
+// 29. 3B/3C-09 mail 严格校验、版本化顶层键与内容引用契约（v5 冻结 + v7 当前）
 // ---------------------------------------------------------------------------
 
-/** 构造带 n 条合法回信的 v5 状态（默认已见 08）。 */
+/** 构造带 n 条合法回信的 v7 当前状态（默认已见 08）。 */
 function makeMailState(n = 0, now = T0) {
   const state = engine.createInitialState(now)
   state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID] = { firstFoundAt: now, lastFoundAt: now, count: 1 }
@@ -5097,7 +5785,12 @@ function makeMailState(n = 0, now = T0) {
   return state
 }
 
-test('29. 3B v5 mail 严格校验：结构/顺序/时间/与 08 一致性；v1–v4 拒绝 mail，v5 必须 mail；内容引用契约', () => {
+/** 同一份带 n 条回信的 v5 冻结状态（内容与 v4 相同，4/23/32/6）。 */
+function makeV5MailState(n = 0, now = T0) {
+  return toV5(makeMailState(n, now))
+}
+
+test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v1–v4 拒绝 mail，v5/v6/v7 必须 mail；内容引用契约', () => {
   // --- 内容引用契约：4 封 + 1 留页，8 个全局唯一 reply id，opener 键按上一封回复，无第 5 封/其他伙伴 ---
   assert.equal(MAIL_COMPANION_ID, 'axi')
   assert.equal(MAIL_UNLOCK_DISCOVERY_ID, 'wickholm-cape-08')
@@ -5146,27 +5839,43 @@ test('29. 3B v5 mail 严格校验：结构/顺序/时间/与 08 一致性；v1�
   assert.equal(T.CONTENT_BY_VERSION[5].discoveries.size, 32)
   assert.equal(T.CONTENT_BY_VERSION[5].crops.size, 6)
   assert.equal('mail' in T.CONTENT_BY_VERSION[5], false)
+  assert.equal(T.CONTENT_BY_VERSION[6].destinations.size, 4)
+  assert.equal(T.CONTENT_BY_VERSION[6].upgrades.size, 24)
+  assert.equal(T.CONTENT_BY_VERSION[6].discoveries.size, 32)
+  assert.equal(T.CONTENT_BY_VERSION[6].crops.size, 7)
+  assert.equal('mail' in T.CONTENT_BY_VERSION[6], false)
   assert.equal(Object.keys(makeMailState(0).settings).length, 13)
   assert.equal(Object.keys(makeMailState(0).settings).some(key => /mail|letter|post/i.test(key)), false)
 
-  // --- 版本化顶层键：v1–v4 不含 mail，v5 必须包含 ---
+  // --- 版本化顶层键：v1–v4 不含 mail，v5/v6 必须包含 ---
   assert.equal(T.STATE_KEYS_V1_4.has('mail'), false)
   assert.equal(T.STATE_KEYS_V5.has('mail'), true)
   for (const n of [0, 1, 2, 3, 4]) {
     const state = makeMailState(n)
-    assert.equal(T.isValidStateV5(state), true, `合法 ${n} 条回复应通过 v5`)
+    assert.equal(T.isValidStateV7(state), true, `合法 ${n} 条回复应通过 v6`)
+    assert.equal(T.isValidStateV5(state), false, `v7 状态不应冒充 v5：${n}`)
     assert.equal(T.isValidState(state), true)
     assert.equal(T.isValidStateV4(state), false)
-    assert.equal(T.validateAndMigrateState(state).migratedFrom, 5)
+    assert.equal(T.validateAndMigrateState(state).migratedFrom, 7)
+    // 同一份 v5 冻结状态：v5 自身有效，v7 校验器拒绝，迁移到 v7 后数据完整保留
+    const v5State = makeV5MailState(n)
+    assert.equal(T.isValidStateV5(v5State), true, `合法 ${n} 条回复的 v5 应通过 v5`)
+    assert.equal(T.isValidStateV7(v5State), false)
+    const migrated = T.validateAndMigrateState(v5State)
+    assert.equal(migrated.ok, true)
+    assert.equal(migrated.migratedFrom, 5)
+    assert.deepEqual(migrated.state, { ...v5State, schemaVersion: 7 })
   }
   const zero = makeMailState(0)
-  rejectCurrent('v5 缺 mail', zero, state => { delete state.mail })
+  rejectCurrent('v6 缺 mail', zero, state => { delete state.mail })
+  rejectV5('v5 缺 mail', makeV5MailState(0), state => { delete state.mail })
   assert.equal(T.isValidMail({ replies: [], nextReplyAt: null }), true)
   assert.equal(T.isValidMail({ replies: [], nextReplyAt: 0 }), false)
-  // v5 无回复且未遇 08：合法（邮局只是保持锁定）。
+  // v5/v6 无回复且未遇 08：合法（邮局只是保持锁定）。
   const zeroNoAxi = structuredClone(zero)
   delete zeroNoAxi.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID]
-  assert.equal(T.isValidStateV5(zeroNoAxi), true)
+  assert.equal(T.isValidStateV7(zeroNoAxi), true)
+  assert.equal(T.isValidStateV5(toV5(zeroNoAxi)), true)
   // v1–v4 顶层拒绝 mail（不得借迁移夹带）。
   const v1WithMail = { ...makeV1State(T0), mail: { replies: [], nextReplyAt: null } }
   assert.equal(T.isValidStateV1(v1WithMail), false)
@@ -5179,20 +5888,24 @@ test('29. 3B v5 mail 严格校验：结构/顺序/时间/与 08 一致性；v1�
   const equalBoundary = makeMailState(2)
   equalBoundary.mail.replies[1].sentAt = T0
   equalBoundary.mail.nextReplyAt = T0
-  assert.equal(T.isValidStateV5(equalBoundary), true, 'sentAt 非递减（可相等）且 nextReplyAt >= 最后 sentAt 应通过')
+  assert.equal(T.isValidStateV7(equalBoundary), true, 'sentAt 非递减（可相等）且 nextReplyAt >= 最后 sentAt 应通过')
+  assert.equal(T.isValidStateV5(toV5(equalBoundary)), true)
   assert.equal(equalBoundary.mail.nextReplyAt, equalBoundary.mail.replies[1].sentAt)
   const fractional = makeMailState(1)
   fractional.mail.replies[0].sentAt = 0.5
   fractional.mail.nextReplyAt = 0.5
-  assert.equal(T.isValidStateV5(fractional), true, 'sentAt/nextReplyAt 是有限非负数即可')
+  assert.equal(T.isValidStateV7(fractional), true, 'sentAt/nextReplyAt 是有限非负数即可')
+  assert.equal(T.isValidStateV5(toV5(fractional)), true)
   const newlineZero = makeMailState(0)
   newlineZero.lastSettledAt = 0
   newlineZero.createdAt = 0
   newlineZero.mail.nextReplyAt = null
-  assert.equal(T.isValidStateV5(newlineZero), true)
+  assert.equal(T.isValidStateV7(newlineZero), true)
+  assert.equal(T.isValidStateV5(toV5(newlineZero)), true)
 
   // --- mail 形状/顺序/时间/一致性拒绝矩阵（每条都断言 isValidStateV5 && 迁移链拒绝） ---
   const base = makeMailState(2)
+  const baseV5 = makeV5MailState(2)
   const cases = [
     ['mail 为 null', state => { state.mail = null }],
     ['mail 为数组', state => { state.mail = [] }],
@@ -5229,15 +5942,24 @@ test('29. 3B v5 mail 严格校验：结构/顺序/时间/与 08 一致性；v1�
     ['nextReplyAt 早于最后 sentAt', state => { state.mail.nextReplyAt = T0 + MAIL_REPLY_DELAY_MS - 1 }],
     ['有回复但未遇见 08', state => { delete state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID] }],
   ]
-  for (const [label, mutate] of cases) rejectCurrent(label, base, mutate)
+  for (const [label, mutate] of cases) {
+    rejectCurrent(`v6 ${label}`, base, mutate)
+    rejectV5(`v5 ${label}`, baseV5, mutate)
+  }
   // 有回复时缺少 08 在其它回复数下也拒绝（用 4 条完整回复）。
   rejectCurrent('4 条回复但未遇见 08', makeMailState(4), state => {
+    delete state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID]
+  })
+  rejectV5('v5 4 条回复但未遇见 08', makeV5MailState(4), state => {
     delete state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID]
   })
   // 无回复但 nextReplyAt 非 null：必须为 null。
   rejectCurrent('无回复但 nextReplyAt 非 null', zero, state => { state.mail.nextReplyAt = T0 })
   rejectCurrent('无回复且缺 nextReplyAt', zero, state => { delete state.mail.nextReplyAt })
   rejectCurrent('无回复但 replies 非数组', zero, state => { state.mail.replies = {} })
+  rejectV5('v5 无回复但 nextReplyAt 非 null', makeV5MailState(0), state => { state.mail.nextReplyAt = T0 })
+  rejectV5('v5 无回复且缺 nextReplyAt', makeV5MailState(0), state => { delete state.mail.nextReplyAt })
+  rejectV5('v5 无回复但 replies 非数组', makeV5MailState(0), state => { state.mail.replies = {} })
 })
 
 // ---------------------------------------------------------------------------
@@ -5255,7 +5977,7 @@ test('30. 3B replyMail 路由端到端：首封即时、重复/越序拒绝、8h
     })
 
     let snap = (await getSnapshot(host)).json.snapshot
-    assert.equal(snap.state.schemaVersion, 5)
+    assert.equal(snap.state.schemaVersion, 7)
     assert.deepEqual(snap.state.mail, { replies: [], nextReplyAt: null })
     assert.deepEqual(snap.derived.mail, {
       unlocked: true,
@@ -5379,7 +6101,7 @@ test('30. 3B replyMail 路由端到端：首封即时、重复/越序拒绝、8h
     // 导出：v5 envelope + 完整 mail；无额外字段。
     const exp = await getExport(host)
     assert.equal(exp.json.format, 'focus-world-save')
-    assert.equal(exp.json.state.schemaVersion, 5)
+    assert.equal(exp.json.state.schemaVersion, 7)
     assert.equal(exp.json.state.mail.replies.length, 4)
     assert.deepEqual(exp.json.state.mail, snap.state.mail)
     assert.equal(T.validateImportEnvelope(exp.json).ok, true)
@@ -5387,7 +6109,7 @@ test('30. 3B replyMail 路由端到端：首封即时、重复/越序拒绝、8h
     // reset：空 mail、无 08、邮局锁定；之后回复 → mail-locked。
     res = await postAction(host, { type: 'resetSave' })
     assert.equal(res.response.status, 200)
-    assert.equal(res.json.snapshot.state.schemaVersion, 5)
+    assert.equal(res.json.snapshot.state.schemaVersion, 7)
     assert.deepEqual(res.json.snapshot.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(res.json.snapshot.state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID], undefined)
     assert.deepEqual(res.json.snapshot.derived.mail, {
@@ -5465,7 +6187,7 @@ test('31. 3B replyMail 保存失败原子性：500 internal、内存与磁盘不
     assert.equal(res.json.snapshot.state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID], undefined)
     assert.equal(res.json.snapshot.derived.mail.unlocked, false)
     const diskAfterReset = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterReset.schemaVersion, 5)
+    assert.equal(diskAfterReset.schemaVersion, 7)
     assert.deepEqual(diskAfterReset.mail, { replies: [], nextReplyAt: null })
   })
 })
@@ -5576,7 +6298,7 @@ test('33. 3B 工具隐私：mail 进行中/留页到达时 focus_world_status �
     assert.deepEqual(Object.keys(text).sort(), TOOL_KEYS)
     const json = JSON.stringify(text)
     assert.ok(Buffer.byteLength(json, 'utf8') < 1024)
-    assert.deepEqual(text.journal, { found: 1, total: 32 })
+    assert.deepEqual(text.journal, { found: 1, total: 40 })
     for (const forbidden of [
       'mail', 'Mail', 'Axi', 'axi-', '阿汐', 'nextReplyAt', 'replyId', 'sentAt', 'replies',
       '有地址的信', '守灯的人', 'axi-keepsake', '给岛上的朋友',
@@ -5591,10 +6313,10 @@ test('33. 3B 工具隐私：mail 进行中/留页到达时 focus_world_status �
 })
 
 // ---------------------------------------------------------------------------
-// 34. 3B 冻结边界与派生纪律：v4 拒绝未来 id；v5 不持久化 friends/seen/unread/奖励
+// 34. 3B/3C-09 冻结边界与派生纪律：v4/v5 拒绝未来 id（含 rainbud）；v5/v6 不持久化 friends/seen/unread/奖励
 // ---------------------------------------------------------------------------
 
-test('34. 3B 冻结与派生纪律：v4 拒绝未来内容 id；v5 拒绝 friends/seen/unread 等派生标志与奖励字段', () => {
+test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id（含 Ember）；v5/v6/v7 拒绝 friends/seen/unread 等派生标志与奖励字段', () => {
   // v4 的 16 格冻结必须是字面量：引用当前规则常量会让未来的 MAX_PLOT_COUNT 变化静默放宽 v4 校验。
   // （本段是源码级护栏；数值断言同时验证当前导出值仍为 16。）
   assert.equal(T.CONTENT_BY_VERSION[4].maxPlots, 16)
@@ -5608,6 +6330,66 @@ test('34. 3B 冻结与派生纪律：v4 拒绝未来内容 id；v5 拒绝 friend
   assert.match(v4Block, /\bplotsLength: 16,/, 'v4 plotsLength 应为字面量 16')
   assert.equal(v4Block.includes('MAX_PLOT_COUNT'), false, 'v4 的 16 格冻结不得引用当前 MAX_PLOT_COUNT 常量')
 
+  // v5 字面量冻结（3C-09 新增 rainbud 之前锁定）：不得引用当前规则/常量，不得含 rainbud。
+  const v5ContentStart = hostSource.indexOf('  5: Object.freeze({')
+  const v6BlockStart = hostSource.indexOf('  6: Object.freeze({')
+  assert.ok(v5ContentStart >= 0 && v6BlockStart > v5ContentStart, '应能定位 CONTENT_BY_VERSION[5] 字面量块')
+  const v5Block = hostSource.slice(v5ContentStart, v6BlockStart)
+  assert.match(v5Block, /\bmaxPlots: 16,/, 'v5 maxPlots 应为字面量 16')
+  assert.match(v5Block, /\bplotsLength: 16,/, 'v5 plotsLength 应为字面量 16')
+  for (const live of ['MAX_PLOT_COUNT', 'CROP_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'CROPS', 'rainbud']) {
+    assert.equal(v5Block.includes(live), false, `v5 的 CONTENT_BY_VERSION 块不得引用当前内容/含 rainbud：${live}`)
+  }
+  const v5SetsStart = hostSource.indexOf('const V5_DESTINATION_IDS')
+  const v6SetsStart = hostSource.indexOf('const V6_DESTINATION_IDS')
+  assert.ok(v5SetsStart >= 0 && v6SetsStart > v5SetsStart, '应能定位 V5_* 字面量集合')
+  const v5SetsEnd = hostSource.indexOf('// v6（3C-09 冻结，3C-12 起为字面量）', v5SetsStart)
+  assert.ok(v5SetsEnd > v5SetsStart && v5SetsEnd <= v6SetsStart, '应能定位 V5_* 字面量集合结尾')
+  const v5SetsBlock = hostSource.slice(v5SetsStart, v5SetsEnd)
+  for (const live of ['DESTINATION_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'Object.keys(CROPS)', 'rainbud']) {
+    assert.equal(v5SetsBlock.includes(live), false, `V5_* 冻结集合不得引用当前规则/含 rainbud：${live}`)
+  }
+  assert.match(v5SetsBlock, /V5_CROP_IDS = new Set\(\['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass'\]\)/, 'v5 作物集合为 6 种字面量')
+
+  // v6 字面量冻结（3C-12 加 Ember Spring 前锁定）：4/24/32/7，不含 Ember id，不引用当前内容。
+  const v6ContentBlockStart = hostSource.indexOf('  6: Object.freeze({')
+  const v7ContentBlockStart = hostSource.indexOf('  7: Object.freeze({')
+  assert.ok(v6ContentBlockStart >= 0 && v7ContentBlockStart > v6ContentBlockStart, '应能定位 CONTENT_BY_VERSION[6] 字面量块')
+  const v6ContentBlock = hostSource.slice(v6ContentBlockStart, v7ContentBlockStart)
+  assert.match(v6ContentBlock, /\bmaxPlots: 16,/, 'v6 maxPlots 应为字面量 16')
+  assert.match(v6ContentBlock, /\bplotsLength: 16,/, 'v6 plotsLength 应为字面量 16')
+  for (const live of ['MAX_PLOT_COUNT', 'CROP_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'CROPS', 'ember-spring']) {
+    assert.equal(v6ContentBlock.includes(live), false, `v6 的 CONTENT_BY_VERSION 块不得引用当前内容/含 Ember id：${live}`)
+  }
+  const v6LiteralStart = hostSource.indexOf('const V6_DESTINATION_IDS')
+  const v7LiteralStart = hostSource.indexOf('const V7_DESTINATION_IDS')
+  assert.ok(v6LiteralStart >= 0 && v7LiteralStart > v6LiteralStart, '应能定位 V6_* 字面量集合')
+  const v6LiteralEnd = hostSource.indexOf('// v7（3C-12 当前）', v6LiteralStart)
+  assert.ok(v6LiteralEnd > v6LiteralStart && v6LiteralEnd <= v7LiteralStart, '应能定位 V6_* 字面量集合结尾')
+  const v6LiteralBlock = hostSource.slice(v6LiteralStart, v6LiteralEnd)
+  for (const live of ['DESTINATION_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'Object.keys(CROPS)', 'V5_DESTINATION_IDS', 'ember-spring']) {
+    assert.equal(v6LiteralBlock.includes(live), false, `V6_* 冻结集合不得引用当前规则/含 Ember id：${live}`)
+  }
+  assert.match(v6LiteralBlock, /V6_CROP_IDS = new Set\(\['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'\]\)/, 'v6 作物集合为 7 种字面量')
+
+  // v7 当前字面量：5/25/40/7，也不引用 live 数组（下一版新增时不会静默放宽 v7）。
+  const v7ContentBlockEnd = hostSource.indexOf('\n})', v7ContentBlockStart)
+  assert.ok(v7ContentBlockEnd > v7ContentBlockStart, '应能定位 CONTENT_BY_VERSION[7] 字面量块')
+  const v7ContentBlock = hostSource.slice(v7ContentBlockStart, v7ContentBlockEnd)
+  assert.match(v7ContentBlock, /\bmaxPlots: 16,/, 'v7 maxPlots 应为字面量 16')
+  assert.match(v7ContentBlock, /\bplotsLength: 16,/, 'v7 plotsLength 应为字面量 16')
+  for (const live of ['MAX_PLOT_COUNT', 'CROP_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'CROPS']) {
+    assert.equal(v7ContentBlock.includes(live), false, `v7 的 CONTENT_BY_VERSION 块不得引用当前内容：${live}`)
+  }
+  const v7SetStart = hostSource.indexOf('const V7_DESTINATION_IDS')
+  const v7SetEnd = hostSource.indexOf('const CONTENT_BY_VERSION', v7SetStart)
+  assert.ok(v7SetStart >= 0 && v7SetEnd > v7SetStart, '应能定位 V7_* 字面量集合')
+  const v7SetBlock = hostSource.slice(v7SetStart, v7SetEnd)
+  for (const live of ['DESTINATION_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'Object.keys(CROPS)', 'V6_DESTINATION_IDS', 'V5_DESTINATION_IDS']) {
+    assert.equal(v7SetBlock.includes(live), false, `V7_* 集合不得引用当前规则/旧版本集合：${live}`)
+  }
+  assert.match(v7SetBlock, /V7_CROP_IDS = new Set\(\['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'\]\)/, 'v7 作物集合为 7 种字面量')
+
   // v4（3A）内容集是字面量冻结：不存在的未来 id 不得被接受，防止后续阶段泄漏进 v4。
   const v4 = makeV4State(T0)
   assert.equal(T.isValidStateV4(v4), true)
@@ -5618,6 +6400,11 @@ test('34. 3B 冻结与派生纪律：v4 拒绝未来内容 id；v5 拒绝 friend
     ['未来升级 plot-17', state => { state.world.purchasedUpgrades.push('plot-17') }],
     ['未来升级 deco-windmill', state => { state.world.purchasedUpgrades.push('deco-windmill') }],
     ['未来作物 orchid', state => { state.world.unlockedCrops.push('orchid') }],
+    ['未来升级 rainbud', state => { state.world.purchasedUpgrades.push('rainbud') }],
+    ['未来作物 rainbud（解锁）', state => { state.world.unlockedCrops.push('rainbud') }],
+    ['未来作物 rainbud（地块）', state => { state.world.plots[2].cropId = 'rainbud' }],
+    ['未来作物 rainbud（历史收获）', state => { state.history[0].harvest[0].cropId = 'rainbud' }],
+    ['未来作物 rainbud（报告收获）', state => { state.pendingReport.events[0].harvest[0].cropId = 'rainbud' }],
     ['未来目的地 moon-harbor', state => { state.world.unlockedDestinations.push('moon-harbor') }],
     ['未来会话目的地 moon-harbor', state => { state.session.destinationId = 'moon-harbor' }],
     ['未来历史收获 orchid', state => { state.history[0].harvest[0].cropId = 'orchid' }],
@@ -5629,21 +6416,49 @@ test('34. 3B 冻结与派生纪律：v4 拒绝未来内容 id；v5 拒绝 friend
   ]
   for (const [label, mutate] of v4FutureCases) rejectV4(label, v4, mutate)
 
-  // v5 当前校验同样拒绝未来内容 id（当前集合仅 4/23/32/6）。
+  // v7 当前校验拒绝未来内容 id；v5 冻结检查器还必须拒绝 rainbud（其集合仅 4/23/32/6）。
   const current = makeMailState(2)
-  const v5FutureCases = [
-    ['v5 未来发现', state => {
+  const v5Base = makeV5MailState(2)
+  const v5ContentBase = makeV5State(T0)
+  const futureCases = [
+    ['未来发现 wickholm-cape-09', state => {
       state.world.discoveries['wickholm-cape-09'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
     }],
-    ['v5 未来升级', state => { state.world.purchasedUpgrades.push('plot-17') }],
-    ['v5 未来作物', state => { state.world.unlockedCrops.push('orchid') }],
-    ['v5 未来目的地', state => { state.world.lastDestinationId = 'moon-harbor' }],
+    ['未来升级 plot-17', state => { state.world.purchasedUpgrades.push('plot-17') }],
+    ['未来作物 orchid', state => { state.world.unlockedCrops.push('orchid') }],
+    ['未来目的地 moon-harbor', state => { state.world.lastDestinationId = 'moon-harbor' }],
   ]
-  for (const [label, mutate] of v5FutureCases) rejectCurrent(label, current, mutate)
+  for (const [label, mutate] of futureCases) {
+    rejectCurrent(`v7 ${label}`, current, mutate)
+    rejectV5(`v5 ${label}`, v5Base, mutate)
+  }
+  const rainbudCases = [
+    ['解锁雨前笋', state => { state.world.unlockedCrops.push('rainbud') }],
+    ['购买雨前笋种子', state => { state.world.purchasedUpgrades.push('rainbud') }],
+    ['地块 cropId 为雨前笋', state => { state.world.plots[2].cropId = 'rainbud' }],
+    ['地块 lastCropId 为雨前笋', state => { state.world.plots[2].lastCropId = 'rainbud' }],
+    ['历史收获含雨前笋', state => { state.history[0].harvest[0].cropId = 'rainbud' }],
+    ['报告收获含雨前笋', state => { state.pendingReport.events[0].harvest[0].cropId = 'rainbud' }],
+  ]
+  for (const [label, mutate] of rainbudCases) {
+    rejectV5(`v5 ${label}`, v5ContentBase, mutate)
+  }
+  // v6 接受真正合法的雨前笋内容
+  const rainbudLive = structuredClone(current)
+  rainbudLive.world.unlockedCrops.push('rainbud')
+  rainbudLive.world.purchasedUpgrades.push('rainbud')
+  rainbudLive.world.plots[2] = { cropId: 'rainbud', growthMs: 0, lastCropId: 'rainbud' }
+  assert.equal(T.isValidStateV7(rainbudLive), true)
+  assert.equal(T.isValidStateV5(rainbudLive), false)
+  assert.equal(T.validateAndMigrateState(rainbudLive).ok, true)
+  // v6 中雨前笋相关 id 也必须来自对应字段的集合（种子升级不能冒充已解锁作物等）
+  rejectCurrent('v7 unlockedCrops 不能放升级 id rainbud 之外的未知值', rainbudLive, state => { state.world.unlockedCrops.push('rainbud-seeds') })
+  // 注：rainbud 同时是合法作物 id 与合法升级 id；两者相互独立由结构约束。
 
   // 派生完成/未读状态不得持久化：顶层、mail、回复项三层都用字段名明确拒绝。
   for (const key of ['friends', 'completed', 'seen', 'unread', 'unlocked', 'metCompanions', 'mailSeenKey', 'lastMailSeenAt']) {
-    rejectCurrent(`v5 顶层不得持久化 ${key}`, current, state => { state[key] = true })
+    rejectCurrent(`v7 顶层不得持久化 ${key}`, current, state => { state[key] = true })
+    rejectV5(`v5 顶层不得持久化 ${key}`, v5Base, state => { state[key] = true })
   }
   for (const key of ['seen', 'unread', 'friends', 'completed', 'unlocked', 'progress', 'rewards', 'reward']) {
     rejectCurrent(`mail 不得持久化 ${key}`, current, state => { state.mail[key] = true })
@@ -5692,7 +6507,11 @@ test('34. 3B 冻结与派生纪律：v4 拒绝未来内容 id；v5 拒绝 friend
   for (const text of ['有地址的信', '窗台上的第二只杯子', '没有船的日子', '多出来的一下', '给岛上的朋友', '阿汐留页', 'axi-keepsake']) {
     assert.equal(liveJson.includes(text), false, `state 不应持久化信件文本：${text}`)
   }
-  assert.equal(T.isValidStateV5(live), true)
+  assert.equal(T.isValidStateV7(live), true)
+  assert.equal(T.isValidStateV5(live), false)
+  live.schemaVersion = 5
+  assert.equal(T.isValidStateV5(live), true, '去掉 schemaVersion 差异后的同形状状态在 v5 也有效（v5 冻结仍自洽）')
+  live.schemaVersion = 7
 })
 
 // ---------------------------------------------------------------------------
@@ -5718,16 +6537,16 @@ test('35. 3B 集成：v4 已见 08 启动迁移后立即回信；8h 到点边界
       saveState: (state, options) => T.saveState(state, options),
     })
 
-    // 启动迁移：先写 state.v4-* 安全副本（= 迁移前旧档），主档为 v5 且只多空 mail。
+    // 启动迁移：先写 state.v4-* 安全副本（= 迁移前旧档），主档为 v6 且只多空 mail。
     const copies = listFiles(dataDir, /^state\.v4-.*\.json$/)
     assert.equal(copies.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), v4)
     const migrated = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.deepEqual(migrated, { ...v4, schemaVersion: 5, mail: { replies: [], nextReplyAt: null } })
+    assert.deepEqual(migrated, { ...v4, schemaVersion: 7, mail: { replies: [], nextReplyAt: null } })
 
     // 08 已见 → 迁移后第 1 封立即可读，无初始等待；不推进任何时间即可回信。
     let snap = (await getSnapshot(host)).json.snapshot
-    assert.equal(snap.state.schemaVersion, 5)
+    assert.equal(snap.state.schemaVersion, 7)
     assert.equal(snap.derived.mail.currentLetterId, 'axi-1')
     assert.equal(snap.derived.mail.waiting, false)
     assert.equal(snap.derived.mail.nextReplyAt, null)
@@ -5745,7 +6564,7 @@ test('35. 3B 集成：v4 已见 08 启动迁移后立即回信；8h 到点边界
 
     exported = (await getExport(host)).json
     assert.equal(exported.format, 'focus-world-save')
-    assert.equal(exported.state.schemaVersion, 5)
+    assert.equal(exported.state.schemaVersion, 7)
     assert.deepEqual(exported.state, res.json.snapshot.state)
     assert.equal(T.validateImportEnvelope(exported).ok, true)
 
@@ -6012,7 +6831,7 @@ test('39. 3C-04 风铃谷邮片：8 张 240×160 SVG 的预算/静态安全/普�
   assert.equal([...new Set(byRarity.rare)][0], '#31465b')
 
   // 数据引用：3C-05 后旧 24 全部有 art（近郊 8 + 风铃谷 8 + 萤火 8）；32/32 的最终断言在 test 40。
-  const oldItems = DISCOVERIES.filter(item => !WICKHOLM_DISCOVERY_IDS.includes(item.id))
+  const oldItems = DISCOVERIES.filter(item => OLD_DISCOVERY_IDS.includes(item.id))
   const artOld = oldItems.filter(item => item.art !== undefined).map(item => item.id)
   assert.equal(artOld.length, 24)
   assert.deepEqual(
@@ -6043,7 +6862,7 @@ test('39. 3C-04 风铃谷邮片：8 张 240×160 SVG 的预算/静态安全/普�
     }
   })
 })
-test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/映射/路由；旧 24 收尾为 32/32 全 art', async () => {
+test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/映射/路由；3C-12 当前 40/40 全 art', async () => {
   assert.deepEqual(Object.keys(FIREFLY_ART_BUDGETS).sort(), Array.from({ length: 8 }, (_, index) => `discovery-firefly-marsh-0${index + 1}.svg`))
   const fireflyItems = DISCOVERIES.filter(item => item.destinationId === 'firefly-marsh')
   assert.equal(fireflyItems.length, 8)
@@ -6078,10 +6897,11 @@ test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/�
   assert.equal([...new Set(byRarity.common)][0], '#e8efe5')
   assert.equal([...new Set(byRarity.rare)][0], '#1f3344')
 
-  // 3C-05 收尾：旧 24 全部有 art；计算 + 3A 8 条 = 全部 32 条发现均有合法 art 且文件存在。
-  assert.equal(DISCOVERIES.length, 32)
+  // 3C-12 当前：旧 24 + Wickholm 8 + Ember Spring 8 = 全部 40 条发现均有合法 art；
+  // 本测试会检查新 10 个资产是否已由美术阶段落盘（缺文件属预期 pending，不创建占位）。
+  assert.equal(DISCOVERIES.length, 40)
   const withArt = DISCOVERIES.filter(item => typeof item.art === 'string')
-  assert.equal(withArt.length, 32, '3C-05 后 32/32 发现都应有 art')
+  assert.equal(withArt.length, 40, '3C-12 后 40/40 发现都应有 art')
   for (const item of DISCOVERIES) {
     assert.match(item.art, /^discovery-[a-z0-9-]+\.svg$/, `${item.id} art 名应合法`)
     assert.ok(T.resolveAsset(item.art), `${item.id} art 应指向存在的资产：${item.art}`)
@@ -6163,6 +6983,537 @@ test('41. 3C-06 阿汐小像与留页饰带：2 张新资产尺寸/预算/静态
     for (const name of ['mail-portrait-axi.svg', 'mail-keepsake-band.svg', 'mail-stamp-cup.svg', 'letter-stamp-cup.svg', 'portrait-axi.svg.bak', 'letter-keepsake-band-01.svg']) {
       const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
       assert.equal(res.response.status, 404, `未登记别名/可选杯印应 404：${name}`)
+    }
+  })
+})
+
+test('42. 3C-07 田地季节 decal：4 张 96×72 SVG 的尺寸/预算/静态安全/透明底/路由', async () => {
+  const NEW_ART = {
+    'plot-season-spring.svg': { width: 96, height: 72, maxBytes: 1.5 * 1024 },
+    'plot-season-summer.svg': { width: 96, height: 72, maxBytes: 1.5 * 1024 },
+    'plot-season-autumn.svg': { width: 96, height: 72, maxBytes: 1.5 * 1024 },
+    'plot-season-winter.svg': { width: 96, height: 72, maxBytes: 1.5 * 1024 },
+  }
+  const assetDir = new URL('../assets/', import.meta.url)
+  assert.deepEqual(
+    readdirSync(assetDir).filter(name => /^plot-season-/.test(name)).sort(),
+    Object.keys(NEW_ART).sort(),
+    '3C-07 应恰有 4 张 plot-season 资产，无别名/第五张',
+  )
+  let total = 0
+  for (const [name, spec] of Object.entries(NEW_ART)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    total += bytes.length
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assert.equal(root.role, 'img')
+    assert.ok((root['aria-label'] || '').trim().length > 0, `${name} 应有描述性中文 aria-label`)
+    assertSafeFlatSvg(name, source)
+    assert.doesNotMatch(source, /<text\b|<tspan\b/i, `${name} 不应烘焙文字`)
+    assert.doesNotMatch(source, /<style\b|\bclass=/i, `${name} 不应含样式表或 class`)
+    const rectTags = [...source.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<rect\b[^>]*>/g)].map(match => match[0])
+    assert.equal(
+      rectTags.some(tag => /\bwidth="96"/.test(tag) && /\bheight="72"/.test(tag)),
+      false,
+      `${name} 不应有整幅 96×72 不透明底（透明 decal 叠在 plot-empty 上）`,
+    )
+  }
+  assert.ok(total <= 6 * 1024, `4 张田地季节 decal 合计 ${total} B 应 ≤6 KiB`)
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(NEW_ART)) {
+      const { bytes, source } = readAssetContract(name)
+      assert.equal(T.assetContentType(name), 'image/svg+xml; charset=utf-8')
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8')
+      assert.equal(res.response.headers.get('cache-control'), 'no-store')
+      assert.equal(res.text, source)
+      assert.equal(Buffer.byteLength(res.text, 'utf8'), bytes.length)
+    }
+    for (const name of ['plot-season-rain.svg', 'plot-season-spring.png', 'plot-season-winter.svg.bak', 'plot-season-spring-01.svg']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记别名应 404：${name}`)
+    }
+  })
+})
+
+test('43. 3C-08 云舟季节姿态：3 张 160×96 SVG 的尺寸/预算/静态安全/透明底/路由；旧 5 枚鲸鱼字节冻结', async () => {
+  const NEW_ART = {
+    'whale-rain.svg': { width: 160, height: 96, maxBytes: 6.5 * 1024 },
+    'whale-snow.svg': { width: 160, height: 96, maxBytes: 6.5 * 1024 },
+    'whale-hush.svg': { width: 160, height: 96, maxBytes: 6.5 * 1024 },
+  }
+  const assetDir = new URL('../assets/', import.meta.url)
+  const allWhales = readdirSync(assetDir).filter(name => /^whale-.*\.svg$/.test(name)).sort()
+  assert.deepEqual(
+    allWhales,
+    [...Object.keys(OLD_WHALE_ASSETS), 'whale-hail.svg', ...Object.keys(NEW_ART), 'whale-ember.svg'].sort(),
+    '3C-12 起应有 9 枚 whale SVG（旧 5 + 季节 3 + 3C-11 的 whale-ember）；无 wind/第四枚',
+  )
+  for (const [name, spec] of Object.entries(OLD_WHALE_ASSETS)) {
+    assert.equal(sha256Hex(readFileSync(new URL(name, assetDir))), spec.sha256, `旧 2B 鲸鱼字节应冻结：${name}`)
+  }
+  assert.equal(
+    sha256Hex(readFileSync(new URL('whale-hail.svg', assetDir))),
+    '6b5344ba93fb4c894f0394221c5b1efe0c4b1e5a1faf0133aa2c2bf2534b60cb',
+    '旧 3A whale-hail 字节应冻结',
+  )
+  let total = 0
+  for (const [name, spec] of Object.entries(NEW_ART)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    total += bytes.length
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assert.equal(root.role, 'img')
+    assert.match(root['aria-label'] || '', /云舟/, `${name} 应有描述云舟的中文 aria-label`)
+    assertSafeFlatSvg(name, source)
+    assert.doesNotMatch(source, /<text\b|<tspan\b/i, `${name} 不应烘焙文字`)
+    assert.doesNotMatch(source, /<style\b|\bclass=/i, `${name} 不应含样式表或 class`)
+    const rectTags = [...source.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<rect\b[^>]*>/g)].map(match => match[0])
+    assert.equal(
+      rectTags.some(tag => /\bwidth="160"/.test(tag) && /\bheight="96"/.test(tag)),
+      false,
+      `${name} 应保持透明背景（无满画布 160×96 rect）`,
+    )
+  }
+  assert.ok(total <= 19.5 * 1024, `3 张季节鲸鱼合计 ${total} B 应 ≤19.5 KiB`)
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of Object.keys(NEW_ART)) {
+      const { bytes, source } = readAssetContract(name)
+      assert.equal(T.assetContentType(name), 'image/svg+xml; charset=utf-8')
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8')
+      assert.equal(res.response.headers.get('cache-control'), 'no-store')
+      assert.equal(res.text, source)
+      assert.equal(Buffer.byteLength(res.text, 'utf8'), bytes.length)
+    }
+    for (const name of ['whale-wind.svg', 'whale-rain.png', 'whale-hush.svg.bak', 'whale-rain-01.svg', 'whale-snowstorm.svg']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记别名/第四枚应 404：${name}`)
+    }
+  })
+})
+
+test('44. 3C-09 雨前笋三阶段 SVG：48×48、单张 ≤5 KiB / 合计 ≤15 KiB、静态安全、中文 aria-label、路由一致；旧 18 张字节冻结', async () => {
+  assert.deepEqual(Object.keys(RAINBUD_ART_BUDGETS).sort(), [
+    'crop-rainbud-ripe.svg', 'crop-rainbud-seed.svg', 'crop-rainbud-young.svg',
+  ])
+  let total = 0
+  const sources = new Map()
+  for (const [name, spec] of Object.entries(RAINBUD_ART_BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, '0 0 48 48', `${name} viewBox`)
+    assert.equal(root.role, 'img', `${name} 根元素应带 role="img"`)
+    assert.match(root['aria-label'] || '', /[\u4e00-\u9fff]/, `${name} aria-label 应为中文可读描述`)
+    assertSafeFlatSvg(name, source)
+    total += bytes.length
+    sources.set(name, source)
+  }
+  assert.ok(total <= 15 * 1024, `3 张雨前笋合计 ${total} B 应 ≤15 KiB`)
+
+  // 资产目录：crop-*.svg 恰为 旧 18 + 新 3；无别名/多余 crop-rainbud-* 文件
+  const assetsDir = dirname(T.resolveAsset('crop-sprout-seed.svg'))
+  const cropFiles = listFiles(assetsDir, /^crop-.*\.svg$/)
+  assert.equal(cropFiles.length, 21)
+  assert.deepEqual(cropFiles, [...Object.keys(OLD_CROP_ASSET_SHA256), ...Object.keys(RAINBUD_ART_BUDGETS)].sort())
+  assert.deepEqual(listFiles(assetsDir, /^crop-rainbud-/), Object.keys(RAINBUD_ART_BUDGETS).sort())
+
+  // 旧 6 种作物 × 3 阶段 18 张字节冻结（SHA-256）且仍通过静态安全校验
+  assert.equal(Object.keys(OLD_CROP_ASSET_SHA256).length, 18)
+  for (const [name, expected] of Object.entries(OLD_CROP_ASSET_SHA256)) {
+    const file = T.resolveAsset(name)
+    assert.ok(file, `${name} 应仍存在`)
+    const bytes = readFileSync(file)
+    assert.equal(sha256Hex(bytes), expected, `${name} 字节必须保持不变`)
+    assertSafeFlatSvg(name, bytes.toString('utf8'))
+  }
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const [name, source] of sources) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应可由资产路由返回`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+      assert.equal(sha256Hex(Buffer.from(res.text, 'utf8')), sha256Hex(readFileSync(T.resolveAsset(name))), `${name} 路由字节 SHA-256`)
+    }
+    for (const name of ['crop-rainbud-frost.svg', 'crop-rainbud-seed.png', 'crop-rainbud-seed.svg.bak']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记资产应 404：${name}`)
+    }
+  })
+})
+
+test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获经 action 路由，导出导入保留；v6 导入迁移 v7', async () => {
+  const start = T0
+  await withProfile(async () => {
+    let now = start
+    const host = createHost({ now: () => now, saveState: (state, options) => T.saveState(state, options) })
+    const seeded = engine.createInitialState(start)
+    seeded.world.coins = 500
+    seeded.onboardingDone = true
+    const importedSeed = await postImportText(host, JSON.stringify(T.buildExportEnvelope(seeded, start)))
+    assert.equal(importedSeed.response.status, 200)
+    assert.equal(importedSeed.json.snapshot.state.world.coins, 500)
+    assert.equal(importedSeed.json.snapshot.state.schemaVersion, 7)
+
+    // 未拥有 star：雨前笋 upgrade-locked，不扣款、不解锁
+    let res = await postAction(host, { type: 'buyUpgrade', upgradeId: 'rainbud' })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'upgrade-locked')
+    res = await getSnapshot(host)
+    assert.equal(res.json.snapshot.state.world.coins, 500)
+    assert.equal(res.json.snapshot.state.world.unlockedCrops.includes('rainbud'), false)
+
+    res = await postAction(host, { type: 'buyUpgrade', upgradeId: 'star' })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.world.coins, 380)
+    res = await postAction(host, { type: 'buyUpgrade', upgradeId: 'rainbud' })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.world.coins, 280)
+    assert.deepEqual(res.json.snapshot.state.world.unlockedCrops, ['sprout', 'gold', 'star', 'rainbud'])
+    assert.deepEqual(res.json.snapshot.state.world.purchasedUpgrades, ['star', 'rainbud'])
+    // 拥有但尚未手动种植：2/3 空地补晨芽，不自动播雨前笋
+    let preview = res.json.snapshot.derived.startPreview
+    assert.equal(preview.plantings.some(item => item.cropId === 'rainbud'), false)
+    assert.deepEqual(preview.plantings, [
+      { plotIndex: 2, cropId: 'sprout', seedCost: 5 },
+      { plotIndex: 3, cropId: 'sprout', seedCost: 5 },
+    ])
+
+    // 手动种 2 号地：扣 10，写入 cropId/lastCropId
+    res = await postAction(host, { type: 'plant', plotIndex: 2, cropId: 'rainbud' })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.snapshot.state.world.coins, 270)
+    assert.deepEqual(res.json.snapshot.state.world.plots[2], { cropId: 'rainbud', growthMs: 0, lastCropId: 'rainbud' })
+    assert.deepEqual(Object.keys(res.json.snapshot.state.mail).sort(), ['nextReplyAt', 'replies'])
+
+    // 25 分钟专注：开盘自动补 3 号地晨芽（扣 5）；雨前笋 15 分钟成熟封顶，结束时只收一次 34。
+    res = await postAction(host, { type: 'startFocus', minutes: 25 })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.result.planted, 1)
+    assert.equal(res.json.snapshot.state.world.coins, 265)
+    assert.equal(res.json.snapshot.state.world.plots[3].cropId, 'sprout')
+    now = start + 25 * MIN
+    res = await getSnapshot(host)
+    let snapshot = res.json.snapshot
+    assert.equal(snapshot.state.session.kind, 'break')
+    assert.equal(snapshot.state.world.stats.totalHarvestGold, 70)
+    assert.deepEqual(snapshot.state.history[0].harvest, [
+      { cropId: 'sprout', name: '晨芽', count: 3, gold: 36 },
+      { cropId: 'rainbud', name: '雨前笋', count: 1, gold: 34 },
+    ])
+    assert.equal(snapshot.state.history[0].harvestGold, 70)
+    assert.equal(snapshot.state.history[0].status, 'completed')
+    assert.deepEqual(snapshot.state.world.plots.slice(0, 4).map(plot => plot.lastCropId), ['sprout', 'sprout', 'rainbud', 'sprout'])
+    // 收获后 2 号地 lastCropId 仍为 rainbud；自动补种预览出现雨前笋、无 rareFallbacks。
+    preview = snapshot.derived.startPreview
+    assert.equal(preview.enabled, true)
+    assert.deepEqual(preview.plantings, [
+      { plotIndex: 0, cropId: 'sprout', seedCost: 5 },
+      { plotIndex: 1, cropId: 'sprout', seedCost: 5 },
+      { plotIndex: 2, cropId: 'rainbud', seedCost: 10 },
+      { plotIndex: 3, cropId: 'sprout', seedCost: 5 },
+    ])
+    assert.equal(preview.costGold, 25)
+    assert.deepEqual(preview.rareFallbacks, [])
+    const coinsAfterHarvest = snapshot.state.world.coins
+    assert.equal(coinsAfterHarvest, 265 + 70 + snapshot.state.history[0].duplicateGold)
+
+    // 跳过休息 → 下一轮自动补种真实种下雨前笋（再扣 25）
+    res = await postAction(host, { type: 'skipBreak' })
+    assert.equal(res.response.status, 200)
+    res = await postAction(host, { type: 'startFocus', minutes: 25 })
+    assert.equal(res.response.status, 200)
+    assert.equal(res.json.result.planted, 4)
+    snapshot = res.json.snapshot
+    assert.equal(snapshot.state.world.coins, coinsAfterHarvest - 25)
+    assert.deepEqual(snapshot.state.world.plots.slice(0, 4).map(plot => plot.cropId), ['sprout', 'sprout', 'rainbud', 'sprout'])
+    assert.equal(snapshot.state.world.plots[2].growthMs, 0)
+
+    // 导出 v6：保留雨前笋解锁/升级/地块；再导入完整恢复
+    const exported = (await getExport(host)).json
+    assert.equal(exported.state.schemaVersion, 7)
+    assert.equal(exported.formatVersion, 1)
+    assert.equal(exported.appVersion, '0.3.1')
+    assert.equal(exported.appVersion, T.APP_VERSION)
+    assert.ok(exported.state.world.unlockedCrops.includes('rainbud'))
+    assert.ok(exported.state.world.purchasedUpgrades.includes('rainbud'))
+    assert.equal(exported.state.world.plots[2].cropId, 'rainbud')
+    const reimported = await postImportText(host, JSON.stringify(exported))
+    assert.equal(reimported.response.status, 200)
+    assert.deepEqual(reimported.json.snapshot.state, exported.state)
+
+    // v5 存档导入路由：迁移为 v6，不改用户数据，不授予雨前笋
+    const v5 = toV5(engine.createInitialState(start))
+    v5.world.coins = 500
+    v5.lastSettledAt = now
+    const v5Imported = await postImportText(host, JSON.stringify(T.buildExportEnvelope(v5, start)))
+    assert.equal(v5Imported.response.status, 200)
+    assert.equal(v5Imported.json.snapshot.state.schemaVersion, 7)
+    assert.deepEqual(v5Imported.json.snapshot.state, { ...v5, schemaVersion: 7 })
+    assert.equal(v5Imported.json.snapshot.state.world.unlockedCrops.includes('rainbud'), false)
+    assert.equal(v5Imported.json.snapshot.state.world.purchasedUpgrades.includes('rainbud'), false)
+
+    // 未知 v8 导入拒绝且不改当前存档
+    const before = (await getExport(host)).json
+    const tooNew = { ...structuredClone(before), state: { ...structuredClone(before.state), schemaVersion: 8 } }
+    const rejected = await postImportText(host, JSON.stringify(tooNew))
+    assert.equal(rejected.response.status, 400)
+    assert.equal(rejected.json.error.code, 'invalid-import')
+    assert.deepEqual((await getExport(host)).json.state, before.state)
+  })
+})
+
+
+// ---------------------------------------------------------------------------
+// 68–69. 3C-12 schema v7：v6 冻结拒绝 Ember；v7 接受；导入 1–7 / 拒绝 8
+// ---------------------------------------------------------------------------
+
+test('68. 3C-12 v6 冻结拒绝 Ember Spring（目的地/路线/发现/会话/探险/历史/报告）；v7 接受合法 Ember 状态与邮件保留；v6 仍接受 rainbud', () => {
+  const v6 = makeV6State(T0)
+  assert.equal(T.isValidStateV6(v6), true)
+  assert.equal(T.isValidStateV7(v6), false)
+  const emberCases = [
+    ['unlockedDestinations 含 ember-spring', state => { state.world.unlockedDestinations.push('ember-spring') }],
+    ['lastDestinationId 为 ember-spring', state => { state.world.lastDestinationId = 'ember-spring' }],
+    ['purchasedUpgrades 含 ember-spring', state => { state.world.purchasedUpgrades.push('ember-spring') }],
+    ['discoveries 含 ember-spring-01', state => {
+      state.world.discoveries['ember-spring-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    }],
+    ['session.destinationId 为 ember-spring', state => { state.session.destinationId = 'ember-spring' }],
+    ['expedition.destinationId 为 ember-spring', state => { state.expedition.destinationId = 'ember-spring' }],
+    ['history[0].destinationId 为 ember-spring', state => { state.history[0].destinationId = 'ember-spring' }],
+    ['history[0].discoveries[0].id 为 ember-spring-01', state => {
+      state.history[0].discoveries[0] = {
+        ...state.history[0].discoveries[0], id: 'ember-spring-01', title: '白气先到', rarity: 'common',
+      }
+    }],
+    ['pendingReport.events[0].destinationId 为 ember-spring', state => {
+      state.pendingReport.events[0].destinationId = 'ember-spring'
+      state.pendingReport.events[0].destinationName = '暖泉坳'
+    }],
+    ['pendingReport.events[0].discoveries[0].id 为 ember-spring-01', state => {
+      state.pendingReport.events[0].discoveries[0] = {
+        ...state.pendingReport.events[0].discoveries[0],
+        id: 'ember-spring-01', title: '白气先到', text: '……', rarity: 'common', destinationId: 'ember-spring',
+      }
+    }],
+    ['history[0].discoveries[0].destinationId 为 ember-spring', state => {
+      state.history[0].discoveries[0] = {
+        ...state.history[0].discoveries[0], id: 'ember-spring-01', title: '白气先到', rarity: 'common',
+      }
+    }],
+  ]
+  for (const [label, mutate] of emberCases) rejectV6(label, v6, mutate)
+  for (const [label, mutate] of emberCases) {
+    const state = structuredClone(v6)
+    mutate(state)
+    assert.equal(T.isValidStateV7(state), false, `v7 也不接受残缺/无效的 Ember 状态：${label}`)
+  }
+
+  // v6 → v7 保留非空 mail、coins、地块、升级、发现、历史、报告、统计；不赠 Ember 内容。
+  const mailV6 = toV6(makeMailState(3, T0))
+  assert.equal(T.isValidStateV6(mailV6), true)
+  assert.equal(mailV6.mail.replies.length, 3)
+  const migratedMail = T.validateAndMigrateState(mailV6)
+  assert.equal(migratedMail.ok, true)
+  assert.equal(migratedMail.migratedFrom, 6)
+  assert.deepEqual(migratedMail.state.mail, mailV6.mail)
+  assert.deepEqual(migratedMail.state.world, mailV6.world)
+  assert.deepEqual(migratedMail.state.history, mailV6.history)
+  assert.deepEqual(migratedMail.state.pendingReport, mailV6.pendingReport)
+
+  // v6 仍接受 rainbud（3C-09 内容），v5 仍拒绝。
+  const rainV6 = makeV6State(T0)
+  rainV6.world.unlockedCrops.push('rainbud')
+  rainV6.world.purchasedUpgrades.push('rainbud')
+  rainV6.world.plots[2] = { cropId: 'rainbud', growthMs: 0, lastCropId: 'rainbud' }
+  assert.equal(T.isValidStateV6(rainV6), true)
+  assert.equal(T.isValidStateV5(rainV6), false)
+  assert.equal(T.validateAndMigrateState(rainV6).ok, true)
+
+  // v7 接受真实、完整的 Ember 状态（目的地/路线/发现/在途会话/历史/报告）。
+  const ember = engine.createInitialState(T0)
+  ember.world.coins = 600
+  ember.world.unlockedDestinations.push('ember-spring')
+  ember.world.purchasedUpgrades.push('ember-spring')
+  ember.world.discoveries['ember-spring-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(T.isValidStateV7(ember), true)
+  assert.equal(T.isValidStateV6(ember), false)
+  assert.deepEqual(engine.startFocus(ember, T0, { minutes: 25, destinationId: 'ember-spring' }), { ok: true, planted: 2 })
+  assert.equal(ember.session.destinationId, 'ember-spring')
+  assert.equal(ember.expedition.destinationId, 'ember-spring')
+  assert.equal(T.isValidStateV7(ember), true)
+  assert.equal(T.isValidStateV6(ember), false)
+  engine.settle(ember, T0 + 25 * MIN)
+  assert.equal(ember.history[0].destinationId, 'ember-spring')
+  assert.equal(ember.pendingReport.events[0].destinationId, 'ember-spring')
+  assert.ok(ember.history[0].discoveries.some(item => item.id.startsWith('ember-spring-')))
+  assert.equal(T.isValidStateV7(ember), true)
+  assert.equal(T.isValidStateV6(ember), false)
+  assert.equal(T.isValidState(ember), true)
+  assert.equal(T.validateAndMigrateState(ember).migratedFrom, 7)
+  // 未遇 wickholm-cape-08：Mail 仍未解锁，Ember 不推动 Mail。
+  assert.equal(engine.getMailView(ember, T0).unlocked, false)
+})
+
+test('69. 3C-12 导入 1–7 全部接受（v1–v6→v7，v7 identity）；v8/0/非数字拒绝；导出 envelope 的 state 为 v7', () => {
+  const fixtures = [
+    [1, makeV1State(T0)], [2, makeV2State(T0)], [3, makeV3State(T0)],
+    [4, makeV4State(T0)], [5, makeV5State(T0)], [6, makeV6State(T0)],
+  ]
+  for (const [version, state] of fixtures) {
+    const envelope = T.buildExportEnvelope(state, T0)
+    const result = T.validateImportEnvelope(envelope)
+    assert.equal(result.ok, true, `v${version} 导入应接受`)
+    assert.equal(result.migratedFrom, version)
+    assert.equal(result.state.schemaVersion, 7)
+    assert.notEqual(result.state, state)
+    assert.equal(T.isValidStateV7(result.state), true)
+  }
+  const current = engine.createInitialState(T0)
+  const envelope = T.buildExportEnvelope(current, T0)
+  assert.equal(envelope.format, 'focus-world-save')
+  assert.equal(envelope.formatVersion, 1)
+  assert.equal(envelope.appVersion, '0.3.1')
+  assert.equal(envelope.state.schemaVersion, 7)
+  const identity = T.validateImportEnvelope(envelope)
+  assert.equal(identity.ok, true)
+  assert.equal(identity.migratedFrom, 7)
+  assert.deepEqual(identity.state, current)
+  assert.notEqual(identity.state, current)
+
+  for (const version of [8, 9, 0, -1, 1.5, '7', '8', null, undefined]) {
+    const bad = { ...envelope, state: { ...structuredClone(current), schemaVersion: version } }
+    assert.deepEqual(T.validateImportEnvelope(bad), { ok: false, error: 'invalid-import' }, `v${String(version)} 应拒绝`)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// 70–71. 3C-12 Ember Spring 美术契约（G0 m1 延后项）与资产路由
+// ---------------------------------------------------------------------------
+
+test('70. 3C-12 Ember Spring 美术：场景 560×260 ≤56 KiB、8 邮片 240×160（常见≤12 / 稀有≤16，批≤128 KiB）、鲸鱼 160×96 ≤6.5 KiB、总≤191 KiB、哈希/静态安全/中文 aria', () => {
+  const BUDGETS = {
+    'region-ember-spring.svg': { width: 560, height: 260, maxBytes: 56 * 1024, sha256: 'abe0410d6371e1c0a4f1fe058545dd72d649258122e6c1a760b408d3ac81b497' },
+    'whale-ember.svg': { width: 160, height: 96, maxBytes: 6.5 * 1024, sha256: 'df7c80f1ea65f2f29ada9881fef6aad0fdfc9581a2ac45b3b31a36c36b652d23' },
+    'discovery-ember-01.svg': { width: 240, height: 160, maxBytes: 12 * 1024, sha256: '0a600061cffae42423820c2fdff463d0fcfd660a2bafae99f4243be0b40e5e94' },
+    'discovery-ember-02.svg': { width: 240, height: 160, maxBytes: 12 * 1024, sha256: 'd0a7d9fba4e5dea90c0653b1f0f600c12475988064d3033ab2b0739fe40d716d' },
+    'discovery-ember-03.svg': { width: 240, height: 160, maxBytes: 12 * 1024, sha256: '2cb8aa74acb4689cf37ffeb6c2f52c8f5999e401c5ffeb0c90c09aa7cb45095b' },
+    'discovery-ember-04.svg': { width: 240, height: 160, maxBytes: 12 * 1024, sha256: '9659bff4493bf89e30845f5e461a6dbebd29e45a1eb548978a5ed216a64a73c2' },
+    'discovery-ember-05.svg': { width: 240, height: 160, maxBytes: 12 * 1024, sha256: 'ccb80382ced0c4322705ef20475451f2229e9415beb43747be50429e3b704d5d' },
+    'discovery-ember-06.svg': { width: 240, height: 160, maxBytes: 12 * 1024, sha256: 'f914738c1f480c6438e70eb88b4e405fb4ede26d7bd129afac912d45895218e8' },
+    'discovery-ember-07.svg': { width: 240, height: 160, maxBytes: 16 * 1024, sha256: 'c32f79a5c69418f6798c170632c597d45d8e28c9654ba2db042f3b89d2ea6bc8' },
+    'discovery-ember-08.svg': { width: 240, height: 160, maxBytes: 16 * 1024, sha256: 'ae3b03fdb68b686f635166f20b1b93252bcd274a21054829de448a10d9b75667' },
+  }
+  assert.equal(Object.keys(BUDGETS).length, 10)
+  assert.deepEqual(
+    Object.keys(BUDGETS).sort(),
+    ['region-ember-spring.svg', 'whale-ember.svg', ...Array.from({ length: 8 }, (_, i) => `discovery-ember-0${i + 1}.svg`)].sort(),
+  )
+  // All 10 files are actually referenced by data / the region map (no unused art, no data gaps).
+  const referenced = new Set([DESTINATIONS['ember-spring'].art, 'whale-ember.svg'])
+  for (const item of DISCOVERIES.filter(item => item.destinationId === 'ember-spring')) referenced.add(item.art)
+  assert.deepEqual([...referenced].sort(), Object.keys(BUDGETS).sort())
+
+  let total = 0
+  let cardTotal = 0
+  const commonFills = new Set()
+  const rareFills = new Set()
+  for (const [name, spec] of Object.entries(BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空文件`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    assert.equal(sha256Hex(bytes), spec.sha256, `${name} 的 G2 冻结 SHA-256 应保持`)
+    total += bytes.length
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assert.equal(root.role, 'img', `${name} 根元素应带 role="img"`)
+    assert.match(root['aria-label'] || '', /[\u4e00-\u9fff]/, `${name} aria-label 应为中文可读`)
+    assertSafeFlatSvg(name, source)
+    assert.doesNotMatch(source, /<text\b|<tspan\b|<style\b|\bclass=/i, `${name} 不应烘焙文字/样式/class`)
+    if (name.startsWith('discovery-ember-')) {
+      cardTotal += bytes.length
+      const isRare = name === 'discovery-ember-07.svg' || name === 'discovery-ember-08.svg'
+      ;(isRare ? rareFills : commonFills).add(firstRectFill(source))
+    }
+  }
+  // 总预算：10 张合计 79,636 B ≤ 191 KiB；8 张邮片 48,838 B ≤ 128 KiB。
+  assert.equal(total, 79636)
+  assert.equal(cardTotal, 48838)
+  assert.ok(total <= 191 * 1024, `10 张合计 ${total} B 应 ≤191 KiB`)
+  assert.ok(cardTotal <= 128 * 1024, `8 张邮片合计 ${cardTotal} B 应 ≤128 KiB`)
+  // 6 张常见邮片共用蒸汽奶油纸 #F4E9D6，2 张稀有共用窑褐 #372B28（内容 §1.3/§4.2）。
+  assert.equal(commonFills.size, 1)
+  assert.equal(rareFills.size, 1)
+  assert.equal([...commonFills][0], '#f4e9d6')
+  assert.equal([...rareFills][0], '#372b28')
+  const sceneRoot = parseSvgRootAttributes(readAssetContract('region-ember-spring.svg').source)
+  assert.match(sceneRoot['aria-label'], /暖泉坳/)
+  const whaleRoot = parseSvgRootAttributes(readAssetContract('whale-ember.svg').source)
+  assert.match(whaleRoot['aria-label'], /云舟/)
+  // scene 与 whale 不含嵌入图片/脚本/文字等静态危险内容（assertSafeFlatSvg 已逐项检查）。
+  assert.doesNotMatch(readAssetContract('region-ember-spring.svg').source, /<image\b|href\s*=|whale-|discovery-ember-/i)
+
+  // 旧 3A 资产与文案未被动过（既有 3A 哈希/文案测试仍单独运行；此处直接复核关键字节和文案）。
+  assert.equal(
+    sha256Hex(readAssetContract('region-wickholm-cape.svg').bytes),
+    '14846f454be5510f07b98faf4e4214cc8ff7d0f2765d8153838a29e60d8c9322',
+    '旧 Wickholm 场景哈希不变',
+  )
+  assert.equal(
+    sha256Hex(readAssetContract('whale-hail.svg').bytes),
+    '6b5344ba93fb4c894f0394221c5b1efe0c4b1e5a1faf0133aa2c2bf2534b60cb',
+    '旧 whale-hail 哈希不变',
+  )
+  assert.equal(DESTINATIONS['wickholm-cape'].blurb, '海雾里的岬角：潮水在石阶上留痕，灯还亮着。')
+  assert.equal(DISCOVERIES.find(item => item.id === 'wickholm-cape-08').title, '守灯的人')
+})
+
+test('71. 3C-12 Ember Spring 资产路由：10 文件 200 / SVG MIME / no-store / 字节一致；别名、未登记与缺文件 404', async () => {
+  const NAMES = ['region-ember-spring.svg', 'whale-ember.svg', ...Array.from({ length: 8 }, (_, i) => `discovery-ember-0${i + 1}.svg`)]
+  await withProfile(async () => {
+    const host = createHost()
+    for (const name of NAMES) {
+      const { bytes, source } = readAssetContract(name)
+      assert.equal(T.assetContentType(name), 'image/svg+xml; charset=utf-8')
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+      assert.equal(Buffer.byteLength(res.text, 'utf8'), bytes.length)
+      assert.equal(sha256Hex(Buffer.from(res.text, 'utf8')), sha256Hex(bytes))
+    }
+    for (const name of [
+      'discovery-ember-09.svg', 'discovery-ember-00.svg', 'discovery-ember-1.svg',
+      'region-ember.svg', 'region-ember-spring-old.svg', 'whale-ember-2.svg',
+      'discovery-ember-01.svg.bak', 'discovery-ember-01.png', '..\\index.js',
+    ]) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记别名/缺文件应 404：${name}`)
     }
   })
 })

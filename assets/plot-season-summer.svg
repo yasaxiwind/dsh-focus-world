@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 96 72" role="img" aria-label="夏日田地的暖赭草簇与日光金点边饰">
+  <!-- 3C-07 夏 · 暖赭草缘与日光金点 -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M32 18Q29 13 25 8M32 18Q31 11 30 5M33 18Q35 13 38 8" stroke="#6E8B52" stroke-width="1.8"/>
+    <path d="M67 18Q69 13 71 9M67 18Q71 15 74 13" stroke="#7F9754" stroke-width="1.6"/>
+    <path d="M30 18Q27 15 24 12" stroke="#A39055" stroke-width="1.4"/>
+  </g>
+  <path fill="#E5C16B" d="M23.59 8.69a2.2 1.2 -50 1 0 2.83 -3.37a2.2 1.2 -50 1 0 -2.83 3.37ZM37.02 6.11a1.2 2 35 1 0 1.97 1.38a1.2 2 35 1 0 -1.97 -1.38ZM72.46 11.58a1.1 2 48 1 0 1.47 1.64a1.1 2 48 1 0 -1.47 -1.64Z"/>
+  <path fill="#D2A750" d="M28.7 4.4a1.3 2.3 0 1 0 2.6 0a1.3 2.3 0 1 0 -2.6 0ZM69.24 8.54a1.3 2.2 -15 1 0 2.51 -0.67a1.3 2.2 -15 1 0 -2.51 0.67ZM47.2 40h2v1h-2Z"/>
+  <path fill="#D2A550" d="M74 2h-5v2h-2v2h-2v3h-1v3h2V9h1V7h2V5h5Z"/>
+  <path fill="#EBC572" d="M73 3h-4v1h-2v2h-1v1h2V5h5Z"/>
+  <path fill="#F2D47C" d="M24 1l.8 2.2L27 4l-2.2.8L24 7l-.8-2.2L21 4l2.2-.8ZM54 36.6l1 1.8-1 1.8-1-1.8Z"/>
+  <path fill="#B7863C" d="M27 15.5h3.5v1H27ZM43.5 39h2.4v1.2h-2.4Z"/>
+  <path fill="#6E8B52" d="M34 41v-3h1v-2h1v2h1v-1h1v4z"/>
+  <path fill="#A8B970" d="M35 39h1.2v2H35z"/>
+  <path fill="#7F9754" d="M57 41v-2h1v-2h1v2h1v-1h1v3z"/>
+  <path fill="#C99A48" d="M50 38.4h1.6v1.6H50Z"/>
+</svg>

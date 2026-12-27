@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：贴近水面的小暗池里，一串奶白与赭色的气泡向上升，在水面碎成一圈圈扁圆的水纹；云舟伏在左侧池沿，下巴放低，睁着眼睛静静听着，水线之下透着一道很淡的暖缝。" stroke-linejoin="round" stroke-linecap="round">
+<!-- 专注小世界 · 3C-11 暖泉坳发现插画（普通）：「地底的雨声」 -->
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F4E9D6"/>
+<rect x="16" y="14" width="44" height="7" rx="3.5" fill="#FBF3E3"/>
+<ellipse cx="55" cy="99" rx="42" ry="40" fill="#FBF3E3"/>
+<rect x="16" y="143" width="38" height="5.5" rx="2.75" fill="#EADCC4"/>
+<path d="M56 96C58 79 82 66 118 61C157 56 198 64 221 80C229 86 229 100 225 114C218 132 198 143 172 144L82 144C64 143 51 129 53 112Z" fill="#4C5A56" stroke="#4A3F35" stroke-width="3"/>
+<path d="M64 100C71 85 96 75 126 72C161 68 194 77 213 91C221 97 221 112 215 125C206 137 190 141 172 141L87 141C70 139 61 126 62 113Z" fill="#3E4A47"/>
+<path d="M66 122C83 130 112 134 145 133C176 132 201 123 216 112C220 118 218 127 213 132C201 140 187 141 172 141L87 141C76 140 67 134 64 126Z" fill="#2F2724"/>
+<path d="M88 111Q101 107 113 111M179 109Q191 105 202 109" fill="none" stroke="#4C5A56" stroke-width="2.2"/>
+<path d="M155 120Q166 117 177 120" fill="none" stroke="#5E6B66" stroke-width="1.8"/>
+<path d="M96 129L109 126L120 129L132 125L145 128L158 125L171 127L184 124" fill="none" stroke="#A9713B" stroke-width="2.2"/>
+<path d="M109 126L120 129L132 125" fill="none" stroke="#E4B75C" stroke-width="1"/>
+<circle cx="170" cy="129" r="1.2" fill="#C9963F"/><circle cx="112" cy="131" r="1" fill="#E4B75C"/>
+<path d="M69 99C79 82 106 72 138 70C170 68 199 78 214 92" fill="none" stroke="#BFD0CC" stroke-width="4"/>
+<path d="M69 99C79 82 106 72 138 70C170 68 199 78 214 92" fill="none" stroke="#DDE6E2" stroke-width="2.6"/>
+<circle cx="145" cy="125" r="3.1" fill="#FFF8EA"/><circle cx="149" cy="118" r="2.2" fill="#E4B75C"/><circle cx="144" cy="110" r="3.5" fill="#FFF8EA"/>
+<circle cx="148" cy="102" r="2.3" fill="#E4B75C"/><circle cx="145" cy="95" r="2.8" fill="#FFF8EA"/><circle cx="148" cy="88" r="1.9" fill="#E4B75C"/>
+<circle cx="144" cy="109" r="1" fill="#E4B75C"/><circle cx="145" cy="94" r=".9" fill="#E4B75C"/><circle cx="148" cy="87" r=".6" fill="#FFF8EA"/>
+<ellipse cx="148" cy="80" rx="29" ry="8.8" fill="none" stroke="#FFF8EA" stroke-width="2.8"/>
+<ellipse cx="148" cy="80" rx="19.5" ry="5.7" fill="none" stroke="#E4B75C" stroke-width="2.3"/>
+<ellipse cx="148" cy="80" rx="10" ry="3" fill="none" stroke="#EADCC4" stroke-width="1.8"/>
+<g transform="translate(3 3)">
+<path d="M10 88C12 76 22 66 36 67C43 60 56 62 63 70C73 73 80 81 82 91C85 100 79 109 68 111C57 117 38 116 27 114C16 112 9 104 10 96Z" fill="#FBF3E3"/>
+<path d="M10 88C12 76 22 66 36 67C43 60 56 62 63 70C73 73 80 81 82 91C79 87 73 86 68 90C62 85 55 85 49 90C43 85 35 86 29 91C23 87 16 87 10 88Z" fill="#5E6B66"/>
+<path d="M10 88C12 76 22 66 36 67C43 60 56 62 63 70C73 73 80 81 82 91C85 100 79 109 68 111C57 117 38 116 27 114C16 112 9 104 10 96Z" fill="none" stroke="#4A3F35" stroke-width="2.8"/>
+<path d="M18 83Q24 74 34 73M42 69Q48 68 53 71" fill="none" stroke="#7C8A82" stroke-width="2"/>
+<path d="M44 80.4L45.57 84.43L49.6 86L45.57 87.57L44 91.6L42.43 87.57L38.4 86L42.43 84.43Z" fill="#E4B75C"/><circle cx="44" cy="86" r="1.25" fill="#FFF8EA"/><circle cx="36" cy="84" r=".9" fill="#E4B75C"/><circle cx="52" cy="89" r=".9" fill="#E4B75C"/>
+<path d="M63 77C69 72 77 75 80 82C84 90 82 100 75 107C69 112 61 111 58 106C55 100 56 90 59 84C60 81 61 79 63 77Z" fill="#FBF3E3"/>
+<circle cx="69.5" cy="86.5" r="2.5" fill="#2F2724"/><circle cx="68.8" cy="85.7" r=".8" fill="#FFF8EA"/>
+<path d="M65.8 82.6Q69.2 81.2 73 83" fill="none" stroke="#2F2724" stroke-width="1.5"/>
+<ellipse cx="76.2" cy="95" rx="2.8" ry="1.7" fill="#D08B68"/>
+<path d="M65.5 101.5Q70.2 104.6 75.5 101.8" fill="none" stroke="#2F2724" stroke-width="1.8"/>
+</g>
+<circle cx="217" cy="17" r="1.5" fill="#D08B68"/><circle cx="221.5" cy="17" r="1.1" fill="#C9963F"/>
+<circle cx="21" cy="145" r="1.4" fill="#D08B68"/><circle cx="25" cy="145" r="1" fill="#C9963F"/>
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+</svg>

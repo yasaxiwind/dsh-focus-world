@@ -52,6 +52,8 @@ Keep these in sync:
 - the first entry in `CHANGELOG.md`
 - `README.md` and `README.zh.md` → release tag link, tarball name, and
   `engines.dsh` text
+- `locale/en.json` and `locale/zh.json` → feature descriptions (the market index
+  copies them)
 - `docs/DETAIL.md`, `docs/DETAIL.zh.md`, `UPGRADING.md`, `RELEASE.md`, and
   `VERIFICATION.md` → compatibility range text
 - `market/index.json` → `plugins[0].versions[0].version`, `engines.dsh`, and
@@ -69,11 +71,13 @@ index:
 npm run market:build
 ```
 
-The current declared DSH range is `^0.3.0-rc.2`, verified with `0.3.0-rc.4`.
-Update the package, READMEs, market index, and verification together if the
-range changes. 0.3.0 keeps save schema version 5; release notes and the
-changelog must say that 0.2.4 (schema 3) and schema 4 builds cannot read
-schema 5 saves.
+The current declared DSH range is `^0.4.0-rc.1`, verified with `0.4.0-rc.1`
+(0.3.0 declared `^0.3.0-rc.2`, verified with `0.3.0-rc.4`). Update the package,
+READMEs, locale files, market index, and verification together if the range
+changes. 0.3.1 uses save schema version 7; release notes and the changelog must
+say that 0.3.0 and earlier (schema 5 or older) and the unreleased schema-6
+3C-09 development build cannot read schema 7 saves. Schema versions 1–6
+migrate to version 7; imports accept 1–7 and reject 8 or later.
 
 ## 4. Publish to npm — **publish**
 
@@ -120,11 +124,16 @@ dsh --profile <clean-profile> --no-open
 Run the core smoke test: open the panel, start and end a focus session, check the
 journal and statistics tabs, toggle an ambient track, verify the Settings version,
 and confirm `focus_world_status` is registered and returns state only. Remove the
-test profile afterwards. For 0.3.0, also check the seasonal scene layers and
-weather with “Scene atmosphere” on and off, postcards for all 32 discoveries,
-and Axi's portrait/keepsake band on Mail. The Wickholm Cape region page and the
-conditional Mail tab (including that it is absent before “The Keeper of the
-Lamp” is found) remain regression checks. The upgrade checklist in
+test profile afterwards. For 0.3.1, also check the seven crops including Rainbud
+Shoot (15-minute specialist, 100 coins after Star-Blue Flower, longer focus
+sessions harvest once), the five-destination journal with 40 postcards and five
+groups, Ember Spring (28 unique discoveries + 440 coins + the Wickholm Cape
+route, no rare gate; region page with no keeper row; arrival whale only there),
+the plot-season decals with “Scene atmosphere” on and off, and the three
+seasonal whale idle poses. The Wickholm Cape region page, the conditional Mail
+tab (including that it is absent before “The Keeper of the Lamp” is found, and
+that Ember Spring does not unlock it), the seasonal scene layers, and Axi's
+portrait/keepsake band remain regression checks. The upgrade checklist in
 `UPGRADING.md` lists the full set of checks when validating a new DSH version.
 
 ## 6. Tag, CI, and GitHub Release — **publish**
@@ -149,9 +158,10 @@ tarball with `npm pack dsh-focus-world@<version> --pack-destination release-asse
 verify its SHA-512 against `npm view dsh-focus-world@<version> dist.integrity`
 (and SHA-1 against `dist.shasum`), and create the Release with that downloaded
 tarball, not a local pack. Release notes should cover the changes, install
-command, npm package link, and DSH compatibility; for 0.3.0, also note that save
-schema remains version 5 with no new fields or migrations, and that 0.2.4 or
-schema 4 cannot read schema 5 saves.
+command, npm package link, and DSH compatibility; for 0.3.1, also note that
+saves use schema version 7, that schema versions 1–6 migrate on load and import
+without granting new content, and that 0.3.0 and earlier (schema 5 or older)
+and the unreleased schema-6 3C-09 development build cannot read schema 7 saves.
 
 ## 7. Mirrors
 

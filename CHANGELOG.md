@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.3.1 — 2026-12-27
+
+Early test build update — the post-0.3.0 **3C-07 through 3C-12** work: seasonal plot decals, three seasonal idle poses for Yunzhou, the seventh crop Rainbud Shoot, and the fifth destination Ember Spring. Together with 0.3.0's 3C-01–3C-06, stages 3C-01–3C-12 are complete. No new setting, currency, plot, or companion is added.
+
+### Plot seasons (3C-07)
+
+- Unlocked plots — empty or planted — now draw one of four original 96×72 seasonal decals over the plot base and beneath the crop: spring (moss-green twigs with cream and mint petals), summer (warm ochre tufts with golden points), autumn (amber leaves and a wheat-gold sheaf), and winter (blue-white snow caps, frost bands, and snow dots). Total 5,311 bytes against a 6,144-byte budget.
+- Only the season already used by the scene selects the decal. Locked plots and meadow notice boards have none. With “Scene atmosphere” off no decal is drawn at all.
+- The decals add no animation, locale key, setting, or save field; crop art, field prices, unlock rules, and replanting are unchanged.
+
+### Seasonal whale idle poses (3C-08)
+
+- `whale-rain.svg` (holds a broad leaf over the star lantern in rain, 6,142 bytes), `whale-snow.svg` (snow cap with light snow on its shoulders, 6,044 bytes), and `whale-hush.svg` (clear night, folded wings, half-closed eyes, lantern lowered, 5,650 bytes); all 160×96, 17,836 bytes in total.
+- These poses are idle-only and require Scene atmosphere to be on: rain → rain pose (highest precedence), winter snow → snow pose, clear night → hush pose, everything else → standard idle. A running, paused, or Flowtime session still uses the away pose and a break still uses the back pose. `whale-hail.svg` remains the Wickholm Cape arrival pose.
+- The whale asset map grows from five to eight keys. Three new alternative texts describe the seasonal poses; existing whale text is unchanged. No new animation, sound, live region, or saved state is added.
+
+### Rainbud Shoot (3C-09)
+
+- New seventh crop **Rainbud Shoot** (`rainbud`): standard and non-rare, 15 growth minutes, seed 10 coins → harvest 34 coins (24 net). Its “Rainbud Shoot Seeds” upgrade costs 100 coins, requires Star-Blue Flower, and has no discovery gate. The field order by growth time is `sprout, rainbud, radish, gold, berry, star, glowgrass`; in “Growing up” the Rainbud Shoot Seeds row follows Glowgrass.
+- It is a **15-minute specialist**: the in-game upgrade description states that longer focus sessions harvest it only once, so a 50-minute round yields one harvest rather than three. After manual planting it acts as a normal standard seed for automatic replanting and is unaffected by “Auto-seed rare seeds too”; it has no rare fallback.
+- Three original 48×48 stage SVGs — `crop-rainbud-seed.svg` (2,166 bytes), `crop-rainbud-young.svg` (2,924 bytes), and `crop-rainbud-ripe.svg` (3,390 bytes) — total 8,480 bytes. The original six crops keep their art, values, and order. No new setting or dictionary key is added.
+
+### Ember Spring (3C-10–3C-12)
+
+- New fifth destination **Ember Spring** (`ember-spring`): a sheltered stone hollow with round stone pools, pale steam, frost at the pool rims, warm stone seams, and an old wooden ladle. The **Ember Spring Route** costs 440 coins and needs 28 unique discoveries plus the Wickholm Cape route; there is **no rare discovery gate**. The destination's rare-discovery chance is 0.56.
+- Eight new discoveries, all from Yunzhou's side of the journey with no companion id — six common (“The Steam Arrives First”, “The Pool That Never Freezes”, “Warmth in the Seams”, “The Old Ladle”, “Written in Steam”, “Rain Underground”) and two rare (“The Warm-Place Flower” and “Warm Wings”). Each has an original 240×160 postcard; all 40 discoveries now have their own art.
+- Buying the route opens a region page once and the journal's new fifth Ember Spring group can reopen it. The page shows the 560×260 stone-hollow scene `region-ember-spring.svg`, Yunzhou in the arrival pose `whale-ember.svg` (used only on this page, with its own alt text, removed rather than falling back to the hail pose if it fails to load), the unlock story “Where the Frost Stops”, and — only after all eight discoveries are found — a completion page signed “— Yunzhou”. There is no keeper row and no substitute row.
+- Ember Spring is reachable before “The Keeper of the Lamp” is found and does not involve Axi, Mail, a second companion, a new setting, currency, plot, or decoration. The Mail tab still unlocks only through “The Keeper of the Lamp”. Old Wickholm Cape content, the original 24 entries, Mail, and the 3C-01–3C-06 additions are preserved.
+- Seven new dictionary keys bring the dictionary to 414. The ten new art files total 79,636 bytes. Counts now: five destinations, 40 discoveries, 25 upgrades (12 plot / 5 crop / 4 route / 4 decoration), nine “Growing up” rows (five seeds and four routes), seven crops, 16 plots, four decorations, 13 settings, and 16,800 coins for every upgrade.
+
+### Saves and compatibility
+
+- **Saves and exports now use schema version 7.** Version 7 adds the Ember Spring destination, route, and eight discovery ids; version 6 added Rainbud Shoot; version 5 (0.2.5 and 0.3.0) added the top-level `mail` object. The save shape stays the same, and no new setting, plot, or currency is added in 0.3.1.
+- Schema versions 1–6 migrate automatically to version 7. Coins, plots, upgrades, crops, growth, discoveries, statistics, and sessions, history, and reports are preserved, as is mail once a save has it (a schema-4 Wickholm Cape preview receives an empty mailbox at version 5). Version 5 to 6 and version 6 to 7 only advance the version number: migration never grants Rainbud Shoot, the Ember Spring route or discoveries, replies, or any other new content.
+- Loading an older save writes a versioned safety copy named for its original schema (`state.v1-<timestamp>.json` through `state.v6-<timestamp>.json`); normal saves keep their `.bak` backup. Imports accept schema versions 1–7 and reject version 8 or later.
+- Schema 7 saves cannot be read by 0.3.0 or earlier (schema 5 or older) or by the unreleased schema-6 3C-09 development build. Export a save before returning to an older build.
+- DSH compatibility is now `^0.4.0-rc.1`, verified with `0.4.0-rc.1` (0.3.0 declared `^0.3.0-rc.2`, verified with `0.3.0-rc.4`). Node.js 20 or newer is required. The package remains dependency-free and local-only, with no telemetry, external network requests, or model calls.
+- The automated suite covers **177 tests** (67 engine, 51 host, 59 client helper); the full suite was run three times and the host suite five times. Browser QA passed with no open 3C-07, 3C-08, 3C-09, or 3C-12 product defects; independent content, art, and code reviews passed with at most minor findings and no blocker or major finding. The 3C-07/08 code review's initial revision request concerned missing Panel SSR tests and documentation only; the tests were added and the re-review passed.
+
 ## 0.3.0 — 2026-12-26
 
 Early test build update — **3C “The Lantern Almanac” / 岁时灯册**. The island gains hand-drawn seasonal scene layers and weather, all 32 discoveries now have their own postcards, and Axi gets a small adult portrait and a keepsake band. No new destination, crop, setting, reward, or save field is added.

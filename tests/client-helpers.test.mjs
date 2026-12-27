@@ -13,9 +13,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { DISCOVERIES } from '../lib/discoveries.js'
-import { COMPANIONS, DESTINATIONS, DESTINATION_ORDER, UPGRADES } from '../lib/rules.js'
+import { COMPANIONS, CROPS, CROP_ORDER, DESTINATIONS, DESTINATION_ORDER, UPGRADES, UPGRADE_ORDER } from '../lib/rules.js'
 import { EN_CONTENT } from '../lib/content-en.js'
 import { MAIL_KEEPSAKE, MAIL_LETTERS } from '../lib/letters.js'
+import { createInitialState, getClientSnapshot, startFocus } from '../lib/engine.js'
 
 function loadClientTesting({ record = false, react = null } = {}) {
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
@@ -26,6 +27,10 @@ function loadClientTesting({ record = false, react = null } = {}) {
     get: (target, prop) => {
       if (prop in target) return target[prop]
       if (record && prop === 'createElement') return createElement
+      // Pure direct-call render checks may now meet a single local error-state
+      // hook (RegionPageModal's arrival whale). Return the initial value; the
+      // stateful path is exercised separately through HOOK_RUNTIME below.
+      if (record && prop === 'useState') return initial => [typeof initial === 'function' ? initial() : initial, noop]
       return noop
     },
   })
@@ -42,6 +47,8 @@ function loadClientTesting({ record = false, react = null } = {}) {
     Blob,
     Intl,
     performance: { now: () => Date.now() },
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
     Audio: function Audio() {},
     Notification: undefined,
     localStorage: { getItem() { return null }, setItem() {} },
@@ -86,6 +93,16 @@ const REGION_3A_KEYS = [
   'journalCompleteWickholmCapeEyebrow',
 ]
 
+const EMBER_REGION_KEYS = [
+  'regionUnlockEmberSpringTitle',
+  'regionUnlockEmberSpring',
+  'regionSceneAltEmberSpring',
+  'whaleAltEmber',
+  'journalCompleteEmberSpringEyebrow',
+  'journalCompleteEmberSpring',
+  'journalCompleteEmberSpringSign',
+]
+
 const MAIL_UI_KEYS = [
   'tabMail',
   'mailTitle',
@@ -128,8 +145,8 @@ test('client 字典：中英键一一对应、无中文泄漏、占位符一致'
   const zhKeys = Object.keys(T.zh).sort()
   const enKeys = Object.keys(T.en).sort()
   assert.deepEqual(enKeys, zhKeys)
-  assert.equal(zhKeys.length, 404)
-  for (const key of ['whaleAlt', 'fieldsHintPaused', ...REGION_3A_KEYS, ...MAIL_UI_KEYS, ...Object.values(MAIL_ERROR_KEYS)]) {
+  assert.equal(zhKeys.length, 414)
+  for (const key of ['whaleAlt', 'whaleAltRain', 'whaleAltSnow', 'whaleAltHush', 'fieldsHintPaused', ...REGION_3A_KEYS, ...EMBER_REGION_KEYS, ...MAIL_UI_KEYS, ...Object.values(MAIL_ERROR_KEYS)]) {
     assert.equal(typeof T.zh[key], 'string', `应新增中文 key：${key}`)
     assert.equal(typeof T.en[key], 'string', `应新增英文 key：${key}`)
   }
@@ -455,7 +472,7 @@ test('capsuleWorldText：空地/生长/成熟、专注/休息与锁定地块', (
   assert.equal(T.capsuleWorldText(noRules, content, now + crops.gold.growMs * 4, zh), '金穗已经熟了 · 小苔在田边')
 })
 
-test('2B/3A 鲸鱼姿态与场景资产：WHALE_ASSETS（含 hail）、whalePoseForSession、whaleSceneAsset', () => {
+test('2B/3A/3C-08 鲸鱼姿态与场景资产：WHALE_ASSETS（含 hail 与季节姿态）、whalePoseForSession、whaleSceneAsset', () => {
   // 三个纯函数/常量都必须通过 __testing 暴露，防止场景/胶囊/把手引用不一致。
   assert.equal(typeof T.WHALE_ASSETS, 'object')
   assert.equal(typeof T.whalePoseForSession, 'function')
@@ -468,16 +485,22 @@ test('2B/3A 鲸鱼姿态与场景资产：WHALE_ASSETS（含 hail）、whalePose
     back: 'whale-back.svg',
     icon: 'whale-icon.svg',
     hail: 'whale-hail.svg',
+    rain: 'whale-rain.svg',
+    snow: 'whale-snow.svg',
+    hush: 'whale-hush.svg',
   })
   assert.equal(Object.isFrozen(T.WHALE_ASSETS), true, 'WHALE_ASSETS 应冻结')
-  assert.equal(Object.keys(T.WHALE_ASSETS).length, 5)
-  assert.equal(new Set(Object.values(T.WHALE_ASSETS)).size, 5, '五个鲸鱼资产文件名应互不相同')
+  assert.equal(Object.keys(T.WHALE_ASSETS).length, 8)
+  assert.equal(new Set(Object.values(T.WHALE_ASSETS)).size, 8, '八个鲸鱼资产文件名应互不相同')
   for (const [role, name] of Object.entries(T.WHALE_ASSETS)) {
     assert.equal(ASSET_NAME.test(name), true, `资产名应为 Host 允许的形状（${role}）：${name}`)
     assert.match(name, /^whale-[a-z]+\.svg$/, `鲸鱼资产应为 whale-*.svg：${name}`)
   }
   assert.equal(T.WHALE_ASSETS.icon, 'whale-icon.svg')
   assert.equal(T.WHALE_ASSETS.hail, 'whale-hail.svg')
+  assert.equal(T.WHALE_ASSETS.rain, 'whale-rain.svg')
+  assert.equal(T.WHALE_ASSETS.snow, 'whale-snow.svg')
+  assert.equal(T.WHALE_ASSETS.hush, 'whale-hush.svg')
 
   // null/undefined/idle/focus（含暂停与 Flowtime）/break/未知 kind → idle/away/back。
   const cases = [
@@ -645,7 +668,7 @@ test('capsuleDockSide：贴边阈值、紧凑默认舍入与非法值', () => {
   }
 })
 
-test('reportBubbleCopy / journalCompletionKey：气泡兜底与四地区完成页', () => {
+test('reportBubbleCopy / journalCompletionKey：气泡兜底与五地区完成页', () => {
   const zh = translateWith(T.zh)
   const completed = T.reportBubbleCopy({ events: [{ type: 'focus', status: 'completed' }] }, zh)
   assert.equal(completed.title, '专注完成')
@@ -662,8 +685,9 @@ test('reportBubbleCopy / journalCompletionKey：气泡兜底与四地区完成�
   assert.equal(T.journalCompletionKey('windbell-valley'), 'journalCompleteWindbellValley')
   assert.equal(T.journalCompletionKey('firefly-marsh'), 'journalCompleteFireflyMarsh')
   assert.equal(T.journalCompletionKey('wickholm-cape'), 'journalCompleteWickholmCape')
+  assert.equal(T.journalCompletionKey('ember-spring'), 'journalCompleteEmberSpring')
   assert.equal(T.journalCompletionKey('unknown'), null)
-  for (const key of ['journalCompleteNearForest', 'journalCompleteWindbellValley', 'journalCompleteFireflyMarsh', 'journalCompleteWickholmCape']) {
+  for (const key of ['journalCompleteNearForest', 'journalCompleteWindbellValley', 'journalCompleteFireflyMarsh', 'journalCompleteWickholmCape', 'journalCompleteEmberSpring']) {
     assert.equal(typeof T.zh[key], 'string')
     assert.equal(typeof T.en[key], 'string')
     assert.doesNotMatch(T.zh[key], /[0-9%]|完成率|收集率/)
@@ -676,6 +700,9 @@ test('reportBubbleCopy / journalCompletionKey：气泡兜底与四地区完成�
   }
   assert.equal(T.journalCompletionEyebrowKey('wickholm-cape'), 'journalCompleteWickholmCapeEyebrow')
   assert.equal(T.journalCompletionSignKey('wickholm-cape'), 'journalCompleteWickholmCapeSign')
+  // 3C-12：暖泉坳也是专属眉题 + 右对齐签名；旧三区仍是共享眉题、无签名。
+  assert.equal(T.journalCompletionEyebrowKey('ember-spring'), 'journalCompleteEmberSpringEyebrow')
+  assert.equal(T.journalCompletionSignKey('ember-spring'), 'journalCompleteEmberSpringSign')
   assert.equal(T.journalCompletionEyebrowKey('unknown'), 'journalCompleteEyebrow')
   assert.equal(T.journalCompletionSignKey('unknown'), null)
   // The Host appends events to the same pendingReport id and updates its
@@ -783,6 +810,20 @@ test('3A 区域辅助：art 资产名校验、区域页可用性、守灯人状�
     assert.equal(T.validArtName(bad), null, `非法 art 名应被拒绝：${JSON.stringify(bad)}`)
   }
   assert.equal(T.regionPageAvailable({ id: 'wickholm-cape', art: 'region-wickholm-cape.svg' }), true)
+  assert.equal(T.regionPageAvailable({ id: 'ember-spring', art: 'region-ember-spring.svg' }), true)
+  assert.equal(T.regionPageAvailable(DESTINATIONS['wickholm-cape']), true)
+  assert.equal(T.regionPageAvailable(DESTINATIONS['ember-spring']), true)
+  assert.equal(T.regionPageAvailable({ id: 'wickholm-cape' }), false, '缺 art 不渲染区域页')
+  assert.equal(T.regionPageAvailable({ id: 'ember-spring' }), false)
+  assert.equal(T.regionPageAvailable({ id: 'unknown', art: 'region-unknown.svg' }), false, '合法 art 但无 REGION_KEYS 条目 → fail closed')
+  assert.equal(T.regionPageAvailable({ art: 'region-wickholm-cape.svg' }), false, '没有 id/REGION_KEYS 条目 → fail closed')
+  for (const id of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    assert.equal(T.regionPageAvailable({ id, art: 'region-x.svg' }), false, `原型属性名不得被当作 REGION_KEYS 条目：${id}`)
+    assert.equal(T.regionKeeperKey({ world: { discoveries: {} } }, id), null)
+    assert.equal(T.regionArrivalWhale(id), null)
+    assert.equal(T.journalCompletionKey(id), null)
+    assert.equal(T.journalCompletionSignKey(id), null)
+  }
   assert.equal(T.regionPageAvailable({ id: 'near-forest' }), false)
   assert.equal(T.regionPageAvailable({ id: 'x', art: '../x.svg' }), false)
   assert.equal(T.regionPageAvailable({ art: '' }), false)
@@ -793,11 +834,14 @@ test('3A 区域辅助：art 资产名校验、区域页可用性、守灯人状�
   const content = {
     destinations: {
       'wickholm-cape': { id: 'wickholm-cape', art: 'region-wickholm-cape.svg' },
+      'ember-spring': { id: 'ember-spring', art: 'region-ember-spring.svg' },
       'firefly-marsh': { id: 'firefly-marsh' },
       'near-forest': { id: 'near-forest' },
     },
   }
   assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'wickholm-cape' }, content), 'wickholm-cape')
+  assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'ember-spring' }, content), 'ember-spring')
+  assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'ember-spring' }, { destinations: { 'ember-spring': { art: 'region-ember-spring.svg' } } }), null)
   assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'firefly-marsh' }, content), null)
   assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'near-forest' }, content), null)
   assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'missing' }, content), null)
@@ -809,8 +853,14 @@ test('3A 区域辅助：art 资产名校验、区域页可用性、守灯人状�
   assert.equal(T.regionUpgradeTarget({ kind: 'destination', destinationId: 'wickholm-cape' }, { destinations: { 'wickholm-cape': { art: '../x.svg' } } }), null)
 
   // 区域页模态槽位：面板打开、目标已解锁且有 art，且高优先级模态未占用时可见。
-  const visibleContent = { destinations: { 'wickholm-cape': { art: 'region-wickholm-cape.svg' }, 'near-forest': {} } }
-  const unlockedState = { world: { unlockedDestinations: ['near-forest', 'wickholm-cape'] } }
+  const visibleContent = {
+    destinations: {
+      'wickholm-cape': { id: 'wickholm-cape', art: 'region-wickholm-cape.svg' },
+      'ember-spring': { id: 'ember-spring', art: 'region-ember-spring.svg' },
+      'near-forest': { id: 'near-forest' },
+    },
+  }
+  const unlockedState = { world: { unlockedDestinations: ['near-forest', 'wickholm-cape', 'ember-spring'] } }
   const visibleBase = {
     regionTarget: 'wickholm-cape',
     content: visibleContent,
@@ -838,15 +888,33 @@ test('3A 区域辅助：art 资产名校验、区域页可用性、守灯人状�
   // 高优先级模态关闭后，仍指向已解锁区域的 target 重新可见。
   assert.equal(T.regionPageVisible({ ...visibleBase, reportVisible: true, onboardingVisible: true }), false)
   assert.equal(T.regionPageVisible(visibleBase), true)
+  // 3C-12：暖泉坳同样在已解锁 + 面板打开时可见；未解锁或只有 art 的未知 id 不可见。
+  const emberVisibleBase = { ...visibleBase, regionTarget: 'ember-spring' }
+  assert.equal(T.regionPageVisible(emberVisibleBase), true)
+  assert.equal(T.regionPageVisible({ ...emberVisibleBase, state: { world: { unlockedDestinations: ['wickholm-cape'] } } }), false)
+  assert.equal(T.regionPageVisible({ ...emberVisibleBase, state: { world: { unlockedDestinations: ['ember-spring'] } } }), true)
+  assert.equal(T.regionPageVisible({
+    ...visibleBase,
+    regionTarget: 'unknown',
+    content: { destinations: { unknown: { id: 'unknown', art: 'region-unknown.svg' } } },
+    state: { world: { unlockedDestinations: ['unknown'] } },
+  }), false, '只有 art 的未知 id 不得打开区域页（fail closed）')
 
-  assert.equal(T.regionKeeperKey({ world: { discoveries: {} } }), 'regionKeeperNotMet')
-  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-08': { count: 1 } } } }), 'regionKeeperMet')
-  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-07': { count: 1 } } } }), 'regionKeeperNotMet')
-  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'firefly-marsh-08': { count: 1 } } } }), 'regionKeeperNotMet')
-  assert.equal(T.regionKeeperKey({ world: {} }), 'regionKeeperNotMet')
-  assert.equal(T.regionKeeperKey({}), 'regionKeeperNotMet')
-  assert.equal(T.regionKeeperKey(null), 'regionKeeperNotMet')
-  assert.equal(T.regionKeeperKey(undefined), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey({ world: { discoveries: {} } }, 'wickholm-cape'), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-08': { count: 1 } } } }, 'wickholm-cape'), 'regionKeeperMet')
+  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-07': { count: 1 } } } }, 'wickholm-cape'), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'firefly-marsh-08': { count: 1 } } } }, 'wickholm-cape'), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey({ world: {} }, 'wickholm-cape'), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey({}, 'wickholm-cape'), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey(null, 'wickholm-cape'), 'regionKeeperNotMet')
+  assert.equal(T.regionKeeperKey(undefined, 'wickholm-cape'), 'regionKeeperNotMet')
+  // 暖泉坳没有守灯人：即使已见 wickholm-cape-08，也返回 null（不渲染守灯人行/无替代行）。
+  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-08': { count: 1 } } } }, 'ember-spring'), null)
+  assert.equal(T.regionKeeperKey({ world: { discoveries: {} } }, 'ember-spring'), null)
+  assert.equal(T.regionKeeperKey(null, 'ember-spring'), null)
+  // 未知目的地 / 未给 destinationId 也 fail closed 为 null。
+  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-08': { count: 1 } } } }, 'unknown'), null)
+  assert.equal(T.regionKeeperKey({ world: { discoveries: { 'wickholm-cape-08': { count: 1 } } } }), null)
   // 未遇见时只显示「守灯人」，不提前泄露阿汐/Axi 的名字。
   assert.equal(T.zh.regionKeeperNotMet, '守灯人 · 未遇见')
   assert.doesNotMatch(T.zh.regionKeeperNotMet, /阿汐/)
@@ -874,7 +942,16 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(en.companions.axi.id, 'axi')
   assert.equal(en.companions.axi.name, 'Axi')
   assert.equal(zh.companions.axi.name, '阿汐')
-  assert.equal(en.discoveries.length, 32)
+  assert.equal(en.discoveries.length, 40)
+  assert.equal(en.destinations['ember-spring'].name, 'Ember Spring')
+  assert.equal(en.destinations['ember-spring'].art, 'region-ember-spring.svg')
+  assert.equal(zh.destinations['ember-spring'].name, '暖泉坳')
+  assert.equal(en.discoveryById['ember-spring-01'].title, 'The Steam Arrives First')
+  assert.equal(en.discoveryById['ember-spring-01'].art, 'discovery-ember-01.svg')
+  assert.equal(en.discoveryById['ember-spring-07'].title, 'The Warm-Place Flower')
+  assert.equal(zh.discoveryById['ember-spring-07'].title, '暖处的花')
+  assert.equal(en.discoveryById['ember-spring-08'].art, 'discovery-ember-08.svg')
+  assert.equal(en.discoveryById['ember-spring-08'].companionId, undefined)
   const enKeeper = en.discoveryById['wickholm-cape-08']
   assert.equal(enKeeper.title, 'The Keeper of the Lamp')
   assert.equal(enKeeper.art, 'discovery-wickholm-08.svg')
@@ -933,9 +1010,18 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(T.localizedDiscovery(en, null), null)
 })
 
-test('3A 数据（客户端消费）：3C-05 后旧 24 全部有 art（近郊/风铃谷/萤火各 8）且新 8 条 art 名合法', () => {
-  assert.equal(DISCOVERIES.length, 32)
-  const oldOnes = DISCOVERIES.filter(item => !String(item.id).startsWith('wickholm-cape-'))
+test('3A 数据（客户端消费）：旧 24（显式 id）+ Wickholm 8 + Ember Spring 8 全部有合法 art', () => {
+  assert.equal(DISCOVERIES.length, 40)
+  const OLD_24_IDS = [
+    'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+    'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+    'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+    'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+    'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+    'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+  ]
+  const OLD_24_SET = new Set(OLD_24_IDS)
+  const oldOnes = DISCOVERIES.filter(item => OLD_24_SET.has(item.id))
   assert.equal(oldOnes.length, 24)
   const nearForestOnes = oldOnes.filter(item => item.destinationId === 'near-forest')
   const windbellOnes = oldOnes.filter(item => item.destinationId === 'windbell-valley')
@@ -976,14 +1062,30 @@ test('3A 数据（客户端消费）：3C-05 后旧 24 全部有 art（近郊/�
   assert.deepEqual(newOnes.filter(item => item.companionId === 'axi').map(item => item.id), ['wickholm-cape-08'])
   assert.equal(COMPANIONS.axi.id, 'axi')
   assert.equal(COMPANIONS.axi.name, '阿汐')
-  // 目的地：只有潮灯岬带场景 art；旧三区保持无 art（所以手记没有「翻开这一页」按钮）。
+
+  // 3C-12 Ember Spring：8 条新发现追加在 Wickholm 之后，art 用短名 discovery-ember-0N.svg，无 companionId。
+  const emberOnes = DISCOVERIES.filter(item => item.destinationId === 'ember-spring')
+  assert.deepEqual(emberOnes.map(item => item.id), Array.from({ length: 8 }, (_, index) => `ember-spring-0${index + 1}`))
+  assert.deepEqual(DISCOVERIES.slice(32), emberOnes)
+  for (const item of emberOnes) {
+    const number = item.id.slice(-2)
+    assert.equal(item.art, `discovery-ember-${number}.svg`)
+    assert.equal(T.validArtName(item.art), item.art)
+    assert.equal('companionId' in item, false, `Ember Spring 不应有 companionId：${item.id}`)
+    assert.equal(item.rarity, Number(number) >= 7 ? 'rare' : 'common')
+  }
+  // 目的地：潮灯岬 + 暖泉坳带场景 art；旧三区保持无 art（所以手记没有「翻开这一页」按钮）。
   assert.equal(DESTINATIONS['wickholm-cape'].art, 'region-wickholm-cape.svg')
   assert.equal(T.regionPageAvailable(DESTINATIONS['wickholm-cape']), true)
   for (const id of ['near-forest', 'windbell-valley', 'firefly-marsh']) {
     assert.equal('art' in DESTINATIONS[id], false, `旧目的地不应有 art：${id}`)
     assert.equal(T.regionPageAvailable(DESTINATIONS[id]), false)
   }
-  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'wickholm-cape')
+  assert.equal(DESTINATIONS['ember-spring'].art, 'region-ember-spring.svg')
+  assert.equal(DESTINATIONS['ember-spring'].rareChance, 0.56)
+  assert.equal(T.regionPageAvailable(DESTINATIONS['ember-spring']), true)
+  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'])
+  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'ember-spring')
   // 路线升级：新路线指向有 art 的区域；旧路线指向无 art 的旧区（购买后不弹区域页）。
   const route = UPGRADES.find(upgrade => upgrade.id === 'wickholm-cape')
   assert.ok(route)
@@ -992,6 +1094,16 @@ test('3A 数据（客户端消费）：3C-05 后旧 24 全部有 art（近郊/�
   assert.equal(T.regionPageAvailable(DESTINATIONS[route.destinationId]), true)
   // 真实内容接线：购买触发只对带合法 art 的新路线返回目标；两条旧路线购买不触发区域页。
   assert.equal(T.regionUpgradeTarget(route, { destinations: DESTINATIONS }), 'wickholm-cape')
+  const emberRoute = UPGRADES.find(upgrade => upgrade.id === 'ember-spring')
+  assert.ok(emberRoute)
+  assert.equal(emberRoute.kind, 'destination')
+  assert.equal(emberRoute.destinationId, 'ember-spring')
+  assert.equal(emberRoute.costGold, 440)
+  assert.equal(emberRoute.discoveriesRequired, 28)
+  assert.deepEqual([...emberRoute.requires], ['wickholm-cape'])
+  assert.equal(Object.hasOwn(emberRoute, 'requiresDiscoveryId'), false)
+  assert.equal(T.regionPageAvailable(DESTINATIONS[emberRoute.destinationId]), true)
+  assert.equal(T.regionUpgradeTarget(emberRoute, { destinations: DESTINATIONS }), 'ember-spring')
   for (const id of ['windbell-valley', 'firefly-marsh']) {
     const oldRoute = UPGRADES.find(upgrade => upgrade.id === id)
     assert.equal(oldRoute.kind, 'destination')
@@ -1249,7 +1361,7 @@ test('pickDshSessions：只读取展示行的标题与已显示的待办预算�
   assert.equal(rows.some(row => row.id === 'sub' || row.id === 'blank'), false)
 })
 
-test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装饰', () => {
+test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装饰；3C-12 起真实列表 9 行', () => {
   const source = [
     { id: 'plot-5', kind: 'plot' },
     { id: 'plot-8', kind: 'plot' },
@@ -1257,17 +1369,33 @@ test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装
     { id: 'radish', kind: 'crop' },
     { id: 'berry', kind: 'crop' },
     { id: 'glowgrass', kind: 'crop' },
+    { id: 'rainbud', kind: 'crop' },
     { id: 'windbell-valley', kind: 'destination' },
     { id: 'firefly-marsh', kind: 'destination' },
+    { id: 'ember-spring', kind: 'destination' },
     { id: 'deco-lantern', kind: 'decoration' },
     { id: 'deco-mailbox', kind: 'decoration' },
   ]
-  assert.equal(T.growthUpgradeList(source).map(item => item.id).join(','), 'star,radish,berry,glowgrass,windbell-valley,firefly-marsh')
+  assert.equal(T.growthUpgradeList(source).map(item => item.id).join(','), 'star,radish,berry,glowgrass,rainbud,windbell-valley,firefly-marsh,ember-spring')
   assert.equal(T.growthUpgradeList(null).length, 0)
   assert.equal(T.growthUpgradeList([null, { id: 'plot-16', kind: 'plot' }]).length, 0)
+
+  // 真实 Host 快照：25 项升级 = 12 地块 + 5 种子 + 4 路线 + 4 装饰；慢慢长大 9 行（5 种子 + 4 路线）。
+  const snapshot = getClientSnapshot(createInitialState(1800000000000), 1800000000000)
+  assert.equal(snapshot.derived.upgrades.length, 25)
+  assert.deepEqual(snapshot.derived.upgrades.map(item => item.id), [...UPGRADE_ORDER])
+  const growth = T.growthUpgradeList(snapshot.derived.upgrades)
+  assert.equal(growth.length, 9)
+  assert.deepEqual(
+    growth.map(item => item.id),
+    ['star', 'radish', 'berry', 'glowgrass', 'rainbud', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'],
+  )
+  assert.equal(growth.filter(item => item.kind === 'crop').length, 5)
+  assert.equal(growth.filter(item => item.kind === 'destination').length, 4)
+  assert.equal(T.growthUpgradeList(snapshot.derived.upgrades).some(item => item.id === 'plot-5' || item.id === 'deco-lantern'), false)
 })
 
-test('validateImportText：接受 1–5 版存档 envelope，拒绝其它 schemaVersion 与格式', () => {
+test('validateImportText：接受 1–7 版存档 envelope，拒绝其它 schemaVersion 与格式', () => {
   const envelope = version => ({
     format: 'focus-world-save',
     formatVersion: 1,
@@ -1275,12 +1403,12 @@ test('validateImportText：接受 1–5 版存档 envelope，拒绝其它 schema
     exportedAt: new Date(2026, 11, 17, 12, 0, 0).toISOString(),
     state: { schemaVersion: version },
   })
-  for (const version of [1, 2, 3, 4, 5]) {
+  for (const version of [1, 2, 3, 4, 5, 6, 7]) {
     const result = T.validateImportText(JSON.stringify(envelope(version)))
     assert.equal(result.ok, true, `v${version} 应接受`)
     assert.equal(result.envelope.state.schemaVersion, version)
   }
-  for (const version of [0, 6, 7, '4', '5', null, undefined]) {
+  for (const version of [0, 8, 9, -1, 1.5, '4', '5', '6', '7', null, undefined, true]) {
     const result = T.validateImportText(JSON.stringify(envelope(version)))
     assert.equal(result.ok, false, `v${String(version)} 应拒绝`)
     assert.equal(result.key, 'importInvalidFormat')
@@ -3142,4 +3270,904 @@ test('3C-03 SeasonLayer：base/light 失败原子回退 legacy（无新层、双
     'legacy 雨天也只留雨粒子，不能再飘花瓣',
   )
   HOOK_RUNTIME.reset()
+})
+
+test('3C-07 田地季节 decal：纯 helper、装饰节点与 enabled/locked 门控', () => {
+  assert.equal(typeof T.plotSeasonDecal, 'function')
+  assert.equal(typeof T.plotSeasonAssets, 'object')
+  assert.deepEqual({ ...T.plotSeasonAssets }, {
+    spring: 'plot-season-spring.svg',
+    summer: 'plot-season-summer.svg',
+    autumn: 'plot-season-autumn.svg',
+    winter: 'plot-season-winter.svg',
+  })
+  assert.equal(Object.isFrozen(T.plotSeasonAssets), true, 'plotSeasonAssets 应冻结')
+  for (const season of Object.keys(T.plotSeasonAssets)) {
+    assert.equal(T.plotSeasonDecal(season, true), T.plotSeasonAssets[season])
+    assert.equal(T.plotSeasonDecal(season, false), null, 'seasonEffects 关闭时不得有 decal')
+    assert.equal(T.plotSeasonDecal(season, undefined), null)
+    assert.equal(T.plotSeasonDecal(season, 'true'), null, 'enabled 必须严格为 true')
+  }
+  for (const [season, enabled] of [['rain', true], ['winter', 1], [null, true], [undefined, true], [{}, true], ['spring', null]]) {
+    assert.equal(T.plotSeasonDecal(season, enabled), null, `未知/关闭输入应无 decal：${String(season)}/${String(enabled)}`)
+  }
+
+  const P = TR.components.PlotSeasonDecal
+  assert.equal(typeof P, 'function')
+  assert.equal(P({ season: 'winter', enabled: true, locked: true }), null, '锁定告示牌不得挂 season decal')
+  assert.equal(P({ season: 'winter', enabled: false, locked: false }), null)
+  assert.equal(P({ season: 'rain', enabled: true, locked: false }), null, '4 个合法 season 之外不应渲染')
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+    const node = P({ season, enabled: true, locked: false })
+    assert.ok(node && node.props, `${season} 应有装饰节点`)
+    assert.equal(node.props.name, T.plotSeasonAssets[season])
+    assert.equal(node.props.alt, '', 'decal 是装饰图，alt 必须为空')
+    assert.equal(node.props['aria-hidden'], 'true')
+    assert.equal(node.props.className, 'fw-plot-season')
+    assert.equal(node.props['data-fw'], 'plot-season')
+    assert.equal(node.props['data-season'], season)
+  }
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const rule = source.split(/\r?\n/).find(line => line.startsWith('.fw-plot-season '))
+  assert.ok(rule, '应有 .fw-plot-season 样式')
+  assert.match(rule, /position: absolute/)
+  assert.match(rule, /inset: 0/)
+  assert.match(rule, /width: 100%/)
+  assert.match(rule, /height: 100%/)
+  assert.match(rule, /object-fit: cover/)
+  assert.match(rule, /pointer-events: none/)
+  assert.match(rule, /z-index: -2/, 'decal 应在土面之上（同 -2 层靠后绘制）、作物（-1）之下')
+  assert.doesNotMatch(rule, /animation|transition/, 'decal 应纯静态，无新增动画')
+  assert.match(source, /\.fw-plot-bg\s*\{[^}]*z-index:\s*-2\s*;/, '.fw-plot-bg 仍在 decal 下方的同层')
+  assert.match(source, /\.fw-plot-art\s*\{[^}]*z-index:\s*-1\s*;/, '.fw-plot-art 的 z-index 应为 -1（decal 之上）')
+  assert.match(source, /\.fw-plot-info\s*\{[^}]*position:\s*absolute/, '.fw-plot-info 仍位于正常覆盖层')
+})
+
+test('3C-08 云舟季节 idle 姿态：优先级/enabled/枚举、scenePose 保旧、alt key 与词典', () => {
+  for (const fn of ['whaleIdlePose', 'whaleScenePose', 'whaleAltKey']) assert.equal(typeof T[fn], 'function', `应导出 ${fn}`)
+  const seasons = ['spring', 'summer', 'autumn', 'winter', 'missing', null, undefined]
+  const weathers = ['clear', 'rain', 'snow', 'fog', null]
+  const times = ['morning', 'afternoon', 'dusk', 'night', 'unknown', null]
+  for (const season of seasons) {
+    for (const weather of weathers) {
+      for (const time of times) {
+        for (const enabled of [true, false, undefined]) {
+          const expected = enabled !== true
+            ? 'idle'
+            : weather === 'rain'
+              ? 'rain'
+              : season === 'winter' && weather === 'snow'
+                ? 'snow'
+                : weather === 'clear' && time === 'night'
+                  ? 'hush'
+                  : 'idle'
+          const got = T.whaleIdlePose({ season, weather, time, enabled })
+          assert.equal(got, expected, `idle 选择：${String(season)}/${String(weather)}/${String(time)}/${String(enabled)}`)
+          assert.equal(['idle', 'rain', 'snow', 'hush'].includes(got), true, 'whaleIdlePose 只能返回四值')
+        }
+      }
+    }
+  }
+  assert.equal(T.whaleIdlePose(), 'idle')
+  assert.equal(T.whaleIdlePose(null), 'idle')
+  assert.equal(T.whaleIdlePose({ season: 'winter', weather: 'snow', time: 'night', enabled: true }), 'snow', '冬雪夜优先于晴夜守灯')
+  assert.equal(T.whaleIdlePose({ season: 'spring', weather: 'rain', time: 'night', enabled: true }), 'rain', '雨优先于所有其他条件')
+  assert.equal(T.whaleIdlePose({ season: 'summer', weather: 'snow', time: 'night', enabled: true }), 'idle', '非冬季雪不触发 snow')
+  assert.equal(T.whaleIdlePose({ season: 'winter', weather: 'clear', time: 'night', enabled: true }), 'hush')
+  assert.equal(T.whaleIdlePose({ season: 'winter', weather: 'clear', time: 'dusk', enabled: true }), 'idle', '守夜只在 night，不在 dusk')
+
+  const rainCtx = { season: 'summer', weather: 'rain', time: 'morning', enabled: true }
+  const snowCtx = { season: 'winter', weather: 'snow', time: 'afternoon', enabled: true }
+  const hushCtx = { season: 'autumn', weather: 'clear', time: 'night', enabled: true }
+  const offCtx = { season: 'winter', weather: 'snow', time: 'night', enabled: false }
+  for (const context of [rainCtx, snowCtx, hushCtx, offCtx]) {
+    assert.equal(T.whaleScenePose({ kind: 'focus' }, context), 'away', '专注绝不能被季节姿态覆盖')
+    assert.equal(T.whaleScenePose({ kind: 'focus', pausedAt: 1, flow: true }, context), 'away')
+    assert.equal(T.whaleScenePose({ kind: 'break' }, context), 'back', '休息绝不能被季节姿态覆盖')
+  }
+  assert.equal(T.whaleScenePose(null, rainCtx), 'rain')
+  assert.equal(T.whaleScenePose({ kind: 'idle' }, snowCtx), 'snow')
+  assert.equal(T.whaleScenePose(null, hushCtx), 'hush')
+  assert.equal(T.whaleScenePose(null, offCtx), 'idle')
+  const allowedPoses = new Set()
+  for (const context of [rainCtx, snowCtx, hushCtx, offCtx, { season: 'winter', weather: 'rain', time: 'night', enabled: true }, null]) {
+    for (const session of [null, { kind: 'focus' }, { kind: 'focus', pausedAt: 1, flow: true }, { kind: 'break' }, { kind: 'unknown' }]) {
+      allowedPoses.add(T.whaleScenePose(session, context))
+    }
+  }
+  assert.deepEqual([...allowedPoses].sort(), ['away', 'back', 'hush', 'idle', 'rain', 'snow'], '会话 helper 只能返回旧三态或三枚新待机姿态')
+  assert.equal(allowedPoses.has('hail'), false, 'hail 只属 3A 区域页，会话 helper 永不可达')
+  assert.equal(allowedPoses.has('icon'), false)
+  assert.equal(T.whaleSceneAsset({ kind: 'focus' }), 'whale-away.svg', '旧 whaleSceneAsset 合同保持')
+  assert.equal(T.whaleSceneAsset(null), 'whale-idle.svg')
+  assert.equal(T.whaleSceneAsset({ kind: 'break' }), 'whale-back.svg')
+
+  const altExpect = { idle: 'whaleAlt', away: 'whaleAlt', back: 'whaleAlt', icon: 'whaleAlt', hail: 'whaleAlt', rain: 'whaleAltRain', snow: 'whaleAltSnow', hush: 'whaleAltHush' }
+  for (const [pose, key] of Object.entries(altExpect)) assert.equal(T.whaleAltKey(pose), key, `alt key：${pose}`)
+  assert.equal(T.whaleAltKey('unknown'), 'whaleAlt')
+  assert.equal(T.zh.whaleAltRain, '云舟举着一片大叶子，替星灯挡雨')
+  assert.equal(T.en.whaleAltRain, 'Yunzhou holding a broad leaf over the star lantern in the rain')
+  assert.equal(T.zh.whaleAltSnow, '云舟戴着一顶雪帽，肩上落着薄雪')
+  assert.equal(T.en.whaleAltSnow, 'Yunzhou wearing a snow cap, with a light dusting of snow on its shoulders')
+  assert.equal(T.zh.whaleAltHush, '云舟在晴夜里安静守灯，翅膀收拢，眼睛半闭')
+  assert.equal(T.en.whaleAltHush, 'Yunzhou quietly keeping the lantern on a clear night, wings folded and eyes half closed')
+  assert.equal(T.zh.whaleAlt, '云舟，一只带着星光灯笼的小鲸鱼', '旧 whaleAlt 不得改文案')
+  assert.equal(T.en.whaleAlt, 'Yunzhou, a little whale carrying a star lantern')
+})
+
+// ---- 3C-07 / 3C-08 Panel SSR harness (engine-backed fixture, no DOM) ----
+const PANEL_SSR_NOW = 1_800_000_000_000
+
+let LAST_PANEL_SSR_PROPS = null
+
+function renderPanelSsr({ season = 'winter', weather = 'snow', timeOfDay = 'afternoon', seasonEffects = true, session = null, plotCount = 14, state: providedState = null, act = () => {}, onOpenRegion = () => {} } = {}) {
+  const state = providedState || createInitialState(PANEL_SSR_NOW)
+  state.onboardingDone = true
+  state.world.coins = 600
+  state.world.plotCount = plotCount
+  state.settings.seasonEffects = seasonEffects
+  if (session === 'focus') startFocus(state, PANEL_SSR_NOW, { minutes: 25, destinationId: 'near-forest' })
+  if (session === 'paused') {
+    startFocus(state, PANEL_SSR_NOW, { minutes: 25, destinationId: 'near-forest' })
+    state.session.pausedAt = PANEL_SSR_NOW + 1000
+    state.session.remainingMs = 1400000
+  }
+  if (session === 'flow') {
+    startFocus(state, PANEL_SSR_NOW, { mode: 'flow', destinationId: 'near-forest' })
+  }
+  if (session === 'break') {
+    state.session = { id: 'qa-break', kind: 'break', flow: false, startedAt: PANEL_SSR_NOW, plannedMs: 300000, endsAt: PANEL_SSR_NOW + 300000, pausedAt: null, remainingMs: 300000, elapsedMs: 0, label: '' }
+  }
+  const snapshot = getClientSnapshot(state, PANEL_SSR_NOW)
+  const t = translateWith(T.zh)
+  const content = T.localizedContent(snapshot, 'zh')
+  const props = {
+    snapshot,
+    now: PANEL_SSR_NOW,
+    busy: false,
+    act,
+    onClose: () => {},
+    onOpenStart: () => {},
+    requestNotifyPermission: () => {},
+    showError: () => {},
+    t,
+    content,
+    lang: 'zh',
+    ambient: { playing: null, pending: null, play: () => {}, stop: () => {}, setVolume: () => {} },
+    seasonInfo: { season, weather, dayKey: '2026-01-03' },
+    timeOfDay,
+    seasonEffects,
+    viewport: { width: 430, height: 900 },
+    capsuleCorner: 'br',
+    onCapsulePreset: () => {},
+    onResetCapsule: () => {},
+    onImport: () => {},
+    onExport: () => {},
+    onOpenPlotUnlock: () => {},
+    onOpenRegion,
+    useSessions: undefined,
+  }
+  LAST_PANEL_SSR_PROPS = props
+  HOOK_RUNTIME.reset()
+  return HOOK_RUNTIME.render(TH.components.Panel, props)
+}
+
+function walkSsr(node, visit, expand = null) {
+  if (node == null || node === false) return
+  if (Array.isArray(node)) { node.forEach(child => walkSsr(child, visit, expand)); return }
+  if (typeof node !== 'object') return
+  visit(node)
+  if (expand && expand.has(node.type)) { walkSsr(node.type(node.props), visit, expand); return }
+  if (Array.isArray(node.children)) walkSsr(node.children, visit, expand)
+}
+
+function ssrFind(root, predicate, expand = null) {
+  const hits = []
+  walkSsr(root, node => { if (node.props && predicate(node)) hits.push(node) }, expand)
+  return hits
+}
+
+function expandedPlotKids(plot) {
+  const out = []
+  const visit = child => {
+    if (!child) return
+    if (Array.isArray(child)) { child.forEach(visit); return }
+    if (typeof child !== 'object') return
+    if (child.type === 'Fragment') { (child.children || []).forEach(visit); return }
+    if (child.type === TH.components.PlotSeasonDecal) { visit(child.type(child.props)); return }
+    out.push(child)
+  }
+  childNodes(plot).forEach(visit)
+  return out
+}
+
+test('3C-07 Panel SSR：16 格、soil→decal→crop→info 顺序、四季映射、锁定 board 无 decal、关闭无 attr', () => {
+  const expanded = new Set([TH.components.PlotSeasonDecal])
+  const tree = renderPanelSsr({ season: 'winter', weather: 'snow', timeOfDay: 'afternoon', seasonEffects: true, plotCount: 14 })
+  const grids = ssrFind(tree, node => node.props.className === 'fw-plots')
+  assert.equal(grids.length, 1, '主面板应恰有一个 fw-plots')
+  const grid = grids[0]
+  assert.equal(grid.props['data-season'], 'winter')
+  const plots = childNodes(grid)
+  assert.equal(plots.length, 16, '4×4 应有 16 个 fw-plot')
+  assert.equal(plots.every(plot => plot.props['data-fw'] === 'plot'), true)
+  assert.equal(plots.length, ssrFind(tree, node => node.props['data-fw'] === 'plot').length)
+
+  const counts = { unlocked: 0, planted: 0, empty: 0, board: 0 }
+  for (const plot of plots) {
+    const index = Number(plot.props['data-plot-index'])
+    const locked = plot.props['data-locked'] === 'true'
+    const isPlanted = /\bis-planted\b/.test(plot.props.className)
+    const isEmpty = /\bis-empty\b/.test(plot.props.className)
+    const kids = expandedPlotKids(plot)
+    const decals = kids.filter(child => child.props && child.props['data-fw'] === 'plot-season')
+    const bgIdx = kids.findIndex(child => child.props && child.props.className === 'fw-plot-bg')
+    const decIdx = kids.findIndex(child => child.props && child.props['data-fw'] === 'plot-season')
+    const cropIdx = kids.findIndex(child => child.props && child.props.className === 'fw-plot-art')
+    const infoIdx = kids.findIndex(child => child.props && child.props.className === 'fw-plot-info')
+
+    if (locked) {
+      counts.board += 1
+      assert.equal(/\bis-locked\b/.test(plot.props.className), true, `plot ${index} 应为锁定`)
+      assert.equal(/\bis-board\b/.test(plot.props.className), true, `plot ${index} 应为锁定告示牌`)
+      assert.equal(decals.length, 0, `锁定告示牌 ${index} 不应有 decal`)
+      assert.equal(ssrFind(plot, node => node.props['data-fw'] === 'plot-board').length, 1, `board ${index} 应保留原告示牌 DOM`)
+      assert.equal(ssrFind(plot, node => node.props['data-fw'] === 'plot-season', expanded).length, 0)
+    } else {
+      counts.unlocked += 1
+      if (isPlanted) counts.planted += 1
+      if (isEmpty) counts.empty += 1
+      assert.ok(isPlanted || isEmpty, `unlocked plot ${index} 应为已种或空地`)
+      assert.equal(decals.length, 1, `unlocked plot ${index} 应恰有一枚 decal`)
+      const decal = decals[0]
+      assert.equal(decal.props.name, 'plot-season-winter.svg')
+      assert.equal(decal.props.alt, '')
+      assert.equal(decal.props['aria-hidden'], 'true')
+      assert.equal(decal.props.className, 'fw-plot-season')
+      assert.equal(decal.props['data-fw'], 'plot-season')
+      assert.equal(decal.props['data-season'], 'winter')
+      assert.ok(bgIdx >= 0 && decIdx >= 0 && infoIdx >= 0, `plot ${index} 缺少 bg/decal/info`)
+      assert.ok(bgIdx < decIdx && decIdx < infoIdx, `plot ${index} 顺序应为 bg → decal → info`)
+      if (isPlanted) {
+        assert.ok(cropIdx > decIdx && cropIdx < infoIdx, `已种 plot ${index} 应为 bg → decal → crop → info`)
+      } else {
+        assert.equal(cropIdx, -1, `空地 plot ${index} 不应有 crop Art`)
+      }
+    }
+  }
+  assert.deepEqual(counts, { unlocked: 14, planted: 2, empty: 12, board: 2 })
+  assert.equal(counts.unlocked, ssrFind(tree, node => node.props['data-fw'] === 'plot-season', expanded).length, '14 个解锁格各一枚 decal（不含 board）')
+
+  // 四张季节 decal 通过真实 Panel 的当季渲染逐一映射，顺序也随四季保持。
+  for (const [season, weather, time] of [
+    ['spring', 'clear', 'morning'],
+    ['summer', 'clear', 'afternoon'],
+    ['autumn', 'clear', 'afternoon'],
+    ['winter', 'snow', 'afternoon'],
+  ]) {
+    const sTree = renderPanelSsr({ season, weather, timeOfDay: time, seasonEffects: true, plotCount: 14 })
+    const sGrid = ssrFind(sTree, node => node.props.className === 'fw-plots')[0]
+    assert.equal(sGrid.props['data-season'], season)
+    const p0 = ssrFind(sTree, node => node.props['data-fw'] === 'plot' && node.props['data-plot-index'] === 0)[0]
+    const kids = expandedPlotKids(p0)
+    const decal = kids.find(child => child.props && child.props['data-fw'] === 'plot-season')
+    assert.ok(decal, `${season} 的 plot 0 应有 decal`)
+    assert.equal(decal.props.name, T.plotSeasonAssets[season], `${season} 应使用对应 decal`)
+    assert.equal(decal.props['data-season'], season)
+    assert.equal(kids.findIndex(child => child.props && child.props.className === 'fw-plot-bg') < kids.indexOf(decal), true)
+  }
+
+  // seasonEffects 关闭：网格无 data-season，任何层级（含展开后的 decal Art）均无 decal。
+  const offTree = renderPanelSsr({ season: 'winter', weather: 'snow', timeOfDay: 'afternoon', seasonEffects: false, plotCount: 14 })
+  const offGrid = ssrFind(offTree, node => node.props.className === 'fw-plots')[0]
+  assert.equal(offGrid.props['data-season'], undefined)
+  assert.equal(childNodes(offGrid).length, 16)
+  assert.equal(ssrFind(offTree, node => node.props['data-fw'] === 'plot-season', expanded).length, 0)
+  assert.equal(ssrFind(offTree, node => 'data-season' in node.props && node.props['data-season'] !== undefined).length, 0)
+  const offPlots = childNodes(offGrid)
+  assert.equal(offPlots.some(plot => /\bis-planted\b/.test(plot.props.className)), true, '关闭时已种格仍存在')
+  assert.equal(offPlots.some(plot => /\bis-empty\b/.test(plot.props.className)), true, '关闭时空地格仍存在')
+  assert.equal(ssrFind(offTree, node => node.props['data-fw'] === 'plot-board').length, 2, '关闭时锁定 board 仍存在')
+
+  // CSS / 层级 / 纯静态合同。
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const rule = source.split(/\r?\n/).find(line => line.startsWith('.fw-plot-season '))
+  assert.ok(rule, '应有 .fw-plot-season 样式')
+  for (const part of ['position: absolute', 'inset: 0', 'width: 100%', 'height: 100%', 'object-fit: cover', 'pointer-events: none', 'z-index: -2']) {
+    assert.ok(rule.includes(part), `decal 样式应含 ${part}`)
+  }
+  assert.doesNotMatch(rule, /animation|transition/, 'decal 应纯静态，无新增动画')
+  assert.match(source, /\.fw-plot-bg\s*\{[^}]*z-index:\s*-2\s*;/, '.fw-plot-bg 仍在 decal 下方的同层')
+  assert.match(source, /\.fw-plot-art\s*\{[^}]*z-index:\s*-1\s*;/, '.fw-plot-art 的 z-index 应为 -1（decal 之上）')
+  assert.match(source, /\.fw-plot-info\s*\{[^}]*position:\s*absolute/, '.fw-plot-info 仍位于正常覆盖层')
+})
+
+test('3C-08 Panel SSR：雨/冬雪/晴夜/晴日/禁用/专注·暂停·Flowtime/休息 的资产、alt、class 与 data-whale-pose', () => {
+  const main = [
+    [{ season: 'spring', weather: 'rain', timeOfDay: 'afternoon' }, 'rain', 'whale-rain.svg', 'whaleAltRain'],
+    [{ season: 'winter', weather: 'snow', timeOfDay: 'afternoon' }, 'snow', 'whale-snow.svg', 'whaleAltSnow'],
+    [{ season: 'spring', weather: 'clear', timeOfDay: 'night' }, 'hush', 'whale-hush.svg', 'whaleAltHush'],
+    [{ season: 'winter', weather: 'clear', timeOfDay: 'night' }, 'hush', 'whale-hush.svg', 'whaleAltHush'],
+    [{ season: 'spring', weather: 'clear', timeOfDay: 'morning' }, 'idle', 'whale-idle.svg', 'whaleAlt'],
+    [{ season: 'summer', weather: 'snow', timeOfDay: 'night' }, 'idle', 'whale-idle.svg', 'whaleAlt'],
+    [{ season: 'winter', weather: 'clear', timeOfDay: 'dusk' }, 'idle', 'whale-idle.svg', 'whaleAlt'],
+  ]
+  for (const [context, pose, asset, altKey] of main) {
+    const tree = renderPanelSsr({ ...context, seasonEffects: true, plotCount: 14 })
+    const whales = ssrFind(tree, node => node.props['data-fw'] === 'whale')
+    assert.equal(whales.length, 1, '主面板应恰有一枚主场景鲸鱼')
+    const whale = whales[0]
+    assert.equal(whale.props.name, asset, `${pose} 的资产`)
+    assert.equal(whale.props.alt, T.zh[altKey], `${pose} 的 alt 应为 ${altKey}`)
+    assert.equal(whale.props.className, `fw-whale is-${pose}`, `${pose} 的 class`)
+    assert.equal(whale.props['data-fw'], 'whale')
+    assert.equal(whale.props['data-whale-pose'], pose)
+    if (altKey !== 'whaleAlt') {
+      assert.equal(ssrFind(tree, node => node.props.alt === T.zh[altKey]).length, 1, '新 alt 只出现在主场景鲸鱼')
+      assert.equal(ssrFind(tree, node => node.props.alt === T.zh[altKey])[0], whale)
+    }
+  }
+
+  // 专注（固定 / 暂停 / Flowtime）与休息：任何天气/时段下都保留旧态，新 alt 不出现。
+  for (const session of ['focus', 'paused', 'flow']) {
+    for (const [context, , , altKey] of [main[0], main[1], main[2]]) {
+      const tree = renderPanelSsr({ ...context, session, seasonEffects: true, plotCount: 14 })
+      const whale = ssrFind(tree, node => node.props['data-fw'] === 'whale')[0]
+      assert.equal(whale.props.name, 'whale-away.svg', `${session} 应使用 away 资产`)
+      assert.equal(whale.props.className, 'fw-whale is-away')
+      assert.equal(whale.props['data-whale-pose'], 'away')
+      assert.equal(whale.props.alt, T.zh.whaleAlt, `${session} 应保留旧 whaleAlt`)
+      assert.equal(ssrFind(tree, node => node.props.alt === T.zh[altKey]).length, 0)
+    }
+  }
+  const breakTree = renderPanelSsr({ ...main[0][0], session: 'break', seasonEffects: true, plotCount: 14 })
+  const breakWhale = ssrFind(breakTree, node => node.props['data-fw'] === 'whale')[0]
+  assert.equal(breakWhale.props.name, 'whale-back.svg')
+  assert.equal(breakWhale.props.className, 'fw-whale is-back')
+  assert.equal(breakWhale.props['data-whale-pose'], 'back')
+  assert.equal(breakWhale.props.alt, T.zh.whaleAlt)
+
+  // seasonEffects=false：雨/雪/晴夜都回到 idle + 旧 alt；无新 alt 节点。
+  for (const [context, , , altKey] of [main[0], main[1], main[2]]) {
+    const tree = renderPanelSsr({ ...context, seasonEffects: false, plotCount: 14 })
+    const whale = ssrFind(tree, node => node.props['data-fw'] === 'whale')[0]
+    assert.equal(whale.props.name, 'whale-idle.svg')
+    assert.equal(whale.props.className, 'fw-whale is-idle')
+    assert.equal(whale.props['data-whale-pose'], 'idle')
+    assert.equal(whale.props.alt, T.zh.whaleAlt)
+    assert.equal(ssrFind(tree, node => node.props.alt === T.zh[altKey]).length, 0)
+  }
+
+  // 新姿态只属主场景：welcome 仍 idle + alt=""，capsule 仍 icon；区域页旧测试仍证明 hail + whaleAlt。
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  assert.ok(source.includes("h(Art, { name: WHALE_ASSETS.idle, alt: '', className: 'fw-hero-whale', 'data-fw': 'welcome-whale' })"), '欢迎主角仍为 idle、alt=""')
+  assert.ok(source.includes("h(Art, { name: WHALE_ASSETS.icon, alt: '' })"), '胶囊/把手仍用 icon、alt=""')
+  assert.equal((source.match(/@keyframes fw-whale-/g) || []).length, 3, '不应新增 whale keyframes')
+  assert.ok(/\.fw-whale\.is-away\s*\{[^}]*animation:\s*fw-whale-drift/.test(source), '保留既有 away drift 规则')
+  assert.ok(/\.fw-whale\s*\{[^}]*animation:\s*fw-whale-bob/.test(source), '旧 bob 仍作用于所有姿态')
+  assert.doesNotMatch(source, /\.fw-whale\.is-(?:rain|snow|hush)\s*\{/, '不得为新姿态新增独立动画/样式规则')
+})
+
+test('3C-09 cropStage / cropArt：雨前笋 15 分钟的 seed→young→ripe 阈值与全部作物资产名', () => {
+  assert.equal(CROPS.rainbud.growMs, 15 * 60 * 1000)
+  // 0.34 * 15min = 5.1min（306000ms）
+  assert.equal(T.cropStage('rainbud', 0, CROPS.rainbud), 'seed')
+  assert.equal(T.cropStage('rainbud', 5 * 60 * 1000, CROPS.rainbud), 'seed')
+  assert.equal(T.cropStage('rainbud', 305999, CROPS.rainbud), 'seed')
+  assert.equal(T.cropStage('rainbud', 306000, CROPS.rainbud), 'young')
+  assert.equal(T.cropStage('rainbud', 6 * 60 * 1000, CROPS.rainbud), 'young')
+  assert.equal(T.cropStage('rainbud', 899999, CROPS.rainbud), 'young')
+  assert.equal(T.cropStage('rainbud', 15 * 60 * 1000, CROPS.rainbud), 'ripe')
+  assert.equal(T.cropStage('rainbud', 30 * 60 * 1000, CROPS.rainbud), 'ripe')
+  assert.equal(T.cropStage('rainbud', -1000, CROPS.rainbud), 'seed')
+  for (const id of CROP_ORDER) {
+    for (const stage of ['seed', 'young', 'ripe']) {
+      assert.equal(T.cropArt(id, stage), `crop-${id}-${stage}.svg`)
+    }
+  }
+  assert.equal(T.cropArt('rainbud', 'seed'), 'crop-rainbud-seed.svg')
+  assert.equal(T.cropArt('rainbud', 'young'), 'crop-rainbud-young.svg')
+  assert.equal(T.cropArt('rainbud', 'ripe'), 'crop-rainbud-ripe.svg')
+})
+
+test('3C-09 localizedContent：雨前笋与雨前笋种子按真实快照本地化；ZH 保留中文，EN 取映射，缺失回退', () => {
+  const snapshot = getClientSnapshot(createInitialState(1800000000000), 1800000000000)
+  assert.deepEqual([...snapshot.content.cropOrder], [...CROP_ORDER])
+  assert.deepEqual([...snapshot.content.cropOrder], ['sprout', 'rainbud', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
+  assert.deepEqual([...snapshot.content.upgradeOrder], [...UPGRADE_ORDER])
+  assert.equal(snapshot.content.crops.rainbud.name, '雨前笋')
+  assert.equal(Object.hasOwn(snapshot.content.crops.rainbud, 'rarity'), false)
+  assert.equal(snapshot.content.upgrades.find(item => item.id === 'rainbud').cropId, 'rainbud')
+
+  const en = T.localizedContent(snapshot, 'en')
+  assert.equal(en.crops.rainbud.name, 'Rainbud Shoot')
+  assert.equal(
+    en.crops.rainbud.blurb,
+    'A crisp shoot that pokes up before the rain. 15 growth minutes to a clean, green crunch.',
+  )
+  assert.equal(en.upgrades.rainbud.name, 'Rainbud Shoot Seeds')
+  assert.equal(
+    en.upgrades.rainbud.desc,
+    'Unlocks Rainbud Shoot seeds: 15 growth minutes to harvest, a fit for 15-minute focus. Longer focus sessions still harvest it only once.',
+  )
+  for (const id of CROP_ORDER) {
+    assert.ok(en.crops[id].name.length > 0, `${id} 应有中/英名`)
+  }
+  for (const id of ['star', 'radish', 'berry', 'glowgrass', 'rainbud']) {
+    assert.ok(en.upgrades[id].desc.length > 0, `${id} 种子升级应有说明`)
+  }
+
+  const zh = T.localizedContent(snapshot, 'zh')
+  assert.equal(zh.crops.rainbud.name, '雨前笋')
+  assert.equal(
+    zh.crops.rainbud.blurb,
+    '雨还没落，笋尖先探出来；15 生长分钟就能收一茬，咬下去一口脆生生的春。',
+  )
+  assert.equal(zh.upgrades.rainbud.name, '雨前笋种子')
+  assert.equal(
+    zh.upgrades.rainbud.desc,
+    '解锁雨前笋种子：15 生长分钟成熟，适合 15 分钟专注；更长的专注里每轮只收一茬。',
+  )
+
+  // 英文缺失时回退中文，不产生空值
+  const partial = T.localizedContent({
+    content: {
+      ...snapshot.content,
+      en: {
+        ...EN_CONTENT,
+        crops: { ...EN_CONTENT.crops, rainbud: undefined },
+        upgrades: { ...EN_CONTENT.upgrades, rainbud: undefined },
+      },
+    },
+  }, 'en')
+  assert.equal(partial.crops.rainbud.name, '雨前笋')
+  assert.equal(partial.crops.rainbud.blurb, zh.crops.rainbud.blurb)
+  assert.equal(partial.upgrades.rainbud.name, '雨前笋种子')
+  assert.equal(partial.upgrades.rainbud.desc, zh.upgrades.rainbud.desc)
+})
+
+test('3C-09 formatSeedCrops：真实内容下按作物列表顺序显示雨前笋 15 分钟（中/英）', () => {
+  const snapshot = getClientSnapshot(createInitialState(1800000000000), 1800000000000)
+  const plantings = [
+    { plotIndex: 2, cropId: 'rainbud', seedCost: 10 },
+    { plotIndex: 3, cropId: 'sprout', seedCost: 5 },
+    { plotIndex: 4, cropId: 'rainbud', seedCost: 10 },
+  ]
+  const zh = T.localizedContent(snapshot, 'zh')
+  const en = T.localizedContent(snapshot, 'en')
+  assert.equal(
+    T.formatSeedCrops(plantings, zh, translateWith(T.zh), 'zh'),
+    '晨芽 ×1（10 生长分钟）、雨前笋 ×2（15 生长分钟）',
+  )
+  assert.equal(
+    T.formatSeedCrops(plantings, en, translateWith(T.en), 'en'),
+    'Morning Sprout ×1 (10 growth min), Rainbud Shoot ×2 (15 growth min)',
+  )
+})
+
+test('3C-12 Panel SSR：慢慢长大 9 行（5 种子 + 4 路线，含 Ember Spring）；未购买时雨前笋种子行可见且带 15 分钟适配警告', () => {
+  const tree = renderPanelSsr({})
+  const growthBlocks = ssrFind(tree, node => node.props && node.props['data-fw'] === 'growth-upgrades')
+  assert.equal(growthBlocks.length, 1, '主面板应恰有一个成长解锁列表')
+  const rows = childNodes(growthBlocks[0])
+  assert.equal(rows.length, 9, '慢慢长大应为 9 行：5 种子 + 4 路线')
+  assert.deepEqual(rows.map(row => row.props['data-fw']), [
+    'upgrade-row-star', 'upgrade-row-radish', 'upgrade-row-berry', 'upgrade-row-glowgrass', 'upgrade-row-rainbud',
+    'upgrade-row-windbell-valley', 'upgrade-row-firefly-marsh', 'upgrade-row-wickholm-cape', 'upgrade-row-ember-spring',
+  ])
+  const rainRow = rows.find(row => row.props['data-fw'] === 'upgrade-row-rainbud')
+  const serialized = JSON.stringify(rainRow)
+  assert.ok(serialized.includes('雨前笋种子'))
+  assert.ok(serialized.includes('解锁雨前笋种子：15 生长分钟成熟，适合 15 分钟专注；更长的专注里每轮只收一茬。'), '升级说明应在购买前可见')
+  assert.equal(serialized.includes('upgrade-rainbud'), false, '默认未拥有且缺 star 时不渲染购买按钮（data-fw）')
+  assert.equal(serialized.includes('fw-picker-rare'), false, '雨前笋不是稀有作物，不应有稀有标签')
+  const expectedHint = translateWith(T.zh)('upgradesOwned', { owned: 0, total: 9 })
+  assert.ok(JSON.stringify(tree).includes(expectedHint), `成长区计数应显示 ${expectedHint}`)
+})
+
+
+// ---------------------------------------------------------------------------
+// 3C-12 Phase B：Ember Spring 词典、REGION_KEYS、区域页、到达鲸鱼、选择器与手记分组
+// ---------------------------------------------------------------------------
+
+test('3C-12 Ember Spring 词典：7 个新键中英精确定稿、无禁用词/剧透；REGION_KEYS 与 REGION_ARRIVAL_WHALE 冻结', () => {
+  const zhNew = {
+    regionUnlockEmberSpringTitle: "霜停之处",
+    regionUnlockEmberSpring: "云舟飞过许多地方，手记添了一页又一页，也认得了岛上那些细小的记号。这天清晨，它沿着背风的山脊飞，望见岩缝里升起一线白气，把四周的霜烘化了一小圈。别处的霜还硬着，只有那里是软的、暖的。云舟压低灯笼，跟着白气往里飞；山脊背后，石池一口接一口露出来——原来这山坳一直把一口暖气含在背风处，今天才呼给云舟看。",
+    regionSceneAltEmberSpring: "背风山坳里的几口石池：白气缓缓升起，池沿结着薄霜，石缝里透着暖色，池边的平石上搁着一把旧木勺。",
+    whaleAltEmber: "云舟朝暖融融的石池低下鼻尖，云翼松松收拢，灯笼垂得很低，光落在升起的白气上。",
+    journalCompleteEmberSpringEyebrow: "暖泉坳留页",
+    journalCompleteEmberSpring: "暖泉坳的石头里，藏着一小片不肯凉的地气。池沿的薄霜、石缝里的暖、平石上那把旧木勺、白气写了又散的字，我都收在这几页里了。这里没有谁守着，也没有门要敲；山坳只是暖着，谁飞累了，都可以在热石上歇一歇。往后风还会冷，霜还会落，只要想起这一小片暖，我就知道，自己也有个地方可以停一停。",
+    journalCompleteEmberSpringSign: "——云舟",
+  }
+  const enNew = {
+    regionUnlockEmberSpringTitle: "Where the Frost Stops",
+    regionUnlockEmberSpring: "Yunzhou had flown many places, filled page after page of the journal, and learned the island’s small signs. One morning, flying along the leeward ridge, it saw a thin thread of white rise from a seam in the rock and soften the frost in a small ring around it. Everywhere else the frost still held firm; here alone it had gone soft and warm. Yunzhou lowered the lantern and followed the thread inward; behind the ridge, stone pools came into view one after another — the hollow had held a mouthful of warmth on its sheltered side all along, and only now breathed it out for Yunzhou to see.",
+    regionSceneAltEmberSpring: "A few stone pools in a sheltered hollow: pale steam rises from the water, thin frost rings the rims, warmth shows in the seams of the rock, and an old wooden ladle rests on a flat stone.",
+    whaleAltEmber: "Yunzhou lowering its nose toward the warm stone pool, cloud wings loosely folded, lantern hanging low so its light rests on the rising steam.",
+    journalCompleteEmberSpringEyebrow: "A page kept from Ember Spring",
+    journalCompleteEmberSpring: "In the rocks of Ember Spring there is a small warmth that will not cool. The thin frost on the rims, the heat in the seams, the old wooden ladle on the flat stone, the words the steam wrote and let go — I have kept them all on these pages. No one watches over this place, and there is no door to knock on; the hollow is simply warm, and whoever has flown far may rest a while on the hot stone. The wind will turn cold again and the frost will fall; but when I remember this small warmth, I know I too have a place where I can stop for a while.",
+    journalCompleteEmberSpringSign: "— Yunzhou",
+  }
+  for (const [key, value] of Object.entries(zhNew)) assert.equal(T.zh[key], value, `zh 新键未定稿：${key}`)
+  for (const [key, value] of Object.entries(enNew)) assert.equal(T.en[key], value, `en 新键未定稿：${key}`)
+  assert.equal(Object.keys(T.zh).length, 414)
+  assert.equal(Object.keys(T.en).length, 414)
+  for (const key of EMBER_REGION_KEYS) {
+    assert.equal(T.zh[key] === T.en[key], false, `Ember 新键应有不同中英文：${key}`)
+  }
+  // 锁定旧 Wickholm 区域键（3A 定稿，不得被 3C-12 改写）。
+  assert.equal(T.zh.regionUnlockWickholmCapeTitle, '雾外有灯')
+  assert.equal(T.en.regionUnlockWickholmCapeTitle, 'A Light Beyond the Mist')
+  assert.equal(T.zh.regionSceneAlt, '海雾里的岬角：一座亮着灯的灯塔、守灯人的小屋，石阶通向水边。')
+  assert.equal(T.en.regionSceneAlt, "A cape in the sea mist: a lit lighthouse, the keeper's cottage, and stone steps down to the water.")
+  assert.equal(T.zh.whaleAlt, '云舟，一只带着星光灯笼的小鲸鱼')
+  assert.equal(T.en.whaleAlt, 'Yunzhou, a little whale carrying a star lantern')
+  assert.equal(T.zh.regionKeeperMet, '阿汐 · 守灯人 · 已遇见')
+  assert.equal(T.zh.regionKeeperNotMet, '守灯人 · 未遇见')
+  assert.equal(T.zh.journalCompleteWickholmCapeEyebrow, '潮灯岬留页')
+  assert.equal(T.en.journalCompleteWickholmCapeEyebrow, 'A page kept from Wickholm Cape')
+  assert.equal(T.zh.journalCompleteWickholmCapeSign, '——云舟')
+  assert.equal(T.en.journalCompleteWickholmCapeSign, '— Yunzhou')
+
+  // Ember 新文案不含旧区域/人物/信件/季节等禁用词与剧透（pre-08 安全）；也不写数字。
+  const zhBanned = ['旅者', '旅行者', '阿汐', '信', '邮', '灯塔', '守灯', '风铃', '风车', '萤火', '沼泽', '蕨', '橡果', '蘑菇', '苔', '路标', '月亮', '温泉', '客栈', '旅馆', '猴子', '毛巾', '水桶', '春', '秋', '冬', '夏']
+  for (const [key, value] of Object.entries(zhNew)) {
+    for (const word of zhBanned) assert.equal(value.includes(word), false, `Ember 中文新键不应含禁用词：${key}/${word}`)
+    assert.doesNotMatch(value, /[0-9０-９]/, `Ember 中文新键不应有数字：${key}`)
+    assert.doesNotMatch(value, /[！!]/, `Ember 中文新键不应有感叹号：${key}`)
+  }
+  const enBanned = [/traveler/i, /traveller/i, /Axi\b/, /\bletters?\b/i, /\bmail\b/i, /postbox/i, /postcard/i, /envelope/i, /\bstamp/i, /\bpen\b/i, /\bink\b/i, /lighthouse/i, /keeper/i, /\blamp\b/i, /wind ?chime/i, /windmill/i, /pinwheel/i, /firefl/i, /marsh/i, /fern/i, /acorn/i, /mushroom/i, /moss/i, /signpost/i, /\bmoon\b/i, /onsen/i, /\binn\b/i, /monkey/i, /towel/i, /bucket/i, /\bwinter\b/i, /\bautumn\b/i, /\bsummer\b/i]
+  for (const [key, value] of Object.entries(enNew)) {
+    for (const re of enBanned) assert.equal(re.test(value), false, `Ember 英文新键不应命中禁用词：${key}/${re}`)
+    assert.doesNotMatch(value, /[0-9]/, `Ember 英文新键不应有数字：${key}`)
+    assert.doesNotMatch(value, /[!]/, `Ember 英文新键不应有感叹号：${key}`)
+  }
+  for (const key of ['regionUnlockEmberSpringTitle', 'regionUnlockEmberSpring', 'regionSceneAltEmberSpring', 'whaleAltEmber', 'journalCompleteEmberSpringEyebrow', 'journalCompleteEmberSpring', 'journalCompleteEmberSpringSign']) {
+    assert.equal(/Wickholm|Axi|阿汐|灯塔|守灯|信/.test(T.en[key] + T.zh[key]), false, `Ember 键不得含旧区域/阿汐/信件字样：${key}`)
+  }
+  // Destination blurb + route copy also carry no old-region/Axi/Mail wording before wickholm-cape-08.
+  const emberRoute = UPGRADES.find(upgrade => upgrade.id === 'ember-spring')
+  const extraZh = [DESTINATIONS['ember-spring'].name, DESTINATIONS['ember-spring'].blurb, emberRoute.name, emberRoute.desc]
+  const extraEn = [
+    EN_CONTENT.destinations['ember-spring'].name, EN_CONTENT.destinations['ember-spring'].blurb,
+    EN_CONTENT.upgrades['ember-spring'].name, EN_CONTENT.upgrades['ember-spring'].desc,
+  ]
+  for (const text of extraZh) {
+    for (const word of zhBanned) assert.equal(text.includes(word), false, `Ember 目的地/路线文案不应含禁用词：${word}`)
+  }
+  for (const text of extraEn) {
+    for (const re of enBanned) assert.equal(re.test(text), false, `Ember 目的地/路线文案不应命中禁用词：${re}`)
+  }
+  assert.equal(/Wickholm|Axi|阿汐|灯塔|守灯|信/.test(extraZh.join('|') + extraEn.join('|')), false)
+
+  // REGION_KEYS: both art-bearing destinations only; Ember has no keeper.
+  assert.deepEqual(Object.keys(T.REGION_KEYS).sort(), ['ember-spring', 'wickholm-cape'])
+  assert.equal(Object.isFrozen(T.REGION_KEYS), true)
+  assert.equal(Object.isFrozen(T.REGION_KEYS['wickholm-cape']), true)
+  assert.equal(Object.isFrozen(T.REGION_KEYS['ember-spring']), true)
+  assert.deepEqual({ ...T.REGION_KEYS['wickholm-cape'] }, {
+    unlockTitle: 'regionUnlockWickholmCapeTitle',
+    unlockNarrative: 'regionUnlockWickholmCape',
+    sceneAlt: 'regionSceneAlt',
+    keeperDiscoveryId: 'wickholm-cape-08',
+    keeperMet: 'regionKeeperMet',
+    keeperNotMet: 'regionKeeperNotMet',
+    arrivalWhaleAlt: 'whaleAlt',
+  })
+  assert.deepEqual({ ...T.REGION_KEYS['ember-spring'] }, {
+    unlockTitle: 'regionUnlockEmberSpringTitle',
+    unlockNarrative: 'regionUnlockEmberSpring',
+    sceneAlt: 'regionSceneAltEmberSpring',
+    keeperDiscoveryId: null,
+    arrivalWhaleAlt: 'whaleAltEmber',
+  })
+  assert.equal(Object.hasOwn(T.REGION_KEYS['ember-spring'], 'keeperMet'), false)
+  assert.equal(Object.hasOwn(T.REGION_KEYS['ember-spring'], 'keeperNotMet'), false)
+
+  // Arrival whale map is separate from the 8-key WHALE_ASSETS pose table (no "ember" key).
+  assert.deepEqual({ ...T.REGION_ARRIVAL_WHALE }, {
+    'wickholm-cape': 'whale-hail.svg',
+    'ember-spring': 'whale-ember.svg',
+  })
+  assert.equal(Object.isFrozen(T.REGION_ARRIVAL_WHALE), true)
+  assert.deepEqual(Object.keys(T.REGION_ARRIVAL_WHALE).sort(), Object.keys(T.REGION_KEYS).sort())
+  assert.equal(Object.keys(T.WHALE_ASSETS).length, 8)
+  assert.equal(Object.hasOwn(T.WHALE_ASSETS, 'ember'), false)
+  assert.equal(T.WHALE_ASSETS.hail, 'whale-hail.svg')
+  assert.equal(T.whaleSceneAsset(null), 'whale-idle.svg')
+  assert.equal(T.whaleSceneAsset({ kind: 'focus' }), 'whale-away.svg')
+  assert.equal(T.whaleAltKey('hail'), 'whaleAlt')
+  assert.equal(T.whaleAltKey('unknown'), 'whaleAlt')
+  assert.equal(T.regionArrivalWhale('wickholm-cape'), 'whale-hail.svg')
+  assert.equal(T.regionArrivalWhale('ember-spring'), 'whale-ember.svg')
+  assert.equal(T.regionArrivalWhale('near-forest'), null)
+  assert.equal(T.regionArrivalWhale('unknown'), null)
+  assert.equal(T.regionArrivalWhale(undefined), null)
+  assert.equal(T.regionArrivalWhale('ember-spring', {}), null, '到达鲸鱼映射缺失 → null（不渲染鲸鱼节点）')
+  assert.equal(T.regionArrivalWhale('wickholm-cape', {}), null)
+})
+
+test('3C-12 Ember Spring 区域页（无 DOM SSR）：场景/全图 alt、鲸鱼 whale-ember/alt/pose=ember、解锁标题叙事、无守灯人行、8 卡与 8/8 留页签名', () => {
+  const zh = translateWith(T.zh)
+  const en = translateWith(T.en)
+  const noop = () => {}
+  const content = T.localizedContent({
+    content: {
+      crops: CROPS, cropOrder: CROP_ORDER,
+      destinations: DESTINATIONS, destinationOrder: DESTINATION_ORDER,
+      companions: COMPANIONS, upgrades: UPGRADES,
+      discoveries: DISCOVERIES, en: EN_CONTENT,
+    },
+  }, 'zh')
+  assert.equal(content.destinations['ember-spring'].name, '暖泉坳')
+  const emberItems = content.discoveries.filter(item => item.destinationId === 'ember-spring')
+  assert.equal(emberItems.length, 8)
+  const partialState = { world: { discoveries: { 'ember-spring-01': { count: 1 } } } }
+  const tree = TR.components.RegionPageModal({ destinationId: 'ember-spring', content, state: partialState, t: zh, onClose: noop })
+  assert.ok(tree)
+  assert.equal(tree.props.title, '暖泉坳')
+  assert.equal(tree.props.eyebrow, '手记里的新地方')
+  assert.equal(tree.props.labelledBy, 'fw-region-title')
+  const kids = childNodes(tree)
+  assert.equal(kids.length, 3, 'Ember 未完成且无守灯人：场景、解锁、发现列表')
+  const [stage, unlock, list] = kids
+  const stageKids = childNodes(stage)
+  assert.equal(stageKids.length, 2)
+  assert.equal(stageKids[0].props.name, 'region-ember-spring.svg')
+  assert.equal(stageKids[0].props.alt, T.zh.regionSceneAltEmberSpring)
+  assert.equal(stageKids[0].props.alt, '背风山坳里的几口石池：白气缓缓升起，池沿结着薄霜，石缝里透着暖色，池边的平石上搁着一把旧木勺。')
+  assert.equal(stageKids[0].props['data-fw'], 'region-scene')
+  assert.equal(stageKids[1].props.name, 'whale-ember.svg')
+  assert.equal(stageKids[1].props.alt, T.zh.whaleAltEmber)
+  assert.equal(stageKids[1].props.alt, '云舟朝暖融融的石池低下鼻尖，云翼松松收拢，灯笼垂得很低，光落在升起的白气上。')
+  assert.equal(stageKids[1].props.className, 'fw-region-whale')
+  assert.equal(stageKids[1].props['data-fw'], 'region-whale')
+  assert.equal(stageKids[1].props['data-whale-pose'], 'ember')
+  assert.equal(JSON.stringify(tree).includes('whale-hail'), false, 'Ember 区域页不得出现 whale-hail')
+  // Unlock copy from REGION_KEYS (not Wickholm copy).
+  assert.equal(unlock.children[0].type, 'h3')
+  assert.equal(unlock.children[0].children[0], T.zh.regionUnlockEmberSpringTitle)
+  assert.equal(unlock.children[0].children[0], '霜停之处')
+  assert.equal(unlock.children[1].props.className, 'fw-region-narrative')
+  assert.equal(unlock.children[1].children[0], T.zh.regionUnlockEmberSpring)
+  assert.ok(unlock.children[1].children[0].includes('石池一口接一口露出来'))
+  // No keeper row / no substitute status row.
+  assert.equal(ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-keeper').length, 0)
+  assert.equal(JSON.stringify(tree).includes('region-keeper'), false)
+  assert.equal(kids.some(node => node.props && node.props.className === 'fw-region-keeper'), false)
+  const pageJson = JSON.stringify(tree)
+  for (const word of ['阿汐', 'Axi', 'Wickholm', '守灯', '灯塔', 'whale-hail']) {
+    assert.equal(pageJson.includes(word), false, `Ember 区域页不应含旧区域/人物词：${word}`)
+  }
+
+  // English copy is taken from the same REGION_KEYS / dictionary values.
+  const enTree = TR.components.RegionPageModal({ destinationId: 'ember-spring', content, state: partialState, t: en, onClose: noop })
+  const enKids = childNodes(enTree)
+  assert.equal(enKids[1].children[0].children[0], T.en.regionUnlockEmberSpringTitle)
+  assert.equal(enKids[1].children[1].children[0], T.en.regionUnlockEmberSpring)
+  assert.equal(childNodes(enKids[0])[0].props.alt, T.en.regionSceneAltEmberSpring)
+  assert.equal(childNodes(enKids[0])[1].props.alt, T.en.whaleAltEmber)
+  assert.equal(childNodes(enKids[0])[1].props['data-whale-pose'], 'ember')
+
+  // 0 found: empty state; 7 found: no completion; 8 found: completion with eyebrow/body/sign.
+  const emptyTree = TR.components.RegionPageModal({ destinationId: 'ember-spring', content, state: { world: { discoveries: {} } }, t: zh, onClose: noop })
+  const emptyKids = childNodes(emptyTree)
+  assert.equal(emptyKids.length, 3)
+  assert.equal(emptyKids[2].props['data-fw'], 'region-empty')
+  assert.equal(emptyKids[2].children[1].children[0], T.zh.journalEmptyUnlocked)
+
+  const seven = Object.fromEntries(emberItems.slice(0, 7).map(item => [item.id, { count: 1 }]))
+  const sevenTree = TR.components.RegionPageModal({ destinationId: 'ember-spring', content, state: { world: { discoveries: seven } }, t: zh, onClose: noop })
+  assert.equal(ssrFind(sevenTree, node => node.props && node.props['data-fw'] === 'region-complete').length, 0, '7/8 不应出现完成留页')
+  const sevenList = childNodes(sevenTree)[2]
+  assert.equal(childNodes(sevenList).length, 7)
+
+  const allFound = Object.fromEntries(emberItems.map(item => [item.id, { count: 1 }]))
+  const doneTree = TR.components.RegionPageModal({ destinationId: 'ember-spring', content, state: { world: { discoveries: allFound } }, t: zh, onClose: noop })
+  const doneKids = childNodes(doneTree)
+  assert.equal(doneKids.length, 4, 'Ember 完成时：场景、解锁、留页、8 张发现')
+  assert.equal(ssrFind(doneTree, node => node.props && node.props['data-fw'] === 'region-keeper').length, 0)
+  const complete = doneKids.find(child => child.props && child.props['data-fw'] === 'region-complete')
+  assert.ok(complete)
+  assert.equal(complete.children[0].children[0], T.zh.journalCompleteEmberSpringEyebrow)
+  assert.equal(complete.children[0].children[0], '暖泉坳留页')
+  assert.equal(complete.children[1].children[0], T.zh.journalCompleteEmberSpring)
+  assert.equal(complete.children[2].props.className, 'fw-journal-keepsake-sign')
+  assert.equal(complete.children[2].children[0], T.zh.journalCompleteEmberSpringSign)
+  assert.equal(complete.children[2].children[0], '——云舟')
+  const doneJson = JSON.stringify(doneTree)
+  for (const word of ['阿汐', 'Axi', 'Wickholm', '守灯', '灯塔', 'whale-hail', 'region-keeper']) {
+    assert.equal(doneJson.includes(word), false, `Ember 完成页不应含旧区域/人物词：${word}`)
+  }
+  const doneList = doneKids[3]
+  assert.equal(doneList.props.className, 'fw-region-list')
+  assert.equal(childNodes(doneList).length, 8)
+  assert.equal(childNodes(doneList).every(child => child.type === TR.components.DiscoveryCard), true)
+  assert.equal(childNodes(doneList)[0].props.discovery.art, 'discovery-ember-01.svg')
+  assert.equal(childNodes(doneList)[7].props.discovery.art, 'discovery-ember-08.svg')
+  assert.equal(JSON.stringify(doneList).includes('discovery-ember-08.svg'), true)
+
+  // Fail closed: missing art, missing REGION_KEYS entry (art-only unknown) → no page; old 3 regions unchanged (null).
+  const badArt = {
+    ...content,
+    destinations: { ...content.destinations, 'ember-spring': { ...content.destinations['ember-spring'], art: '../bad.svg' } },
+  }
+  assert.equal(TR.components.RegionPageModal({ destinationId: 'ember-spring', content: badArt, state: partialState, t: zh, onClose: noop }), null)
+  const artOnly = {
+    destinations: { unknown: { id: 'unknown', name: '未知', art: 'region-unknown.svg' } },
+    discoveries: [],
+  }
+  assert.equal(TR.components.RegionPageModal({ destinationId: 'unknown', content: artOnly, state: { world: { discoveries: {} } }, t: zh, onClose: noop }), null, '缺 REGION_KEYS 条目的 art 目的地必须 fail closed')
+  for (const id of ['near-forest', 'windbell-valley', 'firefly-marsh']) {
+    assert.equal(TR.components.RegionPageModal({ destinationId: id, content, state: { world: { discoveries: {} } }, t: zh, onClose: noop }), null, `旧区不应有区域页：${id}`)
+  }
+})
+
+test('3C-12 区域页到达鲸鱼错误态：本地 state 移除 overlay、不留破图、不外退 whale-hail；切换目的地重新按映射选择', () => {
+  const zh = translateWith(T.zh)
+  const noop = () => {}
+  const content = T.localizedContent({
+    content: {
+      crops: CROPS, cropOrder: CROP_ORDER,
+      destinations: DESTINATIONS, destinationOrder: DESTINATION_ORDER,
+      companions: COMPANIONS, upgrades: UPGRADES,
+      discoveries: DISCOVERIES, en: EN_CONTENT,
+    },
+  }, 'zh')
+  const props = { destinationId: 'ember-spring', content, state: { world: { discoveries: {} } }, t: zh, onClose: noop }
+  HOOK_RUNTIME.reset()
+  let tree = HOOK_RUNTIME.render(TH.components.RegionPageModal, props)
+  let whales = ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-whale')
+  assert.equal(whales.length, 1)
+  assert.equal(whales[0].props.name, 'whale-ember.svg')
+  const event = { currentTarget: { style: { visibility: '' } } }
+  whales[0].props.onError(event)
+  assert.equal(event.currentTarget.style.visibility, 'hidden', '图片错误先隐藏破图')
+  tree = HOOK_RUNTIME.render(TH.components.RegionPageModal, props)
+  assert.equal(ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-whale').length, 0, '错误后 overlay 节点应被移除')
+  assert.equal(ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-scene').length, 1, '场景仍在')
+  assert.equal(JSON.stringify(tree).includes('whale-hail'), false, '绝不回退 whale-hail')
+  assert.equal(JSON.stringify(tree).includes('whale-ember.svg'), false)
+  // 同一有状态组件切到 Wickholm（新的 destinationId）时，旧错误不泄漏，仍按映射显示 hail。
+  const wickholm = { ...props, destinationId: 'wickholm-cape' }
+  tree = HOOK_RUNTIME.render(TH.components.RegionPageModal, wickholm)
+  whales = ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-whale')
+  assert.equal(whales.length, 1)
+  assert.equal(whales[0].props.name, 'whale-hail.svg')
+  assert.equal(whales[0].props.alt, T.zh.whaleAlt)
+  assert.equal(whales[0].props['data-whale-pose'], 'hail')
+})
+
+test('3C-12 StartSheet 目的地选择器：5 个目的地按 DESTINATION_ORDER、Ember 默认锁定、解锁后可选中并传给 onStart', () => {
+  const t = translateWith(T.zh)
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.onboardingDone = true
+  let snapshot = getClientSnapshot(state, PANEL_SSR_NOW)
+  let content = T.localizedContent(snapshot, 'zh')
+  const started = []
+  const props = { snapshot, busy: false, onStart: payload => started.push(payload), onClose: () => {}, t, content, lang: 'zh', useSessions: undefined }
+  HOOK_RUNTIME.reset()
+  let tree = HOOK_RUNTIME.render(TH.components.StartSheet, props)
+  const destFw = node => node.props && typeof node.props['data-fw'] === 'string' && node.props['data-fw'].startsWith('destination-') ? node.props['data-fw'] : null
+  let buttons = ssrFind(tree, node => Boolean(destFw(node)))
+  assert.deepEqual(buttons.map(destFw), DESTINATION_ORDER.map(id => `destination-${id}`))
+  assert.deepEqual(buttons.map(button => button.props['data-fw'].replace('destination-', '')), ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'])
+  const emberLocked = buttons.find(button => button.props['data-fw'] === 'destination-ember-spring')
+  assert.equal(emberLocked.props.disabled, true, '初始只解锁 near-forest，Ember 应锁定')
+  assert.equal(emberLocked.props['aria-pressed'], 'false')
+  assert.ok(JSON.stringify(emberLocked).includes('暖泉坳'))
+  assert.ok(JSON.stringify(emberLocked).includes('destLocked') || JSON.stringify(emberLocked).includes('未'))
+
+  // 解锁 Ember 后：按钮可用，点击选中，提交把 ember-spring 作为目的地传出。
+  state.world.unlockedDestinations.push('ember-spring')
+  snapshot = getClientSnapshot(state, PANEL_SSR_NOW)
+  content = T.localizedContent(snapshot, 'zh')
+  props.snapshot = snapshot
+  props.content = content
+  HOOK_RUNTIME.reset()
+  tree = HOOK_RUNTIME.render(TH.components.StartSheet, props)
+  buttons = ssrFind(tree, node => Boolean(destFw(node)))
+  const emberUnlocked = buttons.find(button => button.props['data-fw'] === 'destination-ember-spring')
+  assert.equal(emberUnlocked.props.disabled, false)
+  assert.equal(emberUnlocked.props['aria-pressed'], 'false')
+  emberUnlocked.props.onClick()
+  tree = HOOK_RUNTIME.render(TH.components.StartSheet, props)
+  const emberSelected = ssrFind(tree, node => Boolean(destFw(node))).find(button => button.props['data-fw'] === 'destination-ember-spring')
+  assert.equal(emberSelected.props['aria-pressed'], 'true')
+  // StartSheet 的提交按钮在 Modal 的 footer 属性树里（不是 children）。
+  const submit = ssrFind(tree.props.footer, node => node.props && node.props['data-fw'] === 'start-submit')[0]
+  assert.ok(submit)
+  submit.props.onClick()
+  assert.equal(started.length, 1)
+  assert.equal(started[0].destinationId, 'ember-spring')
+  assert.equal(started[0].mode, 'fixed')
+})
+
+test('3C-12 Panel 手记分组：5 个分组按 DESTINATION_ORDER（Ember 最后）、只有 Wickholm/Ember 有「翻开这一页」、Ember 8/8 留页在组内', () => {
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.onboardingDone = true
+  state.world.coins = 600
+  state.world.unlockedDestinations = [...DESTINATION_ORDER]
+  const emberItems = DISCOVERIES.filter(item => item.destinationId === 'ember-spring')
+  assert.equal(emberItems.length, 8)
+  for (const item of emberItems) state.world.discoveries[item.id] = { firstFoundAt: PANEL_SSR_NOW, lastFoundAt: PANEL_SSR_NOW, count: 1 }
+  let tree = renderPanelSsr({ state })
+  const journalTab = ssrFind(tree, node => node.props && node.props['data-fw'] === 'tab-journal')[0]
+  assert.ok(journalTab, '应有手记页签')
+  journalTab.props.onClick()
+  const journalTree = HOOK_RUNTIME.render(TH.components.Panel, LAST_PANEL_SSR_PROPS)
+  assert.equal(ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'tabpanel-journal').length, 1)
+  const groups = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'journal-group')
+  assert.equal(groups.length, 5, '手记应有 5 个区域分组（旧四区 + 暖泉坳）')
+  const titles = groups.map(group => ssrFind(group, node => node.props && node.props.className === 'fw-journal-title')[0].children[0])
+  assert.deepEqual(titles, ['近郊林径', '风铃谷', '萤火湿地', '潮灯岬', '暖泉坳'])
+  // 只有带场景 art 且已解锁的 Wickholm / Ember 显示「翻开这一页」。
+  const openButtons = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'open-region')
+  assert.deepEqual(openButtons.map(button => button.props['aria-label']), ['翻开潮灯岬这一页', '翻开暖泉坳这一页'])
+  assert.deepEqual(openButtons.map(button => button.children[0]), ['翻开这一页', '翻开这一页'])
+  // Ember 8/8 完成留页（眉题/正文/签名）在最后一组内，旧三区仍无留页。
+  const emberGroup = groups[4]
+  const complete = ssrFind(emberGroup, node => node.props && node.props['data-fw'] === 'journal-complete' && node.props['data-destination'] === 'ember-spring')
+  assert.equal(complete.length, 1)
+  const completeText = JSON.stringify(complete[0])
+  assert.ok(completeText.includes(T.zh.journalCompleteEmberSpringEyebrow))
+  assert.ok(completeText.includes(T.zh.journalCompleteEmberSpring))
+  assert.ok(completeText.includes(T.zh.journalCompleteEmberSpringSign))
+  assert.equal(complete[0].children[2].props.className, 'fw-journal-keepsake-sign')
+  for (const idx of [0, 1, 2, 3]) {
+    assert.equal(ssrFind(groups[idx], node => node.props && node.props['data-fw'] === 'journal-complete').length, 0, `旧区不应有完成留页：${titles[idx]}`)
+  }
+  // 旧四区分组仍在：前四组各自有 8 条发现的数据（分组仍以数据顺序列出）。
+  for (let idx = 0; idx < 4; idx += 1) {
+    const destinationId = DESTINATION_ORDER[idx]
+    assert.equal(DISCOVERIES.filter(item => item.destinationId === destinationId).length, 8)
+  }
+})
+
+
+test('3C-12 Ember 路线购买一次打开：28 独特发现 + 前置齐 + 金币足才可买；成功买下后 onOpenRegion(ember-spring) 一次，失败不打开', async () => {
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.onboardingDone = true
+  state.world.unlockedDestinations = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape']
+  state.world.purchasedUpgrades = ['windbell-valley', 'firefly-marsh', 'wickholm-cape']
+  for (const item of DISCOVERIES.slice(0, 28)) state.world.discoveries[item.id] = { firstFoundAt: PANEL_SSR_NOW, lastFoundAt: PANEL_SSR_NOW, count: 1 }
+  const calls = []
+  const opened = []
+  const act = async (type, payload) => { calls.push({ type, ...payload }); return { ok: true } }
+  const tree = renderPanelSsr({ state, act, onOpenRegion: id => opened.push(id) })
+  const row = ssrFind(tree, node => node.props && node.props['data-fw'] === 'upgrade-row-ember-spring')
+  assert.equal(row.length, 1)
+  assert.ok(JSON.stringify(row[0]).includes('暖泉坳路线'))
+  assert.ok(JSON.stringify(row[0]).includes('440'), '路线行应显示 440 金币价格')
+  const button = ssrFind(tree, node => node.props && node.props['data-fw'] === 'upgrade-ember-spring')[0]
+  assert.ok(button, '28 发现 + 前置齐 + 金币足时应显示 Ember 路线购买按钮')
+  assert.equal(button.props.disabled, false)
+  await button.props.onClick()
+  assert.deepEqual(calls, [{ type: 'buyUpgrade', upgradeId: 'ember-spring' }])
+  assert.deepEqual(opened, ['ember-spring'], '成功买下 Ember 路线后只打开区域页一次')
+
+  // 失败购买不打开区域页。
+  const failedCalls = []
+  const failedOpened = []
+  const failedTree = renderPanelSsr({
+    state,
+    act: async (type, payload) => { failedCalls.push({ type, ...payload }); return { ok: false } },
+    onOpenRegion: id => failedOpened.push(id),
+  })
+  const failedButton = ssrFind(failedTree, node => node.props && node.props['data-fw'] === 'upgrade-ember-spring')[0]
+  await failedButton.props.onClick()
+  assert.equal(failedCalls.length, 1)
+  assert.deepEqual(failedOpened, [], '购买失败不得打开区域页')
+
+  // 只有 27 条（缺 1）时不显示购买按钮（锁定文案保留真实缺口 1），也没有可点的购买/打开路径。
+  const short = createInitialState(PANEL_SSR_NOW)
+  short.world.unlockedDestinations = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape']
+  short.world.purchasedUpgrades = ['windbell-valley', 'firefly-marsh', 'wickholm-cape']
+  for (const item of DISCOVERIES.slice(0, 27)) short.world.discoveries[item.id] = { firstFoundAt: PANEL_SSR_NOW, lastFoundAt: PANEL_SSR_NOW, count: 1 }
+  const shortTree = renderPanelSsr({ state: short, act, onOpenRegion: id => opened.push(id) })
+  assert.equal(ssrFind(shortTree, node => node.props && node.props['data-fw'] === 'upgrade-ember-spring').length, 0)
+  const shortRow = ssrFind(shortTree, node => node.props && node.props['data-fw'] === 'upgrade-row-ember-spring')[0]
+  assert.ok(shortRow)
+  assert.ok(JSON.stringify(shortRow).includes('1'), '锁定时应如实显示还缺 1 个发现')
 })

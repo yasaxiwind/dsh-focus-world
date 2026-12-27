@@ -1,4 +1,280 @@
-# Verification — dsh-focus-world 0.3.0
+# Verification — dsh-focus-world 0.3.1
+
+Release verification for the early test build, covering the post-0.3.0
+**3C-07 through 3C-12** updates: seasonal plot decals, three seasonal idle
+poses for Yunzhou, Rainbud Shoot, and the fifth destination Ember Spring. This
+is a public record; it contains no local paths, credentials, or personal data.
+
+This repository copy is the 0.3.1 release-candidate verification. The copy
+inside the npm tarball keeps the pre-publication snapshot; the maintainer
+records the final candidate and registry details in the repository copy after
+publication. The 0.3.0 record is preserved below as history.
+
+## Environment
+
+- DSH: declared compatibility `^0.4.0-rc.1`, verified with **`0.4.0-rc.1`**
+  (0.3.0 declared `^0.3.0-rc.2`, verified with `0.3.0-rc.4`)
+- Node.js: local v24.21.0 for the 3C-07–3C-12 test and QA runs; GitHub Actions
+  uses Node.js 22
+- npm: local 11.19.0; GitHub Actions uses the npm bundled with setup-node
+- Browser QA history: Chrome 159.0.8154.113 headless in the DSH web client; DSH
+  `0.3.0-rc.4` for 3C-07/3C-08 QA, `0.3.0-rc.5` for 3C-09 and 3C-12 QA, and
+  **`0.4.0-rc.1`** for the 3C-13 closeout compatibility QA; 320/380/430
+  responsive checks, light/dark and Chinese/English
+- Candidate date: 2026-12-27
+- Save schema: **7** (v7 adds Ember Spring destination, route, and discovery
+  content ids; v6 added Rainbud Shoot; v5 added `mail`)
+- Package: `dsh-focus-world@0.3.1`, dependency-free and local-only
+
+### Candidate source fingerprint
+
+SHA-256 of the pre-publication 0.3.1 candidate used for the checks below:
+
+| File | SHA-256 |
+|---|---|
+| `package.json` | `11921bf3386a1a7e87aace6f74992d00f7fb901cd986c7d714714513dfeec4aa` |
+| `index.js` | `e181c60a0d375a69871f1a99dd560110aa7870ee101124903f8de7337a855b27` |
+| `client.js` | `bfb976f8ce446c2b7ad6290fbd0403475af87f1063529ffefb0df17523c297c8` |
+| `cordis.patch.yml` | `d24cf3b50b2698893871e3742dbd4848f5235b4098161ee045b6d866f32cc69b` |
+| `lib/engine.js` | `ae2123474c155999f796bf6f006909afcee81af9ef3462cd92682175c4964743` |
+| `lib/rules.js` | `6b0063c61211d4cb2d022b4c0f54fd58588eaa45f040c73b61b85947adc4b9bf` |
+| `lib/discoveries.js` | `6066fed6a15dd608f2b9156f424cc1e126625200432999e747191c08b3b6f48a` |
+| `lib/content-en.js` | `79d60fc48eec28690dc1633596c2850e4506dcaf914fae9f098ec81629c04557` |
+| `lib/letters.js` | `7899213233ab553cb888336ffbb19b8c29bd4348dffe9702c58a2d91138c5d70` |
+| `locale/en.json` | `e849ea96e1925670177657d2b844512f4a965ee158b7f38c9d32bd0a356208af` |
+| `locale/zh.json` | `f77b6041455502f929752f8cab2b4423470f5c3e015836bba6fc998085b93fa9` |
+| `market/index.json` | `577be4b12f8dbd0ed4d49fafd9702958b26e1b491cc6c4f728cefd34317a0f88` |
+
+The library hashes match the final 3C-12 QA-tested sources. The current
+`index.js`, `client.js`, and `package.json` differ from the tested development
+copy only where the release identity requires it: version constants
+(0.3.0 → 0.3.1), the public package name and packaging fields, and the client's
+public module id. The final tarball and registry hashes are recorded in the
+Distribution record after publication.
+
+## Pre-publication checks
+
+| Check | Result |
+|---|---|
+| `npm test` | **177 tests passed**: 67 engine, 51 host, 59 client helper; includes `node --check index.js` and `node --check client.js` |
+| `npm run verify:package` | Passed (**221 checks**), including version constants, public README policy/install links/engine range across docs, market metadata, all 20 new 3C-07–3C-12 assets, all 40 discovery postcards, the 16-file seasonal scene family, the required screenshots, and the package file list |
+| `npm pack --dry-run --ignore-scripts` | Passed; **147 files**, **2.3 MB** packed and **3.7 MB** unpacked, including the 20 new assets; no tests, scripts, workflows, internal documents, browser screenshots, tarballs, or `.npmrc` |
+| `npm run release:check` | Passed |
+| JSON parsing | `package.json`, `locale/en.json`, `locale/zh.json`, and `market/index.json` parse successfully |
+| Runtime sync | Development and public runtime, library, assets, tests, and package version/engines match at 0.3.1; the public package keeps its own package name, public client module id, and packaging fields |
+| Release identity | `package.json`, Host `APP_VERSION`, Client `VERSION`, the first CHANGELOG entry, market index, README install links, and the release workflow's verified DSH note agree on 0.3.1 / `0.4.0-rc.1` |
+| Stability | Full-suite runs ×3 and host-suite runs ×5 passed at 177/177 during 3C-12 delivery and final release checks |
+| DSH 0.4.0-rc.1 closeout QA | PASS, 7/7 areas, 0 open defects; QA report and evidence retained in the release archive |
+
+### Automated tests
+
+- **177/177** tests pass: engine 67, host 51, client helper 59, 0 failures,
+  cancelled, skipped, or todo. Checkpoints: 154/154 after 3C-07/3C-08 (engine
+  60, host 45, client 49, including two Panel SSR tests), 165/165 after 3C-09
+  (65/47/53), and 177/177 after 3C-10–3C-12 (67/51/59).
+- `node --check` passed for the source and test files; the full suite was run
+  three times and the host suite five times for the final 3C-12 files.
+- Coverage highlights:
+  - **Plot seasons (3C-07):** four 96×72 SVGs, per-file and total budgets,
+    flat-SVG safety, asset routes, the strict enabled/season mapping, locked
+    plot and notice-board exclusion, panel DOM order (base → decal → crop), and
+    the zero-decal state when Scene atmosphere is off.
+  - **Seasonal whale idle poses (3C-08):** three new 160×96 assets and the old
+    five whale files frozen; the full season × weather × time × enabled mapping
+    (rain precedence, winter-only snow, clear-night-only hush); away/back never
+    overridden by weather; the three new alt keys; panel SSR for pose, alt,
+    class, and `data-whale-pose`.
+  - **Rainbud Shoot (3C-09):** crop data, copy, order, and counts; 100-coin
+    unlock after Star-Blue Flower; 15-minute and 50-minute rounds each harvest
+    once (net 24); standard auto-replant behaviour with rare auto-seeding off
+    and on; the old six crops and 18 crop SVGs frozen; the purchase-preview
+    warning copy.
+  - **Ember Spring and schema 7 (3C-10–3C-12):** frozen v6 content rejects
+    Ember ids while v7 accepts them; v1–v6 migrate and v7 loads as-is; imports
+    accept 1–7 and reject 8, 0, and non-numbers; the safety copy includes v6;
+    the route gate at 27/28 discoveries, 439/440 coins, and missing Wickholm
+    prerequisite; region-page 0/3/7/8 subsets, no keeper row or substitute, and
+    completion only at 8/8; arrival whale mapping, only-region usage, and
+    no-hail fallback; the ten new assets' dimensions, budgets, static safety,
+    and paths; old Wickholm DOM/copy and old 3A hashes.
+  - **Preservation:** the 3A, 3B, and 3C-01–3C-06 coverage remains and passes,
+    including Mail letters, replies, waits, archive/thread/keepsake, and the
+    old-build save rejection paths.
+
+### Browser QA
+
+- **3C-12 Ember Spring + schema 7 QA — PASS, 0 3C-12 product defects:** all 7
+  required areas passed on an isolated profile with DSH `0.3.0-rc.5`, Chrome
+  159, and Node 24.21.0. Fresh schema-7 state showed 5 destinations, 40
+  discoveries, 25 upgrades, 7 crops, 9 growth rows, 16 plot slots, 4
+  decorations, 13 settings, and 414 dictionary keys. Real route probes: 27
+  discoveries → `insufficient-discoveries`; 439 coins → `insufficient-gold`;
+  missing Wickholm route → `upgrade-locked`; 28 discoveries + 440 coins + the
+  Wickholm route (with “The Keeper of the Lamp” absent and Mail locked)
+  purchased for 440 coins, added only the route/destination, opened the region
+  page once, and the journal reopened it. Ember subsets 0/3/7/8 passed with
+  eight 240×160 cards, completion only at 8/8 and signed “— Yunzhou”, no keeper
+  row or substitute, and no pre-08 Axi/Wickholm/Mail spoilers. The arrival
+  whale appeared only on the Ember page — not on welcome, idle day, idle
+  night, away, back, report, or capsule — and a forced 404 removed the overlay
+  without a hail fallback. The 12-cell matrix (320/380/430 × zh/en ×
+  light/dark × 5 views) produced 60 screenshots with no overflow and 0 errors.
+  Schema checks covered genuine v6 startup → v7 with a deep-equal
+  `state.v6-*.json` safety copy and preserved data/mail, real UI v7 import,
+  v8 rejection with state/files unchanged, v7 export, and rejection by the
+  public 0.3.0/schema-5 build. Clean-path page/console/network errors were 0
+  (deliberate 400/404 probes excluded).
+- **3C-09 Rainbud QA — PASS, 0 defects:** DSH `0.3.0-rc.5`; 32/32 matrix
+  screenshots (320/430 × zh/en × light/dark × upgrade row, growth list, field
+  stages, picker) with zero overflow or clipped text. Real purchase 600→500,
+  planting 500→490, a 15-minute round harvested 34 (net +24), and a 50-minute
+  round also harvested once (+34); `autoSeedRare` off/on preview and actual
+  replanting both stayed Rainbud; a genuine v5 startup migrated to v6 with a
+  deep-equal `state.v5-*.json` safety copy and no gifted Rainbud; v6 import was
+  accepted and the future v7 was rejected with state unchanged; old 18 crop
+  SVGs were unchanged and the regression set passed.
+- **3C-07 plot-season QA — PASS, 0 defects:** DSH `0.3.0-rc.4`; 48/48 cells
+  (320/380/430 × zh/en × light/dark × four seasons) showed 16 plots as 12
+  unlocked + 4 locked notice boards and exactly 12 decals when on, 0 when off;
+  assets matched disk bytes and hashes; reduced motion, old-field art, and
+  journal/mail/region regressions passed; 0 page/console/HTTP errors.
+- **3C-08 seasonal whale QA — PASS, 0 defects:** DSH `0.3.0-rc.4`; 48/48 cells
+  (rain/snow/hush/idle) matched asset, alt, class, and `data-whale-pose` with
+  no overlap; 16/16 session contexts kept away/back and the old alt; toggling
+  Scene atmosphere off returned idle (rain) as expected; region, welcome,
+  report, and capsule sentinels passed; 0 application errors.
+- **DSH `0.4.0-rc.1` compatibility QA — PASS (3C-13 closeout):** all 7 required
+  areas passed on a fresh temp profile with DSH **0.4.0-rc.1**, Node v24.21.0,
+  Chrome 159.0.8154.113, linked dev copy 0.3.1/schema 7; 0 blocker, 0 major,
+  0 open minor. Verified DSH Plugins shows **专注小世界 v0.3.1 / 运行中** with
+  no refusal; 177/177 tests ×3 and host 51/51 ×5; fresh 5 destinations / 40
+  discoveries / 25 upgrades / 7 crops / 9 growth rows / 13 settings. Covered
+  fixed-focus and Flowtime flows, stats, settings/language switch, ambient
+  play/stop, `focus_world_status` 12-key output with journal.total 40, Wickholm
+  page and keeper, Mail keepsake/Axi art, a real four-round reply flow with
+  eight fixed replies and exact 8-hour waits, all 40 postcard assets (old 24
+  byte-identical to 0.3.0), and pre-08 gating (Ember page reachable with no
+  Axi/Mail spoiler; no Mail tab until wickholm-08). Regression: **16/16**
+  season × time cells plus **4/4** weather states, lantern glow only at
+  dusk/night, Scene atmosphere off returns the plain `island.svg`, 16 season
+  plot decals and correct whale idle poses; Rainbud 15-minute flow and 50-minute
+  single harvest; Ember route gate 27/28, 439/440, prerequisite, real purchase
+  once, 8/8 completion/sign; genuine v6→v7 startup with deep-equal safety copy,
+  v7 import, v8 rejection, v7 export 0.3.1/schema 7, old 0.3.0 build rejection;
+  a 12-cell (320/380/430 × zh/en × light/dark × 5 views) responsive matrix with
+  0 overflow/errors and reduced-motion checks. Isolated server/CDP ports and
+  temp state were removed; dev 142 files and public runtime stayed
+  hash-identical; 146 QA screenshots plus closure probe, evidence manifest 274
+  files. One minor QA finding, **FW-3C13-MINOR-01** (stale dev `locale`
+  description shown in DSH plugin detail), was fixed by syncing the updated
+  0.3.1 public locale into dev and confirmed live; it is **FIXED & CLOSED**.
+  The independent QA report and evidence manifest are retained in the
+  maintainer release archive. Browser QA history above refers to
+  earlier dev builds; this 0.4.0-rc.1 run is the release closeout gate.
+- Non-blocking observation retained: at 320 px the shared scene header's
+  app-name pill can be partly covered by the season-weather chip and the
+  helper-role pill ellipsizes. This predates 3C-12 and is not introduced by
+  Ember Spring; Ember rows, pages, and completion content fit at 320/380/430.
+
+### Independent review
+
+- **3C-07/3C-08:** art review 3C-07 **PASS WITH MINOR** (report wording fixed;
+  assets accepted as-is); 3C-08 art **PASS** with no findings. The combined
+  code review first returned **NEEDS REVISION** for missing Panel SSR tests and
+  documentation only — no runtime defect; the tests were added, assertions
+  tightened, and docs completed, and the re-review returned **PASS WITH
+  MINOR**.
+- **3C-09:** art **PASS WITH MINOR** (documentation-only notes; assets accepted
+  as-is; old 18 crop SVGs frozen); code **PASS WITH MINOR** with no
+  blocker/major/product-code defect. The independent economy simulation's
+  original **NO-GO** is retained and is not rewritten as a pass; the lead
+  accepted a limited override for Rainbud strictly as a 15-minute specialist,
+  with the single-harvest caveat visible in the upgrade description and the
+  known trade-offs recorded. Browser QA **PASS**.
+- **3C-10–3C-12:** content review **PASS WITH MINOR** (F1–F5 fixed; the eight
+  discoveries, their rarity, and the route gate unchanged); art G2 **PASS WITH
+  MINOR** (a missing top-level index was added; 10 assets accepted and frozen);
+  an independent schema-7 data/validation review **PASS WITH MINOR** (no
+  fixes required); final code review **PASS WITH MINOR** with no
+  blocker/major/product-code defect; browser QA **PASS**.
+
+## What 0.3.1 includes
+
+- **3C-07 — Plot seasons:** four original 96×72 flat SVGs
+  (`plot-season-spring/summer/autumn/winter.svg`; 5,311 bytes against a
+  6,144-byte budget) on unlocked plots only, empty or planted. Locked plots
+  and notice boards have none; with “Scene atmosphere” off none are drawn. No
+  new setting, locale key, animation, or save field.
+- **3C-08 — Seasonal whale idle poses:** three original 160×96 SVGs
+  (`whale-rain.svg`, `whale-snow.svg`, `whale-hush.svg`; 17,836 bytes against a
+  19,968-byte budget). Idle-only and requiring Scene atmosphere: rain → rain,
+  winter snow → snow, clear night → hush, otherwise idle; running/paused/
+  Flowtime keeps away and a break keeps back. `whale-hail.svg` stays the
+  Wickholm Cape pose. Three new alt texts; existing alt unchanged; no new
+  state.
+- **3C-09 — Rainbud Shoot:** the seventh crop, standard and non-rare, 15 growth
+  minutes, seed 10 → harvest 34 (net 24), unlocked by a 100-coin upgrade after
+  Star-Blue Flower. It is a 15-minute specialist; the upgrade description says
+  longer focus sessions harvest it only once, and a 50-minute round still
+  harvests once. Standard auto-replant behaviour, unaffected by rare
+  auto-seeding. Three new 48×48 stage SVGs (8,480 bytes against a
+  15,360-byte budget); old crops unchanged.
+- **3C-10–3C-12 — Ember Spring:** the fifth destination `ember-spring` with
+  eight whale-POV discoveries (six common, two rare — “The Warm-Place Flower”
+  and “Warm Wings”), each with an original 240×160 postcard. The route needs
+  28 unique discoveries, 440 coins, and the Wickholm Cape route, with no rare
+  discovery gate; rare-discovery chance 0.56. Buying it opens the region page
+  once: original 560×260 `region-ember-spring.svg`, the arrival whale
+  `whale-ember.svg` used only there, the unlock story, no keeper row or
+  substitute, and a completion page signed “— Yunzhou” only at 8/8. Ten new
+  art files total 79,636 bytes against a 195,584-byte budget. Seven new
+  dictionary keys (414 total); no Axi, Mail, companion, setting, currency, or
+  plot is added.
+- **Counts:** 5 destinations, 40 discoveries (all with original postcards),
+  25 upgrades (12 plot / 5 crop / 4 route / 4 decoration), 9 “Growing up” rows
+  (5 seeds + 4 routes), 7 crops, 16 plots, 4 decorations, 13 settings, and
+  16,800 coins to buy every upgrade. The 20 new assets total 111,263 bytes
+  against a 237,056-byte budget.
+- **Preserved:** Wickholm Cape's route, region page, keeper row, and eight
+  postcards; the original 24 discovery titles/bodies (including “traveler”
+  wording); Mail's four letters, replies, waits, keepsake, and Mail still
+  unlocking only through “The Keeper of the Lamp”; and all 3C-01–3C-06
+  seasonal scenes, postcards, portrait, and keepsake band.
+- **Saves and compatibility:** save schema 7. Schema 1–6 load and import
+  automatically; migration preserves data and mail and grants no new content.
+  Loading a schema 1–6 save writes `state.v1-<timestamp>.json` through
+  `state.v6-<timestamp>.json`; imports accept 1–7 and reject 8 or later.
+  0.3.0 and earlier (schema 5 or older) and the unreleased schema-6 3C-09
+  development build cannot read schema 7 saves. DSH compatibility is
+  `^0.4.0-rc.1` (verified with `0.4.0-rc.1`); Node.js 20 or newer is required.
+  The package remains dependency-free and local-only.
+
+## Distribution record (0.3.1)
+
+**Pre-publication:** the 0.3.1 candidate has not been published when this
+snapshot is written. The maintainer records the final details here after
+publication; the npm tarball keeps this pre-publication snapshot and points to
+the repository for distribution details.
+
+| Item | Record |
+|---|---|
+| Release candidate (pre-publication, final) | To be recorded after the final candidate tarball is built: tarball name, byte size, file count, SHA-256, SHA-1, and SHA-512 |
+| npm version and registry tarball | Pending publication: version/latest, publish time, registry tarball URL and checksums, file count, and unpacked size |
+| Post-publication clean install | Pending publication: isolated DSH home and clean profile, installed file count, Settings version, schema-7 smoke result, and error status |
+| GitHub `main` | Pending: release commit and CI run |
+| GitHub tag `v0.3.1` and Release | Pending: tag target, Release ID, publication time, asset name/size/SHA-256, and URL |
+| Release workflow | Pending: workflow run result and whether npm publish was skipped |
+| npm mirror | Pending: npmmirror visibility and checksum, checked time |
+| Earlier candidate smoke | Pending, if a separate earlier candidate is tested |
+| Marketplace catalog | Pending: catalog PR / review status |
+
+---
+
+## 0.3.0 verification record (published 2026-12-26)
+
+> Historical record. The statements below describe 0.3.0 (schema 5, DSH
+> `^0.3.0-rc.2`, verified with `0.3.0-rc.4`). See the 0.3.1 sections above for
+> current compatibility.
 
 Release verification for the early test build, covering the **3C “The Lantern
 Almanac” / 岁时灯册** update. This is a public record; it contains no local
@@ -8,7 +284,7 @@ This is the release verification record for 0.3.0. The copy inside the npm
 tarball keeps the pre-publication snapshot; this repository copy records the
 published distribution details added after release.
 
-## Environment
+### Environment
 
 - DSH: declared compatibility `^0.3.0-rc.2`, verified with **`0.3.0-rc.4`**
 - Node.js: local v24.21.0; GitHub Actions uses Node.js 22
@@ -19,7 +295,7 @@ published distribution details added after release.
 - Save schema: **5** (unchanged from 0.2.5; no new fields or migrations)
 - Package: `dsh-focus-world@0.3.0`, dependency-free and local-only
 
-## Pre-publication checks
+### Pre-publication checks
 
 | Check | Result |
 |---|---|
@@ -32,7 +308,7 @@ published distribution details added after release.
 | Release identity | `package.json`, Host `APP_VERSION`, Client `VERSION`, the first CHANGELOG entry, market index, README install links, and the release workflow's verified DSH note agree on 0.3.0 / `0.3.0-rc.4` |
 | Stability | Full-suite runs ×3 and host-suite runs ×5 passed at 148/148 during 3C delivery and final release checks |
 
-### Automated tests
+#### Automated tests
 
 - **148/148** tests pass: engine 60, host 43, client helper 45, 0 failures.
   Checkpoints: 140/140 after the first postcard batch, 144/144 after seasonal
@@ -63,7 +339,7 @@ published distribution details added after release.
     schema v5 validation and v1–v4 migration chain, import/export, and
     `focus_world_status` privacy tests remain unchanged and passing.
 
-### Browser QA
+#### Browser QA
 
 - **3C-06 Mail art QA — PASS, 0 product defects:** 103 items (86 PNG captures
   and 17 data/text files) on an isolated profile with DSH 0.3.0-rc.4, Chrome
@@ -101,7 +377,7 @@ published distribution details added after release.
   wide (clear and proportionate). None causes clipping, overlap, or blocked
   reading.
 
-### Independent review
+#### Independent review
 
 - **Art reviews:** 3C-01, 3C-02, 3C-03, 3C-04, 3C-05 and 3C-06 each returned
   **PASS WITH MINOR** with no blocker or major. The 3C-06 portrait and band
@@ -111,7 +387,7 @@ published distribution details added after release.
   no blocker or major. Minor documentation follow-ups were completed before
   release; test suites were rerun after the final edits.
 
-## What 0.3.0 includes
+### What 0.3.0 includes
 
 - **3C-01 / 3C-03 — The Lantern Almanac scene:** 16 original 560×260 SVGs
   layered as seasonal base, matching feature, time-of-day light, optional
@@ -134,7 +410,7 @@ published distribution details added after release.
   `^0.3.0-rc.2` (verified with 0.3.0-rc.4); Node.js 20 or newer is required.
   The plugin remains dependency-free and local-only.
 
-## Distribution record
+### Distribution record (0.3.0)
 
 Recorded in the public repository copy after publication; the npm tarball
 keeps the pre-publication snapshot above.
