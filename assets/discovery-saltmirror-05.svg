@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：盐镜原上六道又长又匀的白盐垄铺满画面下方，一把旧木耙斜靠在垄头，深一阶的玫瑰色长柄连着五枚磨短的钝齿；小云舟在右上方低低悬停，左上角与上带是安静的贝壳粉纸面，盐垄尽头没有人也没有屋子。">
+<!-- 盐镜原 · 发现 05「盐工的旧耙」（普通）· 物件主角：斜靠垄头的旧木耙、六道匀长盐垄与垄头空白；小云舟在右上低悬，无人物无屋 -->
+<defs>
+<path id="b" d="M56 50v-6h2v-6h2v-8h2v-6h2v-2h10v2h2v6h6v-4h2v-4h4v-4h14v4h4v4h2v4h4v-4h2v-2h8v2h4v4h4v2h4v4h4v4h4v4h4v4h4v12h-2v4h-4v3h-4v2h-6v2h-8v1h-40v-2h-8v-2h-6v-3h-6v-3h-4v-4h-4v-4h-2z"/>
+<path id="c" d="M56 54h2v4h4v4h4v3h6v3h6v2h8v2h40v-1h8v-2h6v-2h4v-3h4v-4h2v-8h-4v-2h-4v-3h-4v-2h-4v-2h-6v1h-4v3h-4v3h-4v3h-4v-1h-4v3h-6v-2h-6v3h-6v-1h-6v2h-6v-2h-6v3h-6v-3h-4v-2h-4v-1h-2z"/>
+<path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+<g id="yz">
+<g transform="translate(0 -3) rotate(2 96 55)">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M58 44H52V40H46V36H42V32" stroke="#4A3F35" stroke-width="9"/>
+<path d="M58 44H52V40H46V36H42V32" stroke="#F3ECDC" stroke-width="4.4"/>
+<path d="M56 42.5h-4v-4h-4.5v-3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+</g>
+<g transform="rotate(-7 58 56)">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M58 56H53V60H48V64H43V69" stroke="#4A3F35" stroke-width="9"/>
+<path d="M58 56H53V60H48V64H43V69" stroke="#F3ECDC" stroke-width="4.4"/>
+<path d="M55.4 58.5h-2.4v3h-3.4v3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+</g>
+<use href="#p" y="50" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M34 71h6v2h-6zM41 77h5v2h-5z" fill="#93A6B8"/>
+</g>
+<use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M34 21h6v2h-6zM41 27h5v2h-5z" fill="#93A6B8"/>
+<path d="M102 64v8h-4v4h-6v3h-6v2h-6v2h-6v2h-6v-3h2v-4h6v-3h6v-3h6v-3h6v-3h6z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M76 76h6v2h-6z" fill="#93A6B8"/>
+<path d="M74 81h7v2h-7z" fill="#52637A"/>
+<path d="M68 78v-2h5v2h4v3h-2v3h-4v3h-5v-2h-2v-4h3v-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M67 79h4v2h-4z" fill="#DDA98C"/>
+<use href="#b" fill="#6D7F96"/>
+<path d="M66 24.6h7v2.6h-7zM88 20.4h12v2.8H88zM114 26.4h6v2.4h-6z" fill="#93A6B8"/>
+<path d="M60 46h6v-2h6v2h6v2h-4v4h-6v2h-4v-4h-4zM108 33h4v-2h4v4h4v4h-6v-2h-6z" fill="#52637A"/>
+<use href="#c" fill="#F3ECDC"/>
+<path d="M76 66h4v2h6v1.5h42v-1h8v-1.5h6v-2h4v-3h2v2h-4v3h-4v1.5h-6v1.5h-8v1h-38v-1.5h-8v-1.5h-4z" fill="#F1DFC0"/>
+<path d="M136 45.6h6v2h4v2h-6v-1h-4zM80 59.6h5v2h4v2h-6v-1h-3z" fill="#FFF9EC"/>
+<use href="#b" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+<path d="M85 35h2v3h2.5v2.5h3v3h-3v2.5h-2.5v3h-2v-3h-2.5v-2.5h-3v-3h3v-2.5h2.5z" fill="#F4D88F"/>
+<path d="M85 38.5h2v2h2v2.5h-2v2h-2v-2h-2v-2.5h2z" fill="#FBEAB8"/>
+<path d="M77 53h4v-2h4v2h4v-2h4v2" fill="none" stroke="#F4D88F" stroke-width="1.7"/>
+<g fill="#F4D88F"><circle cx="104" cy="35" r="1.35"/><circle cx="112" cy="37.5" r="1.15"/><circle cx="120" cy="38.5" r="1.35"/></g>
+<rect x="131.6" y="47" width="3.2" height="5.2" rx="1.6" fill="#4A3F35"/>
+<path d="M132.2 48h1.2v1.8h-1.2z" fill="#FFF9EC"/>
+<path d="M130.6 45.4h2.4v-.8h2.6m-1 13.8c1.2 2 4.2 2 5.6 0" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="138.2" y="54.6" width="4.4" height="2.6" rx="1.3" fill="#DDA98C"/>
+<path d="M118 28h-5v-2.6h-5l-2.4 3l2.8 2.6h4.6v2h5z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+<path d="M116 28.6h-3v-1h-3.6" fill="none" stroke="#DDA98C" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M117 25.5h5.5v3.5h1v5h0.5v11h-1v10h0.5v8h1.5v8h-5.5v-4h-2v-9h-0.5v-10h-0.5v-10h-0.5v-9h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+<path d="M118.6 29h1.4v10h0.5v10h0.5v10h0.4v7h-1.4v-7h-0.5v-10h-0.5v-10h-0.4z" fill="#DDA98C"/>
+<path d="M122 60h1.2v9h-0.8z" fill="#A97155"/>
+<rect x="117.6" y="29.6" width="4" height="4" rx="1.2" fill="#F4D88F" stroke="#4A3F35" stroke-width="1.4"/>
+<path d="M121 70.5H125" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(4 -1) rotate(-6 121 70.5)">
+<path d="M121 70.5l-3.6 2.7" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linecap="round"/>
+<rect x="110.5" y="73.2" width="12.4" height="3.4" rx="1.2" fill="#C88E6B" stroke="#4A3F35" stroke-width="2"/>
+<path d="M112 76.5h9v1h1.5v6.5h-1.5v1h-9v-1h-1.5v-6.5h1.5z" fill="#F4D88F" stroke="#4A3F35" stroke-width="2.2"/>
+<path d="M112 78.4h3v5h-3z" fill="#FBEAB8"/>
+<path d="M119 78.4h2v5h-2z" fill="#E3B65A"/>
+<path d="M115.2 77.8h1.6v1.8h1.8v2h-1.8v1.8h-1.6v-1.8h-1.8v-2h1.8z" fill="#FFF9EC"/>
+<rect x="112.5" y="85" width="7" height="2.2" rx="1" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.9"/>
+<path d="M116 87.2v.8" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M115 88h2.2l.4 1.7h-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.4"/>
+</g>
+<path d="M128 75.8h1.2v1.6h1.6v1.2h-1.6v1.6h-1.2v-1.6h-1.6v-1.2h1.6z" fill="#F4D88F"/>
+</g>
+</g>
+</defs>
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F6E7E2"/>
+<!-- 页边安静记号（左上角保持素净） -->
+<circle cx="18" cy="17" r="1.5" fill="#D9A09C"/><circle cx="23.6" cy="17" r="1.1" fill="#E9BEB8"/><path d="M10.5 17H13.5" fill="none" stroke="#2F4854" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M211 17H217" fill="none" stroke="#D9A09C" stroke-width="1.6" stroke-linecap="round"/>
+<!-- 盐垄地面：墨蓝地平线、玫瑰影与浅青瓷湿沟（被盐垄遮住，只在垄间露出） -->
+<path d="M7 60.5H233V141Q233 152 222 152H18Q7 152 7 141Z" fill="#F8EDE7"/>
+<rect x="12" y="62.2" width="216" height="1.8" fill="#FFFBF7"/>
+<rect x="12" y="64" width="216" height="2.4" fill="#EAD7D2"/>
+<path d="M7 60.5H233" fill="none" stroke="#2F4854" stroke-width="2.2"/>
+<g>
+<rect x="112" y="77.4" width="42" height="1.5" fill="#C9DFD5"/><rect x="164" y="76.2" width="24" height="1.5" fill="#A7C9BE"/>
+<rect x="62" y="89.2" width="30" height="1.6" fill="#C9DFD5"/><rect x="150" y="87.4" width="36" height="1.6" fill="#C9DFD5"/>
+<rect x="92" y="102.2" width="42" height="1.6" fill="#C9DFD5"/><rect x="176" y="98.8" width="26" height="1.6" fill="#A7C9BE"/>
+<rect x="32" y="116" width="24" height="1.6" fill="#C9DFD5"/><rect x="130" y="115.2" width="48" height="1.8" fill="#C9DFD5"/>
+<rect x="76" y="131" width="40" height="1.8" fill="#A7C9BE"/><rect x="160" y="129.8" width="36" height="1.8" fill="#C9DFD5"/>
+<rect x="50" y="148.4" width="54" height="1.8" fill="#C9DFD5"/><rect x="170" y="146" width="38" height="1.8" fill="#C9DFD5"/>
+</g>
+<!-- 六道长而匀的白盐垄：先投影，再白色顶面、奶油高光与零星盐屑 -->
+<g fill="#E9D7D1">
+<path d="M74 74.6L205.6 72.2V74.8L74 77.4Z"/>
+<path d="M58 85.6L212.8 83V85.8L58 88.4Z"/>
+<path d="M44 98.2L218.6 95.2V98L44 100.8Z"/>
+<path d="M30 112.2L223.8 108.6V111.4L30 114.8Z"/>
+<path d="M18 127.6L226.8 123.2V126L18 130.2Z"/>
+<path d="M9 144.4L228.8 138.8V141.6L9 147.2Z"/>
+</g>
+<g fill="#FFFDF8" stroke="#2F4854" stroke-width="1.9" stroke-linejoin="round">
+<path d="M74 69L205 67.2L205.6 72.2L74 74.6Z"/>
+<path d="M58 79.8L212 77.2L212.8 83L58 85.6Z"/>
+<path d="M44 91.6L218 88.6L218.6 95.2L44 98.2Z"/>
+<path d="M30 104.8L223 101.2L223.8 108.6L30 112.2Z"/>
+<path d="M18 119.2L226 114.8L226.8 123.2L18 127.6Z"/>
+<path d="M9 135L228 129.4L228.8 138.8L9 144.4Z"/>
+</g>
+<g fill="#FFFBF7">
+<path d="M84 71L196 69.4V70.4L84 72.1Z"/>
+<path d="M68 81.8L201 79.4V80.4L68 82.9Z"/>
+<path d="M54 93.6L207 90.8V91.8L54 94.7Z"/>
+<path d="M40 106.8L212 103.4V104.4L40 107.9Z"/>
+<path d="M28 121.2L215 117V118L28 122.3Z"/>
+<path d="M20 137.2L217 131.6V132.8L20 138.4Z"/>
+</g>
+<!-- 垄端盐屑与沟里小粒 -->
+<g fill="#FFFDF8" stroke="#4A6670" stroke-width="1.2" stroke-linejoin="round">
+<path d="M206.6 66.6L210.6 65.8L212 67.8L208.2 69.2Z"/>
+<path d="M214 78.4L218 77.8L219.4 80L215.6 81.2Z"/>
+<path d="M219.6 90.8L223.6 90.2L224.6 92.4L220.6 93.4Z"/>
+<path d="M224 105.8L227.4 105.2L228.2 107.4L224.8 108.4Z" stroke="#2F4854"/>
+<path d="M30 66L33.4 65.4L34.4 67.2L31.4 68.2Z" stroke="#2F4854"/>
+<path d="M48 79.2L51 78.6L52 80.4L49 81.2Z"/>
+</g>
+<g fill="#D9A09C"><circle cx="96" cy="76.4" r="1.1"/><circle cx="142" cy="100.8" r="1.2"/><circle cx="112" cy="129.2" r="1.3"/><circle cx="198" cy="139.6" r="1.2"/><circle cx="64" cy="147.8" r="1.2"/></g>
+<!-- 旧木耙：斜靠在垄头，深一阶的壳玫瑰长柄、磨短的钝齿、以盐磨白的柄头 -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M36 40L82 112" stroke="#233A45" stroke-width="8.6"/>
+<path d="M36 40L82 112" stroke="#C48684" stroke-width="5.4"/>
+<path d="M42 49.4L78 106.8" stroke="#D9A09C" stroke-width="1.6"/>
+<path d="M39.8 44.6L44.8 52.2" stroke="#E9BEB8" stroke-width="2.2"/>
+<path d="M63.1 123.2L68 131M72.8 117.1L77.7 124.9M82.5 111L87.4 118.8M92.2 104.9L97.1 112.7M101.9 98.8L106.8 106.6" stroke="#233A45" stroke-width="5.2"/>
+<path d="M63.1 123.2L68 131M72.8 117.1L77.7 124.9M82.5 111L87.4 118.8M92.2 104.9L97.1 112.7M101.9 98.8L106.8 106.6" stroke="#E9BEB8" stroke-width="2.6"/>
+<path d="M56 128L109 95" stroke="#233A45" stroke-width="8.4"/>
+<path d="M56 128L109 95" stroke="#C48684" stroke-width="5.2"/>
+<path d="M60.4 123.2L102.6 96.8" stroke="#D9A09C" stroke-width="1.6"/>
+</g>
+<circle cx="68" cy="131" r="1.9" fill="#FFFDF8" stroke="#233A45" stroke-width="1.1"/>
+<circle cx="106.8" cy="106.6" r="1.7" fill="#FFFDF8" stroke="#233A45" stroke-width="1.1"/>
+<!-- 小云舟在右上低低悬停（朝向画面，转向左边盐垄），共享 b/c/p 与共享 token -->
+<use href="#yz" transform="translate(227 27) scale(-.52 .52)"/>
+<!-- 被翼风带起的一小撮盐粒 -->
+<g fill="#FFFDF8" stroke="#4A6670" stroke-width="1.2" stroke-linejoin="round">
+<path d="M146 71.6L149.4 70.8L150.4 73L147.2 74.2Z"/>
+<path d="M154 76.4L157 75.8L158 77.6L155 78.6Z"/>
+<path d="M137 77L139.6 76.4L140.2 78.2L137.8 79Z"/>
+</g>
+<g fill="none" stroke="#A7C9BE" stroke-width="1.5" stroke-linecap="round"><path d="M140 69.4Q147 67.6 154 69.4M150 82.4Q156 80.8 162 82"/></g>
+<!-- 墨蓝单框 -->
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F4854" stroke-width="2.6"/>
+</svg>

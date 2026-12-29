@@ -12,8 +12,8 @@
  * - 注册只读 agent 工具 focus_world_status（不 settle、不写盘、不返回标签/历史/设置）。
  * - 将状态保存到当前 profile 数据目录下的 focus-world/state.json
  *   （DSH_PROFILE_DIR/focus-world，临时文件 + rename，保留上一版 .bak）。
- * - 读取旧版（schemaVersion 1–6）存档时先写 state.v<原版本>-<时间>.json
- *   安全副本，再迁移到当前 v7；安全副本写失败则拒绝加载。
+ * - 读取旧版（schemaVersion 1–7）存档时先写 state.v<原版本>-<时间>.json
+ *   安全副本，再迁移到当前 v8；安全副本写失败则拒绝加载。
  *
  * 不联网、不读工作区、不读会话内容、不调用模型、不注册全局 HTTP 裸路由。
  */
@@ -54,6 +54,7 @@ import {
 } from './lib/engine.js'
 import {
   AMBIENT_TRACKS,
+  MUSIC_TRACKS,
   CAPSULE_DOCK_SIDES,
   DEFAULT_SETTINGS,
   HISTORY_LIMIT,
@@ -73,7 +74,8 @@ const V4_STATE_VERSION = 4
 const V5_STATE_VERSION = 5
 const V6_STATE_VERSION = 6
 const V7_STATE_VERSION = 7
-const APP_VERSION = '0.3.1'
+const V8_STATE_VERSION = 8
+const APP_VERSION = '0.3.2'
 const EXPORT_FORMAT = 'focus-world-save'
 const EXPORT_FORMAT_VERSION = 1
 
@@ -210,7 +212,7 @@ const V6_DISCOVERY_IDS = new Set([
   'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
 ])
 const V6_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'])
-// v7（3C-12 当前）：5 个目的地、25 项升级、40 条发现、7 种作物、16 格田地。
+// v7（3C-12 冻结）：5 个目的地、25 项升级、40 条发现、7 种作物、16 格田地。
 // 同样使用字面量：不引用任何当前内容或规则常量。
 const V7_DESTINATION_IDS = new Set([
   'near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
@@ -235,6 +237,38 @@ const V7_DISCOVERY_IDS = new Set([
   'ember-spring-05', 'ember-spring-06', 'ember-spring-07', 'ember-spring-08',
 ])
 const V7_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'])
+// v8（3D-04 当前）：7 个目的地、27 项升级、64 条发现、7 种作物、16 格田地。
+// 同样使用字面量：不引用任何当前内容或规则常量。
+const V8_DESTINATION_IDS = new Set([
+  'near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
+  'saltmirror-flats', 'highmoor',
+])
+const V8_UPGRADE_IDS = new Set([
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass', 'rainbud',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+])
+const V8_DISCOVERY_IDS = new Set([
+  'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
+  'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
+  'windbell-valley-01', 'windbell-valley-02', 'windbell-valley-03', 'windbell-valley-04',
+  'windbell-valley-05', 'windbell-valley-06', 'windbell-valley-07', 'windbell-valley-08',
+  'firefly-marsh-01', 'firefly-marsh-02', 'firefly-marsh-03', 'firefly-marsh-04',
+  'firefly-marsh-05', 'firefly-marsh-06', 'firefly-marsh-07', 'firefly-marsh-08',
+  'wickholm-cape-01', 'wickholm-cape-02', 'wickholm-cape-03', 'wickholm-cape-04',
+  'wickholm-cape-05', 'wickholm-cape-06', 'wickholm-cape-07', 'wickholm-cape-08',
+  'ember-spring-01', 'ember-spring-02', 'ember-spring-03', 'ember-spring-04',
+  'ember-spring-05', 'ember-spring-06', 'ember-spring-07', 'ember-spring-08',
+  'saltmirror-flats-01', 'saltmirror-flats-02', 'saltmirror-flats-03', 'saltmirror-flats-04',
+  'saltmirror-flats-05', 'saltmirror-flats-06', 'saltmirror-flats-07', 'saltmirror-flats-08',
+  'saltmirror-flats-09', 'saltmirror-flats-10', 'saltmirror-flats-11', 'saltmirror-flats-12',
+  'highmoor-01', 'highmoor-02', 'highmoor-03', 'highmoor-04',
+  'highmoor-05', 'highmoor-06', 'highmoor-07', 'highmoor-08',
+  'highmoor-09', 'highmoor-10', 'highmoor-11', 'highmoor-12',
+])
+const V8_CROP_IDS = new Set(['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'])
 
 const CONTENT_BY_VERSION = Object.freeze({
   1: Object.freeze({
@@ -293,9 +327,17 @@ const CONTENT_BY_VERSION = Object.freeze({
     maxPlots: 16,
     plotsLength: 16,
   }),
+  8: Object.freeze({
+    destinations: V8_DESTINATION_IDS,
+    upgrades: V8_UPGRADE_IDS,
+    discoveries: V8_DISCOVERY_IDS,
+    crops: V8_CROP_IDS,
+    maxPlots: 16,
+    plotsLength: 16,
+  }),
 })
 
-// v1–v4 顶层键冻结（不含 mail）；v5/v6/v7 同一键集，都必须带 mail 并由 isValidMail 校验。
+// v1–v4 顶层键冻结（不含 mail）；v5–v8 同一键集，都必须带 mail 并由 isValidMail 校验。
 const STATE_KEYS_V1_4 = new Set([
   'schemaVersion', 'createdAt', 'lastSettledAt', 'onboardingDone', 'settings', 'world',
   'session', 'expedition', 'history', 'pendingReport',
@@ -318,6 +360,9 @@ const SETTINGS_V2_KEYS = new Set([
   ...SETTINGS_V1_KEYS, 'ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession',
 ])
 const SETTINGS_V3_KEYS = new Set([...SETTINGS_V2_KEYS, 'autoSeedRare'])
+const SETTINGS_V8_KEYS = new Set([
+  ...SETTINGS_V3_KEYS, 'musicTrack', 'musicVolume',
+])
 const P0_SETTING_FLAGS = ['autoBreak', 'autoReplant', 'sound', 'notify', 'showCapsule']
 const V2_SETTING_FLAGS = [...P0_SETTING_FLAGS, 'seasonEffects', 'linkDshSession']
 const V3_SETTING_FLAGS = [...V2_SETTING_FLAGS, 'autoSeedRare']
@@ -423,7 +468,7 @@ function containsDangerousKeys(value) {
 }
 
 // ---------------------------------------------------------------------------
-// 严格校验（v1 = P0 形状，v2 = 0.2.2 形状，v3 = 0.2.4 冻结形状，v4 = 3A 冻结形状，v5 = 3B 冻结形状，v6 = 3C-09 冻结形状，v7 = 3C-12 当前形状）
+// 严格校验（v1 = P0 形状，v2 = 0.2.2 形状，v3 = 0.2.4 冻结形状，v4 = 3A 冻结形状，v5 = 3B 冻结形状，v6 = 3C-09 冻结形状，v7 = 3C-12 冻结形状，v8 = 3D-04 当前形状）
 // ---------------------------------------------------------------------------
 
 function isValidPlot(plot, content) {
@@ -450,7 +495,13 @@ function isValidCapsuleDock(value) {
 
 function isValidSettings(settings, version) {
   if (!isPlainObject(settings)) return false
-  const allowed = version === 1 ? SETTINGS_V1_KEYS : version === 2 ? SETTINGS_V2_KEYS : SETTINGS_V3_KEYS
+  const allowed = version === 1
+    ? SETTINGS_V1_KEYS
+    : version === 2
+      ? SETTINGS_V2_KEYS
+      : version === V8_STATE_VERSION
+        ? SETTINGS_V8_KEYS
+        : SETTINGS_V3_KEYS
   if (!hasOnlyKeys(settings, allowed)) return false
   const minutes = settings.defaultFocusMin
   if (!Number.isInteger(minutes) || minutes < MIN_FOCUS_MINUTES || minutes > MAX_FOCUS_MINUTES) return false
@@ -468,6 +519,16 @@ function isValidSettings(settings, version) {
   if (!hasOwn(settings, 'capsuleDock') || !isValidCapsuleDock(settings.capsuleDock)) return false
   // autoSeedRare 是 2A 新增字段，v3/v4 必填。
   if (!V3_SETTING_FLAGS.every(key => typeof settings[key] === 'boolean')) return false
+  // v8 新增音乐设置：v1–v7 键集不含它们，仍按各自 13 键上限冻结校验。
+  if (version === V8_STATE_VERSION) {
+    if (typeof settings.musicTrack !== 'string' || !MUSIC_TRACKS.includes(settings.musicTrack)) return false
+    if (
+      typeof settings.musicVolume !== 'number'
+      || !Number.isFinite(settings.musicVolume)
+      || settings.musicVolume < 0
+      || settings.musicVolume > 1
+    ) return false
+  }
   return true
 }
 
@@ -475,7 +536,9 @@ function isValidWorld(world, version) {
   const content = CONTENT_BY_VERSION[version]
   if (!content) return false
   if (!isPlainObject(world) || !hasOnlyKeys(world, WORLD_KEYS)) return false
-  if (!isFiniteNumber(world.coins) || world.coins < 0) return false
+  // Normal gameplay only ever produces whole coins. Reject manually edited
+  // fractional balances at validation instead of letting float tails reach UI.
+  if (!Number.isInteger(world.coins) || world.coins < 0) return false
   if (!Number.isInteger(world.plotCount) || world.plotCount < 1 || world.plotCount > content.maxPlots) return false
   if (!Array.isArray(world.plots) || world.plots.length !== content.plotsLength) return false
   if (!world.plots.every(plot => isValidPlot(plot, content))) return false
@@ -671,7 +734,7 @@ function isValidMail(mail) {
 
 function isValidStateWithVersion(value, version) {
   if (!CONTENT_BY_VERSION[version]) return false
-  // v5/v6/v7 共用同一顶层键集（v6/v7 不新增任何 state 字段，只扩展内容 id）。
+  // v5–v8 共用同一顶层键集（v6–v8 不新增任何 state 字段，只扩展内容 id）。
   const stateKeys = version >= V5_STATE_VERSION ? STATE_KEYS_V5 : STATE_KEYS_V1_4
   if (!isPlainObject(value) || !hasOnlyKeys(value, stateKeys)) return false
   if (value.schemaVersion !== version) return false
@@ -723,12 +786,17 @@ function isValidStateV6(value) {
   return isValidStateWithVersion(value, V6_STATE_VERSION)
 }
 
-/** 当前 v7（3C-12）状态的显式校验。 */
+/** 历史 v7（3C-12）状态的显式校验（冻结，不接受 Saltmirror / Highmoor / 音乐设置）。 */
 function isValidStateV7(value) {
   return isValidStateWithVersion(value, V7_STATE_VERSION)
 }
 
-/** 当前版本的完整状态（isValidStateV7 的当前版本别名）。 */
+/** 当前 v8（3D-04）状态的显式校验。 */
+function isValidStateV8(value) {
+  return isValidStateWithVersion(value, V8_STATE_VERSION)
+}
+
+/** 当前版本的完整状态（isValidStateV8 的当前版本别名）。 */
 function isValidState(value) {
   return isValidStateWithVersion(value, STATE_VERSION)
 }
@@ -885,11 +953,25 @@ function migrateV6ToV7(v6) {
 }
 
 /**
- * 校验任意来源的状态：v1 → v2 → v3 → v4 → v5 → v6 → v7；v2 → … → v7；v3 → … → v7；
- * v4 → v5 → v6 → v7；v5 → v6 → v7；v6 → v7；有效 v7 原样返回（深拷贝）；其余拒绝。
- * 返回值 migratedFrom 为原版本（1 / 2 / 3 / 4 / 5 / 6 / 7）。
+ * v7（3C-12）→ v8（3D-04）：仅深拷贝 + schemaVersion: 8 + 在 settings 补
+ * musicTrack:'off' / musicVolume:0.25（若缺失）。其余字段（设置/世界/会话/探险/
+ * 历史/报告/mail）完全不变；不授予新区域、路线、发现或升级，不补任何其他字段。
+ */
+function migrateV7ToV8(v7) {
+  const next = structuredClone(v7)
+  next.schemaVersion = 8
+  if (!hasOwn(next.settings, 'musicTrack')) next.settings.musicTrack = DEFAULT_SETTINGS.musicTrack
+  if (!hasOwn(next.settings, 'musicVolume')) next.settings.musicVolume = DEFAULT_SETTINGS.musicVolume
+  return next
+}
+
+/**
+ * 校验任意来源的状态：v1 → v2 → v3 → v4 → v5 → v6 → v7 → v8；v2 → … → v8；
+ * v3 → … → v8；v4 → v5 → v6 → v7 → v8；v5 → v6 → v7 → v8；v6 → v7 → v8；
+ * v7 → v8；有效 v8 原样返回（深拷贝）；其余拒绝。
+ * 返回值 migratedFrom 为原版本（1 / 2 / 3 / 4 / 5 / 6 / 7 / 8）。
  * @param {unknown} value - 候选状态。
- * @returns {{ok: true, state: object, migratedFrom: 1|2|3|4|5|6|7} | {ok: false}} 结果。
+ * @returns {{ok: true, state: object, migratedFrom: 1|2|3|4|5|6|7|8} | {ok: false}} 结果。
  */
 function validateAndMigrateState(value) {
   if (!isPlainObject(value)) return { ok: false }
@@ -897,7 +979,7 @@ function validateAndMigrateState(value) {
     if (!isValidStateV1(value)) return { ok: false }
     return {
       ok: true,
-      state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(value)))))),
+      state: migrateV7ToV8(migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(value))))))),
       migratedFrom: LEGACY_STATE_VERSION,
     }
   }
@@ -905,7 +987,7 @@ function validateAndMigrateState(value) {
     if (!isValidStateV2(value)) return { ok: false }
     return {
       ok: true,
-      state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(value))))),
+      state: migrateV7ToV8(migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(value)))))),
       migratedFrom: V2_STATE_VERSION,
     }
   }
@@ -913,25 +995,37 @@ function validateAndMigrateState(value) {
     if (!isValidStateV3(value)) return { ok: false }
     return {
       ok: true,
-      state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(value)))),
+      state: migrateV7ToV8(migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(migrateV3ToV4(value))))),
       migratedFrom: V3_STATE_VERSION,
     }
   }
   if (value.schemaVersion === V4_STATE_VERSION) {
     if (!isValidStateV4(value)) return { ok: false }
-    return { ok: true, state: migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(value))), migratedFrom: V4_STATE_VERSION }
+    return {
+      ok: true,
+      state: migrateV7ToV8(migrateV6ToV7(migrateV5ToV6(migrateV4ToV5(value)))),
+      migratedFrom: V4_STATE_VERSION,
+    }
   }
   if (value.schemaVersion === V5_STATE_VERSION) {
     if (!isValidStateV5(value)) return { ok: false }
-    return { ok: true, state: migrateV6ToV7(migrateV5ToV6(value)), migratedFrom: V5_STATE_VERSION }
+    return {
+      ok: true,
+      state: migrateV7ToV8(migrateV6ToV7(migrateV5ToV6(value))),
+      migratedFrom: V5_STATE_VERSION,
+    }
   }
   if (value.schemaVersion === V6_STATE_VERSION) {
     if (!isValidStateV6(value)) return { ok: false }
-    return { ok: true, state: migrateV6ToV7(value), migratedFrom: V6_STATE_VERSION }
+    return { ok: true, state: migrateV7ToV8(migrateV6ToV7(value)), migratedFrom: V6_STATE_VERSION }
   }
-  if (value.schemaVersion === STATE_VERSION) {
-    if (!isValidState(value)) return { ok: false }
-    return { ok: true, state: structuredClone(value), migratedFrom: STATE_VERSION }
+  if (value.schemaVersion === V7_STATE_VERSION) {
+    if (!isValidStateV7(value)) return { ok: false }
+    return { ok: true, state: migrateV7ToV8(value), migratedFrom: V7_STATE_VERSION }
+  }
+  if (value.schemaVersion === V8_STATE_VERSION) {
+    if (!isValidStateV8(value)) return { ok: false }
+    return { ok: true, state: structuredClone(value), migratedFrom: V8_STATE_VERSION }
   }
   return { ok: false }
 }
@@ -1173,7 +1267,7 @@ function writePreImportBackup(currentState, now = Date.now()) {
 /**
  * 读取存档。解析失败或结构非法时尝试 .bak；若是首次运行则创建新存档。
  * 不静默清空：损坏文件会另存为 state.corrupt-<time>.json 供排查。
- * v1–v6 存档会先写 state.v<原版本>-<时间>.json 安全副本，再迁移成 v7 返回；
+ * v1–v7 存档会先写 state.v<原版本>-<时间>.json 安全副本，再迁移成 v8 返回；
  * 安全副本写失败时抛出，拒绝加载迁移后的状态（原文件保持不动）。
  * @returns {{ state: object, loadedFrom: string, migratedFrom: number|null }}
  */
@@ -1446,7 +1540,7 @@ export function mountHost(ctx, io = {}) {
     const changed = settle(state, initialNow)
     // Also restore the primary when we recovered from .bak (the corrupt
     // primary was moved aside), create it on first run, and persist any
-    // v1–v6 → v7 migration even when there was nothing to settle.
+    // v1–v7 → v8 migration even when there was nothing to settle.
     const migrated = typeof loaded.migratedFrom === 'number' && loaded.migratedFrom < STATE_VERSION
     if (changed || loaded.loadedFrom !== 'state' || migrated) {
       try {
@@ -1702,6 +1796,7 @@ export const __testing = {
   isValidStateV5,
   isValidStateV6,
   isValidStateV7,
+  isValidStateV8,
   isValidMail,
   validateAndMigrateState,
   migrateV1ToV2,
@@ -1710,6 +1805,7 @@ export const __testing = {
   migrateV4ToV5,
   migrateV5ToV6,
   migrateV6ToV7,
+  migrateV7ToV8,
   validateImportEnvelope,
   parseImportText,
   readImportText,

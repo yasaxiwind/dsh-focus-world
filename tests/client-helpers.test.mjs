@@ -10,15 +10,25 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { DISCOVERIES } from '../lib/discoveries.js'
-import { COMPANIONS, CROPS, CROP_ORDER, DESTINATIONS, DESTINATION_ORDER, UPGRADES, UPGRADE_ORDER } from '../lib/rules.js'
+import {
+  COMPANIONS,
+  CROPS,
+  CROP_ORDER,
+  DEFAULT_SETTINGS,
+  DESTINATIONS,
+  DESTINATION_ORDER,
+  MUSIC_TRACKS,
+  UPGRADES,
+  UPGRADE_ORDER,
+} from '../lib/rules.js'
 import { EN_CONTENT } from '../lib/content-en.js'
 import { MAIL_KEEPSAKE, MAIL_LETTERS } from '../lib/letters.js'
-import { createInitialState, getClientSnapshot, startFocus } from '../lib/engine.js'
+import { createInitialState, endFocusEarly, getClientSnapshot, settle, startFocus } from '../lib/engine.js'
 
-function loadClientTesting({ record = false, react = null } = {}) {
+function loadClientTesting({ record = false, react = null, audio = null } = {}) {
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   let definition
   const noop = () => {}
@@ -49,7 +59,7 @@ function loadClientTesting({ record = false, react = null } = {}) {
     performance: { now: () => Date.now() },
     requestAnimationFrame: () => 0,
     cancelAnimationFrame: () => {},
-    Audio: function Audio() {},
+    Audio: audio || function Audio() {},
     Notification: undefined,
     localStorage: { getItem() { return null }, setItem() {} },
   }
@@ -103,6 +113,51 @@ const EMBER_REGION_KEYS = [
   'journalCompleteEmberSpringSign',
 ]
 
+const SALTMIRROR_REGION_KEYS = [
+  'journalCompleteSaltmirrorFlatsEyebrow',
+  'journalCompleteSaltmirrorFlats',
+  'journalCompleteSaltmirrorFlatsSign',
+  'regionUnlockSaltmirrorFlatsTitle',
+  'regionUnlockSaltmirrorFlats',
+  'regionSceneAltSaltmirrorFlats',
+  'whaleAltSaltmirror',
+]
+
+const HIGHMOOR_REGION_KEYS = [
+  'journalCompleteHighmoorEyebrow',
+  'journalCompleteHighmoor',
+  'journalCompleteHighmoorSign',
+  'regionUnlockHighmoorTitle',
+  'regionUnlockHighmoor',
+  'regionSceneAltHighmoor',
+  'whaleAltHighmoor',
+]
+
+const NEW_REGION_KEYS = [...SALTMIRROR_REGION_KEYS, ...HIGHMOOR_REGION_KEYS]
+
+const MUSIC_UI_KEYS = [
+  'musicTitle',
+  'musicHint',
+  'musicTracksAria',
+  'musicOff',
+  'musicSaltmirror',
+  'musicHighmoor',
+  'musicGroupAmbient',
+  'musicBetweenPages',
+  'musicEveningLamp',
+  'musicGroupLight',
+  'musicVolumeLabel',
+  'musicPlay',
+  'musicStop',
+  'musicPlayAria',
+  'musicStopAria',
+  'musicPlaying',
+  'musicStopped',
+  'musicOffState',
+  'musicStarting',
+  'errMusicPlay',
+]
+
 const MAIL_UI_KEYS = [
   'tabMail',
   'mailTitle',
@@ -145,8 +200,8 @@ test('client 字典：中英键一一对应、无中文泄漏、占位符一致'
   const zhKeys = Object.keys(T.zh).sort()
   const enKeys = Object.keys(T.en).sort()
   assert.deepEqual(enKeys, zhKeys)
-  assert.equal(zhKeys.length, 414)
-  for (const key of ['whaleAlt', 'whaleAltRain', 'whaleAltSnow', 'whaleAltHush', 'fieldsHintPaused', ...REGION_3A_KEYS, ...EMBER_REGION_KEYS, ...MAIL_UI_KEYS, ...Object.values(MAIL_ERROR_KEYS)]) {
+  assert.equal(zhKeys.length, 485)
+  for (const key of ['whaleAlt', 'whaleAltRain', 'whaleAltSnow', 'whaleAltHush', 'fieldsHintPaused', ...REGION_3A_KEYS, ...EMBER_REGION_KEYS, ...NEW_REGION_KEYS, ...MUSIC_UI_KEYS, ...MAIL_UI_KEYS, ...Object.values(MAIL_ERROR_KEYS)]) {
     assert.equal(typeof T.zh[key], 'string', `应新增中文 key：${key}`)
     assert.equal(typeof T.en[key], 'string', `应新增英文 key：${key}`)
   }
@@ -195,10 +250,21 @@ test('文案回归：补种预报、手记口径、重置与英文单复数', ()
   assert.doesNotMatch(T.en.upgradeNeedGold, /more coins needed/)
   assert.equal(T.zh.chipFound, '已记下 {found} 条')
   assert.equal(T.en.chipFound, 'Recorded {found}')
-  assert.equal(T.zh.reportSummaryFound, '已记下 {found} 条')
-  assert.equal(T.en.reportSummaryFound, 'Recorded {found}')
+  assert.equal(T.zh.reportSummaryNew, '新发现 {count} 条')
+  assert.equal(T.en.reportSummaryNew, 'New discoveries: {count}')
+  assert.equal(T.zh.reportSummaryCoins, '带回 {gold} 金币')
+  assert.equal(T.en.reportSummaryCoins, 'Brought back {gold} coins')
+  assert.equal(T.zh.reportSummaryNone, '这次没有新的发现或收成')
+  assert.equal(T.en.reportSummaryNone, 'No new discoveries or harvest this time')
+  assert.equal(T.zh.reportJournalTotal, '手记累计已记下 {found} 条')
+  assert.equal(T.en.reportJournalTotal, 'Journal total: {found}')
   assert.doesNotMatch(T.zh.chipFound, /\{total\}/)
-  assert.doesNotMatch(T.en.reportSummaryFound, /\{total\}/)
+  assert.equal(T.zh.reportSummaryGrow, undefined)
+  assert.equal(T.zh.reportSummaryFound, undefined)
+  assert.equal(T.zh.reportAcceptRest, '收下，继续休息')
+  assert.equal(T.en.reportAcceptRest, 'Keep it and keep resting')
+  assert.equal(T.zh.upgradeWaitingPrereq, '前置未满足')
+  assert.equal(T.en.upgradeWaitingPrereq, 'Prerequisite missing')
   assert.equal(T.zh.journalLockedDiscoveries, undefined)
   assert.equal(T.zh.journalUnknownTitle, undefined)
   assert.equal(T.zh.journalLockedNote, '等路通了，手记会自己多出几页。')
@@ -584,14 +650,14 @@ test('plotBoardCopy / plotUpgradeForIndex / plotUnlockAvailability：告示牌�
   assert.equal(enPoor.hint, 'Need 35 more')
   assert.match(enPoor.aria, /Plot 5 Expansion, costs 80 coins\. Need 35 more/)
   const enPrereq = T.plotBoardCopy(board({ name: 'Plot 6 Expansion', id: 'plot-6', plotCount: 6, available: false, reason: 'prerequisite' }), 5, en)
-  assert.equal(enPrereq.hint, 'Locked for now')
+  assert.equal(enPrereq.hint, 'Prerequisite missing')
   const enFocusBoard = T.plotBoardCopy(board({ name: 'Plot 5 Expansion' }), 4, en)
   assert.equal(enFocusBoard.hint, 'View cost')
   const poor = T.plotBoardCopy(board({ available: false, reason: 'insufficient-gold', missingGold: 35, costGold: 80 }), 4, zh)
   assert.equal(poor.hint, '还差 35 金币')
   assert.match(poor.aria, /还差 35 金币/)
   const prereq = T.plotBoardCopy(board({ id: 'plot-6', plotCount: 6, available: false, reason: 'prerequisite' }), 5, zh)
-  assert.equal(prereq.hint, '等待前置')
+  assert.equal(prereq.hint, '前置未满足')
   const discoveries = T.plotBoardCopy(board({ available: false, reason: 'insufficient-discoveries', missingDiscoveries: 2 }), 4, zh)
   assert.equal(discoveries.hint, '还需要 2 个发现')
   assert.equal(T.plotBoardCopy(board({ owned: true }), 4, zh).hint, '已解锁')
@@ -942,7 +1008,7 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(en.companions.axi.id, 'axi')
   assert.equal(en.companions.axi.name, 'Axi')
   assert.equal(zh.companions.axi.name, '阿汐')
-  assert.equal(en.discoveries.length, 40)
+  assert.equal(en.discoveries.length, 64)
   assert.equal(en.destinations['ember-spring'].name, 'Ember Spring')
   assert.equal(en.destinations['ember-spring'].art, 'region-ember-spring.svg')
   assert.equal(zh.destinations['ember-spring'].name, '暖泉坳')
@@ -1010,8 +1076,8 @@ test('3A 内容本地化：companions 合并、目的地 art 透传、发现 art
   assert.equal(T.localizedDiscovery(en, null), null)
 })
 
-test('3A 数据（客户端消费）：旧 24（显式 id）+ Wickholm 8 + Ember Spring 8 全部有合法 art', () => {
-  assert.equal(DISCOVERIES.length, 40)
+test('3A 数据（客户端消费）：旧 24（显式 id）+ Wickholm 8 + Ember Spring 8 + Saltmirror 12 + Highmoor 12 全部有合法 art', () => {
+  assert.equal(DISCOVERIES.length, 64)
   const OLD_24_IDS = [
     'near-forest-01', 'near-forest-02', 'near-forest-03', 'near-forest-04',
     'near-forest-05', 'near-forest-06', 'near-forest-07', 'near-forest-08',
@@ -1066,7 +1132,7 @@ test('3A 数据（客户端消费）：旧 24（显式 id）+ Wickholm 8 + Ember
   // 3C-12 Ember Spring：8 条新发现追加在 Wickholm 之后，art 用短名 discovery-ember-0N.svg，无 companionId。
   const emberOnes = DISCOVERIES.filter(item => item.destinationId === 'ember-spring')
   assert.deepEqual(emberOnes.map(item => item.id), Array.from({ length: 8 }, (_, index) => `ember-spring-0${index + 1}`))
-  assert.deepEqual(DISCOVERIES.slice(32), emberOnes)
+  assert.deepEqual(DISCOVERIES.slice(32, 40), emberOnes)
   for (const item of emberOnes) {
     const number = item.id.slice(-2)
     assert.equal(item.art, `discovery-ember-${number}.svg`)
@@ -1084,8 +1150,8 @@ test('3A 数据（客户端消费）：旧 24（显式 id）+ Wickholm 8 + Ember
   assert.equal(DESTINATIONS['ember-spring'].art, 'region-ember-spring.svg')
   assert.equal(DESTINATIONS['ember-spring'].rareChance, 0.56)
   assert.equal(T.regionPageAvailable(DESTINATIONS['ember-spring']), true)
-  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'])
-  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'ember-spring')
+  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor'])
+  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'highmoor')
   // 路线升级：新路线指向有 art 的区域；旧路线指向无 art 的旧区（购买后不弹区域页）。
   const route = UPGRADES.find(upgrade => upgrade.id === 'wickholm-cape')
   assert.ok(route)
@@ -1361,7 +1427,7 @@ test('pickDshSessions：只读取展示行的标题与已显示的待办预算�
   assert.equal(rows.some(row => row.id === 'sub' || row.id === 'blank'), false)
 })
 
-test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装饰；3C-12 起真实列表 9 行', () => {
+test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装饰；3D-05 起真实列表 11 行', () => {
   const source = [
     { id: 'plot-5', kind: 'plot' },
     { id: 'plot-8', kind: 'plot' },
@@ -1373,29 +1439,31 @@ test('growthUpgradeList：2A 列表只显示种子与路线，不含地块和装
     { id: 'windbell-valley', kind: 'destination' },
     { id: 'firefly-marsh', kind: 'destination' },
     { id: 'ember-spring', kind: 'destination' },
+    { id: 'saltmirror-flats', kind: 'destination' },
+    { id: 'highmoor', kind: 'destination' },
     { id: 'deco-lantern', kind: 'decoration' },
     { id: 'deco-mailbox', kind: 'decoration' },
   ]
-  assert.equal(T.growthUpgradeList(source).map(item => item.id).join(','), 'star,radish,berry,glowgrass,rainbud,windbell-valley,firefly-marsh,ember-spring')
+  assert.equal(T.growthUpgradeList(source).map(item => item.id).join(','), 'star,rainbud,radish,berry,glowgrass,windbell-valley,firefly-marsh,ember-spring,saltmirror-flats,highmoor')
   assert.equal(T.growthUpgradeList(null).length, 0)
   assert.equal(T.growthUpgradeList([null, { id: 'plot-16', kind: 'plot' }]).length, 0)
 
-  // 真实 Host 快照：25 项升级 = 12 地块 + 5 种子 + 4 路线 + 4 装饰；慢慢长大 9 行（5 种子 + 4 路线）。
+  // 真实 Host 快照：27 项升级 = 12 地块 + 5 种子 + 6 路线 + 4 装饰；慢慢长大 11 行（5 种子 + 6 路线）。
   const snapshot = getClientSnapshot(createInitialState(1800000000000), 1800000000000)
-  assert.equal(snapshot.derived.upgrades.length, 25)
+  assert.equal(snapshot.derived.upgrades.length, 27)
   assert.deepEqual(snapshot.derived.upgrades.map(item => item.id), [...UPGRADE_ORDER])
   const growth = T.growthUpgradeList(snapshot.derived.upgrades)
-  assert.equal(growth.length, 9)
+  assert.equal(growth.length, 11)
   assert.deepEqual(
     growth.map(item => item.id),
-    ['star', 'radish', 'berry', 'glowgrass', 'rainbud', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'],
+    ['star', 'rainbud', 'radish', 'berry', 'glowgrass', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor'],
   )
   assert.equal(growth.filter(item => item.kind === 'crop').length, 5)
-  assert.equal(growth.filter(item => item.kind === 'destination').length, 4)
+  assert.equal(growth.filter(item => item.kind === 'destination').length, 6)
   assert.equal(T.growthUpgradeList(snapshot.derived.upgrades).some(item => item.id === 'plot-5' || item.id === 'deco-lantern'), false)
 })
 
-test('validateImportText：接受 1–7 版存档 envelope，拒绝其它 schemaVersion 与格式', () => {
+test('validateImportText：接受 1–8 版存档 envelope，拒绝其它 schemaVersion 与格式', () => {
   const envelope = version => ({
     format: 'focus-world-save',
     formatVersion: 1,
@@ -1403,12 +1471,12 @@ test('validateImportText：接受 1–7 版存档 envelope，拒绝其它 schema
     exportedAt: new Date(2026, 11, 17, 12, 0, 0).toISOString(),
     state: { schemaVersion: version },
   })
-  for (const version of [1, 2, 3, 4, 5, 6, 7]) {
+  for (const version of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const result = T.validateImportText(JSON.stringify(envelope(version)))
     assert.equal(result.ok, true, `v${version} 应接受`)
     assert.equal(result.envelope.state.schemaVersion, version)
   }
-  for (const version of [0, 8, 9, -1, 1.5, '4', '5', '6', '7', null, undefined, true]) {
+  for (const version of [0, 9, 10, -1, 1.5, '4', '5', '6', '7', '8', null, undefined, true]) {
     const result = T.validateImportText(JSON.stringify(envelope(version)))
     assert.equal(result.ok, false, `v${String(version)} 应拒绝`)
     assert.equal(result.key, 'importInvalidFormat')
@@ -1419,29 +1487,34 @@ test('validateImportText：接受 1–7 版存档 envelope，拒绝其它 schema
 })
 
 test('upgradeRequirementCopy：稀有发现门槛与前置同时存在时额外露出，已发现则不重复', () => {
-  const content = { discoveryById: { 'windbell-valley-07': { title: '夜光种子' } } }
+  const content = {
+    discoveryById: { 'windbell-valley-07': { title: '夜光种子' } },
+    upgrades: { star: { name: '星蓝花种子' } },
+  }
   const gated = {
     id: 'glowgrass',
     kind: 'crop',
     costGold: 260,
+    requires: ['star'],
     requiresDiscoveryId: 'windbell-valley-07',
     owned: false,
     reason: 'prerequisite',
   }
   const fresh = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.zh), content)
-  assert.equal(fresh.meta, '先完成前面的解锁')
+  assert.equal(fresh.meta, '先解锁「星蓝花种子」')
   assert.equal(fresh.extraMeta, '需要稀有发现「夜光种子」')
-  assert.equal(fresh.lockedText, '等待前置')
+  assert.equal(fresh.lockedText, '前置未满足')
   const freshEn = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.en), {
     discoveryById: { 'windbell-valley-07': { title: 'Luminous Seeds' } },
+    upgrades: { star: { name: 'Star-Blue Seeds' } },
   })
-  assert.equal(freshEn.meta, 'Unlock the previous item first')
+  assert.equal(freshEn.meta, 'Unlock “Star-Blue Seeds” first')
   assert.equal(freshEn.extraMeta, 'Requires the rare discovery “Luminous Seeds”')
-  assert.equal(freshEn.lockedText, 'Locked for now')
+  assert.equal(freshEn.lockedText, 'Prerequisite missing')
 
   const foundState = { world: { discoveries: { 'windbell-valley-07': { foundAt: 1 } } } }
   const found = T.upgradeRequirementCopy(gated, foundState, translateWith(T.zh), content)
-  assert.equal(found.meta, '先完成前面的解锁')
+  assert.equal(found.meta, '先解锁「星蓝花种子」')
   assert.equal(found.extraMeta, null)
 
   const gate = T.upgradeRequirementCopy({ ...gated, reason: 'discovery-required' }, { world: { discoveries: {} } }, translateWith(T.zh), content)
@@ -1462,18 +1535,28 @@ test('upgradeRequirementCopy：稀有发现门槛与前置同时存在时额外�
   assert.equal(poor.meta, '还差 90 金币')
   assert.equal(poor.extraMeta, null)
   assert.equal(poor.lockedText, '金币还不够')
-  const missingTitle = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.en), { discoveryById: {} })
+  const missingTitle = T.upgradeRequirementCopy(gated, { world: { discoveries: {} } }, translateWith(T.en), {
+    discoveryById: {},
+    upgrades: { star: { name: 'Star-Blue Seeds' } },
+  })
   assert.equal(missingTitle.extraMeta, 'Requires the rare discovery “windbell-valley-07”')
   assert.equal(T.upgradeRequirementCopy(null, foundState, translateWith(T.zh), content).extraMeta, null)
 
   // 3A 新路线：前置/指定发现挡住时也必须补全真实的发现数量缺口（' · ' 连接隐藏项）。
-  const routeContent = { discoveryById: { 'firefly-marsh-08': { title: '沉在泥里的星' } } }
-  const routeEnContent = { discoveryById: { 'firefly-marsh-08': { title: 'A Star in the Mud' } } }
+  const routeContent = {
+    discoveryById: { 'firefly-marsh-08': { title: '沉在泥里的星' } },
+    upgrades: { 'firefly-marsh': { name: '萤火湿地路线' } },
+  }
+  const routeEnContent = {
+    discoveryById: { 'firefly-marsh-08': { title: 'A Star in the Mud' } },
+    upgrades: { 'firefly-marsh': { name: 'Firefly Marsh Route' } },
+  }
   const route = {
     id: 'wickholm-cape',
     kind: 'destination',
     costGold: 320,
     discoveriesRequired: 20,
+    requires: ['firefly-marsh'],
     requiresDiscoveryId: 'firefly-marsh-08',
     destinationId: 'wickholm-cape',
     owned: false,
@@ -1481,18 +1564,18 @@ test('upgradeRequirementCopy：稀有发现门槛与前置同时存在时额外�
   const emptyState = { world: { discoveries: {} } }
   const rareFoundState = { world: { discoveries: { 'firefly-marsh-08': { count: 1 } } } }
   const hiddenBoth = T.upgradeRequirementCopy({ ...route, reason: 'prerequisite', missingDiscoveries: 7 }, emptyState, translateWith(T.zh), routeContent)
-  assert.equal(hiddenBoth.meta, '先完成前面的解锁')
+  assert.equal(hiddenBoth.meta, '先解锁「萤火湿地路线」')
   assert.equal(hiddenBoth.extraMeta, '需要稀有发现「沉在泥里的星」 · 还需要 7 个发现')
-  assert.equal(hiddenBoth.lockedText, '等待前置')
+  assert.equal(hiddenBoth.lockedText, '前置未满足')
   const hiddenBothEn = T.upgradeRequirementCopy({ ...route, reason: 'prerequisite', missingDiscoveries: 7 }, emptyState, translateWith(T.en), routeEnContent)
-  assert.equal(hiddenBothEn.meta, 'Unlock the previous item first')
+  assert.equal(hiddenBothEn.meta, 'Unlock “Firefly Marsh Route” first')
   assert.equal(hiddenBothEn.extraMeta, 'Requires the rare discovery “A Star in the Mud” · Discoveries still needed: 7')
-  assert.equal(hiddenBothEn.lockedText, 'Locked for now')
+  assert.equal(hiddenBothEn.lockedText, 'Prerequisite missing')
   const countOnly = T.upgradeRequirementCopy({ ...route, reason: 'prerequisite', missingDiscoveries: 7 }, rareFoundState, translateWith(T.zh), routeContent)
-  assert.equal(countOnly.meta, '先完成前面的解锁')
+  assert.equal(countOnly.meta, '先解锁「萤火湿地路线」')
   assert.equal(countOnly.extraMeta, '还需要 7 个发现')
   const rareOnly = T.upgradeRequirementCopy({ ...route, reason: 'prerequisite', missingDiscoveries: 0 }, emptyState, translateWith(T.zh), routeContent)
-  assert.equal(rareOnly.meta, '先完成前面的解锁')
+  assert.equal(rareOnly.meta, '先解锁「萤火湿地路线」')
   assert.equal(rareOnly.extraMeta, '需要稀有发现「沉在泥里的星」')
   const noExtras = T.upgradeRequirementCopy({ ...route, reason: 'prerequisite', missingDiscoveries: 0 }, rareFoundState, translateWith(T.zh), routeContent)
   assert.equal(noExtras.extraMeta, null)
@@ -1520,6 +1603,7 @@ test('upgradeRequirementCopy：稀有发现门槛与前置同时存在时额外�
   assert.equal(realRoute.requiresDiscoveryId, 'firefly-marsh-08')
   const realContent = {
     discoveryById: { 'firefly-marsh-08': { title: EN_CONTENT.discoveries['firefly-marsh-08'].title } },
+    upgrades: { 'firefly-marsh': { name: EN_CONTENT.upgrades['firefly-marsh'].name } },
   }
   const realBoth = T.upgradeRequirementCopy(
     { ...realRoute, owned: false, reason: 'prerequisite', missingDiscoveries: 13 },
@@ -1527,12 +1611,12 @@ test('upgradeRequirementCopy：稀有发现门槛与前置同时存在时额外�
     translateWith(T.en),
     realContent,
   )
-  assert.equal(realBoth.meta, 'Unlock the previous item first')
+  assert.equal(realBoth.meta, 'Unlock “Firefly Marsh Route” first')
   assert.equal(
     realBoth.extraMeta,
     'Requires the rare discovery “A Star in the Mud” · Discoveries still needed: 13',
   )
-  assert.equal(realBoth.lockedText, 'Locked for now')
+  assert.equal(realBoth.lockedText, 'Prerequisite missing')
 })
 
 // ---------------------------------------------------------------------------
@@ -1629,6 +1713,11 @@ function createHookRuntime() {
     dirty: false,
     effects: [],
     reset() {
+      // Treat reset as an unmount so effect cleanups (Panel volume timers,
+      // pagehide listeners) run before the next test mounts a fresh tree.
+      for (const cell of hooks) {
+        if (cell && typeof cell.cleanup === 'function') cell.cleanup()
+      }
       hooks.length = 0
       runtime.cursor = 0
       runtime.dirty = false
@@ -1669,8 +1758,8 @@ function createHookRuntime() {
         || nextDeps.length !== previous.deps.length
         || nextDeps.some((value, i) => !Object.is(value, previous.deps[i]))
       if (changed) {
-        hooks[index] = { deps: nextDeps }
-        runtime.effects.push(effect)
+        hooks[index] = { deps: nextDeps, cleanup: previous && previous.cleanup }
+        runtime.effects.push({ index, effect })
       }
     },
     useCallback: fn => fn,
@@ -1684,7 +1773,13 @@ function createHookRuntime() {
       const tree = Component(props)
       const effects = runtime.effects
       runtime.effects = []
-      for (const effect of effects) effect()
+      for (const item of effects) {
+        const cell = hooks[item.index]
+        if (typeof cell.cleanup === 'function') cell.cleanup()
+        cell.cleanup = null
+        const cleanup = item.effect()
+        if (hooks[item.index] === cell) cell.cleanup = cleanup
+      }
       if (!runtime.dirty) return tree
     }
     throw new Error('hooks runtime did not settle')
@@ -3400,10 +3495,10 @@ const PANEL_SSR_NOW = 1_800_000_000_000
 
 let LAST_PANEL_SSR_PROPS = null
 
-function renderPanelSsr({ season = 'winter', weather = 'snow', timeOfDay = 'afternoon', seasonEffects = true, session = null, plotCount = 14, state: providedState = null, act = () => {}, onOpenRegion = () => {} } = {}) {
+function renderPanelSsr({ season = 'winter', weather = 'snow', timeOfDay = 'afternoon', seasonEffects = true, session = null, plotCount = 14, coins = 600, state: providedState = null, act = () => {}, onOpenRegion = () => {}, lang = 'zh', busy = false, extraProps = {} } = {}) {
   const state = providedState || createInitialState(PANEL_SSR_NOW)
   state.onboardingDone = true
-  state.world.coins = 600
+  state.world.coins = coins
   state.world.plotCount = plotCount
   state.settings.seasonEffects = seasonEffects
   if (session === 'focus') startFocus(state, PANEL_SSR_NOW, { minutes: 25, destinationId: 'near-forest' })
@@ -3419,12 +3514,12 @@ function renderPanelSsr({ season = 'winter', weather = 'snow', timeOfDay = 'afte
     state.session = { id: 'qa-break', kind: 'break', flow: false, startedAt: PANEL_SSR_NOW, plannedMs: 300000, endsAt: PANEL_SSR_NOW + 300000, pausedAt: null, remainingMs: 300000, elapsedMs: 0, label: '' }
   }
   const snapshot = getClientSnapshot(state, PANEL_SSR_NOW)
-  const t = translateWith(T.zh)
-  const content = T.localizedContent(snapshot, 'zh')
+  const t = translateWith(lang === 'zh' ? T.zh : T.en)
+  const content = T.localizedContent(snapshot, lang)
   const props = {
     snapshot,
     now: PANEL_SSR_NOW,
-    busy: false,
+    busy,
     act,
     onClose: () => {},
     onOpenStart: () => {},
@@ -3432,8 +3527,9 @@ function renderPanelSsr({ season = 'winter', weather = 'snow', timeOfDay = 'afte
     showError: () => {},
     t,
     content,
-    lang: 'zh',
+    lang,
     ambient: { playing: null, pending: null, play: () => {}, stop: () => {}, setVolume: () => {} },
+    music: { playing: null, pending: null, play: () => {}, stop: () => {}, setVolume: () => {} },
     seasonInfo: { season, weather, dayKey: '2026-01-03' },
     timeOfDay,
     seasonEffects,
@@ -3446,6 +3542,7 @@ function renderPanelSsr({ season = 'winter', weather = 'snow', timeOfDay = 'afte
     onOpenPlotUnlock: () => {},
     onOpenRegion,
     useSessions: undefined,
+    ...extraProps,
   }
   LAST_PANEL_SSR_PROPS = props
   HOOK_RUNTIME.reset()
@@ -3745,15 +3842,16 @@ test('3C-09 formatSeedCrops：真实内容下按作物列表顺序显示雨前�
   )
 })
 
-test('3C-12 Panel SSR：慢慢长大 9 行（5 种子 + 4 路线，含 Ember Spring）；未购买时雨前笋种子行可见且带 15 分钟适配警告', () => {
+test('3C-12 Panel SSR：慢慢长大 11 行（5 种子 + 6 路线，含 Saltmirror Flats / Highmoor）；未购买时雨前笋种子行可见且带 15 分钟适配警告', () => {
   const tree = renderPanelSsr({})
   const growthBlocks = ssrFind(tree, node => node.props && node.props['data-fw'] === 'growth-upgrades')
   assert.equal(growthBlocks.length, 1, '主面板应恰有一个成长解锁列表')
   const rows = childNodes(growthBlocks[0])
-  assert.equal(rows.length, 9, '慢慢长大应为 9 行：5 种子 + 4 路线')
+  assert.equal(rows.length, 11, '慢慢长大应为 11 行：5 种子 + 6 路线')
   assert.deepEqual(rows.map(row => row.props['data-fw']), [
-    'upgrade-row-star', 'upgrade-row-radish', 'upgrade-row-berry', 'upgrade-row-glowgrass', 'upgrade-row-rainbud',
+    'upgrade-row-star', 'upgrade-row-rainbud', 'upgrade-row-radish', 'upgrade-row-berry', 'upgrade-row-glowgrass',
     'upgrade-row-windbell-valley', 'upgrade-row-firefly-marsh', 'upgrade-row-wickholm-cape', 'upgrade-row-ember-spring',
+    'upgrade-row-saltmirror-flats', 'upgrade-row-highmoor',
   ])
   const rainRow = rows.find(row => row.props['data-fw'] === 'upgrade-row-rainbud')
   const serialized = JSON.stringify(rainRow)
@@ -3761,7 +3859,7 @@ test('3C-12 Panel SSR：慢慢长大 9 行（5 种子 + 4 路线，含 Ember Spr
   assert.ok(serialized.includes('解锁雨前笋种子：15 生长分钟成熟，适合 15 分钟专注；更长的专注里每轮只收一茬。'), '升级说明应在购买前可见')
   assert.equal(serialized.includes('upgrade-rainbud'), false, '默认未拥有且缺 star 时不渲染购买按钮（data-fw）')
   assert.equal(serialized.includes('fw-picker-rare'), false, '雨前笋不是稀有作物，不应有稀有标签')
-  const expectedHint = translateWith(T.zh)('upgradesOwned', { owned: 0, total: 9 })
+  const expectedHint = translateWith(T.zh)('upgradesOwned', { owned: 0, total: 11 })
   assert.ok(JSON.stringify(tree).includes(expectedHint), `成长区计数应显示 ${expectedHint}`)
 })
 
@@ -3791,8 +3889,8 @@ test('3C-12 Ember Spring 词典：7 个新键中英精确定稿、无禁用词/�
   }
   for (const [key, value] of Object.entries(zhNew)) assert.equal(T.zh[key], value, `zh 新键未定稿：${key}`)
   for (const [key, value] of Object.entries(enNew)) assert.equal(T.en[key], value, `en 新键未定稿：${key}`)
-  assert.equal(Object.keys(T.zh).length, 414)
-  assert.equal(Object.keys(T.en).length, 414)
+  assert.equal(Object.keys(T.zh).length, 485)
+  assert.equal(Object.keys(T.en).length, 485)
   for (const key of EMBER_REGION_KEYS) {
     assert.equal(T.zh[key] === T.en[key], false, `Ember 新键应有不同中英文：${key}`)
   }
@@ -3841,11 +3939,13 @@ test('3C-12 Ember Spring 词典：7 个新键中英精确定稿、无禁用词/�
   }
   assert.equal(/Wickholm|Axi|阿汐|灯塔|守灯|信/.test(extraZh.join('|') + extraEn.join('|')), false)
 
-  // REGION_KEYS: both art-bearing destinations only; Ember has no keeper.
-  assert.deepEqual(Object.keys(T.REGION_KEYS).sort(), ['ember-spring', 'wickholm-cape'])
+  // REGION_KEYS: all four art-bearing destinations; Ember/Saltmirror/Highmoor have no keeper.
+  assert.deepEqual(Object.keys(T.REGION_KEYS).sort(), ['ember-spring', 'highmoor', 'saltmirror-flats', 'wickholm-cape'])
   assert.equal(Object.isFrozen(T.REGION_KEYS), true)
   assert.equal(Object.isFrozen(T.REGION_KEYS['wickholm-cape']), true)
   assert.equal(Object.isFrozen(T.REGION_KEYS['ember-spring']), true)
+  assert.equal(Object.isFrozen(T.REGION_KEYS['saltmirror-flats']), true)
+  assert.equal(Object.isFrozen(T.REGION_KEYS.highmoor), true)
   assert.deepEqual({ ...T.REGION_KEYS['wickholm-cape'] }, {
     unlockTitle: 'regionUnlockWickholmCapeTitle',
     unlockNarrative: 'regionUnlockWickholmCape',
@@ -3864,11 +3964,31 @@ test('3C-12 Ember Spring 词典：7 个新键中英精确定稿、无禁用词/�
   })
   assert.equal(Object.hasOwn(T.REGION_KEYS['ember-spring'], 'keeperMet'), false)
   assert.equal(Object.hasOwn(T.REGION_KEYS['ember-spring'], 'keeperNotMet'), false)
+  assert.deepEqual({ ...T.REGION_KEYS['saltmirror-flats'] }, {
+    unlockTitle: 'regionUnlockSaltmirrorFlatsTitle',
+    unlockNarrative: 'regionUnlockSaltmirrorFlats',
+    sceneAlt: 'regionSceneAltSaltmirrorFlats',
+    keeperDiscoveryId: null,
+    arrivalWhaleAlt: 'whaleAltSaltmirror',
+  })
+  assert.deepEqual({ ...T.REGION_KEYS.highmoor }, {
+    unlockTitle: 'regionUnlockHighmoorTitle',
+    unlockNarrative: 'regionUnlockHighmoor',
+    sceneAlt: 'regionSceneAltHighmoor',
+    keeperDiscoveryId: null,
+    arrivalWhaleAlt: 'whaleAltHighmoor',
+  })
+  for (const id of ['saltmirror-flats', 'highmoor']) {
+    assert.equal(Object.hasOwn(T.REGION_KEYS[id], 'keeperMet'), false)
+    assert.equal(Object.hasOwn(T.REGION_KEYS[id], 'keeperNotMet'), false)
+  }
 
   // Arrival whale map is separate from the 8-key WHALE_ASSETS pose table (no "ember" key).
   assert.deepEqual({ ...T.REGION_ARRIVAL_WHALE }, {
     'wickholm-cape': 'whale-hail.svg',
     'ember-spring': 'whale-ember.svg',
+    'saltmirror-flats': 'whale-saltmirror.svg',
+    'highmoor': 'whale-highmoor.svg',
   })
   assert.equal(Object.isFrozen(T.REGION_ARRIVAL_WHALE), true)
   assert.deepEqual(Object.keys(T.REGION_ARRIVAL_WHALE).sort(), Object.keys(T.REGION_KEYS).sort())
@@ -3881,11 +4001,15 @@ test('3C-12 Ember Spring 词典：7 个新键中英精确定稿、无禁用词/�
   assert.equal(T.whaleAltKey('unknown'), 'whaleAlt')
   assert.equal(T.regionArrivalWhale('wickholm-cape'), 'whale-hail.svg')
   assert.equal(T.regionArrivalWhale('ember-spring'), 'whale-ember.svg')
+  assert.equal(T.regionArrivalWhale('saltmirror-flats'), 'whale-saltmirror.svg')
+  assert.equal(T.regionArrivalWhale('highmoor'), 'whale-highmoor.svg')
   assert.equal(T.regionArrivalWhale('near-forest'), null)
   assert.equal(T.regionArrivalWhale('unknown'), null)
   assert.equal(T.regionArrivalWhale(undefined), null)
   assert.equal(T.regionArrivalWhale('ember-spring', {}), null, '到达鲸鱼映射缺失 → null（不渲染鲸鱼节点）')
   assert.equal(T.regionArrivalWhale('wickholm-cape', {}), null)
+  assert.equal(T.regionArrivalWhale('saltmirror-flats', {}), null)
+  assert.equal(T.regionArrivalWhale('highmoor', {}), null)
 })
 
 test('3C-12 Ember Spring 区域页（无 DOM SSR）：场景/全图 alt、鲸鱼 whale-ember/alt/pose=ember、解锁标题叙事、无守灯人行、8 卡与 8/8 留页签名', () => {
@@ -4039,7 +4163,7 @@ test('3C-12 区域页到达鲸鱼错误态：本地 state 移除 overlay、不�
   assert.equal(whales[0].props['data-whale-pose'], 'hail')
 })
 
-test('3C-12 StartSheet 目的地选择器：5 个目的地按 DESTINATION_ORDER、Ember 默认锁定、解锁后可选中并传给 onStart', () => {
+test('3C-12 StartSheet 目的地选择器：7 个目的地按 DESTINATION_ORDER、Ember/Saltmirror/Highmoor 默认锁定、解锁后可选中并传给 onStart', () => {
   const t = translateWith(T.zh)
   const state = createInitialState(PANEL_SSR_NOW)
   state.onboardingDone = true
@@ -4052,12 +4176,19 @@ test('3C-12 StartSheet 目的地选择器：5 个目的地按 DESTINATION_ORDER�
   const destFw = node => node.props && typeof node.props['data-fw'] === 'string' && node.props['data-fw'].startsWith('destination-') ? node.props['data-fw'] : null
   let buttons = ssrFind(tree, node => Boolean(destFw(node)))
   assert.deepEqual(buttons.map(destFw), DESTINATION_ORDER.map(id => `destination-${id}`))
-  assert.deepEqual(buttons.map(button => button.props['data-fw'].replace('destination-', '')), ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'])
+  assert.deepEqual(buttons.map(button => button.props['data-fw'].replace('destination-', '')), ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor'])
   const emberLocked = buttons.find(button => button.props['data-fw'] === 'destination-ember-spring')
   assert.equal(emberLocked.props.disabled, true, '初始只解锁 near-forest，Ember 应锁定')
   assert.equal(emberLocked.props['aria-pressed'], 'false')
   assert.ok(JSON.stringify(emberLocked).includes('暖泉坳'))
   assert.ok(JSON.stringify(emberLocked).includes('destLocked') || JSON.stringify(emberLocked).includes('未'))
+  for (const [id, label] of [['saltmirror-flats', '盐镜原'], ['highmoor', '云上坪']]) {
+    const locked = buttons.find(button => button.props['data-fw'] === `destination-${id}`)
+    assert.ok(locked, `应有 ${id} 目的地按钮`)
+    assert.equal(locked.props.disabled, true, `初始只解锁 near-forest，${label} 应锁定`)
+    assert.equal(locked.props['aria-pressed'], 'false')
+    assert.ok(JSON.stringify(locked).includes(label))
+  }
 
   // 解锁 Ember 后：按钮可用，点击选中，提交把 ember-spring 作为目的地传出。
   state.world.unlockedDestinations.push('ember-spring')
@@ -4084,7 +4215,7 @@ test('3C-12 StartSheet 目的地选择器：5 个目的地按 DESTINATION_ORDER�
   assert.equal(started[0].mode, 'fixed')
 })
 
-test('3C-12 Panel 手记分组：5 个分组按 DESTINATION_ORDER（Ember 最后）、只有 Wickholm/Ember 有「翻开这一页」、Ember 8/8 留页在组内', () => {
+test('3C-12 Panel 手记分组：7 个分组按 DESTINATION_ORDER（Saltmirror/Highmoor 末尾）、四区有「翻开这一页」、Ember 8/8 留页在组内', () => {
   const state = createInitialState(PANEL_SSR_NOW)
   state.onboardingDone = true
   state.world.coins = 600
@@ -4099,13 +4230,13 @@ test('3C-12 Panel 手记分组：5 个分组按 DESTINATION_ORDER（Ember 最后
   const journalTree = HOOK_RUNTIME.render(TH.components.Panel, LAST_PANEL_SSR_PROPS)
   assert.equal(ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'tabpanel-journal').length, 1)
   const groups = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'journal-group')
-  assert.equal(groups.length, 5, '手记应有 5 个区域分组（旧四区 + 暖泉坳）')
+  assert.equal(groups.length, 7, '手记应有 7 个区域分组（旧五区 + 盐镜原 + 云上坪）')
   const titles = groups.map(group => ssrFind(group, node => node.props && node.props.className === 'fw-journal-title')[0].children[0])
-  assert.deepEqual(titles, ['近郊林径', '风铃谷', '萤火湿地', '潮灯岬', '暖泉坳'])
-  // 只有带场景 art 且已解锁的 Wickholm / Ember 显示「翻开这一页」。
+  assert.deepEqual(titles, ['近郊林径', '风铃谷', '萤火湿地', '潮灯岬', '暖泉坳', '盐镜原', '云上坪'])
+  // 只有带场景 art 且已解锁的 Wickholm / Ember / Saltmirror / Highmoor 显示「翻开这一页」。
   const openButtons = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'open-region')
-  assert.deepEqual(openButtons.map(button => button.props['aria-label']), ['翻开潮灯岬这一页', '翻开暖泉坳这一页'])
-  assert.deepEqual(openButtons.map(button => button.children[0]), ['翻开这一页', '翻开这一页'])
+  assert.deepEqual(openButtons.map(button => button.props['aria-label']), ['翻开潮灯岬这一页', '翻开暖泉坳这一页', '翻开盐镜原这一页', '翻开云上坪这一页'])
+  assert.deepEqual(openButtons.map(button => button.children[0]), ['翻开这一页', '翻开这一页', '翻开这一页', '翻开这一页'])
   // Ember 8/8 完成留页（眉题/正文/签名）在最后一组内，旧三区仍无留页。
   const emberGroup = groups[4]
   const complete = ssrFind(emberGroup, node => node.props && node.props['data-fw'] === 'journal-complete' && node.props['data-destination'] === 'ember-spring')
@@ -4122,6 +4253,11 @@ test('3C-12 Panel 手记分组：5 个分组按 DESTINATION_ORDER（Ember 最后
   for (let idx = 0; idx < 4; idx += 1) {
     const destinationId = DESTINATION_ORDER[idx]
     assert.equal(DISCOVERIES.filter(item => item.destinationId === destinationId).length, 8)
+  }
+  // 新区已解锁但尚未发现任何内容：显示空态，不出现「翻开这一页」之外的完成留页。
+  for (const idx of [5, 6]) {
+    assert.equal(ssrFind(groups[idx], node => node.props && node.props['data-fw'] === 'journal-empty').length, 1, `新区解锁空态应可见：${titles[idx]}`)
+    assert.equal(ssrFind(groups[idx], node => node.props && node.props['data-fw'] === 'journal-complete').length, 0)
   }
 })
 
@@ -4170,4 +4306,1920 @@ test('3C-12 Ember 路线购买一次打开：28 独特发现 + 前置齐 + 金�
   const shortRow = ssrFind(shortTree, node => node.props && node.props['data-fw'] === 'upgrade-row-ember-spring')[0]
   assert.ok(shortRow)
   assert.ok(JSON.stringify(shortRow).includes('1'), '锁定时应如实显示还缺 1 个发现')
+})
+
+// ---------------------------------------------------------------------------
+// 2026-12-28 accepted review follow-up (N1-A / N2-A / N7-A / U1 / U2-A / U3-A / U4-A / U5-A)
+// ---------------------------------------------------------------------------
+
+test('U1 报告聚合：只计本轮事件，累计与首次稀有收割分开判断', () => {
+  const events = [
+    {
+      type: 'focus',
+      sessionId: 'focus-1',
+      discoveries: [{ id: 'near-forest-01', isNew: true }, { id: 'near-forest-02', isNew: false }],
+      harvestGold: 34,
+      duplicateGold: 2,
+      harvest: [{ cropId: 'rainbud', count: 1, gold: 34 }],
+    },
+    {
+      type: 'harvest',
+      harvestGold: 12,
+      duplicateGold: 0,
+      harvest: [{ cropId: 'sprout', count: 1, gold: 12 }],
+    },
+  ]
+  assert.deepEqual(JSON.parse(JSON.stringify(T.reportRoundSummary(events))), {
+    newDiscoveries: 1,
+    harvestGold: 46,
+    duplicateGold: 2,
+    coins: 48,
+  })
+  assert.deepEqual(JSON.parse(JSON.stringify(T.reportRoundSummary([]))), { newDiscoveries: 0, harvestGold: 0, duplicateGold: 0, coins: 0 })
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(T.reportRoundSummary([{ discoveries: [{ isNew: false }], harvestGold: 0, duplicateGold: 0 }]))),
+    { newDiscoveries: 0, harvestGold: 0, duplicateGold: 0, coins: 0 },
+  )
+
+  const content = { crops: { sprout: { rarity: 'common' }, glowgrass: { rarity: 'rare' } } }
+  const firstEvents = [{ type: 'focus', sessionId: 's1', harvest: [{ cropId: 'glowgrass' }] }]
+  // The current focus is in history already; only older rare harvests suppress the one-time hint.
+  assert.equal(T.reportIsFirstRareHarvest({ state: { history: [{ id: 's1', harvest: [] }] } }, firstEvents, content), true)
+  assert.equal(T.reportIsFirstRareHarvest({
+    state: { history: [{ id: 's1', harvest: [] }, { id: 's0', harvest: [{ cropId: 'glowgrass' }] }] },
+  }, firstEvents, content), false)
+  assert.equal(T.reportIsFirstRareHarvest({ state: { history: [] } }, [
+    { type: 'harvest', harvest: [{ cropId: 'glowgrass' }] },
+  ], content), true)
+  assert.equal(T.reportIsFirstRareHarvest({ state: { history: [] } }, [
+    { type: 'focus', sessionId: 's1', harvest: [{ cropId: 'sprout' }] },
+  ], content), false)
+})
+
+test('U1 ReportModal：零回报不再夸成长；主按钮收下，自动休息时明确继续休息', () => {
+  const now = PANEL_SSR_NOW
+  const t = translateWith(T.zh)
+
+  const zero = createInitialState(now)
+  zero.onboardingDone = true
+  startFocus(zero, now, { minutes: 25, destinationId: 'near-forest' })
+  endFocusEarly(zero, now + 3000)
+  let snapshot = getClientSnapshot(zero, now + 3000)
+  let content = T.localizedContent(snapshot, 'zh')
+  HOOK_RUNTIME.reset()
+  let tree = HOOK_RUNTIME.render(TH.components.ReportModal, {
+    snapshot, now: now + 3000, busy: false, onAccept: () => {}, onContinue: () => {}, t, content,
+  })
+  let footer = tree.props.footer
+  const zeroAccept = ssrFind(footer, node => node.props && node.props['data-fw'] === 'report-accept')[0]
+  const zeroContinue = ssrFind(footer, node => node.props && node.props['data-fw'] === 'report-continue')[0]
+  const zeroJson = JSON.stringify(tree)
+  assert.ok(zeroAccept)
+  assert.ok(zeroContinue)
+  assert.equal(zeroAccept.props.variant, 'primary')
+  assert.equal(zeroContinue.props.variant, 'secondary')
+  assert.equal(childNodes(footer).filter(node => node.props && node.props['data-fw']).map(node => node.props['data-fw']).join(','), 'report-continue,report-accept')
+  assert.ok(zeroJson.includes(T.zh.reportSummaryNone))
+  assert.ok(zeroJson.includes(t('reportJournalTotal', { found: 0 })))
+  assert.equal(zeroJson.includes(T.zh.reportSummaryGrow), false)
+  assert.equal(zeroJson.includes('小岛又长大了一点'), false)
+
+  const complete = createInitialState(now)
+  complete.onboardingDone = true
+  startFocus(complete, now, { minutes: 25, destinationId: 'near-forest' })
+  settle(complete, now + 25 * 60000)
+  snapshot = getClientSnapshot(complete, now + 25 * 60000)
+  content = T.localizedContent(snapshot, 'zh')
+  HOOK_RUNTIME.reset()
+  tree = HOOK_RUNTIME.render(TH.components.ReportModal, {
+    snapshot, now: now + 25 * 60000, busy: false, onAccept: () => {}, onContinue: () => {}, t, content,
+  })
+  footer = tree.props.footer
+  const restAccept = ssrFind(footer, node => node.props && node.props['data-fw'] === 'report-accept')[0]
+  const restContinue = ssrFind(footer, node => node.props && node.props['data-fw'] === 'report-continue')[0]
+  const completeJson = JSON.stringify(tree)
+  assert.equal(restAccept.props.variant, 'primary')
+  assert.equal(restContinue.props.variant, 'secondary')
+  assert.ok(JSON.stringify(restAccept).includes(T.zh.reportAcceptRest))
+  assert.ok(JSON.stringify(restContinue).includes(T.zh.reportContinueBreak))
+  assert.match(completeJson, /新发现 [12] 条/)
+  assert.ok(completeJson.includes(t('reportSummaryCoins', { gold: 48 })))
+  assert.ok(completeJson.includes(t('reportJournalTotal', { found: snapshot.derived.uniqueDiscoveries })))
+  assert.equal(completeJson.includes(T.zh.reportSummaryNone), false)
+})
+
+test('N1-A 购买后种子预览文案与触发条件', () => {
+  const t = translateWith(T.zh)
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(T.seedPreviewCopy({ enabled: true, count: 2, costGold: 10, skippedCount: 2, coinsAfter: 4 }, t))),
+    ['自动补种将用 10 金币种下 2 块地', '另有 2 块地会暂时空着'],
+  )
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(T.seedPreviewCopy({ enabled: true, count: 2, costGold: 10, skippedCount: 0, coinsAfter: 20 }, t))),
+    ['自动补种将用 10 金币种下 2 块地'],
+  )
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(T.seedPreviewCopy({ enabled: false, count: 0, costGold: 0, skippedCount: 0, coinsAfter: 20 }, t))),
+    [T.zh.upgradeSeedAfterOff],
+  )
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(T.seedPreviewCopy({ enabled: true, count: 0, costGold: 0, skippedCount: 0, coinsAfter: 20 }, t))),
+    [T.zh.upgradeSeedAfterNone],
+  )
+  assert.equal(T.needsSeedPurchaseConfirm({ enabled: true, count: 0, costGold: 0, skippedCount: 4 }), true)
+  assert.equal(T.needsSeedPurchaseConfirm({ enabled: true, count: 4, costGold: 20, skippedCount: 0 }), false)
+  assert.equal(T.needsSeedPurchaseConfirm({ enabled: false, count: 0, costGold: 0, skippedCount: 4 }), false)
+})
+
+test('N1-A Panel：会留下种金缺口时先确认；无缺口仍直接购买；grounded seed preview blocks no state', async () => {
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.world.unlockedCrops = ['sprout', 'gold']
+  for (let index = 0; index < 4; index += 1) {
+    state.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: 'sprout' }
+  }
+  const calls = []
+  const confirmations = []
+  const purchased = []
+  const tree = renderPanelSsr({
+    state,
+    coins: 120,
+    plotCount: 4,
+    act: async (type, payload) => { calls.push({ type, ...payload }); return { ok: true } },
+    extraProps: {
+      onOpenUpgradeConfirm: (upgradeId, trigger) => confirmations.push({ upgradeId, trigger }),
+      onUpgradePurchased: upgrade => purchased.push(upgrade.id),
+    },
+  })
+  const starButton = ssrFind(tree, node => node.props && node.props['data-fw'] === 'upgrade-star')[0]
+  assert.ok(starButton)
+  const trigger = { fake: 'star-button' }
+  await starButton.props.onClick({ currentTarget: trigger })
+  assert.equal(calls.length, 0, '有种子缺口时点击购买按钮不应直接调用 buyUpgrade')
+  assert.equal(confirmations.length, 1)
+  assert.equal(confirmations[0].upgradeId, 'star')
+  assert.equal(confirmations[0].trigger, trigger)
+  assert.equal(purchased.length, 0)
+
+  const safeState = createInitialState(PANEL_SSR_NOW)
+  safeState.world.unlockedCrops = ['sprout', 'gold']
+  for (let index = 0; index < 4; index += 1) {
+    safeState.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: 'sprout' }
+  }
+  const safeCalls = []
+  const safePurchased = []
+  const safeTree = renderPanelSsr({
+    state: safeState,
+    coins: 500,
+    plotCount: 4,
+    act: async (type, payload) => { safeCalls.push({ type, ...payload }); return { ok: true } },
+    extraProps: { onUpgradePurchased: upgrade => safePurchased.push(upgrade.id) },
+  })
+  const safeButton = ssrFind(safeTree, node => node.props && node.props['data-fw'] === 'upgrade-star')[0]
+  await safeButton.props.onClick({ currentTarget: {} })
+  assert.deepEqual(safeCalls, [{ type: 'buyUpgrade', upgradeId: 'star' }])
+  assert.deepEqual(safePurchased, ['star'])
+})
+
+test('N2-A Panel：解锁提示、稀有续种提示、种到空地按钮与一键改种只复用 plant 动作', async () => {
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.world.unlockedCrops = ['sprout', 'gold', 'star', 'glowgrass']
+  state.world.purchasedUpgrades = ['star', 'glowgrass']
+  for (let index = 0; index < 4; index += 1) {
+    state.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: null }
+  }
+  const calls = []
+  let dismissed = 0
+  const tree = renderPanelSsr({
+    state,
+    coins: 100,
+    plotCount: 4,
+    act: async (type, payload) => { calls.push({ type, ...payload }); return { ok: true } },
+    extraProps: {
+      cropUnlockNotice: { upgradeId: 'star', cropId: 'star' },
+      onDismissCropUnlock: () => { dismissed += 1 },
+    },
+  })
+  const notice = ssrFind(tree, node => node.props && node.props['data-fw'] === 'crop-unlock-notice')
+  assert.equal(notice.length, 1)
+  assert.ok(JSON.stringify(notice[0]).includes('「星蓝花」已解锁'))
+  const plantButton = ssrFind(tree, node => node.props && node.props['data-fw'] === 'plant-crop-star')[0]
+  assert.ok(plantButton, '已解锁作物行应有「去种下」入口')
+  assert.equal(plantButton.props.disabled, false)
+  assert.ok(JSON.stringify(tree).includes(T.zh.plantToEmptyMeta.replace('{count}', '4').replace('{cost}', '96')))
+  await plantButton.props.onClick()
+  assert.deepEqual(calls, [
+    { type: 'plant', plotIndex: 0, cropId: 'star' },
+    { type: 'plant', plotIndex: 1, cropId: 'star' },
+    { type: 'plant', plotIndex: 2, cropId: 'star' },
+    { type: 'plant', plotIndex: 3, cropId: 'star' },
+  ])
+  assert.equal(dismissed, 1)
+  assert.equal(calls.some(item => item.type === 'buyUpgrade'), false)
+
+  const rareTree = renderPanelSsr({
+    state: {
+      ...structuredClone(state),
+      world: { ...structuredClone(state.world), unlockedCrops: [...state.world.unlockedCrops], purchasedUpgrades: ['glowgrass'] },
+    },
+    coins: 1000,
+    plotCount: 4,
+    extraProps: { cropUnlockNotice: { upgradeId: 'glowgrass', cropId: 'glowgrass' } },
+  })
+  const rareNotice = ssrFind(rareTree, node => node.props && node.props['data-fw'] === 'crop-unlock-notice')[0]
+  assert.ok(rareNotice)
+  assert.ok(JSON.stringify(rareNotice).includes(T.zh.cropUnlockNoticeRare))
+})
+
+test('U5-A 成长卡：具体前置名、解锁回报与适配标签；雨前笋排在星蓝花之后', () => {
+  const t = translateWith(T.zh)
+  const snapshot = getClientSnapshot(createInitialState(PANEL_SSR_NOW), PANEL_SSR_NOW)
+  const zhContent = T.localizedContent(snapshot, 'zh')
+  const enContent = T.localizedContent(snapshot, 'en')
+  const rainbudBenefit = T.upgradeBenefitCopy({ kind: 'crop', cropId: 'rainbud' }, t, zhContent)
+  assert.ok(rainbudBenefit.includes('解锁后：雨前笋'))
+  assert.ok(rainbudBenefit.includes('15 生长分钟'))
+  assert.ok(rainbudBenefit.includes('种子 10 → 收成 34 金币'))
+  assert.ok(rainbudBenefit.includes(T.zh.cropRoleRainbud))
+  const glowBenefit = T.upgradeBenefitCopy({ kind: 'crop', cropId: 'glowgrass' }, t, zhContent)
+  assert.ok(glowBenefit.includes('35 分钟低于山莓'))
+  assert.ok(glowBenefit.includes('默认不自动续种'))
+  const enBenefit = T.upgradeBenefitCopy({ kind: 'crop', cropId: 'rainbud' }, translateWith(T.en), enContent)
+  assert.ok(enBenefit.includes('best fit for 15-minute focus'))
+  assert.ok(enBenefit.includes('seed 10 → harvest 34 coins'))
+  assert.equal(T.upgradeBenefitCopy({ kind: 'destination', id: 'ember-spring' }, t, zhContent), '')
+
+  const multiContent = {
+    upgrades: { radish: { name: '白露萝种子' }, berry: { name: '山莓种子' } },
+    discoveryById: { 'windbell-valley-07': { title: '夜光种子' } },
+  }
+  const glowUpgrade = {
+    id: 'glowgrass', kind: 'crop', costGold: 260,
+    requires: ['radish', 'berry'],
+    requiresDiscoveryId: 'windbell-valley-07',
+    owned: false, reason: 'prerequisite',
+  }
+  const prereq = T.upgradeRequirementCopy(glowUpgrade, { world: { discoveries: {} } }, t, multiContent)
+  assert.equal(prereq.meta, '先解锁「白露萝种子、山莓种子」')
+  assert.equal(prereq.extraMeta, '需要稀有发现「夜光种子」')
+  assert.equal(prereq.lockedText, '前置未满足')
+
+  const tree = renderPanelSsr({})
+  const rainRow = ssrFind(tree, node => node.props && node.props['data-fw'] === 'upgrade-row-rainbud')[0]
+  assert.ok(rainRow)
+  const serialized = JSON.stringify(rainRow)
+  assert.ok(serialized.includes('upgrade-benefit-rainbud'))
+  assert.ok(serialized.includes('先解锁「星蓝花种子」'))
+  assert.ok(serialized.includes('解锁后：雨前笋'))
+  assert.equal(serialized.includes('先完成前面的解锁'), false)
+})
+
+test('N7-A 开始帮助与田地提示：准确说明 1x/0.25x、跨轮、结算与不自动补种', () => {
+  const t = translateWith(T.zh)
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.onboardingDone = true
+  const snapshot = getClientSnapshot(state, PANEL_SSR_NOW)
+  const content = T.localizedContent(snapshot, 'zh')
+  HOOK_RUNTIME.reset()
+  const startTree = HOOK_RUNTIME.render(TH.components.StartSheet, {
+    snapshot, busy: false, onStart: () => {}, onClose: () => {}, t, content, lang: 'zh', useSessions: undefined,
+  })
+  const help = ssrFind(startTree, node => node.props && node.props['data-fw'] === 'growth-help')[0]
+  assert.ok(help, '开始面板应有可展开的生长帮助')
+  const helpJson = JSON.stringify(help)
+  assert.ok(helpJson.includes(T.zh.growthHelpTitle))
+  assert.ok(helpJson.includes('1/4 速度'))
+  assert.ok(helpJson.includes('8 小时'))
+  assert.ok(helpJson.includes('不会自动补种'))
+  assert.ok(helpJson.includes('Flowtime 没有终点'))
+  assert.equal(helpJson.includes('累计专注分钟'), false, '休息/闲置也计入，不能简化成累计专注分钟')
+
+  const panelTree = renderPanelSsr({})
+  const fieldHint = ssrFind(panelTree, node => node.props && node.props['data-fw'] === 'fields-growth-hint')[0]
+  assert.ok(fieldHint)
+  const fieldJson = JSON.stringify(fieldHint)
+  assert.ok(fieldJson.includes('1/4 速度'))
+  assert.ok(fieldJson.includes('未成熟进度保留'))
+})
+
+test('U2-A 通知权限：状态辅助纯函数；开始专注路径不再请求权限', () => {
+  assert.equal(T.notificationPermissionState(null), 'unsupported')
+  assert.equal(T.notificationPermissionState({ permission: 'default' }), 'default')
+  assert.equal(T.notificationPermissionState({ permission: 'granted' }), 'granted')
+  assert.equal(T.notificationPermissionState({ permission: 'denied' }), 'denied')
+  assert.equal(T.notificationPermissionState({ permission: 'weird' }), 'unsupported')
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  assert.equal(source.includes('notifyIfNeeded'), false)
+  assert.equal((source.match(/Notification\.requestPermission\(\)/g) || []).length, 1, '只保留设置里显式的权限请求入口')
+  const quickStart = source.slice(source.indexOf('const quickStart ='), source.indexOf('const openPanel ='))
+  const handleStart = source.slice(source.indexOf('const handleStart ='), source.indexOf('const acceptReport ='))
+  assert.equal(quickStart.includes('requestNotifyPermission'), false)
+  assert.equal(quickStart.includes('Notification.'), false)
+  assert.equal(handleStart.includes('requestNotifyPermission'), false)
+  assert.equal(handleStart.includes('Notification.'), false)
+  assert.match(T.zh.notifyHint, /只有在这里点/)
+  assert.match(T.en.notifyHint, /only when you choose/)
+  assert.equal(T.zh.errNotifyAutoOff, undefined)
+})
+
+test('U3-A/U4-A CSS 合同：对比度、X 级联、焦点环、两行作物名和稳定面板高度', () => {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  assert.ok(source.includes('body[data-ds-dark-theme] .fw-root'))
+  assert.ok(source.includes('--fw-ink-success: #166534'))
+  assert.ok(source.includes('--fw-ink-success: #d1fae5'))
+  assert.ok(source.includes('.fw-icon-btn.fw-panel-close { color: #3e372c;'))
+  assert.equal(source.includes('.fw-plot.is-board:focus-visible { outline-color: #fff; }'), false)
+  assert.match(source, /\.fw-plot\.is-board:focus-visible \{ outline-color: var\(--dsw-alias-brand-primary/)
+  assert.match(source, /\.fw-plot-name \{[^}]*white-space: normal;[^}]*text-overflow: clip;/)
+  assert.match(source, /\.fw-panel \{[^}]*height: calc\(100dvh - 36px\);/s)
+  assert.match(source, /@media \(max-width: 360px\)[\s\S]*?\.fw-season-chip \{ left: auto; right: 56px;/)
+  assert.match(source, /@media \(max-width: 360px\)[\s\S]*?\.fw-helper-role \{ bottom: 42px;/)
+})
+
+// ---------------------------------------------------------------------------
+// 3D-05 UI + music integration (locked copy, 12-card regions, journal/growth,
+// music settings + playback hooks; no browser/DOM)
+// ---------------------------------------------------------------------------
+
+const SALTMIRROR_COPY_ZH = {
+  journalCompleteSaltmirrorFlatsEyebrow: '盐镜原留页',
+  journalCompleteSaltmirrorFlats: '盐镜原的白天很亮，亮得把天放到了脚下。我记得盐壳上细小的盐花，记得正午那一道跟着翼尖走的淡影，也记得旧木耙在盐垄上留下的整齐纹路；风来时，盐粒滚成白浪，雨停后，一洼一洼的水把天收拢又散开。走到镜的边，我才看见水上只有自己的那盏灯，碎在涟漪里，又慢慢拢回来。这片原上没有人等我，也没有谁跟着我；天在上面，也在下面，我只管慢慢飞过去，把这一片白留在页间。',
+  journalCompleteSaltmirrorFlatsSign: '——云舟',
+  regionUnlockSaltmirrorFlatsTitle: '盐上有天',
+  regionUnlockSaltmirrorFlats: '雨停不久，云舟飞过一道低矮的盐脊，前方的地面忽然亮了起来。起初它以为是贴着地平线的薄云，飞近些才看清，那是一大片盐壳，壳上积着浅浅一层水，把整片天安安稳稳地接住了。盐壳之间有一线亮光，顺着地势一直铺向远处。云舟放低灯笼，让自己飞得慢一点，贴着这道亮光往里飞；水里的天光跟着它往前移，白盐在身下一点点展开，像另一片刚被雨洗过的天空。',
+  regionSceneAltSaltmirrorFlats: '雨后的盐镜原：浅水铺在白色盐壳上，把天光与云影收在脚下，左前方搁着一把旧木耙，近处结着细小的盐花。',
+  whaleAltSaltmirror: '云舟低低掠过盐镜原，一侧云翼轻轻压低，灯笼垂向水面，灯光落在涟漪里，碎成几瓣。',
+}
+
+const SALTMIRROR_COPY_EN = {
+  journalCompleteSaltmirrorFlatsEyebrow: 'A page kept from Saltmirror Flats',
+  journalCompleteSaltmirrorFlats: 'At Saltmirror Flats the day is so bright that the sky is laid underfoot. I remember the tiny salt flowers on the crust, the pale shadow that kept pace with my wing tip at noon, and the neat lines the old wooden rake left along the salt rows; when the wind came, the grains rolled into white waves, and when the rain stopped, the shallow pools gathered the sky and let it go again. Only at the mirror’s edge did I see that the water held nothing but my own lantern, broken across the ripples and slowly closing back together. On this flat no one waits for me, and no one follows me; the sky is above, and the sky is below, and I have only to fly on slowly and keep this whiteness between these pages.',
+  journalCompleteSaltmirrorFlatsSign: '— Yunzhou',
+  regionUnlockSaltmirrorFlatsTitle: 'The Sky on the Salt',
+  regionUnlockSaltmirrorFlats: 'Not long after the rain, Yunzhou flew over a low salt ridge, and the ground ahead suddenly brightened. At first it took the white for thin cloud lying along the horizon; closer, it saw a wide salt crust with a shallow film of water resting on it, holding the whole sky steady. A thin line of light ran along the salt, following the land’s contours into the distance. Yunzhou lowered its lantern, slowed its flight, and followed that line inward; the daylight in the water moved forward with it, and the white salt spread out below like another sky fresh from the rain.',
+  regionSceneAltSaltmirrorFlats: 'Saltmirror Flats after rain: shallow water over a white salt crust holds the daylight and clouds beneath, an old wooden rake lies at the front left, and tiny salt flowers have formed nearby.',
+  whaleAltSaltmirror: 'Yunzhou skims low over Saltmirror Flats, one cloud wing dipped, lantern lowered toward the water, its light breaking into petals across the ripples.',
+}
+
+const HIGHMOOR_COPY_ZH = {
+  journalCompleteHighmoorEyebrow: '云上坪留页',
+  journalCompleteHighmoor: '云上坪的风从更高处来，也更干净。穿过一层层云阶时，翼尖的水珠被吹干了；雨落在身下，云瀑在崖沿缓缓垂落。我记得石台上短暂的停歇，记得小湖里只盛着一小片天，记得一颗星先亮起来，也记得云缝底下那片深蓝里，小岛只亮着一点灯。从这么高的地方看，来处小了，却没有变远。等我看够了，就顺着风回去；天色还早，云还在，起飞时，翅膀上的风会和来时一样清。',
+  journalCompleteHighmoorSign: '——云舟',
+  regionUnlockHighmoorTitle: '晴在云上',
+  regionUnlockHighmoor: '云舟往高处飞的那天，低处的雨云正一层层堆起来，一直铺到天边，云底还垂着雨丝。它钻过最下面一层湿云，翼尖挂满水珠，鼻尖全是雨的气味；越往上，风越干，湿意慢慢退尽。四周的云一团叠着一团，像被风随手堆起的阶；等最后一片云从身下退开，前面露出一片从没到过的高坪：草色很深，崖沿的云正缓缓往下淌，连空气都透着蓝。',
+  regionSceneAltHighmoor: '云层之上的高坪：草甸贴着崖沿，云瀑缓缓垂进云海，高处亮着一颗星，极远的蓝里只有一粒岛影和一点灯。',
+  whaleAltHighmoor: '云舟停在崖沿，云翼松松收拢，身子微微偏向远方的家岛，星灯低低亮着，云从身下流过。',
+}
+
+const HIGHMOOR_COPY_EN = {
+  journalCompleteHighmoorEyebrow: 'A page kept from Highmoor',
+  journalCompleteHighmoor: 'The wind on Highmoor comes from higher up than elsewhere, and it is cleaner. When I passed through the steps of cloud, the water beads on my wing tips dried in the air; the rain fell below me, and the cloudfall slipped slowly over the cliff edge. I remember the short rest on the stone shelf, the small tarn that held only a patch of sky, the star that came out first, and, far down in the blue beneath a seam of cloud, the small island with its single light. Seen from so high, the place I came from looks smaller, but has not grown farther away. When I have looked my fill, I will follow the wind home. It is still early; the clouds are still here; and when I take off, the wind on my wings will be as clear as on the way up.',
+  journalCompleteHighmoorSign: '— Yunzhou',
+  regionUnlockHighmoorTitle: 'Clear Above the Clouds',
+  regionUnlockHighmoor: 'The day Yunzhou flew upward, rain clouds were piling up around it, layer upon layer, all the way to the horizon, with rain still trailing from their bases. It slipped through the lowest layer of wet cloud, beads of water hanging from its wing tips and the smell of rain filling its nose; higher up, the wind grew drier, and the wetness faded away. The cloud banks around it lay heaped in tiers, like steps the wind had piled up in passing; when the last layer slipped away beneath it, a high moor it had never visited came into view ahead: deep green grass, cloud flowing slowly over the cliff edge, and the very air held a hint of blue.',
+  regionSceneAltHighmoor: 'A high moor above the clouds: grass along the cliff edge, a cloudfall spilling slowly into the cloud sea, one star bright overhead, and, far off in the blue, a tiny island shadow with a single light.',
+  whaleAltHighmoor: 'Yunzhou resting at the cliff edge, cloud wings loosely folded, body turned a little toward the distant home island, star lantern glowing low, clouds streaming beneath.',
+}
+
+const MUSIC_COPY_ZH = {
+  musicTitle: '音乐',
+  musicHint: '本地原创的离线循环；只有点“播放”才会出声，播放中切换曲目会直接换播，切到“关闭”会立即停止。可与环境音同时播放，音量各自独立。',
+  musicTracksAria: '音乐曲目',
+  musicOff: '关闭',
+  musicSaltmirror: '盐镜原',
+  musicHighmoor: '云上坪',
+  musicGroupAmbient: '环境音乐',
+  musicBetweenPages: '纸页之间',
+  musicEveningLamp: '晚灯',
+  musicGroupLight: '轻音乐',
+  musicVolumeLabel: '音乐音量',
+  musicPlay: '播放',
+  musicStop: '停止',
+  musicPlayAria: '播放所选音乐',
+  musicStopAria: '停止音乐',
+  musicPlaying: '正在播放：{track}',
+  musicStopped: '已停止 · 已选：{track}',
+  musicOffState: '音乐已关闭',
+  musicStarting: '正在准备：{track}…',
+  errMusicPlay: '音乐没有播放成功，已停止。可以稍后再试。',
+}
+
+const MUSIC_COPY_EN = {
+  musicTitle: 'Music',
+  musicHint: 'Original offline loops. Nothing plays until you press Play; switching tracks while playing changes right away, and choosing Off stops at once. Music and ambient sound can play together, each with its own volume.',
+  musicTracksAria: 'Music tracks',
+  musicOff: 'Off',
+  musicSaltmirror: 'Saltmirror Flats',
+  musicHighmoor: 'Highmoor',
+  musicGroupAmbient: 'Ambient music',
+  musicBetweenPages: 'Between Pages',
+  musicEveningLamp: 'Evening Lamp',
+  musicGroupLight: 'Light music',
+  musicVolumeLabel: 'Music volume',
+  musicPlay: 'Play',
+  musicStop: 'Stop',
+  musicPlayAria: 'Play the selected music track',
+  musicStopAria: 'Stop music',
+  musicPlaying: 'Now playing: {track}',
+  musicStopped: 'Stopped · selected: {track}',
+  musicOffState: 'Music is off',
+  musicStarting: 'Starting: {track}…',
+  errMusicPlay: 'The music track couldn’t play and has been stopped. Try again in a moment.',
+}
+
+function ssrText(node) {
+  if (node == null || node === false || node === true) return ''
+  if (Array.isArray(node)) return node.map(ssrText).join('')
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (typeof node !== 'object') return ''
+  return ssrText(node.children)
+}
+
+function ssrOne(root, predicate, label) {
+  const hits = ssrFind(root, predicate)
+  assert.equal(hits.length, 1, `应恰有一个：${label}`)
+  return hits[0]
+}
+
+function localizedFullContent(lang = 'zh') {
+  return T.localizedContent({
+    content: {
+      crops: CROPS, cropOrder: CROP_ORDER,
+      destinations: DESTINATIONS, destinationOrder: DESTINATION_ORDER,
+      companions: COMPANIONS, upgrades: UPGRADES,
+      discoveries: DISCOVERIES, en: EN_CONTENT,
+    },
+  }, lang)
+}
+
+function foundStateFor(ids) {
+  return { world: { discoveries: Object.fromEntries(ids.map(id => [id, { count: 1 }])) } }
+}
+
+function openPanelTab(tree, tabFw) {
+  const tab = ssrFind(tree, node => node.props && node.props['data-fw'] === tabFw)[0]
+  assert.ok(tab, `应有页签：${tabFw}`)
+  tab.props.onClick()
+  return HOOK_RUNTIME.render(TH.components.Panel, LAST_PANEL_SSR_PROPS)
+}
+
+function renderPanelSettings(options = {}) {
+  return openPanelTab(renderPanelSsr(options), 'tab-settings')
+}
+
+function makeLoopSpy({ playing = null, pending = null } = {}) {
+  const calls = { play: [], stop: 0, setVolume: [] }
+  return {
+    playing,
+    pending,
+    calls,
+    play(track) { calls.play.push(track) },
+    stop() { calls.stop += 1 },
+    setVolume(value) { calls.setVolume.push(value) },
+  }
+}
+
+function recordAction(calls) {
+  return async (type, payload = {}) => {
+    calls.push(JSON.parse(JSON.stringify({ type, ...payload })))
+    return { ok: true }
+  }
+}
+
+function sourceBetween(source, startMarker, endMarker, label) {
+  const from = source.indexOf(startMarker)
+  assert.ok(from >= 0, `${label} 缺失起点：${startMarker}`)
+  const to = source.indexOf(endMarker, from + startMarker.length)
+  assert.ok(to > from, `${label} 缺失终点：${endMarker}`)
+  return source.slice(from, to)
+}
+
+function panelMusicState({ track = 'off', volume = 0.25 } = {}) {
+  const state = createInitialState(PANEL_SSR_NOW)
+  state.onboardingDone = true
+  state.settings.musicTrack = track
+  state.settings.musicVolume = volume
+  return state
+}
+
+function musicBlockOf(tree) {
+  return ssrOne(tree, node => node.props && node.props['data-fw'] === 'music-block', '音乐块')
+}
+
+function musicChip(block, name) {
+  return ssrOne(block, node => node.props && node.props['data-fw'] === name, name)
+}
+
+const NEW_REGION_CASES = [
+  {
+    id: 'saltmirror-flats',
+    nameZh: '盐镜原',
+    nameEn: 'Saltmirror Flats',
+    sceneArt: 'region-saltmirror-flats.svg',
+    whaleArt: 'whale-saltmirror.svg',
+    whalePose: 'saltmirror',
+    artPrefix: 'discovery-saltmirror-',
+    zhCopy: SALTMIRROR_COPY_ZH,
+    enCopy: SALTMIRROR_COPY_EN,
+    unlockTitleZh: '盐上有天',
+    unlockTitleEn: 'The Sky on the Salt',
+    eyebrowZh: '盐镜原留页',
+    eyebrowEn: 'A page kept from Saltmirror Flats',
+    signZh: '——云舟',
+    signEn: '— Yunzhou',
+    bodyProbeZh: '盐镜原的白天很亮，亮得把天放到了脚下。',
+    bodyProbeEn: 'At Saltmirror Flats the day is so bright that the sky is laid underfoot.',
+    keys: {
+      title: 'regionUnlockSaltmirrorFlatsTitle',
+      narrative: 'regionUnlockSaltmirrorFlats',
+      sceneAlt: 'regionSceneAltSaltmirrorFlats',
+      whaleAlt: 'whaleAltSaltmirror',
+      eyebrow: 'journalCompleteSaltmirrorFlatsEyebrow',
+      body: 'journalCompleteSaltmirrorFlats',
+      sign: 'journalCompleteSaltmirrorFlatsSign',
+    },
+  },
+  {
+    id: 'highmoor',
+    nameZh: '云上坪',
+    nameEn: 'Highmoor',
+    sceneArt: 'region-highmoor.svg',
+    whaleArt: 'whale-highmoor.svg',
+    whalePose: 'highmoor',
+    artPrefix: 'discovery-highmoor-',
+    zhCopy: HIGHMOOR_COPY_ZH,
+    enCopy: HIGHMOOR_COPY_EN,
+    unlockTitleZh: '晴在云上',
+    unlockTitleEn: 'Clear Above the Clouds',
+    eyebrowZh: '云上坪留页',
+    eyebrowEn: 'A page kept from Highmoor',
+    signZh: '——云舟',
+    signEn: '— Yunzhou',
+    bodyProbeZh: '云上坪的风从更高处来，也更干净。',
+    bodyProbeEn: 'The wind on Highmoor comes from higher up than elsewhere, and it is cleaner.',
+    keys: {
+      title: 'regionUnlockHighmoorTitle',
+      narrative: 'regionUnlockHighmoor',
+      sceneAlt: 'regionSceneAltHighmoor',
+      whaleAlt: 'whaleAltHighmoor',
+      eyebrow: 'journalCompleteHighmoorEyebrow',
+      body: 'journalCompleteHighmoor',
+      sign: 'journalCompleteHighmoorSign',
+    },
+  },
+]
+
+function assertNewRegionPage(caseDef) {
+  const { id, nameZh, nameEn, sceneArt, whaleArt, whalePose, artPrefix, zhCopy, enCopy, keys } = caseDef
+  const noop = () => {}
+  const zhContent = localizedFullContent('zh')
+  const enContent = localizedFullContent('en')
+  const ids = Array.from({ length: 12 }, (_, index) => `${id}-${String(index + 1).padStart(2, '0')}`)
+  const arts = ids.map((_, index) => `${artPrefix}${String(index + 1).padStart(2, '0')}.svg`)
+  const zhItems = zhContent.discoveries.filter(item => item.destinationId === id)
+  assert.equal(zhItems.length, 12)
+  assert.deepEqual(zhItems.map(item => item.id), ids)
+  const forbidden = /\bAxi\b|Wickholm|whale-hail|whale-ember|whale-idle|region-keeper|\bkeepers?\b|lighthouse|12\/12|阿汐|守灯|灯塔/i
+  const langs = [
+    { scope: 'zh', content: zhContent, t: translateWith(T.zh), name: nameZh, copy: zhCopy, eyebrow: caseDef.eyebrowZh, title: caseDef.unlockTitleZh, sign: caseDef.signZh, bodyProbe: caseDef.bodyProbeZh },
+    { scope: 'en', content: enContent, t: translateWith(T.en), name: nameEn, copy: enCopy, eyebrow: caseDef.eyebrowEn, title: caseDef.unlockTitleEn, sign: caseDef.signEn, bodyProbe: caseDef.bodyProbeEn },
+  ]
+  for (const { scope, content, t, name, copy, eyebrow, title, sign, bodyProbe } of langs) {
+    assert.equal(content.destinations[id].name, name, `${scope} 目的地名称`)
+    assert.equal(content.destinations[id].art, sceneArt, `${scope} 目的地插画`)
+    assert.equal(content.discoveries.filter(item => item.destinationId === id).length, 12, `${scope} 应保留 12 条发现`)
+    const last = content.discoveryById[ids[11]]
+    assert.equal(last.art, arts[11], `${scope} 发现插画应透传`)
+    assert.equal(last.companionId, undefined, `${scope} 新发现不应带 companionId`)
+
+    // 0 found: empty state instead of a list or completion.
+    const emptyTree = TR.components.RegionPageModal({ destinationId: id, content, state: { world: { discoveries: {} } }, t, onClose: noop })
+    assert.ok(emptyTree, `${scope}/${id} 应有区域页`)
+    assert.equal(emptyTree.props.title, name)
+    assert.equal(emptyTree.props.eyebrow, t('regionPageEyebrow'))
+    assert.equal(emptyTree.props.eyebrow, scope === 'zh' ? '手记里的新地方' : 'A new place in the journal')
+    assert.equal(emptyTree.props.labelledBy, 'fw-region-title')
+    const emptyKids = childNodes(emptyTree)
+    assert.equal(emptyKids.length, 3, `${scope}/${id} 0 张时：场景、解锁、空态`)
+    const [stage, unlock, tail] = emptyKids
+    assert.equal(stage.props.className, 'fw-region-stage')
+    const stageKids = childNodes(stage)
+    assert.equal(stageKids.length, 2, `${scope}/${id} 场景与到达鲸鱼应叠放`)
+    const [scene, whale] = stageKids
+    assert.equal(scene.props.name, sceneArt)
+    assert.equal(scene.props.alt, copy[keys.sceneAlt], `${scope} 场景 alt 应使用本区定稿`)
+    assert.equal(scene.props['data-fw'], 'region-scene')
+    assert.equal(whale.props.name, whaleArt)
+    assert.equal(whale.props.alt, copy[keys.whaleAlt], `${scope} 鲸鱼 alt 应使用本区定稿`)
+    assert.equal(whale.props.className, 'fw-region-whale')
+    assert.equal(whale.props['data-fw'], 'region-whale')
+    assert.equal(whale.props['data-whale-pose'], whalePose)
+    assert.equal(unlock.children[0].type, 'h3')
+    assert.equal(unlock.children[0].children[0], copy[keys.title])
+    assert.equal(unlock.children[0].children[0], title)
+    assert.equal(unlock.children[1].props.className, 'fw-region-narrative')
+    assert.equal(unlock.children[1].children[0], copy[keys.narrative])
+    assert.equal(tail.props['data-fw'], 'region-empty')
+    assert.ok(ssrText(tail).includes(t('journalEmptyUnlocked')))
+    assert.equal(ssrFind(emptyTree, node => node.props && node.props['data-fw'] === 'region-keeper').length, 0)
+    assert.equal(emptyKids.some(node => node.props && node.props.className === 'fw-region-keeper'), false)
+    assert.equal(forbidden.test(JSON.stringify(emptyTree)), false, `${scope}/${id} 不得出现旧区/守灯/whale-hail 等字样`)
+
+    // 11 found: no completion keepsake, 11 cards.
+    const elevenTree = TR.components.RegionPageModal({ destinationId: id, content, state: foundStateFor(ids.slice(0, 11)), t, onClose: noop })
+    const elevenKids = childNodes(elevenTree)
+    assert.equal(elevenKids.length, 3, `${scope}/${id} 11 张时不应出现留页`)
+    assert.equal(ssrFind(elevenTree, node => node.props && node.props['data-fw'] === 'region-complete').length, 0, `${scope}/${id} 11/12 不应完成`)
+    assert.equal(ssrFind(elevenTree, node => node.props && node.props['data-fw'] === 'region-empty').length, 0)
+    const elevenList = elevenKids[2]
+    assert.equal(elevenList.props.className, 'fw-region-list')
+    const elevenCards = childNodes(elevenList)
+    assert.equal(elevenCards.length, 11)
+    assert.equal(elevenCards.every(card => card.type === TR.components.DiscoveryCard), true)
+    assert.equal(elevenCards[0].props.discovery.art, arts[0])
+    assert.equal(elevenCards[10].props.discovery.art, arts[10])
+    assert.equal(JSON.stringify(elevenTree).includes('12/12'), false)
+
+    // 12 found: completion keepsake before the 12 cards, exact eyebrow/body/sign.
+    const doneTree = TR.components.RegionPageModal({ destinationId: id, content, state: foundStateFor(ids), t, onClose: noop })
+    const doneKids = childNodes(doneTree)
+    assert.equal(doneKids.length, 4, `${scope}/${id} 12/12 时：场景、解锁、留页、12 张发现`)
+    const completes = ssrFind(doneTree, node => node.props && node.props['data-fw'] === 'region-complete')
+    assert.equal(completes.length, 1)
+    const keepsake = completes[0]
+    assert.equal(doneKids[2], keepsake, `${scope}/${id} 留页应位于发现列表之前`)
+    assert.equal(keepsake.props.className, 'fw-journal-keepsake fw-region-keepsake')
+    assert.equal(keepsake.children[0].children[0], copy[keys.eyebrow])
+    assert.equal(keepsake.children[0].children[0], eyebrow)
+    assert.equal(keepsake.children[1].children[0], copy[keys.body])
+    assert.ok(keepsake.children[1].children[0].includes(bodyProbe))
+    assert.equal(keepsake.children[2].props.className, 'fw-journal-keepsake-sign')
+    assert.equal(keepsake.children[2].children[0], copy[keys.sign])
+    assert.equal(keepsake.children[2].children[0], sign)
+    const doneList = doneKids[3]
+    assert.equal(doneList.props.className, 'fw-region-list')
+    const cards = childNodes(doneList)
+    assert.equal(cards.length, 12)
+    assert.equal(cards.every(card => card.type === TR.components.DiscoveryCard), true)
+    assert.deepEqual(cards.map(card => card.props.discovery.id), ids)
+    assert.deepEqual(cards.map(card => card.props.discovery.art), arts)
+    assert.equal(cards[0].props.discovery.art, arts[0])
+    assert.equal(cards[11].props.discovery.art, arts[11])
+    const doneJson = JSON.stringify(doneTree)
+    assert.equal(doneJson.includes('12/12'), false, `${scope}/${id} 不应显示 12/12 计数`)
+    assert.equal(/\bAxi\b/i.test(doneJson), false)
+    assert.equal(/Wickholm/i.test(doneJson), false)
+    assert.equal(/whale-hail|whale-ember|whale-idle|region-keeper/i.test(doneJson), false)
+    assert.equal(/阿汐|守灯|灯塔/.test(doneJson), false)
+    assert.equal(/lighthouse|\bkeepers?\b/i.test(doneJson), false)
+  }
+
+  // Fail closed: invalid/missing scene art, art-only unknown, and old three regions → no page.
+  const zhT = translateWith(T.zh)
+  const badScene = {
+    ...zhContent,
+    destinations: { ...zhContent.destinations, [id]: { ...zhContent.destinations[id], art: '../bad.svg' } },
+  }
+  assert.equal(TR.components.RegionPageModal({ destinationId: id, content: badScene, state: { world: { discoveries: {} } }, t: zhT, onClose: noop }), null, `${id} 非法场景 art 应 fail closed`)
+  assert.equal(T.regionPageAvailable(badScene.destinations[id]), false)
+  const missingScene = {
+    ...zhContent,
+    destinations: { ...zhContent.destinations, [id]: { ...zhContent.destinations[id], art: undefined } },
+  }
+  assert.equal(TR.components.RegionPageModal({ destinationId: id, content: missingScene, state: { world: { discoveries: {} } }, t: zhT, onClose: noop }), null, `${id} 缺失场景 art 应 fail closed`)
+  const artOnly = {
+    destinations: { unknown: { id: 'unknown', name: '未知', art: 'region-unknown.svg' } },
+    discoveries: [],
+  }
+  assert.equal(TR.components.RegionPageModal({ destinationId: 'unknown', content: artOnly, state: { world: { discoveries: {} } }, t: zhT, onClose: noop }), null, '缺 REGION_KEYS 条目的 art 目的地必须 fail closed')
+  for (const oldId of ['near-forest', 'windbell-valley', 'firefly-marsh']) {
+    assert.equal(TR.components.RegionPageModal({ destinationId: oldId, content: zhContent, state: { world: { discoveries: {} } }, t: zhT, onClose: noop }), null, `旧区不应有区域页：${oldId}`)
+  }
+}
+
+test('3D-05 词典：14 个新区域键与 20 个音乐键中英逐字定稿、无数字/感叹号/禁用词、占位符一致', () => {
+  assert.equal(NEW_REGION_KEYS.length, 14, '新区界面键应为 14 个')
+  assert.equal(MUSIC_UI_KEYS.length, 20, '音乐界面键应为 20 个')
+  assert.equal(Object.keys(T.zh).length, 485)
+  assert.equal(Object.keys(T.en).length, 485)
+  const regionZh = { ...SALTMIRROR_COPY_ZH, ...HIGHMOOR_COPY_ZH }
+  const regionEn = { ...SALTMIRROR_COPY_EN, ...HIGHMOOR_COPY_EN }
+  assert.equal(Object.keys(regionZh).length, 14)
+  assert.equal(Object.keys(regionEn).length, 14)
+  assert.deepEqual(Object.keys(regionZh).sort(), [...NEW_REGION_KEYS].sort())
+  assert.deepEqual(Object.keys(regionEn).sort(), [...NEW_REGION_KEYS].sort())
+  for (const [key, value] of Object.entries(regionZh)) {
+    assert.equal(T.zh[key], value, `zh 新区键未定稿：${key}`)
+    assert.equal(typeof T.en[key], 'string', `en 缺新区键：${key}`)
+  }
+  for (const [key, value] of Object.entries(regionEn)) {
+    assert.equal(T.en[key], value, `en 新区键未定稿：${key}`)
+    assert.equal(typeof T.zh[key], 'string', `zh 缺新区键：${key}`)
+  }
+
+  // Old-region/character/keeper/mail motifs from the 3D-01 copy check, plus
+  // the completion-count rule. Salt/rain/cloud/star/cloud-sea are legitimate
+  // motifs in the two new regions and are deliberately NOT banned here.
+  const zhBanned = [
+    '旅者', '旅人', '旅行者', '阿汐', 'Axi', '信', '信封', '信纸', '信件', '书信', '邮局', '邮筒', '邮戳', '邮票', '明信片', '邮差', '笔友',
+    '灯塔', '守灯', '守候', '看守', '风铃', '风车', '纸风车', '萤火', '萤火虫', '沼泽', '湿地', '芦苇', '蕨', '橡果', '橡树', '蘑菇', '苔', '路标',
+    '月亮', '月', '雪', '霜', '冰', '春', '夏', '秋', '冬', '天堂', '神使', '升天', '告别', '诀别', '终章', '终点', '结局', '奖励', '解锁', '任务',
+    '同伴', '伙伴', '第二只', '另一只', '第二盏', '另一盏', '12/12',
+  ]
+  const enBanned = [
+    /\btravelers?\b/i, /\btravellers?\b/i, /\bAxi\b/i, /\bletters?\b/i, /\bmail\b/i, /postbox/i, /postcards?/i, /envelopes?/i, /\bstamps?\b/i, /\bpen(s)?\b/i, /\bink\b/i,
+    /lighthouse/i, /keepers?/i, /\blamps?\b/i, /wind\s*chimes?/i, /windmills?/i, /pinwheels?/i, /firefl/i, /marsh/i, /reeds?/i, /ferns?/i, /acorns?/i,
+    /mushrooms?/i, /moss/i, /signposts?/i, /\bmoon\b/i, /\bsnow\b/i, /\bfrost\b/i, /\bice\b/i, /\b(spring|summer|autumn|winter)\b/i,
+    /heaven/i, /paradise/i, /\bangels?\b/i, /\bfarewell\b/i, /\bgoodbye\b/i, /companions?/i, /second whale/i, /another whale/i, /second lantern/i, /another lantern/i,
+    /\bunlock(ed|s)?\b/i, /\bcomplet(e|ed|ion)?\b/i, /\breward(s)?\b/i, /\btask(s)?\b/i,
+  ]
+  for (const key of NEW_REGION_KEYS) {
+    const zh = T.zh[key]
+    const en = T.en[key]
+    assert.equal(/[\u4e00-\u9fff]/.test(en), false, `EN 新区键不应含中文：${key}`)
+    assert.doesNotMatch(zh, /[0-9０-９]/, `中文新区键不应有数字：${key}`)
+    assert.doesNotMatch(zh, /[！!]/, `中文新区键不应有感叹号：${key}`)
+    assert.doesNotMatch(en, /[0-9]/, `英文新区键不应有数字：${key}`)
+    assert.doesNotMatch(en, /[!]/, `英文新区键不应有感叹号：${key}`)
+    assert.equal(/12\/12/.test(zh + ' ' + en), false, `新区键不得写完成计数：${key}`)
+    assert.equal(placeholders(zh), placeholders(en), `新区键占位符应一致：${key}`)
+    for (const word of zhBanned) assert.equal(zh.includes(word), false, `新区中文键不应含禁用词：${key}/${word}`)
+    for (const re of enBanned) assert.equal(re.test(en), false, `新区英文键不应命中禁用词：${key}/${re}`)
+  }
+  // Positive anchors: the two regions' allowed motifs are present and were not over-banned.
+  assert.ok(T.zh.journalCompleteSaltmirrorFlats.includes('盐壳'))
+  assert.ok(T.zh.journalCompleteSaltmirrorFlats.includes('雨停后'))
+  assert.ok(T.zh.regionUnlockHighmoor.includes('云'))
+  assert.ok(T.zh.journalCompleteHighmoor.includes('星'))
+  assert.ok(T.zh.journalCompleteHighmoor.includes('岛'))
+  assert.ok(T.en.regionUnlockSaltmirrorFlats.includes('rain'))
+  assert.ok(T.en.regionUnlockHighmoor.includes('cloud'))
+  assert.ok(T.en.journalCompleteHighmoor.includes('star'))
+  assert.ok(T.en.journalCompleteHighmoor.includes('island'))
+
+  // 20 lead-approved music keys, exact ZH/EN.
+  assert.deepEqual(Object.keys(MUSIC_COPY_ZH).sort(), [...MUSIC_UI_KEYS].sort())
+  assert.deepEqual(Object.keys(MUSIC_COPY_EN).sort(), [...MUSIC_UI_KEYS].sort())
+  for (const [key, value] of Object.entries(MUSIC_COPY_ZH)) assert.equal(T.zh[key], value, `zh 音乐键未定稿：${key}`)
+  for (const [key, value] of Object.entries(MUSIC_COPY_EN)) assert.equal(T.en[key], value, `en 音乐键未定稿：${key}`)
+  for (const key of MUSIC_UI_KEYS) {
+    const zh = T.zh[key]
+    const en = T.en[key]
+    assert.equal(/[\u4e00-\u9fff]/.test(en), false, `EN 音乐键不应含中文：${key}`)
+    assert.doesNotMatch(zh, /[0-9０-９]/, `中文音乐键不应有数字：${key}`)
+    assert.doesNotMatch(zh, /[！!]/, `中文音乐键不应有感叹号：${key}`)
+    assert.doesNotMatch(en, /[0-9]/, `英文音乐键不应有数字：${key}`)
+    assert.doesNotMatch(en, /[!]/, `英文音乐键不应有感叹号：${key}`)
+    assert.equal(placeholders(zh), placeholders(en), `音乐键占位符应一致：${key}`)
+    for (const term of ['阿汐', 'Axi', 'Wickholm', 'whale-hail', '12/12', '守灯', '灯塔']) {
+      assert.equal((zh + ' ' + en).includes(term), false, `音乐键不应含旧区域/角色词：${key}/${term}`)
+    }
+  }
+  for (const key of ['musicPlaying', 'musicStopped', 'musicStarting']) {
+    assert.equal(placeholders(T.zh[key]), 'track', `中文状态文案应只含 {track}：${key}`)
+    assert.equal(placeholders(T.en[key]), 'track', `英文状态文案应只含 {track}：${key}`)
+  }
+  assert.equal(T.zh.musicTitle, '音乐')
+  assert.equal(T.en.musicTitle, 'Music')
+  assert.equal(T.zh.musicTracksAria, '音乐曲目')
+  assert.equal(T.en.musicTracksAria, 'Music tracks')
+  assert.equal(T.zh.musicOff, '关闭')
+  assert.equal(T.en.musicOff, 'Off')
+  assert.equal(T.zh.musicSaltmirror, '盐镜原')
+  assert.equal(T.en.musicSaltmirror, 'Saltmirror Flats')
+  assert.equal(T.zh.musicHighmoor, '云上坪')
+  assert.equal(T.en.musicHighmoor, 'Highmoor')
+  assert.equal(T.zh.musicGroupAmbient, '环境音乐')
+  assert.equal(T.en.musicGroupAmbient, 'Ambient music')
+  assert.equal(T.zh.musicGroupLight, '轻音乐')
+  assert.equal(T.en.musicGroupLight, 'Light music')
+  assert.equal(T.zh.musicBetweenPages, '纸页之间')
+  assert.equal(T.en.musicBetweenPages, 'Between Pages')
+  assert.equal(T.zh.musicEveningLamp, '晚灯')
+  assert.equal(T.en.musicEveningLamp, 'Evening Lamp')
+  assert.equal(T.zh.musicVolumeLabel, '音乐音量')
+  assert.equal(T.en.musicVolumeLabel, 'Music volume')
+  assert.match(T.zh.musicHint, /本地原创/)
+  assert.match(T.zh.musicHint, /只有点“播放”才会出声/)
+  assert.match(T.zh.musicHint, /切到“关闭”会立即停止/)
+  assert.match(T.zh.musicHint, /可与环境音同时播放/)
+  assert.match(T.zh.musicHint, /音量各自独立/)
+  assert.match(T.en.musicHint, /Original offline loops/)
+  assert.match(T.en.musicHint, /Nothing plays until you press Play/)
+  assert.match(T.en.musicHint, /Music and ambient sound can play together/)
+  assert.match(T.en.musicHint, /its own volume/)
+  assert.match(T.zh.errMusicPlay, /已停止/)
+  assert.match(T.en.errMusicPlay, /has been stopped/)
+})
+
+test('3D-05 新区数据与本地化：Saltmirror/Highmoor 各 12 条发现、路线 36/48 门槛、EN 透传与新区域可用性', () => {
+  assert.equal(DISCOVERIES.length, 64)
+  const zh = localizedFullContent('zh')
+  const en = localizedFullContent('en')
+  const expectations = [
+    {
+      id: 'saltmirror-flats', journalSuffix: 'SaltmirrorFlats',
+      destNameZh: '盐镜原', destNameEn: 'Saltmirror Flats',
+      art: 'region-saltmirror-flats.svg', artPrefix: 'discovery-saltmirror-',
+      routeNameZh: '盐镜原路线', routeNameEn: 'Saltmirror Flats Route', enNeed: '36 unique discoveries',
+      routeGold: 600, discoveriesRequired: 36, requires: ['ember-spring'],
+    },
+    {
+      id: 'highmoor', journalSuffix: 'Highmoor',
+      destNameZh: '云上坪', destNameEn: 'Highmoor',
+      art: 'region-highmoor.svg', artPrefix: 'discovery-highmoor-',
+      routeNameZh: '云上坪路线', routeNameEn: 'Highmoor Route', enNeed: '48 unique discoveries',
+      routeGold: 780, discoveriesRequired: 48, requires: ['saltmirror-flats'],
+    },
+  ]
+  for (const exp of expectations) {
+    const ids = Array.from({ length: 12 }, (_, index) => `${exp.id}-${String(index + 1).padStart(2, '0')}`)
+    const items = DISCOVERIES.filter(item => item.destinationId === exp.id)
+    assert.equal(items.length, 12)
+    assert.deepEqual(items.map(item => item.id), ids)
+    assert.deepEqual(items.slice(0, 9).map(item => item.rarity), Array(9).fill('common'), `${exp.id} 01–09 应为普通`)
+    assert.deepEqual(items.slice(9).map(item => item.rarity), ['rare', 'rare', 'rare'], `${exp.id} 10–12 应为稀有`)
+    items.forEach((item, index) => {
+      const expectedArt = `${exp.artPrefix}${String(index + 1).padStart(2, '0')}.svg`
+      assert.equal(item.art, expectedArt, `${item.id} art 应使用区域短名`)
+      assert.equal(T.validArtName(item.art), item.art)
+      assert.equal('companionId' in item, false, `${item.id} 不应有 companionId`)
+    })
+    assert.equal(DESTINATIONS[exp.id].name, exp.destNameZh)
+    assert.equal(DESTINATIONS[exp.id].art, exp.art)
+    assert.equal(T.regionPageAvailable(DESTINATIONS[exp.id]), true)
+    assert.equal(T.regionKeeperKey({ world: { discoveries: Object.fromEntries(ids.map(id => [id, { count: 1 }])) } }, exp.id), null, `${exp.id} 无守灯人`)
+    assert.equal(T.journalCompletionKey(exp.id), `journalComplete${exp.journalSuffix}`)
+    assert.equal(T.journalCompletionEyebrowKey(exp.id), `journalComplete${exp.journalSuffix}Eyebrow`)
+    assert.equal(T.journalCompletionSignKey(exp.id), `journalComplete${exp.journalSuffix}Sign`)
+
+    const route = UPGRADES.find(upgrade => upgrade.id === exp.id)
+    assert.ok(route)
+    assert.equal(route.kind, 'destination')
+    assert.equal(route.name, exp.routeNameZh)
+    assert.equal(route.destinationId, exp.id)
+    assert.equal(route.costGold, exp.routeGold)
+    assert.equal(route.discoveriesRequired, exp.discoveriesRequired)
+    assert.deepEqual([...route.requires], exp.requires)
+    assert.equal(Object.hasOwn(route, 'requiresDiscoveryId'), false)
+    assert.ok(route.desc.includes(String(exp.discoveriesRequired)), '路线说明应写明发现门槛')
+    assert.equal(T.regionUpgradeTarget(route, { destinations: DESTINATIONS }), exp.id)
+
+    assert.equal(zh.destinations[exp.id].name, exp.destNameZh)
+    assert.equal(zh.destinations[exp.id].art, exp.art)
+    assert.equal(en.destinations[exp.id].name, exp.destNameEn)
+    assert.equal(en.destinations[exp.id].art, exp.art)
+    assert.equal(en.upgrades[exp.id].name, exp.routeNameEn)
+    assert.ok(en.upgrades[exp.id].desc.includes(exp.enNeed), `EN 路线应写明发现门槛：${exp.id}`)
+    assert.equal(en.discoveries.filter(item => item.destinationId === exp.id).length, 12)
+    ids.forEach((id, index) => {
+      const item = en.discoveryById[id]
+      assert.ok(item)
+      assert.equal(item.art, `${exp.artPrefix}${String(index + 1).padStart(2, '0')}.svg`, `EN 发现插画应透传：${id}`)
+      assert.equal(item.companionId, undefined, `EN 新发现不应有 companionId：${id}`)
+      assert.equal(item.title, EN_CONTENT.discoveries[id].title)
+      assert.equal(item.text, EN_CONTENT.discoveries[id].text)
+    })
+  }
+  assert.deepEqual(DISCOVERIES.slice(40, 52).map(item => item.id), Array.from({ length: 12 }, (_, index) => `saltmirror-flats-${String(index + 1).padStart(2, '0')}`))
+  assert.deepEqual(DISCOVERIES.slice(52).map(item => item.id), Array.from({ length: 12 }, (_, index) => `highmoor-${String(index + 1).padStart(2, '0')}`))
+  for (const id of ['near-forest', 'windbell-valley', 'firefly-marsh']) {
+    assert.equal(T.regionPageAvailable(DESTINATIONS[id]), false, `旧区仍无可打开区域页：${id}`)
+  }
+})
+
+test('3D-05 Saltmirror Flats 区域页（SSR）：12 卡与 0/11/12 完成门、场景/到达鲸鱼/无守灯人、中英与 fail-closed', () => {
+  assertNewRegionPage(NEW_REGION_CASES[0])
+})
+
+test('3D-05 Highmoor 区域页（SSR）：12 卡与 0/11/12 完成门、场景/到达鲸鱼/无守灯人、中英与 fail-closed', () => {
+  assertNewRegionPage(NEW_REGION_CASES[1])
+})
+
+test('3D-05 到达鲸鱼错误态（Highmoor）：本地 state 移除 overlay、绝不回退 whale-hail、切换目的地重新映射', () => {
+  const zh = translateWith(T.zh)
+  const noop = () => {}
+  const content = localizedFullContent('zh')
+  const props = { destinationId: 'highmoor', content, state: { world: { discoveries: {} } }, t: zh, onClose: noop }
+  HOOK_RUNTIME.reset()
+  let tree = HOOK_RUNTIME.render(TH.components.RegionPageModal, props)
+  let whales = ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-whale')
+  assert.equal(whales.length, 1)
+  assert.equal(whales[0].props.name, 'whale-highmoor.svg')
+  assert.equal(whales[0].props['data-whale-pose'], 'highmoor')
+  assert.equal(whales[0].props.alt, HIGHMOOR_COPY_ZH.whaleAltHighmoor)
+  const event = { currentTarget: { style: { visibility: '' } } }
+  whales[0].props.onError(event)
+  assert.equal(event.currentTarget.style.visibility, 'hidden', '图片错误先隐藏破图')
+  tree = HOOK_RUNTIME.render(TH.components.RegionPageModal, props)
+  assert.equal(ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-whale').length, 0, '错误后 overlay 节点应被移除')
+  assert.equal(ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-scene').length, 1, '场景仍在')
+  const afterErrorJson = JSON.stringify(tree)
+  assert.equal(afterErrorJson.includes('whale-hail'), false, '绝不回退 whale-hail')
+  assert.equal(afterErrorJson.includes('whale-highmoor.svg'), false)
+  // 同一有状态组件切到 Saltmirror（新的 destinationId）时，旧错误不泄漏，按映射显示本区鲸鱼。
+  tree = HOOK_RUNTIME.render(TH.components.RegionPageModal, { ...props, destinationId: 'saltmirror-flats' })
+  whales = ssrFind(tree, node => node.props && node.props['data-fw'] === 'region-whale')
+  assert.equal(whales.length, 1)
+  assert.equal(whales[0].props.name, 'whale-saltmirror.svg')
+  assert.equal(whales[0].props['data-whale-pose'], 'saltmirror')
+  assert.equal(whales[0].props.alt, SALTMIRROR_COPY_ZH.whaleAltSaltmirror)
+  assert.equal(JSON.stringify(tree).includes('whale-hail'), false, '切换目的地后仍不得出现 whale-hail')
+})
+
+test('3D-05 手记 7 组（初态锁定）：顺序/标题/锁定文案/仅近郊无锁；Highmoor 12/12 留页只在组内', () => {
+  const t = translateWith(T.zh)
+  const lockedState = createInitialState(PANEL_SSR_NOW)
+  lockedState.onboardingDone = true
+  let journalTree = openPanelTab(renderPanelSsr({ state: lockedState }), 'tab-journal')
+  const lockedGroups = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'journal-group')
+  assert.equal(lockedGroups.length, 7)
+  const titles = lockedGroups.map(group => ssrOne(group, node => node.props && node.props.className === 'fw-journal-title', '手记组标题').children[0])
+  assert.deepEqual(titles, ['近郊林径', '风铃谷', '萤火湿地', '潮灯岬', '暖泉坳', '盐镜原', '云上坪'])
+  for (let index = 0; index < lockedGroups.length; index += 1) {
+    const locks = ssrFind(lockedGroups[index], node => node.props && node.props.name === 'lock')
+    assert.equal(locks.length, index === 0 ? 0 : 1, `锁定图标只应出现在未解锁组：${titles[index]}`)
+    const groupText = ssrText(lockedGroups[index])
+    if (index === 0) {
+      assert.equal(groupText.includes(T.zh.journalLockedNote), false)
+      assert.equal(ssrFind(lockedGroups[index], node => node.props && node.props['data-fw'] === 'journal-empty').length, 1)
+      assert.ok(groupText.includes(T.zh.journalEmptyUnlocked))
+    } else {
+      assert.ok(groupText.includes(t('journalLockedTitle', { destination: titles[index] })), `未解锁组应显示锁定标题：${titles[index]}`)
+      assert.ok(groupText.includes(T.zh.journalLockedNote))
+      assert.equal(ssrFind(lockedGroups[index], node => node.props && node.props['data-fw'] === 'journal-empty').length, 0)
+      assert.equal(ssrFind(lockedGroups[index], node => node.props && node.props['data-fw'] === 'journal-complete').length, 0)
+    }
+    assert.equal(ssrFind(lockedGroups[index], node => node.props && node.props['data-fw'] === 'open-region').length, 0, '初态无「翻开这一页」')
+  }
+  assert.equal(ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'open-region').length, 0)
+  assert.deepEqual(titles.slice(-2), ['盐镜原', '云上坪'])
+
+  // All unlocked + Highmoor 12/12: only the last group carries a completion keepsake, with all 12 cards.
+  const doneState = createInitialState(PANEL_SSR_NOW)
+  doneState.onboardingDone = true
+  doneState.world.unlockedDestinations = [...DESTINATION_ORDER]
+  const highmoorItems = DISCOVERIES.filter(item => item.destinationId === 'highmoor')
+  assert.equal(highmoorItems.length, 12)
+  for (const item of highmoorItems) {
+    doneState.world.discoveries[item.id] = { firstFoundAt: PANEL_SSR_NOW, lastFoundAt: PANEL_SSR_NOW, count: 1 }
+  }
+  journalTree = openPanelTab(renderPanelSsr({ state: doneState }), 'tab-journal')
+  const doneGroups = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'journal-group')
+  assert.equal(doneGroups.length, 7)
+  const completes = ssrFind(journalTree, node => node.props && node.props['data-fw'] === 'journal-complete')
+  assert.equal(completes.length, 1)
+  assert.equal(completes[0].props['data-destination'], 'highmoor')
+  const highComplete = ssrOne(doneGroups[6], node => node.props && node.props['data-fw'] === 'journal-complete', 'Highmoor 完成留页')
+  const completeKids = childNodes(highComplete)
+  assert.equal(completeKids.length, 3)
+  assert.equal(completeKids[0].children[0], HIGHMOOR_COPY_ZH.journalCompleteHighmoorEyebrow)
+  assert.equal(completeKids[1].children[0], HIGHMOOR_COPY_ZH.journalCompleteHighmoor)
+  assert.equal(completeKids[2].props.className, 'fw-journal-keepsake-sign')
+  assert.equal(completeKids[2].children[0], HIGHMOOR_COPY_ZH.journalCompleteHighmoorSign)
+  assert.equal(ssrFind(doneGroups[6], node => node.type === TH.components.DiscoveryCard).length, 12)
+  assert.equal(ssrFind(doneGroups[6], node => node.props && node.props['data-fw'] === 'open-region').length, 1, 'Highmoor 解锁后应有「翻开这一页」')
+  for (const index of [0, 1, 2, 3, 4, 5]) {
+    assert.equal(ssrFind(doneGroups[index], node => node.props && node.props['data-fw'] === 'journal-complete').length, 0, `旧区/Ember 组不应有完成留页：${titles[index]}`)
+  }
+  // 高坪留页在 12 张后仍能读到全部卡片（分组不折叠、不截断）。
+  const highText = ssrText(doneGroups[6])
+  assert.ok(highText.includes(HIGHMOOR_COPY_ZH.journalCompleteHighmoor))
+})
+
+test('3D-05 成长路线行：11 行末尾为 Saltmirror/Highmoor，名称、36/48 门槛与前置文案准确，不与种子/装饰混淆', () => {
+  const tree = renderPanelSsr({})
+  const block = ssrFind(tree, node => node.props && node.props['data-fw'] === 'growth-upgrades')[0]
+  assert.ok(block)
+  const rows = childNodes(block)
+  assert.equal(rows.length, 11)
+  assert.deepEqual(rows.slice(9).map(row => row.props['data-fw']), ['upgrade-row-saltmirror-flats', 'upgrade-row-highmoor'])
+  const saltJson = JSON.stringify(rows[9])
+  assert.ok(saltJson.includes('盐镜原路线'))
+  assert.ok(saltJson.includes('收集 36 个独特发现后'))
+  assert.ok(saltJson.includes('先解锁「暖泉坳路线」'))
+  assert.ok(saltJson.includes('前置未满足'))
+  assert.equal(saltJson.includes('种子'), false, 'Saltmirror 行不应被种子文案混入')
+  assert.equal(saltJson.includes('deco-'), false)
+  assert.equal(saltJson.includes('upgrade-saltmirror-flats'), false, '未满足前置时不渲染购买按钮')
+  assert.equal(saltJson.includes('fw-picker-rare'), false)
+  const highJson = JSON.stringify(rows[10])
+  assert.ok(highJson.includes('云上坪路线'))
+  assert.ok(highJson.includes('收集 48 个独特发现后'))
+  assert.ok(highJson.includes('先解锁「盐镜原路线」'))
+  assert.ok(highJson.includes('前置未满足'))
+  assert.equal(highJson.includes('种子'), false, 'Highmoor 行不应被种子文案混入')
+  assert.equal(highJson.includes('deco-'), false)
+  assert.equal(highJson.includes('upgrade-highmoor'), false, '未满足前置时不渲染购买按钮')
+  assert.equal(highJson.includes('fw-picker-rare'), false)
+  // 前 9 行仍是 5 种子 + 4 条旧路线，末两行没有升级缩略图（装饰才带 thumb）。
+  assert.deepEqual(rows.slice(0, 9).map(row => row.props['data-fw']), [
+    'upgrade-row-star', 'upgrade-row-rainbud', 'upgrade-row-radish', 'upgrade-row-berry', 'upgrade-row-glowgrass',
+    'upgrade-row-windbell-valley', 'upgrade-row-firefly-marsh', 'upgrade-row-wickholm-cape', 'upgrade-row-ember-spring',
+  ])
+  assert.equal(rows.slice(5).every(row => ssrFind(row, node => node.props && node.props.className === 'fw-upgrade-thumb').length === 0), true)
+  assert.deepEqual(rows.slice(5).map(row => row.props['data-fw']).map(name => name.replace('upgrade-row-', '')), ['windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor'])
+  // 数据本身与行一致：两条路线都是 destination，门槛 36/48，前置关系准确。
+  const saltRoute = UPGRADES.find(upgrade => upgrade.id === 'saltmirror-flats')
+  const highRoute = UPGRADES.find(upgrade => upgrade.id === 'highmoor')
+  assert.equal(saltRoute.discoveriesRequired, 36)
+  assert.deepEqual([...saltRoute.requires], ['ember-spring'])
+  assert.equal(highRoute.discoveriesRequired, 48)
+  assert.deepEqual([...highRoute.requires], ['saltmirror-flats'])
+})
+
+test('3D-05 新路线购买一次打开：Saltmirror 与 Highmoor 成功后 open 一次、失败不打开、缺 1 个不显示购买按钮', async () => {
+  const seedFirst = (state, count) => {
+    for (const item of DISCOVERIES.slice(0, count)) {
+      state.world.discoveries[item.id] = { firstFoundAt: PANEL_SSR_NOW, lastFoundAt: PANEL_SSR_NOW, count: 1 }
+    }
+  }
+  // Saltmirror: 36 unique + Ember route owned + 600 coins.
+  const saltState = createInitialState(PANEL_SSR_NOW)
+  saltState.onboardingDone = true
+  saltState.world.unlockedDestinations = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']
+  saltState.world.purchasedUpgrades = ['windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']
+  seedFirst(saltState, 36)
+  const saltCalls = []
+  const saltOpened = []
+  const saltTree = renderPanelSsr({ state: saltState, act: recordAction(saltCalls), onOpenRegion: id => saltOpened.push(id) })
+  const saltRow = ssrOne(saltTree, node => node.props && node.props['data-fw'] === 'upgrade-row-saltmirror-flats', 'Saltmirror 路线行')
+  assert.ok(JSON.stringify(saltRow).includes('盐镜原路线'))
+  assert.ok(JSON.stringify(saltRow).includes('600'))
+  const saltButton = ssrFind(saltTree, node => node.props && node.props['data-fw'] === 'upgrade-saltmirror-flats')[0]
+  assert.ok(saltButton, '36 发现 + Ember 路线 + 600 金币应可买 Saltmirror 路线')
+  assert.equal(saltButton.props.disabled, false)
+  await saltButton.props.onClick()
+  assert.deepEqual(saltCalls, [{ type: 'buyUpgrade', upgradeId: 'saltmirror-flats' }])
+  assert.deepEqual(saltOpened, ['saltmirror-flats'], '成功买下 Saltmirror 路线后只打开一次')
+
+  // Purchase failure → no region open.
+  const failCalls = []
+  const failOpened = []
+  const failTree = renderPanelSsr({
+    state: saltState,
+    act: async (type, payload) => { failCalls.push(JSON.parse(JSON.stringify({ type, ...payload }))); return { ok: false } },
+    onOpenRegion: id => failOpened.push(id),
+  })
+  const failButton = ssrFind(failTree, node => node.props && node.props['data-fw'] === 'upgrade-saltmirror-flats')[0]
+  assert.ok(failButton)
+  await failButton.props.onClick()
+  assert.equal(failCalls.length, 1)
+  assert.deepEqual(failOpened, [], '购买失败不得打开区域页')
+
+  // 35 discoveries: no purchase button, real gap of 1 remains visible.
+  const shortState = createInitialState(PANEL_SSR_NOW)
+  shortState.onboardingDone = true
+  shortState.world.unlockedDestinations = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']
+  shortState.world.purchasedUpgrades = ['windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']
+  seedFirst(shortState, 35)
+  const shortCalls = []
+  const shortOpened = []
+  const shortTree = renderPanelSsr({ state: shortState, act: recordAction(shortCalls), onOpenRegion: id => shortOpened.push(id) })
+  assert.equal(ssrFind(shortTree, node => node.props && node.props['data-fw'] === 'upgrade-saltmirror-flats').length, 0)
+  const shortRow = ssrFind(shortTree, node => node.props && node.props['data-fw'] === 'upgrade-row-saltmirror-flats')[0]
+  assert.ok(shortRow)
+  assert.ok(JSON.stringify(shortRow).includes('1'), '缺 1 个发现时锁定文案应显示真实缺口')
+  assert.deepEqual(shortCalls, [])
+  assert.deepEqual(shortOpened, [])
+
+  // Highmoor: 48 unique + Saltmirror route owned + 780 coins.
+  const highState = createInitialState(PANEL_SSR_NOW)
+  highState.onboardingDone = true
+  highState.world.unlockedDestinations = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats']
+  highState.world.purchasedUpgrades = ['windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats']
+  seedFirst(highState, 48)
+  const highCalls = []
+  const highOpened = []
+  const highTree = renderPanelSsr({ state: highState, coins: 780, act: recordAction(highCalls), onOpenRegion: id => highOpened.push(id) })
+  const highRow = ssrFind(highTree, node => node.props && node.props['data-fw'] === 'upgrade-row-highmoor')[0]
+  assert.ok(highRow)
+  assert.ok(JSON.stringify(highRow).includes('云上坪路线'))
+  assert.ok(JSON.stringify(highRow).includes('780'))
+  const highButton = ssrFind(highTree, node => node.props && node.props['data-fw'] === 'upgrade-highmoor')[0]
+  assert.ok(highButton, '48 发现 + Saltmirror 路线 + 780 金币应可买 Highmoor 路线')
+  assert.equal(highButton.props.disabled, false)
+  await highButton.props.onClick()
+  assert.deepEqual(highCalls, [{ type: 'buyUpgrade', upgradeId: 'highmoor' }])
+  assert.deepEqual(highOpened, ['highmoor'], '成功买下 Highmoor 路线后只打开一次')
+
+  // 47 discoveries: no Highmoor purchase button.
+  const highShortState = createInitialState(PANEL_SSR_NOW)
+  highShortState.onboardingDone = true
+  highShortState.world.unlockedDestinations = [...highState.world.unlockedDestinations]
+  highShortState.world.purchasedUpgrades = [...highState.world.purchasedUpgrades]
+  seedFirst(highShortState, 47)
+  const highShortTree = renderPanelSsr({ state: highShortState, coins: 780, act: recordAction([]) })
+  assert.equal(ssrFind(highShortTree, node => node.props && node.props['data-fw'] === 'upgrade-highmoor').length, 0)
+  assert.equal(ssrFind(highShortTree, node => node.props && node.props['data-fw'] === 'upgrade-row-highmoor').length, 1)
+})
+
+test('3D-05 音乐常量：曲目与 Host 一致、四份资源存在、两组覆盖四曲、默认音量与 resolver 边界', () => {
+  assert.equal(T.musicTracks.length, 5)
+  assert.deepEqual([...T.musicTracks], ['off', 'saltmirror', 'highmoor', 'between-pages', 'evening-lamp'])
+  assert.deepEqual([...T.musicTracks], [...MUSIC_TRACKS], '客户端曲目表应与 Host rules.js 一致')
+  assert.equal(T.musicTracks.includes('saltmirror-flats'), false, '音乐曲目 id 是 saltmirror，不是目的地 id saltmirror-flats')
+  assert.equal(T.musicTracks.includes(DEFAULT_SETTINGS.musicTrack), true, 'Host 默认曲目应存在于客户端枚举')
+  assert.equal(T.musicTracks[0], 'off')
+  assert.equal(new Set(T.musicTracks).size, T.musicTracks.length)
+
+  assert.deepEqual({ ...T.musicAssets }, {
+    saltmirror: 'music-saltmirror.ogg',
+    highmoor: 'music-highmoor.ogg',
+    'between-pages': 'music-between-pages.ogg',
+    'evening-lamp': 'music-evening-lamp.ogg',
+  })
+  assert.equal(Object.keys(T.musicAssets).length, 4)
+  assert.equal(Object.hasOwn(T.musicAssets, 'off'), false, 'off 不应映射到音频文件')
+  assert.deepEqual(Object.keys(T.musicAssets).sort(), [...T.musicTracks].filter(track => track !== 'off').sort())
+  for (const [track, file] of Object.entries(T.musicAssets)) {
+    assert.equal(typeof file, 'string', `资源名应为字符串：${track}`)
+    assert.match(file, /^music-[a-z-]+\.ogg$/, `资源应为 music-*.ogg：${track}`)
+    assert.equal(existsSync(new URL(`../assets/${file}`, import.meta.url)), true, `资源文件应存在：${file}`)
+  }
+
+  assert.deepEqual(JSON.parse(JSON.stringify(T.musicGroups)), [
+    { id: 'ambient', labelKey: 'musicGroupAmbient', tracks: ['saltmirror', 'highmoor'] },
+    { id: 'light', labelKey: 'musicGroupLight', tracks: ['between-pages', 'evening-lamp'] },
+  ])
+  const groupTracks = T.musicGroups.flatMap(group => [...group.tracks])
+  assert.deepEqual([...groupTracks], [...T.musicTracks].filter(track => track !== 'off'), '两个分组应按序覆盖全部 4 个非 off 曲目')
+  assert.equal(new Set(groupTracks).size, 4)
+  assert.equal(T.musicGroups.length, 2)
+  for (const group of T.musicGroups) {
+    assert.equal(group.tracks.length, 2)
+    assert.equal(typeof T.zh[group.labelKey], 'string', `分组标签应有中文：${group.labelKey}`)
+    assert.equal(typeof T.en[group.labelKey], 'string', `分组标签应有英文：${group.labelKey}`)
+    assert.notEqual(T.zh[group.labelKey].trim(), '')
+    assert.notEqual(T.en[group.labelKey].trim(), '')
+  }
+
+  assert.deepEqual({ ...T.musicLabelKeys }, {
+    off: 'musicOff',
+    saltmirror: 'musicSaltmirror',
+    highmoor: 'musicHighmoor',
+    'between-pages': 'musicBetweenPages',
+    'evening-lamp': 'musicEveningLamp',
+  })
+  assert.deepEqual(Object.keys(T.musicLabelKeys).sort(), [...T.musicTracks].sort())
+  for (const track of T.musicTracks) {
+    const labelKey = T.musicLabelKeys[track]
+    assert.ok(labelKey, `每个曲目都需要标签键：${track}`)
+    assert.equal(typeof T.zh[labelKey], 'string')
+    assert.equal(typeof T.en[labelKey], 'string')
+    if (track !== 'off') assert.equal(typeof T.musicAssets[track], 'string', `非 off 曲目需要资源：${track}`)
+  }
+
+  assert.equal(T.musicDefaultVolume, 0.25)
+  assert.equal(DEFAULT_SETTINGS.musicVolume, 0.25)
+  assert.equal(T.musicDefaultVolume, DEFAULT_SETTINGS.musicVolume, '客户端默认音量应与 Host 一致')
+  assert.equal(typeof T.zh.errMusicPlay, 'string', '音乐失败文案应存在')
+  for (const key of ['musicTitle', 'musicHint', 'musicTracksAria', 'musicOff', 'musicGroupAmbient', 'musicGroupLight', 'musicVolumeLabel', 'musicPlay', 'musicStop', 'musicPlayAria', 'musicStopAria', 'musicPlaying', 'musicStopped', 'musicOffState', 'musicStarting']) {
+    assert.equal(typeof T.zh[key], 'string', `音乐界面键应存在：${key}`)
+  }
+
+  // resolveMusicTrack: only exact known ids pass, everything else falls back to off.
+  for (const input of [undefined, null, {}, { musicTrack: 'bogus' }, { musicTrack: 'OFF' }, { musicTrack: ' saltmirror ' }, { musicTrack: 1 }, { musicTrack: true }]) {
+    assert.equal(T.resolveMusicTrack(input), 'off', `无效曲目应回退 off：${JSON.stringify(input)}`)
+  }
+  for (const track of T.musicTracks) {
+    assert.equal(T.resolveMusicTrack({ musicTrack: track }), track)
+  }
+
+  // resolveMusicVolume: 0 is valid; non-number/NaN/Infinity fall back to 0.25; finite numbers clamp.
+  assert.equal(T.resolveMusicVolume(), 0.25)
+  assert.equal(T.resolveMusicVolume(null), 0.25)
+  assert.equal(T.resolveMusicVolume({}), 0.25)
+  assert.equal(T.resolveMusicVolume({ musicVolume: 0 }), 0, '0 是合法音量，不得回退默认值')
+  assert.equal(T.resolveMusicVolume({ musicVolume: 0.25 }), 0.25)
+  assert.equal(T.resolveMusicVolume({ musicVolume: 0.4 }), 0.4)
+  assert.equal(T.resolveMusicVolume({ musicVolume: 0.333 }), 0.333, 'resolver 不应在显示前四舍五入')
+  assert.equal(T.resolveMusicVolume({ musicVolume: 1 }), 1)
+  assert.equal(T.resolveMusicVolume({ musicVolume: 2 }), 1, '大于 1 应夹到 1')
+  assert.equal(T.resolveMusicVolume({ musicVolume: 100 }), 1)
+  assert.equal(T.resolveMusicVolume({ musicVolume: -1 }), 0, '小于 0 应夹到 0')
+  for (const invalid of [NaN, Infinity, -Infinity, null, undefined, '0.4', '0', true, false, [], {}]) {
+    assert.equal(T.resolveMusicVolume({ musicVolume: invalid }), 0.25, `非法音量应回退 0.25：${String(invalid)}`)
+  }
+})
+
+// FakeAudio is the sandbox's Audio constructor for hook tests only. Each
+// instance records element access; play() can resolve, reject, abort, or be
+// held open so stale-token/release paths are deterministic.
+class FakeAudio {
+  constructor() {
+    this.attributes = {}
+    this.src = ''
+    this.volume = 1
+    this.loop = false
+    this.preload = ''
+    this.currentTime = 0
+    this.paused = true
+    this.pauseCalls = 0
+    this.loadCalls = 0
+    this.playCalls = 0
+    this.onerror = null
+    this.playMode = 'resolve'
+    this.deferred = null
+    FakeAudio.instances.push(this)
+  }
+  setAttribute(key, value) { this.attributes[key] = value }
+  removeAttribute(key) {
+    delete this.attributes[key]
+    if (key === 'src') this.src = ''
+  }
+  pause() { this.paused = true; this.pauseCalls += 1 }
+  load() { this.loadCalls += 1 }
+  play() {
+    this.playCalls += 1
+    this.paused = false
+    if (this.playMode === 'reject') {
+      const error = new Error('play failed')
+      error.name = 'NotAllowedError'
+      return Promise.reject(error)
+    }
+    if (this.playMode === 'abort') {
+      const error = new Error('aborted')
+      error.name = 'AbortError'
+      return Promise.reject(error)
+    }
+    if (this.playMode === 'deferred') {
+      return new Promise((resolve, reject) => { this.deferred = { resolve, reject } })
+    }
+    return Promise.resolve()
+  }
+}
+FakeAudio.instances = []
+const THA = loadClientTesting({ react: HOOK_RUNTIME.React, audio: FakeAudio })
+const audioTick = () => new Promise(resolve => setImmediate(resolve))
+
+function makeAudioHookHarness({ externalElements = true } = {}) {
+  const errors = []
+  const showError = error => errors.push(error)
+  const ambientElement = externalElements ? new FakeAudio() : null
+  const musicElement = externalElements ? new FakeAudio() : null
+  if (ambientElement) { ambientElement.loop = true; ambientElement.preload = 'none' }
+  if (musicElement) { musicElement.loop = true; musicElement.preload = 'none' }
+  const ambientRef = { current: ambientElement }
+  const musicRef = { current: musicElement }
+  let latest = null
+  function Probe() {
+    latest = {
+      ambient: THA.hooks.useAmbientAudio(showError, ambientRef),
+      music: THA.hooks.useMusicAudio(showError, musicRef),
+    }
+    return null
+  }
+  HOOK_RUNTIME.reset()
+  const render = () => HOOK_RUNTIME.render(Probe, {})
+  render()
+  return {
+    errors,
+    ambientElement,
+    musicElement,
+    ambientRef,
+    musicRef,
+    render,
+    get ambient() { return latest.ambient },
+    get music() { return latest.music },
+  }
+}
+
+test('3D-05 useMusicAudio（假 Audio）：未知/off no-op、播放→切换→停止、音量 0 仍保留、默认音量 0.25', async () => {
+  const h = makeAudioHookHarness()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+  for (const method of ['play', 'stop', 'release', 'setVolume']) assert.equal(typeof h.music[method], 'function')
+  assert.equal(h.musicElement.loop, true)
+  assert.equal(h.musicElement.preload, 'none')
+  assert.equal(h.musicElement.playCalls, 0, '挂载/渲染不得自动播放')
+  assert.equal(h.musicElement.src, '')
+
+  for (const unknown of ['off', 'bogus', 'saltmirror-flats', undefined, null]) h.music.play(unknown)
+  h.render()
+  assert.equal(h.music.pending, null)
+  assert.equal(h.music.playing, null)
+  assert.equal(h.musicElement.playCalls, 0)
+  assert.equal(h.musicElement.src, '')
+
+  h.music.play('saltmirror')
+  h.render()
+  assert.equal(h.music.pending, 'saltmirror')
+  assert.equal(h.music.playing, null)
+  assert.equal(h.musicElement.src, '/api/focus-world/asset?name=music-saltmirror.ogg&v=0.3.2')
+  assert.equal(h.musicElement.volume, 0.25, '首次播放应使用音乐默认音量 0.25')
+  assert.equal(h.musicElement.paused, false)
+  assert.equal(h.musicElement.playCalls, 1)
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'saltmirror')
+  assert.equal(h.music.pending, null)
+
+  // Switch while playing: new asset URL, then state settles on the new track.
+  const pausesBefore = h.musicElement.pauseCalls
+  h.music.play('highmoor')
+  h.render()
+  assert.equal(h.music.pending, 'highmoor')
+  assert.equal(h.musicElement.src, '/api/focus-world/asset?name=music-highmoor.ogg&v=0.3.2')
+  assert.ok(h.musicElement.pauseCalls > pausesBefore)
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'highmoor')
+  assert.equal(h.music.pending, null)
+  assert.equal(h.musicElement.volume, 0.25)
+
+  // Stop clears state and element; unknown/off stays a no-op afterwards.
+  const loadBefore = h.musicElement.loadCalls
+  h.music.stop()
+  h.render()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+  assert.equal(h.musicElement.src, '')
+  assert.equal(h.musicElement.attributes.src, undefined)
+  assert.equal(h.musicElement.paused, true)
+  assert.ok(h.musicElement.loadCalls > loadBefore)
+  const callsAfterStop = h.musicElement.playCalls
+  h.music.play('off')
+  h.music.play('bogus')
+  h.render()
+  assert.equal(h.musicElement.playCalls, callsAfterStop)
+  assert.equal(h.music.playing, null)
+
+  // Volume applies to the current element and to future plays; 0 must survive stop/next play.
+  h.music.setVolume(0.4)
+  assert.equal(h.musicElement.volume, 0.4)
+  h.music.play('between-pages')
+  assert.equal(h.musicElement.volume, 0.4)
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'between-pages')
+  h.music.setVolume(0)
+  assert.equal(h.musicElement.volume, 0)
+  h.music.stop()
+  h.render()
+  h.music.play('evening-lamp')
+  assert.equal(h.musicElement.volume, 0, '音量 0 不得回退到默认值')
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'evening-lamp')
+  assert.equal(h.musicElement.volume, 0)
+  h.music.setVolume(2)
+  assert.equal(h.musicElement.volume, 1)
+  h.music.setVolume(-1)
+  assert.equal(h.musicElement.volume, 0)
+  h.music.setVolume(0.75)
+  assert.equal(h.musicElement.volume, 0.75)
+  HOOK_RUNTIME.reset()
+})
+
+test('3D-05 useMusicAudio（假 Audio）：播放拒绝/onerror → errMusicPlay，AbortError 只清 pending，过期 token 与 release 不再改状态', async () => {
+  // 1) play() rejection → stop + errMusicPlay toast.
+  let h = makeAudioHookHarness()
+  h.musicElement.playMode = 'reject'
+  h.music.play('saltmirror')
+  h.render()
+  assert.equal(h.music.pending, 'saltmirror')
+  await audioTick()
+  h.render()
+  assert.deepEqual(JSON.parse(JSON.stringify(h.errors)), [{ key: 'errMusicPlay' }])
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+  assert.equal(h.musicElement.src, '')
+  assert.equal(h.musicElement.paused, true)
+
+  // 2) onerror while playing → fail and toast; the old handler then ignores stale calls.
+  h = makeAudioHookHarness()
+  h.music.play('highmoor')
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'highmoor')
+  assert.equal(typeof h.musicElement.onerror, 'function')
+  h.musicElement.onerror()
+  h.render()
+  assert.deepEqual(JSON.parse(JSON.stringify(h.errors)), [{ key: 'errMusicPlay' }])
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+  assert.equal(h.musicElement.src, '')
+  const errorsAfterFail = h.errors.length
+  h.musicElement.onerror()
+  h.render()
+  assert.equal(h.errors.length, errorsAfterFail, '失败后旧 token 的 onerror 不应重复报错')
+
+  // 3) AbortError only clears pending and never toasts or stops the element.
+  h = makeAudioHookHarness()
+  h.musicElement.playMode = 'abort'
+  h.music.play('saltmirror')
+  h.render()
+  assert.equal(h.music.pending, 'saltmirror')
+  await audioTick()
+  h.render()
+  assert.equal(h.music.pending, null)
+  assert.equal(h.music.playing, null)
+  assert.deepEqual(JSON.parse(JSON.stringify(h.errors)), [])
+  assert.equal(h.musicElement.paused, false, 'AbortError 不调用 fail/stop')
+
+  // 4) stop while a play promise is pending: late resolve must not set playing.
+  h = makeAudioHookHarness()
+  h.musicElement.playMode = 'deferred'
+  h.music.play('saltmirror')
+  h.render()
+  const pendingDeferred = h.musicElement.deferred
+  assert.ok(pendingDeferred)
+  h.music.stop()
+  h.render()
+  assert.equal(h.music.pending, null)
+  assert.equal(h.music.playing, null)
+  pendingDeferred.resolve()
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+
+  // 5) A slow play must not overwrite a newer play; a stale rejection must not toast.
+  h = makeAudioHookHarness()
+  h.musicElement.playMode = 'deferred'
+  h.music.play('saltmirror')
+  h.render()
+  const slowResolve = h.musicElement.deferred
+  h.musicElement.playMode = 'resolve'
+  h.music.play('highmoor')
+  h.render()
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'highmoor')
+  assert.equal(h.music.pending, null)
+  slowResolve.resolve()
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'highmoor')
+  assert.equal(h.music.pending, null)
+  h.musicElement.playMode = 'deferred'
+  h.music.play('between-pages')
+  h.render()
+  const slowReject = h.musicElement.deferred
+  h.musicElement.playMode = 'resolve'
+  h.music.play('evening-lamp')
+  h.render()
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'evening-lamp')
+  slowReject.reject(Object.assign(new Error('late failure'), { name: 'NotAllowedError' }))
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'evening-lamp')
+  assert.equal(h.music.pending, null)
+  assert.deepEqual(JSON.parse(JSON.stringify(h.errors)), [], '过期拒绝不得触发 errMusicPlay')
+
+  // 6) release tears down state/listeners/src; pending releases ignore late resolves.
+  h = makeAudioHookHarness()
+  h.music.play('saltmirror')
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'saltmirror')
+  h.music.release()
+  h.render()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+  assert.equal(h.musicElement.onerror, null)
+  assert.equal(h.musicElement.src, '')
+  assert.equal(h.musicElement.paused, true)
+  assert.ok(h.musicElement.loadCalls >= 1)
+  h.musicElement.playMode = 'deferred'
+  h.music.play('highmoor')
+  h.render()
+  const releaseDeferred = h.musicElement.deferred
+  h.music.release()
+  h.render()
+  releaseDeferred.resolve()
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.music.pending, null)
+  HOOK_RUNTIME.reset()
+})
+
+test('3D-05 音频双实例：环境音与音乐同时播放、彼此音量/停止/错误隔离；内部创建 audio 带独立标签与默认音量', async () => {
+  const h = makeAudioHookHarness()
+  h.ambient.play('rain')
+  h.music.play('saltmirror')
+  h.render()
+  assert.equal(h.ambient.pending, 'rain')
+  assert.equal(h.music.pending, 'saltmirror')
+  await audioTick()
+  h.render()
+  assert.equal(h.ambient.playing, 'rain')
+  assert.equal(h.music.playing, 'saltmirror')
+  assert.equal(h.ambientElement.src, '/api/focus-world/asset?name=ambient-rain.wav&v=0.3.2')
+  assert.equal(h.musicElement.src, '/api/focus-world/asset?name=music-saltmirror.ogg&v=0.3.2')
+  assert.equal(h.ambientElement.paused, false)
+  assert.equal(h.musicElement.paused, false)
+  assert.equal(h.ambientElement.volume, 0.35)
+  assert.equal(h.musicElement.volume, 0.25)
+  h.music.setVolume(0.8)
+  assert.equal(h.musicElement.volume, 0.8)
+  assert.equal(h.ambientElement.volume, 0.35, '改音乐音量不影响环境音')
+  h.ambient.setVolume(0.4)
+  assert.equal(h.ambientElement.volume, 0.4)
+  assert.equal(h.musicElement.volume, 0.8, '改环境音音量不影响音乐')
+  h.music.stop()
+  h.render()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.ambient.playing, 'rain')
+  assert.equal(h.musicElement.paused, true)
+  assert.equal(h.ambientElement.paused, false, '停止音乐不得暂停环境音')
+  h.music.play('highmoor')
+  await audioTick()
+  h.render()
+  assert.equal(h.music.playing, 'highmoor')
+  h.musicElement.onerror()
+  h.render()
+  assert.equal(h.music.playing, null)
+  assert.equal(h.ambient.playing, 'rain', '音乐失败不得停止环境音')
+  assert.equal(h.ambientElement.paused, false)
+  assert.deepEqual(JSON.parse(JSON.stringify(h.errors)), [{ key: 'errMusicPlay' }])
+  h.ambientElement.onerror()
+  h.render()
+  assert.equal(h.ambient.playing, null)
+  assert.deepEqual(JSON.parse(JSON.stringify(h.errors)), [{ key: 'errMusicPlay' }, { key: 'errAmbientPlay' }])
+
+  // Internal element creation: one element per hook, tagged separately and carrying its own default volume.
+  const before = FakeAudio.instances.length
+  const internal = makeAudioHookHarness({ externalElements: false })
+  assert.equal(internal.ambientRef.current, null)
+  assert.equal(internal.musicRef.current, null)
+  internal.ambient.play('stream')
+  internal.music.play('highmoor')
+  internal.render()
+  await audioTick()
+  internal.render()
+  assert.equal(internal.ambient.playing, 'stream')
+  assert.equal(internal.music.playing, 'highmoor')
+  const created = FakeAudio.instances.slice(before)
+  assert.equal(created.length, 2, '两个 hook 各创建一个 audio 元素')
+  const ambientEl = created.find(element => element.attributes['data-fw'] === 'ambient-audio')
+  const musicEl = created.find(element => element.attributes['data-fw'] === 'music-audio')
+  assert.ok(ambientEl)
+  assert.ok(musicEl)
+  assert.notEqual(ambientEl, musicEl)
+  for (const element of [ambientEl, musicEl]) {
+    assert.equal(element.loop, true)
+    assert.equal(element.preload, 'auto')
+  }
+  assert.equal(ambientEl.src, '/api/focus-world/asset?name=ambient-stream.wav&v=0.3.2')
+  assert.equal(musicEl.src, '/api/focus-world/asset?name=music-highmoor.ogg&v=0.3.2')
+  assert.equal(ambientEl.volume, 0.35)
+  assert.equal(musicEl.volume, 0.25)
+  internal.music.stop()
+  internal.render()
+  assert.equal(musicEl.paused, true)
+  assert.equal(ambientEl.paused, false)
+  assert.equal(internal.ambient.playing, 'stream')
+  HOOK_RUNTIME.reset()
+})
+
+test('3D-05 Panel 音乐块（SSR）：环境音之后、两组 5 曲目、默认关闭/无障碍、无自动播放、英文与环境音回归', () => {
+  const music = makeLoopSpy()
+  const ambient = makeLoopSpy()
+  const acts = []
+  const tree = renderPanelSettings({ act: recordAction(acts), extraProps: { music, ambient } })
+  assert.equal(ssrFind(tree, node => node.props && node.props['data-fw'] === 'tabpanel-settings').length, 1)
+  const blocks = ssrFind(tree, node => node.props && (node.props['data-fw'] === 'ambient-block' || node.props['data-fw'] === 'music-block'))
+  assert.deepEqual(blocks.map(block => block.props['data-fw']), ['ambient-block', 'music-block'], '音乐块应紧跟在环境音块之后')
+  const ambientBlock = blocks[0]
+  const musicBlock = blocks[1]
+
+  // Ambient regression smoke: the new block must not change the old one.
+  const ambientChips = ssrFind(ambientBlock, node => node.props && /^ambient-track-/.test(String(node.props['data-fw'] || '')))
+  assert.deepEqual(ambientChips.map(chip => chip.props['data-fw']), ['ambient-track-off', 'ambient-track-rain', 'ambient-track-breeze', 'ambient-track-stream'])
+  assert.deepEqual(ambientChips.map(chip => chip.props['aria-pressed']), ['true', 'false', 'false', 'false'])
+  const ambientVolume = ssrOne(ambientBlock, node => node.props && node.props['data-fw'] === 'ambient-volume', '环境音音量')
+  assert.equal(ambientVolume.props.value, 0.35)
+  assert.equal(ambientVolume.props['aria-valuetext'], '35%')
+  assert.equal(ssrText(ssrOne(ambientBlock, node => node.props && node.props['data-fw'] === 'ambient-status', '环境音状态')), '环境音已关闭')
+  assert.equal(ssrOne(ambientBlock, node => node.props && node.props['data-fw'] === 'ambient-play', '环境音播放按钮').props['aria-disabled'], 'true')
+  assert.equal(ssrOne(ambientBlock, node => node.props && node.props['data-fw'] === 'ambient-stop', '环境音停止按钮').props['aria-disabled'], 'true')
+
+  // Title, hint, outer group.
+  assert.equal(ssrText(ssrOne(musicBlock, node => node.props && node.props.className === 'fw-block-title', '音乐块标题')), '音乐')
+  assert.equal(ssrText(ssrOne(musicBlock, node => node.props && node.props.className === 'fw-block-hint', '音乐块提示')), MUSIC_COPY_ZH.musicHint)
+  const outerGroup = ssrOne(musicBlock, node => node.props && node.props.role === 'group' && node.props['aria-label'] === '音乐曲目', '音乐曲目外层组')
+  assert.equal(ssrFind(outerGroup, node => node.props && node.props['data-fw'] === 'music-track-off').length, 1)
+  const groups = ssrFind(musicBlock, node => node.props && /^music-group-/.test(String(node.props['data-fw'] || '')))
+  assert.deepEqual(groups.map(group => group.props['data-fw']), ['music-group-ambient', 'music-group-light'])
+  assert.deepEqual(groups.map(group => group.props.role), ['group', 'group'])
+  assert.deepEqual(groups.map(group => group.props['aria-label']), ['环境音乐', '轻音乐'])
+  groups.forEach((group, index) => {
+    assert.equal(ssrText(ssrOne(group, node => node.props && node.props.className === 'fw-music-group-label', '音乐分组标题')), index === 0 ? '环境音乐' : '轻音乐')
+    const groupChips = ssrFind(group, node => node.props && /^music-track-/.test(String(node.props['data-fw'] || '')))
+    assert.deepEqual(
+      groupChips.map(chip => chip.props['data-fw']),
+      index === 0 ? ['music-track-saltmirror', 'music-track-highmoor'] : ['music-track-between-pages', 'music-track-evening-lamp'],
+    )
+  })
+  const chips = ssrFind(musicBlock, node => node.props && /^music-track-/.test(String(node.props['data-fw'] || '')))
+  assert.deepEqual(chips.map(chip => chip.props['data-fw']), [
+    'music-track-off', 'music-track-saltmirror', 'music-track-highmoor', 'music-track-between-pages', 'music-track-evening-lamp',
+  ])
+  assert.deepEqual(chips.map(chip => ssrText(chip)), ['关闭', '盐镜原', '云上坪', '纸页之间', '晚灯'])
+  assert.deepEqual(chips.map(chip => chip.props['aria-pressed']), ['true', 'false', 'false', 'false', 'false'])
+  assert.equal(chips.every(chip => chip.props.type === 'button' && chip.props.disabled === false), true)
+
+  // Volume: initial 0.25 → 25%.
+  const volume = ssrOne(musicBlock, node => node.props && node.props['data-fw'] === 'music-volume', '音乐音量')
+  assert.equal(volume.props.type, 'range')
+  assert.equal(volume.props.min, 0)
+  assert.equal(volume.props.max, 1)
+  assert.equal(volume.props.step, 0.05)
+  assert.equal(volume.props.value, 0.25)
+  assert.equal(volume.props['aria-label'], '音乐音量')
+  assert.equal(volume.props['aria-valuetext'], '25%')
+  assert.equal(ssrOne(musicBlock, node => node.props && node.props.className === 'fw-range-value', '音乐音量百分比').children[0], '25%')
+
+  // Play/stop/status: off → both unusable, aria-disabled only (no native disabled), polite live region.
+  const play = ssrOne(musicBlock, node => node.props && node.props['data-fw'] === 'music-play', '音乐播放按钮')
+  const stop = ssrOne(musicBlock, node => node.props && node.props['data-fw'] === 'music-stop', '音乐停止按钮')
+  assert.equal(play.props['aria-disabled'], 'true')
+  assert.equal(stop.props['aria-disabled'], 'true')
+  assert.equal(play.props.disabled, undefined)
+  assert.equal(stop.props.disabled, undefined)
+  assert.equal(ssrText(play), '播放')
+  assert.equal(ssrText(stop), '停止')
+  assert.equal(play.props['aria-label'], '播放所选音乐')
+  assert.equal(stop.props['aria-label'], '停止音乐')
+  const status = ssrOne(musicBlock, node => node.props && node.props['data-fw'] === 'music-status', '音乐状态')
+  assert.equal(status.props.role, 'status')
+  assert.equal(status.props['aria-live'], 'polite')
+  assert.equal(ssrText(status), '音乐已关闭')
+  const dot = ssrOne(status, node => node.props && /\bfw-ambient-dot\b/.test(String(node.props.className || '')), '音乐状态点')
+  assert.equal(/\bis-(playing|pending)\b/.test(dot.props.className), false)
+
+  // Render never autoplays, focuses, or writes settings.
+  const musicJson = JSON.stringify(musicBlock)
+  for (const token of ['autoFocus', 'autofocus', 'data-autofocus', 'autoPlay', 'autoplay', '"src"']) {
+    assert.equal(musicJson.includes(token), false, `音乐块不应含 ${token}`)
+  }
+  play.props.onClick()
+  stop.props.onClick()
+  assert.deepEqual(music.calls, { play: [], stop: 0, setVolume: [] })
+  assert.deepEqual(ambient.calls, { play: [], stop: 0, setVolume: [] })
+  assert.deepEqual(acts, [])
+
+  // English labels and statuses.
+  const enMusic = makeLoopSpy()
+  const enTree = renderPanelSettings({ lang: 'en', extraProps: { music: enMusic, ambient: makeLoopSpy() } })
+  const enBlocks = ssrFind(enTree, node => node.props && (node.props['data-fw'] === 'ambient-block' || node.props['data-fw'] === 'music-block'))
+  assert.deepEqual(enBlocks.map(block => block.props['data-fw']), ['ambient-block', 'music-block'])
+  const enBlock = enBlocks[1]
+  assert.equal(ssrText(ssrOne(enBlock, node => node.props && node.props.className === 'fw-block-title', 'EN 音乐块标题')), 'Music')
+  assert.equal(ssrText(ssrOne(enBlock, node => node.props && node.props.className === 'fw-block-hint', 'EN 音乐块提示')), MUSIC_COPY_EN.musicHint)
+  assert.equal(ssrFind(enBlock, node => node.props && node.props.role === 'group' && node.props['aria-label'] === 'Music tracks').length, 1)
+  assert.deepEqual(
+    ssrFind(enBlock, node => node.props && /^music-group-/.test(String(node.props['data-fw'] || ''))).map(group => group.props['aria-label']),
+    ['Ambient music', 'Light music'],
+  )
+  const enChips = ssrFind(enBlock, node => node.props && /^music-track-/.test(String(node.props['data-fw'] || '')))
+  assert.deepEqual(enChips.map(chip => ssrText(chip)), ['Off', 'Saltmirror Flats', 'Highmoor', 'Between Pages', 'Evening Lamp'])
+  assert.deepEqual(enChips.map(chip => chip.props['aria-pressed']), ['true', 'false', 'false', 'false', 'false'])
+  const enVolume = ssrOne(enBlock, node => node.props && node.props['data-fw'] === 'music-volume', 'EN 音乐音量')
+  assert.equal(enVolume.props['aria-label'], 'Music volume')
+  assert.equal(enVolume.props['aria-valuetext'], '25%')
+  assert.equal(ssrText(ssrOne(enBlock, node => node.props && node.props['data-fw'] === 'music-status', 'EN 音乐状态')), 'Music is off')
+  const enPlay = ssrOne(enBlock, node => node.props && node.props['data-fw'] === 'music-play', 'EN 音乐播放按钮')
+  const enStop = ssrOne(enBlock, node => node.props && node.props['data-fw'] === 'music-stop', 'EN 音乐停止按钮')
+  assert.equal(enPlay.props['aria-label'], 'Play the selected music track')
+  assert.equal(enStop.props['aria-label'], 'Stop music')
+  assert.equal(ssrText(enPlay), 'Play')
+  assert.equal(ssrText(enStop), 'Stop')
+  assert.equal(enPlay.props['aria-disabled'], 'true')
+  assert.equal(enStop.props['aria-disabled'], 'true')
+  assert.deepEqual(enMusic.calls, { play: [], stop: 0, setVolume: [] })
+})
+
+test('3D-05 Panel 音乐块交互：播放中切换/停止/关闭、仅选不播、待播状态、播放不写设置、无 music prop 回退', async () => {
+  const renderWith = (state, music, ambient, calls, busy = false) => renderPanelSettings({
+    state,
+    busy,
+    act: recordAction(calls),
+    extraProps: { music, ambient },
+  })
+
+  // Playing state: status, aria, current-chip no-op, switch while playing, stop without act, off stops + persists.
+  let calls = []
+  const playing = makeLoopSpy({ playing: 'saltmirror' })
+  let tree = renderWith(panelMusicState({ track: 'saltmirror' }), playing, makeLoopSpy(), calls)
+  let block = musicBlockOf(tree)
+  assert.equal(ssrText(ssrOne(block, node => node.props && node.props['data-fw'] === 'music-status', '音乐状态')), '正在播放：盐镜原')
+  assert.equal(musicChip(block, 'music-track-saltmirror').props['aria-pressed'], 'true')
+  assert.equal(musicChip(block, 'music-track-off').props['aria-pressed'], 'false')
+  assert.equal(musicChip(block, 'music-play').props['aria-disabled'], 'true')
+  assert.equal(musicChip(block, 'music-stop').props['aria-disabled'], undefined)
+  assert.equal(ssrFind(block, node => node.props && /\bfw-ambient-dot\b/.test(String(node.props.className || '')) && /\bis-playing\b/.test(String(node.props.className || ''))).length, 1)
+  await musicChip(block, 'music-track-saltmirror').props.onClick()
+  assert.deepEqual(playing.calls.play, [], '点击当前曲目应为 no-op')
+  assert.deepEqual(calls, [])
+  await musicChip(block, 'music-track-evening-lamp').props.onClick()
+  assert.deepEqual(playing.calls.play, ['evening-lamp'], '播放中切换应立即换播')
+  assert.deepEqual(calls, [{ type: 'updateSettings', patch: { musicTrack: 'evening-lamp' } }])
+  const callsAfterSwitch = calls.length
+  musicChip(block, 'music-stop').props.onClick()
+  assert.equal(playing.calls.stop, 1)
+  assert.equal(calls.length, callsAfterSwitch, '停止按钮不写设置')
+  await musicChip(block, 'music-track-off').props.onClick()
+  assert.equal(playing.calls.stop, 2, '选择关闭应立即停止')
+  assert.deepEqual(calls.at(-1), { type: 'updateSettings', patch: { musicTrack: 'off' } })
+
+  // Persistence failure while switching stops playback (no silent orphan tune).
+  const failMusic = makeLoopSpy({ playing: 'highmoor' })
+  const failTree = renderPanelSettings({
+    state: panelMusicState({ track: 'highmoor' }),
+    act: async () => ({ ok: false }),
+    extraProps: { music: failMusic, ambient: makeLoopSpy() },
+  })
+  const failBlock = musicBlockOf(failTree)
+  await musicChip(failBlock, 'music-track-evening-lamp').props.onClick()
+  assert.deepEqual(failMusic.calls.play, ['evening-lamp'])
+  assert.equal(failMusic.calls.stop, 1, '设置写入失败后应停止播放')
+
+  // Stopped selection: play enabled, selecting another track only persists, play never writes settings.
+  calls = []
+  const stopped = makeLoopSpy()
+  tree = renderWith(panelMusicState({ track: 'highmoor' }), stopped, makeLoopSpy(), calls)
+  block = musicBlockOf(tree)
+  assert.equal(ssrText(ssrOne(block, node => node.props && node.props['data-fw'] === 'music-status', '音乐状态')), '已停止 · 已选：云上坪')
+  assert.equal(musicChip(block, 'music-track-highmoor').props['aria-pressed'], 'true')
+  assert.equal(musicChip(block, 'music-play').props['aria-disabled'], undefined)
+  assert.equal(musicChip(block, 'music-stop').props['aria-disabled'], 'true')
+  await musicChip(block, 'music-track-saltmirror').props.onClick()
+  assert.deepEqual(stopped.calls.play, [], '停止时切换曲目不应自动播放')
+  assert.deepEqual(calls, [{ type: 'updateSettings', patch: { musicTrack: 'saltmirror' } }])
+  const callsBeforePlay = calls.length
+  musicChip(block, 'music-play').props.onClick()
+  assert.deepEqual(stopped.calls.play, ['highmoor'])
+  assert.equal(calls.length, callsBeforePlay, '播放按钮不应写设置')
+  const stopsBeforeUnavailable = stopped.calls.stop
+  musicChip(block, 'music-stop').props.onClick()
+  assert.equal(stopped.calls.stop, stopsBeforeUnavailable, '停止不可用时点击不应调用 stop')
+  await musicChip(block, 'music-track-off').props.onClick()
+  assert.equal(stopped.calls.stop, stopsBeforeUnavailable + 1)
+  assert.deepEqual(calls.at(-1), { type: 'updateSettings', patch: { musicTrack: 'off' } })
+
+  // Pending: pending wins in status/aria, stop enabled, off stops + persists.
+  calls = []
+  const pending = makeLoopSpy({ pending: 'highmoor' })
+  tree = renderWith(panelMusicState({ track: 'highmoor' }), pending, makeLoopSpy(), calls)
+  block = musicBlockOf(tree)
+  assert.equal(ssrText(ssrOne(block, node => node.props && node.props['data-fw'] === 'music-status', '音乐状态')), '正在准备：云上坪…')
+  assert.equal(musicChip(block, 'music-play').props['aria-disabled'], 'true')
+  assert.equal(musicChip(block, 'music-stop').props['aria-disabled'], undefined)
+  assert.equal(ssrFind(block, node => node.props && /\bfw-ambient-dot\b/.test(String(node.props.className || '')) && /\bis-pending\b/.test(String(node.props.className || ''))).length, 1)
+  await musicChip(block, 'music-track-off').props.onClick()
+  assert.equal(pending.calls.stop, 1)
+  assert.deepEqual(calls, [{ type: 'updateSettings', patch: { musicTrack: 'off' } }])
+
+  // Missing music prop: Panel falls back to the silent player; controls remain usable and persist.
+  calls = []
+  tree = renderPanelSettings({
+    state: panelMusicState({ track: 'off' }),
+    act: recordAction(calls),
+    extraProps: { music: undefined, ambient: makeLoopSpy() },
+  })
+  block = musicBlockOf(tree)
+  assert.equal(ssrText(ssrOne(block, node => node.props && node.props['data-fw'] === 'music-status', '音乐状态')), '音乐已关闭')
+  musicChip(block, 'music-play').props.onClick()
+  await musicChip(block, 'music-track-saltmirror').props.onClick()
+  assert.deepEqual(calls, [{ type: 'updateSettings', patch: { musicTrack: 'saltmirror' } }])
+  musicChip(block, 'music-volume').props.onChange({ target: { value: '0.4' } })
+  const fallbackTree = HOOK_RUNTIME.render(TH.components.Panel, LAST_PANEL_SSR_PROPS)
+  const fallbackVolume = musicChip(musicBlockOf(fallbackTree), 'music-volume')
+  assert.equal(fallbackVolume.props.value, 0.4)
+  assert.equal(fallbackVolume.props['aria-valuetext'], '40%')
+  fallbackVolume.props.onPointerUp()
+  assert.deepEqual(calls.at(-1), { type: 'updateSettings', patch: { musicVolume: 0.4 } })
+  HOOK_RUNTIME.reset()
+})
+
+test('3D-05 Panel 音乐音量：草稿立即 setVolume、flush 写设置且不碰环境音、0 保留；busy 仅禁用 5 个曲目 chip', () => {
+  const calls = []
+  const music = makeLoopSpy({ playing: 'saltmirror' })
+  const ambient = makeLoopSpy({ playing: 'rain' })
+  const tree = renderPanelSettings({
+    state: panelMusicState({ track: 'saltmirror', volume: 0.25 }),
+    act: recordAction(calls),
+    extraProps: { music, ambient },
+  })
+  let block = musicBlockOf(tree)
+  let volume = ssrOne(block, node => node.props && node.props['data-fw'] === 'music-volume', '音乐音量')
+  assert.equal(volume.props.value, 0.25)
+  assert.equal(volume.props['aria-valuetext'], '25%')
+  assert.equal(ssrOne(block, node => node.props && node.props.className === 'fw-range-value', '音乐百分比').children[0], '25%')
+  volume.props.onChange({ target: { value: '0.4' } })
+  assert.deepEqual(music.calls.setVolume, [0.4], '拖动应立即作用于播放器')
+  assert.deepEqual(calls, [], '350ms 内的持久化应等待 flush/定时器')
+  assert.deepEqual(ambient.calls.setVolume, [], '音乐音量不得触碰环境音')
+  let tree2 = HOOK_RUNTIME.render(TH.components.Panel, LAST_PANEL_SSR_PROPS)
+  block = musicBlockOf(tree2)
+  volume = ssrOne(block, node => node.props && node.props['data-fw'] === 'music-volume', '音乐音量')
+  assert.equal(volume.props.value, 0.4)
+  assert.equal(volume.props['aria-valuetext'], '40%')
+  assert.equal(ssrOne(block, node => node.props && node.props.className === 'fw-range-value', '音乐百分比').children[0], '40%')
+  volume.props.onPointerUp()
+  assert.deepEqual(calls, [{ type: 'updateSettings', patch: { musicVolume: 0.4 } }])
+  assert.deepEqual(ambient.calls.setVolume, [])
+  assert.equal(ambient.calls.play.length, 0)
+  assert.equal(ambient.calls.stop, 0)
+  // A second flush without a pending timer is a no-op → no duplicate write.
+  volume.props.onPointerUp()
+  assert.equal(calls.length, 1)
+
+  // 0 is a valid volume: displayed as 0%, applied immediately, persisted as 0 (not 0.25).
+  const zeroCalls = []
+  const zeroMusic = makeLoopSpy({ playing: 'saltmirror' })
+  let zeroTree = renderPanelSettings({
+    state: panelMusicState({ track: 'saltmirror', volume: 0.25 }),
+    act: recordAction(zeroCalls),
+    extraProps: { music: zeroMusic, ambient: makeLoopSpy() },
+  })
+  let zeroBlock = musicBlockOf(zeroTree)
+  let zeroVolume = ssrOne(zeroBlock, node => node.props && node.props['data-fw'] === 'music-volume', '音乐音量')
+  zeroVolume.props.onChange({ target: { value: '0' } })
+  assert.deepEqual(zeroMusic.calls.setVolume, [0], '0 应立即传给播放器，不得按假值回退')
+  zeroTree = HOOK_RUNTIME.render(TH.components.Panel, LAST_PANEL_SSR_PROPS)
+  zeroBlock = musicBlockOf(zeroTree)
+  zeroVolume = ssrOne(zeroBlock, node => node.props && node.props['data-fw'] === 'music-volume', '音乐音量')
+  assert.equal(zeroVolume.props.value, 0)
+  assert.equal(zeroVolume.props['aria-valuetext'], '0%')
+  assert.equal(ssrOne(zeroBlock, node => node.props && node.props.className === 'fw-range-value', '音乐百分比').children[0], '0%')
+  zeroVolume.props.onTouchEnd()
+  assert.deepEqual(zeroCalls, [{ type: 'updateSettings', patch: { musicVolume: 0 } }])
+
+  // Busy: all five music chips are natively disabled; play/stop keep aria-disabled (focus preserved).
+  const busyCalls = []
+  const busyMusic = makeLoopSpy({ playing: 'saltmirror' })
+  const busyTree = renderPanelSettings({
+    state: panelMusicState({ track: 'saltmirror' }),
+    busy: true,
+    act: recordAction(busyCalls),
+    extraProps: { music: busyMusic, ambient: makeLoopSpy() },
+  })
+  const busyBlock = musicBlockOf(busyTree)
+  const busyChips = ssrFind(busyBlock, node => node.props && /^music-track-/.test(String(node.props['data-fw'] || '')))
+  assert.equal(busyChips.length, 5)
+  assert.equal(busyChips.every(chip => chip.props.disabled === true), true, 'busy 时五个曲目 chip 都应禁用')
+  assert.equal(busyChips.every(chip => chip.props.type === 'button'), true)
+  const busyPlay = musicChip(busyBlock, 'music-play')
+  const busyStop = musicChip(busyBlock, 'music-stop')
+  assert.equal(busyPlay.props.disabled, undefined, '播放按钮用 aria-disabled，不用原生 disabled')
+  assert.equal(busyStop.props.disabled, undefined, '停止按钮用 aria-disabled，不用原生 disabled')
+  assert.equal(busyPlay.props['aria-disabled'], 'true')
+  assert.equal(busyStop.props['aria-disabled'], undefined)
+  const ambientChips = ssrFind(busyTree, node => node.props && /^ambient-track-/.test(String(node.props['data-fw'] || '')))
+  assert.equal(ambientChips.length, 4)
+  assert.equal(ambientChips.every(chip => chip.props.disabled === true), true, '环境音 chip 的 busy 行为保持不变')
+  assert.deepEqual(busyMusic.calls, { play: [], stop: 0, setVolume: [] })
+  assert.deepEqual(busyCalls, [])
+  HOOK_RUNTIME.reset()
+})
+
+test('3D-05 静态接线：Overlay 两个 <audio>、导入同时停两者、音乐 effect 不播放/不串环境音、Panel 收独立 music prop', () => {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const overlay = sourceBetween(source, 'function Overlay(props) {', "inject: ['slots', 'locale'],", 'Overlay')
+  assert.ok(overlay.includes('const ambientAudioRef = useRef(null)'))
+  assert.ok(overlay.includes('const ambient = useAmbientAudio(showError, ambientAudioRef)'))
+  assert.ok(overlay.includes('const musicAudioRef = useRef(null)'))
+  assert.ok(overlay.includes('const music = useMusicAudio(showError, musicAudioRef)'))
+  assert.equal((overlay.match(/h\('audio', \{/g) || []).length, 2, 'Overlay 应恰有两个 audio 元素')
+
+  // Both audio elements are always-mounted hidden siblings at the overlay root.
+  const compactOverlay = overlay.replace(/\s+/g, ' ')
+  for (const [ref, fw] of [['ambientAudioRef', 'ambient-audio'], ['musicAudioRef', 'music-audio']]) {
+    assert.ok(
+      compactOverlay.includes(`ref: ${ref}, 'data-fw': '${fw}', preload: 'none', loop: true, 'aria-hidden': 'true', style: { display: 'none' },`),
+      `${fw} audio 元素应完整声明且无 src/autoplay`,
+    )
+  }
+  assert.equal(/\bautoPlay\b|\bautoplay\b/.test(overlay), false, 'Overlay 不应包含 autoplay')
+
+  // Music effects own only volume/off/pagehide/release; they never start playback or touch ambient.
+  const musicEffects = sourceBetween(overlay, '// ---- music playback:', '// ---- capsule position override', 'music effects')
+  assert.ok(musicEffects.includes('music.setVolume(musicVolume)'))
+  assert.ok(musicEffects.includes("if (selectedMusicTrack === 'off') music.stop()"))
+  assert.ok(musicEffects.includes('const onPageHide = () => music.stop()'))
+  assert.ok(musicEffects.includes("window.addEventListener('pagehide', onPageHide)"))
+  assert.ok(musicEffects.includes("window.removeEventListener('pagehide', onPageHide)"))
+  assert.ok(musicEffects.includes('music.release()'))
+  assert.equal(musicEffects.includes('music.play('), false, 'music effect 不得自动播放')
+  assert.equal(/ambient\./.test(musicEffects), false, 'music effect 不得触碰 ambient')
+  const ambientEffects = sourceBetween(overlay, '// ---- ambient playback:', '// ---- music playback:', 'ambient effects')
+  assert.equal(ambientEffects.includes('music.'), false, 'ambient effect 不得触碰 music')
+  assert.ok(ambientEffects.includes('ambient.release()'))
+  assert.ok(ambientEffects.includes("if (selectedTrack === 'off') ambient.stop()"))
+
+  // Import stops both loops and depends on both stable stop callbacks.
+  const importBlock = sourceBetween(overlay, 'const handleImport = useCallback(async envelope => {', "}, [ambient.stop, music.stop, importSave, showToast])", 'handleImport')
+  assert.ok(importBlock.includes('ambient.stop()'), '导入应停环境音')
+  assert.ok(importBlock.includes('music.stop()'), '导入应停音乐')
+  assert.ok(overlay.includes('}, [ambient.stop, music.stop, importSave, showToast])'), 'handleImport 依赖应包含两者 stop')
+  // Panel receives the music player as its own prop, and has a no-op fallback for old callers.
+  assert.match(overlay, /ambient,\s*music,\s*seasonInfo,/)
+  assert.ok(source.includes('const musicPlayer = music || SILENT_LOOP_AUDIO'))
+  assert.ok(source.includes('const SILENT_LOOP_AUDIO = Object.freeze({'))
 })

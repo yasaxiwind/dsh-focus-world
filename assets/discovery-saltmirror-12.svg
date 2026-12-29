@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：深青瓷墨色的微距里，一簇斜向生长的立方盐晶从左下往右上叠起，晶面由壳珠白、奶油与浅青瓷色阶构成，针尖大的四芒亮星一粒粒嵌在晶面与棱边上；云舟的鼻尖和一只眼睛从画面左下探入，弯向最近的一颗盐晶，背景没有天空或星体。">
+<!-- 盐镜原 / Saltmirror Flats · 发现 12「盐做的星」（稀有）· 深青瓷墨纸、盐晶微距：斜向立方晶簇与嵌在晶面/棱上的四芒小亮星；云舟只探入鼻与一眼 -->
+<defs>
+<path id="g4" d="M0 -5L1.2 -1.2L5 0L1.2 1.2L0 5L-1.2 1.2L-5 0L-1.2 -1.2Z"/>
+</defs>
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#1D3A3B"/>
+<path d="M16 0H224A16 16 0 0 1 240 16V27Q206 33 168 29Q124 35 82 30Q40 34 0 28V16A16 16 0 0 1 16 0Z" fill="#162D2F"/>
+<path d="M0 134H240V144A16 16 0 0 1 224 160H16A16 16 0 0 1 0 144Z" fill="#162D2F"/>
+<!-- 晶体背后的扁平堆叠青瓷光晕 -->
+<ellipse cx="132" cy="84" rx="68" ry="50" fill="#4D7273"/>
+<ellipse cx="132" cy="84" rx="54" ry="39" fill="#678F8B"/>
+<ellipse cx="132" cy="84" rx="40" ry="29" fill="#85AFA7"/>
+<!-- 晶体脚下的一小片盐台 -->
+<path d="M76 132H84V126H94V121H106V124H120V120H134V124H146V112H156V106H170V102H184V106H196V116H206V132Z" fill="#F3DDD5"/>
+<path d="M88 126H94V124H102V128H88Z" fill="#FFFDF8"/>
+<path d="M150 114H158V110H168V114H178V118H150Z" fill="#FFFDF8"/>
+<path d="M82 128H90V130H100V132H82ZM170 124H196V127H180V130H170Z" fill="#85AFA7"/>
+<path d="M104 130H118V128H126V131H104ZM138 128H146V125H152V129H138Z" fill="#678F8B"/>
+<!-- 斜向立方盐晶簇：后排小晶 → 大晶 → 前排小晶，每面以壳珠/奶油/浅青瓷色阶拼出 -->
+<g stroke-linejoin="round">
+<!-- C6 顶部小晶 -->
+<path d="M112 44L119.5 48.2L112 52.4L104.5 48.2Z" fill="#FFFDF8"/>
+<path d="M104.5 48.2L112 52.4L112 60.4L104.5 56.2Z" fill="#F3DDD5"/>
+<path d="M112 52.4L119.5 48.2L119.5 56.2L112 60.4Z" fill="#C9DFD5"/>
+<path d="M104.5 48.2L112 52.4L119.5 48.2M112 52.4V60.4" fill="none" stroke="#85AFA7" stroke-width="1.4"/>
+<path d="M112 44L119.5 48.2L119.5 56.2L112 60.4L104.5 56.2L104.5 48.2Z" fill="none" stroke="#162D2F" stroke-width="2.2"/>
+<!-- C3 右上晶 -->
+<path d="M160 42L174 50L160 58L146 50Z" fill="#FFFDF8"/>
+<path d="M146 50L160 58L160 73L146 65Z" fill="#F3DDD5"/>
+<path d="M160 58L174 50L174 65L160 73Z" fill="#C9DFD5"/>
+<path d="M146 50L160 58L174 50M160 58V73" fill="none" stroke="#85AFA7" stroke-width="1.5"/>
+<path d="M160 42L174 50L174 65L160 73L146 65L146 50Z" fill="none" stroke="#162D2F" stroke-width="2.2"/>
+<!-- C4 右中晶 -->
+<path d="M166 72L175 77L166 82L157 77Z" fill="#FFFDF8"/>
+<path d="M157 77L166 82L166 91L157 86Z" fill="#F3DDD5"/>
+<path d="M166 82L175 77L175 86L166 91Z" fill="#C9DFD5"/>
+<path d="M157 77L166 82L175 77M166 82V91" fill="none" stroke="#85AFA7" stroke-width="1.4"/>
+<path d="M166 72L175 77L175 86L166 91L157 86L157 77Z" fill="none" stroke="#162D2F" stroke-width="2"/>
+<!-- C5 右下小晶 -->
+<path d="M176 88L184 92.5L176 97L168 92.5Z" fill="#FFFDF8"/>
+<path d="M168 92.5L176 97L176 105L168 100.5Z" fill="#F3DDD5"/>
+<path d="M176 97L184 92.5L184 100.5L176 105Z" fill="#C9DFD5"/>
+<path d="M168 92.5L176 97L184 92.5M176 97V105" fill="none" stroke="#85AFA7" stroke-width="1.3"/>
+<path d="M176 88L184 92.5L184 100.5L176 105L168 100.5L168 92.5Z" fill="none" stroke="#162D2F" stroke-width="2"/>
+<!-- C2 中央大晶（带漏斗状层叠晶面） -->
+<path d="M123 54L146 66.5L123 79L100 66.5Z" fill="#FFFDF8"/>
+<path d="M100 66.5L123 79L123 103L100 90.5Z" fill="#F3DDD5"/>
+<path d="M123 79L146 66.5L146 90.5L123 103Z" fill="#C9DFD5"/>
+<path d="M123 59.6L137.4 66.5L123 73.4L108.6 66.5Z" fill="#A7C9BE"/>
+<path d="M123 63L130.4 66.5L123 70L115.6 66.5Z" fill="#FFFDF8"/>
+<path d="M105 72.5L118.5 79.4V82L105 75.1Z" fill="#FFFDF8"/>
+<path d="M129 78.8L141 72.2V74.8L129 81.4Z" fill="#A7C9BE"/>
+<path d="M118 69.4L123 71.9L128 69.4" fill="none" stroke="#E9BEB8" stroke-width="1.4"/>
+<path d="M100 66.5L123 79L146 66.5M123 79V103" fill="none" stroke="#85AFA7" stroke-width="1.8"/>
+<path d="M123 54L146 66.5L146 90.5L123 103L100 90.5L100 66.5Z" fill="none" stroke="#162D2F" stroke-width="2.4"/>
+<!-- C1 左下晶（云舟鼻尖所向） -->
+<path d="M98 98L108 103.6L98 109.2L88 103.6Z" fill="#FFFDF8"/>
+<path d="M88 103.6L98 109.2L98 120.2L88 114.6Z" fill="#F3DDD5"/>
+<path d="M98 109.2L108 103.6L108 114.6L98 120.2Z" fill="#C9DFD5"/>
+<path d="M88 103.6L98 109.2L108 103.6M98 109.2V120.2" fill="none" stroke="#85AFA7" stroke-width="1.5"/>
+<path d="M98 98L108 103.6L108 114.6L98 120.2L88 114.6L88 103.6Z" fill="none" stroke="#162D2F" stroke-width="2.2"/>
+<!-- C7/C8 盐台上的小晶 -->
+<path d="M127 108L133 111.4L127 114.8L121 111.4Z" fill="#FFFDF8"/>
+<path d="M121 111.4L127 114.8L127 120.8L121 117.4Z" fill="#F3DDD5"/>
+<path d="M127 114.8L133 111.4L133 117.4L127 120.8Z" fill="#C9DFD5"/>
+<path d="M121 111.4L127 114.8L133 111.4M127 114.8V120.8" fill="none" stroke="#85AFA7" stroke-width="1.2"/>
+<path d="M127 108L133 111.4L133 117.4L127 120.8L121 117.4L121 111.4Z" fill="none" stroke="#162D2F" stroke-width="1.8"/>
+<path d="M145 116L149.5 118.6L145 121.2L140.5 118.6Z" fill="#FFFDF8"/>
+<path d="M140.5 118.6L145 121.2L145 126.2L140.5 123.6Z" fill="#F3DDD5"/>
+<path d="M145 121.2L149.5 118.6L149.5 123.6L145 126.2Z" fill="#C9DFD5"/>
+<path d="M145 116L149.5 118.6L149.5 123.6L145 126.2L140.5 123.6L140.5 118.6Z" fill="none" stroke="#162D2F" stroke-width="1.8"/>
+<circle cx="138.6" cy="87.2" r="1.3" fill="#E9BEB8"/>
+<circle cx="159" cy="66.4" r="1.2" fill="#E9BEB8"/>
+<circle cx="115.4" cy="68.4" r="1" fill="#E9BEB8"/>
+</g>
+<!-- 四芒亮星：只嵌在晶面与棱边上（亮面加青瓷细描边，青瓷面直接纯亮） -->
+<g fill="#FFFDF8">
+<use href="#g4" transform="translate(112 60.5) scale(.95)" stroke="#678F8B" stroke-width=".9"/>
+<use href="#g4" transform="translate(122.4 64.8) scale(.55)" stroke="#678F8B" stroke-width=".8"/>
+<use href="#g4" transform="translate(105.6 80.4) scale(.62)" stroke="#85AFA7" stroke-width=".8"/>
+<use href="#g4" transform="translate(110.4 89.2) scale(.45)" stroke="#85AFA7" stroke-width=".7"/>
+<use href="#g4" transform="translate(159.4 46.6) scale(.78)" stroke="#678F8B" stroke-width=".8"/>
+<use href="#g4" transform="translate(112 47.6) scale(.55)" stroke="#678F8B" stroke-width=".8"/>
+<use href="#g4" transform="translate(165.6 76.6) scale(.52)" stroke="#678F8B" stroke-width=".7"/>
+<use href="#g4" transform="translate(176.4 92.2) scale(.5)" stroke="#678F8B" stroke-width=".7"/>
+<use href="#g4" transform="translate(97.4 103.2) scale(.52)" stroke="#678F8B" stroke-width=".7"/>
+<use href="#g4" transform="translate(129.4 114.4) scale(.42)" stroke="#678F8B" stroke-width=".6"/>
+<use href="#g4" transform="translate(145 119.4) scale(.45)" stroke="#678F8B" stroke-width=".6"/>
+<use href="#g4" transform="translate(132.6 73.4) scale(.9)"/>
+<use href="#g4" transform="translate(140 82) scale(.62)"/>
+<use href="#g4" transform="translate(128.6 94.6) scale(.58)"/>
+<use href="#g4" transform="translate(167.4 56.4) scale(.68)"/>
+<use href="#g4" transform="translate(170.2 82.6) scale(.5)"/>
+<use href="#g4" transform="translate(180 95.8) scale(.52)"/>
+<use href="#g4" transform="translate(101.2 106.8) scale(.52)"/>
+</g>
+<g fill="#FFFDF8">
+<circle cx="118" cy="66.4" r=".9"/><circle cx="120.4" cy="87.4" r="1"/><circle cx="135.2" cy="86.8" r=".9"/>
+<circle cx="161.6" cy="68.8" r=".9"/><circle cx="170.6" cy="79.4" r=".8"/><circle cx="92" cy="109.8" r=".8"/>
+<circle cx="172.8" cy="98.6" r=".8"/><circle cx="104.6" cy="111.6" r=".7"/>
+</g>
+<!-- 云舟：鼻尖与一只眼睛从左下角探入，转向最近的一颗盐晶（共享 token 与暖可可轮廓；灯笼已移出画外） -->
+<g>
+<path d="M6.5 114H15V106H26V100H37V96H47V98H55V102H62V106H68V110H74V114H79V119H83V125H79V129H73V131H66V133H58V135H48V136H38V138H28V140H17V140H6.5Z" fill="#6D7F96"/>
+<rect x="17" y="107.6" width="8" height="2.6" rx="1.3" fill="#93A6B8"/>
+<rect x="28" y="101.6" width="9" height="2.6" rx="1.3" fill="#93A6B8"/>
+<rect x="40" y="97.6" width="7" height="2.4" rx="1.2" fill="#93A6B8"/>
+<rect x="51" y="102.2" width="4" height="2.2" rx="1.1" fill="#93A6B8"/>
+<rect x="6.5" y="116" width="8" height="11" fill="#52637A"/>
+<path d="M16 109H25V111H20V116H16Z" fill="#52637A"/>
+<rect x="32" y="104" width="9" height="7" rx="1.5" fill="#52637A"/>
+<rect x="45" y="104" width="5" height="6" rx="1.2" fill="#52637A"/>
+<path d="M6.5 129H17V125H28V121H39V116H49V112H58V109H65V111H71V116H76V122H83V125H79V129H73V131H66V133H58V135H48V136H38V138H28V140H17V140H6.5Z" fill="#F3ECDC"/>
+<rect x="76.6" y="124.2" width="1.6" height="2.2" rx=".8" fill="#FFF9EC"/>
+<rect x="67.6" y="122.6" width="1.4" height="2.4" rx=".7" fill="#FFF9EC"/>
+<rect x="49.8" y="112.8" width="5" height="2.2" rx="1.1" fill="#FFF9EC"/>
+<rect x="60" y="132" width="10" height="2.2" rx="1.1" fill="#F1DFC0"/>
+<rect x="44" y="134.4" width="12" height="1.9" rx=".95" fill="#F1DFC0"/>
+<path d="M76.4 128.6c-1.6 1.8-4 2-6 .6" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+<rect x="57" y="112.6" width="5.4" height="9.6" rx="2.7" fill="#4A3F35"/>
+<rect x="58.4" y="114.4" width="2" height="3.1" rx="1" fill="#FFF9EC"/>
+<path d="M6.5 114H15V106H26V100H37V96H47V98H55V102H62V106H68V110H74V114H79V119H83V125H79V129H73V131H66V133H58V135H48V136H38V138H28V140H17V140H6.5Z" fill="none" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+</g>
+<!-- 壳珠内 keyline、四角盐菱形与墨蓝外框 -->
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#233A45" stroke-width="2.6"/>
+<rect x="11" y="11" width="218" height="138" rx="9" fill="none" stroke="#F3DDD5" stroke-width="2"/>
+<path d="M30 13.5L33.4 20L30 26.5L26.6 20Z" fill="#F3DDD5"/>
+<path d="M210 13.5L213.4 20L210 26.5L206.6 20Z" fill="#F3DDD5"/>
+<path d="M30 133.5L33.4 140L30 146.5L26.6 140Z" fill="#F3DDD5"/>
+<path d="M210 133.5L213.4 140L210 146.5L206.6 140Z" fill="#F3DDD5"/>
+<circle cx="30" cy="20" r="1.25" fill="#E9BEB8"/>
+<circle cx="210" cy="20" r="1.25" fill="#E9BEB8"/>
+<circle cx="30" cy="140" r="1.25" fill="#E9BEB8"/>
+<circle cx="210" cy="140" r="1.25" fill="#E9BEB8"/>
+</svg>

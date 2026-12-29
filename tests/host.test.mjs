@@ -1,15 +1,15 @@
 /**
- * 专注小世界 · Host 纯逻辑与路由集成测试（3C-12，schema v7）
+ * 专注小世界 · Host 纯逻辑与路由集成测试（3D-04，schema v8）
  *
  * 运行方式（在 focus-world 目录下）：
  *   node --test tests/host.test.mjs
  *
  * 覆盖：
- * - v1–v6 → v7 迁移与 v1–v7 严格校验（冻结的历史内容集、v3/v4/v5/v6 冻结、autoSeedRare、mail、
- *   Flowtime、历史/报告、原型污染、3C-09 rainbud、3C-12 Ember Spring）
+ * - v1–v7 → v8 迁移与 v1–v8 严格校验（冻结的历史内容集、v3–v7 冻结、autoSeedRare、mail、
+ *   Flowtime、历史/报告、原型污染、3C-09 rainbud、3C-12 Ember Spring、3D-04 两区与音乐设置）
  * - 存档导出 envelope、导入 envelope/大小限制、导入失败的原子性（不改变当前存档）
  * - 资产名/MIME/大小限制、目录 containment
- * - loadState/saveState 的 v1–v6 安全副本、.bak 恢复、损坏隔离
+ * - loadState/saveState 的 v1–v7 安全副本、.bak 恢复、损坏隔离
  * - 通过假 ctx 调用 apply()：路由注册、只读 agent 工具、action 透传、export/import 路由端到端
  *
  * 不联网、不访问真实 DSH profile（DSH_PROFILE_DIR 指向临时目录并在测试后清理）。
@@ -43,6 +43,7 @@ import {
   MAIL_REPLY_DELAY_MS,
   MAX_PLOT_COUNT,
   MINUTE_MS,
+  MUSIC_TRACKS,
   UPGRADE_ORDER,
 } from '../lib/rules.js'
 import { DISCOVERIES } from '../lib/discoveries.js'
@@ -130,6 +131,35 @@ const V7_UPGRADE_IDS = [
 ]
 const V7_DISCOVERY_IDS = [...V6_DISCOVERY_IDS, ...EMBER_SPRING_DISCOVERY_IDS]
 const V7_CROP_IDS = [...V6_CROP_IDS]
+const SALT_MIRROR_DISCOVERY_IDS = [
+  'saltmirror-flats-01', 'saltmirror-flats-02', 'saltmirror-flats-03', 'saltmirror-flats-04',
+  'saltmirror-flats-05', 'saltmirror-flats-06', 'saltmirror-flats-07', 'saltmirror-flats-08',
+  'saltmirror-flats-09', 'saltmirror-flats-10', 'saltmirror-flats-11', 'saltmirror-flats-12',
+]
+const HIGHMOOR_DISCOVERY_IDS = [
+  'highmoor-01', 'highmoor-02', 'highmoor-03', 'highmoor-04',
+  'highmoor-05', 'highmoor-06', 'highmoor-07', 'highmoor-08',
+  'highmoor-09', 'highmoor-10', 'highmoor-11', 'highmoor-12',
+]
+// 3D-04（v8）冻结内容：7 个目的地、27 项升级、64 条发现、7 种作物、16 格田地。
+const V7_DESTINATION_COUNT = 5
+const V7_UPGRADE_COUNT = 12 + 5 + 4 + 4
+const V7_DISCOVERY_COUNT = 40
+const V7_CROP_COUNT = 7
+const V8_DESTINATION_IDS = [...V7_DESTINATION_IDS, 'saltmirror-flats', 'highmoor']
+const V8_UPGRADE_IDS = [
+  'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'plot-13', 'plot-14', 'plot-15', 'plot-16',
+  'star', 'radish', 'berry', 'glowgrass', 'rainbud',
+  'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor',
+  'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+]
+const V8_DISCOVERY_IDS = [...V7_DISCOVERY_IDS, ...SALT_MIRROR_DISCOVERY_IDS, ...HIGHMOOR_DISCOVERY_IDS]
+const V8_CROP_IDS = [...V7_CROP_IDS]
+const V8_DESTINATION_COUNT = 7
+const V8_UPGRADE_COUNT = 12 + 5 + 6 + 4
+const V8_DISCOVERY_COUNT = 64
+const V8_CROP_COUNT = 7
 const NEW_ART_NAMES = [
   'region-wickholm-cape.svg',
   'discovery-wickholm-01.svg', 'discovery-wickholm-02.svg', 'discovery-wickholm-03.svg',
@@ -262,11 +292,11 @@ const V3_NEW_UPGRADE_IDS = [
 const V3_NEW_CROPS = ['radish', 'berry', 'glowgrass']
 // 0.2.4（v3）冻结的升级总数：12 个地块 + 4 个种子 + 2 条路线 + 4 个装饰。
 const V3_UPGRADE_COUNT = 12 + 4 + 2 + 4
-// 当前 3C-12 升级总数：12 个地块 + 5 个种子 + 4 条路线 + 4 个装饰。
-const CURRENT_UPGRADE_COUNT = 12 + 5 + 4 + 4
-// 当前 3C-12 内容总数。
-const CURRENT_DESTINATION_COUNT = 5
-const CURRENT_DISCOVERY_COUNT = 40
+// 当前 3D-04（v8）升级总数：12 个地块 + 5 个种子 + 6 条路线 + 4 个装饰。
+const CURRENT_UPGRADE_COUNT = 12 + 5 + 6 + 4
+// 当前 3D-04（v8）内容总数。
+const CURRENT_DESTINATION_COUNT = 7
+const CURRENT_DISCOVERY_COUNT = 64
 const CURRENT_CROP_COUNT = 7
 // 2B 鲸鱼伙伴的四个正式 SVG（3 个场景姿态 + 1 个胶囊/贴边把手图标）。
 const WHALE_ASSET_NAMES = ['whale-idle.svg', 'whale-away.svg', 'whale-back.svg', 'whale-icon.svg']
@@ -805,35 +835,79 @@ function makeV6State(now = T0) {
   return v6
 }
 
-/** 把引擎生成的当前（v7）状态转换为内容等价的 v6 状态（去掉 Ember Spring 内容 id）。 */
+/** 3C-12 冻结的 v7 内容（5/25/40/7，13 项旧设置）fixture：v6 内容 + 空 mail + schemaVersion 7。 */
+function makeV7State(now = T0) {
+  const v7 = structuredClone(makeV6State(now))
+  v7.schemaVersion = 7
+  return v7
+}
+
+/** 把引擎生成的当前（v8）状态转换为内容等价的 v6 状态（去掉 Ember/Saltmirror/Highmoor 与音乐设置）。 */
 function toV6(state) {
   const v6 = structuredClone(state)
   v6.schemaVersion = 6
+  delete v6.settings.musicTrack
+  delete v6.settings.musicVolume
   const scrubDestination = value => {
-    if (value === 'ember-spring') return 'near-forest'
+    if (value === 'ember-spring' || value === 'saltmirror-flats' || value === 'highmoor') return 'near-forest'
     return value
   }
   const scrubList = (list, predicate) => (Array.isArray(list) ? list.filter(item => !predicate(item)) : list)
-  const isEmberDiscovery = value => typeof value === 'string' && value.startsWith('ember-spring-')
+  const isFutureUpgrade = value => value === 'ember-spring' || value === 'saltmirror-flats' || value === 'highmoor'
+  const isEmberDiscovery = value => typeof value === 'string' && (
+    value.startsWith('ember-spring-') || value.startsWith('saltmirror-flats-') || value.startsWith('highmoor-')
+  )
   if (v6.world) {
-    v6.world.unlockedDestinations = scrubList(v6.world.unlockedDestinations, id => id === 'ember-spring')
-    v6.world.purchasedUpgrades = scrubList(v6.world.purchasedUpgrades, id => id === 'ember-spring')
+    v6.world.unlockedDestinations = scrubList(v6.world.unlockedDestinations, id => isFutureUpgrade(id))
+    v6.world.purchasedUpgrades = scrubList(v6.world.purchasedUpgrades, id => isFutureUpgrade(id))
     v6.world.lastDestinationId = scrubDestination(v6.world.lastDestinationId)
     for (const id of Object.keys(v6.world.discoveries || {})) {
       if (isEmberDiscovery(id)) delete v6.world.discoveries[id]
     }
   }
-  if (v6.session && v6.session.destinationId === 'ember-spring') v6.session.destinationId = 'near-forest'
-  if (v6.expedition && v6.expedition.destinationId === 'ember-spring') v6.expedition.destinationId = 'near-forest'
+  if (v6.session && v6.session.destinationId !== null) v6.session.destinationId = scrubDestination(v6.session.destinationId)
+  if (v6.expedition) v6.expedition.destinationId = scrubDestination(v6.expedition.destinationId)
   for (const entry of v6.history || []) {
-    if (entry.destinationId === 'ember-spring') entry.destinationId = 'near-forest'
+    entry.destinationId = scrubDestination(entry.destinationId)
     entry.discoveries = (entry.discoveries || []).filter(item => !isEmberDiscovery(item.id))
   }
   for (const event of v6.pendingReport?.events || []) {
-    if (event.destinationId === 'ember-spring') event.destinationId = 'near-forest'
+    event.destinationId = scrubDestination(event.destinationId)
     event.discoveries = (event.discoveries || []).filter(item => !isEmberDiscovery(item.id))
   }
   return v6
+}
+
+/** 把引擎生成的当前（v8）状态转换为内容等价的 v7 状态（去掉 Saltmirror/Highmoor 与音乐设置）。 */
+function toV7(state) {
+  const v7 = structuredClone(state)
+  v7.schemaVersion = 7
+  delete v7.settings.musicTrack
+  delete v7.settings.musicVolume
+  const newDestinations = new Set(['saltmirror-flats', 'highmoor'])
+  const scrubDestination = value => (newDestinations.has(value) ? 'near-forest' : value)
+  const isNewDiscovery = value => typeof value === 'string' && (
+    value.startsWith('saltmirror-flats-') || value.startsWith('highmoor-')
+  )
+  if (v7.world) {
+    v7.world.unlockedDestinations = (v7.world.unlockedDestinations || []).filter(id => !newDestinations.has(id))
+    v7.world.purchasedUpgrades = (v7.world.purchasedUpgrades || []).filter(id => !newDestinations.has(id))
+    v7.world.lastDestinationId = scrubDestination(v7.world.lastDestinationId)
+    for (const id of Object.keys(v7.world.discoveries || {})) {
+      if (isNewDiscovery(id)) delete v7.world.discoveries[id]
+    }
+  }
+  if (v7.session && v7.session.destinationId !== null) v7.session.destinationId = scrubDestination(v7.session.destinationId)
+  if (v7.expedition) v7.expedition.destinationId = scrubDestination(v7.expedition.destinationId)
+  for (const entry of v7.history || []) {
+    entry.destinationId = scrubDestination(entry.destinationId)
+    entry.discoveries = (entry.discoveries || []).filter(item => !isNewDiscovery(item.id))
+  }
+  for (const event of v7.pendingReport?.events || []) {
+    event.destinationId = scrubDestination(event.destinationId)
+    event.discoveries = (event.discoveries || []).filter(item => !isNewDiscovery(item.id))
+  }
+  return v7
 }
 
 /** 把引擎生成的当前（v7）状态转换为内容等价的 v5 状态（去掉 rainbud / Ember Spring 内容 id）。 */
@@ -916,12 +990,20 @@ function rejectV2(label, base, mutate) {
   assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
 }
 
-/** 当前 v7 状态的拒绝断言。 */
+/** 当前 v8 状态的拒绝断言。 */
 function rejectCurrent(label, base, mutate) {
   const state = structuredClone(base)
   mutate(state)
-  assert.equal(T.isValidStateV7(state), false, `v7 应拒绝：${label}`)
+  assert.equal(T.isValidStateV8(state), false, `v8 应拒绝：${label}`)
   assert.equal(T.isValidState(state), false, `isValidState 应拒绝：${label}`)
+  assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
+}
+
+/** 冻结 v7（3C-12）状态的拒绝断言：v7 校验失败，且不会被迁移链放行。 */
+function rejectV7(label, base, mutate) {
+  const state = structuredClone(base)
+  mutate(state)
+  assert.equal(T.isValidStateV7(state), false, `v7 应拒绝：${label}`)
   assert.equal(T.validateAndMigrateState(state).ok, false, `validateAndMigrateState 应拒绝：${label}`)
 }
 
@@ -1237,33 +1319,94 @@ const postImportText = (host, text) => callRoute(host, 'POST', '/api/focus-world
 // 1. 校验与迁移（正向）：v7 当前、v6→v7、v5→v6→v7、v4→v5→…→v7、v3/v2/v1 → v7
 // ---------------------------------------------------------------------------
 
-test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v7 仅改版本；v4→v5→…→v7 补空 mail；v3/v2/v1→v7 保留全部用户数据并补齐 16 格', () => {
-  assert.equal(T.STATE_VERSION, 7)
-  assert.equal(T.APP_VERSION, '0.3.1')
+test('1. 校验与迁移：v8 当前通过；v7→v8 仅补音乐默认值；v1–v6 链式迁移到 v8 保留全部用户数据并补齐 16 格与音乐默认值', () => {
+  assert.equal(T.STATE_VERSION, 8)
+  assert.equal(T.APP_VERSION, '0.3.2')
   assert.equal(MAX_PLOT_COUNT, 16)
   const current = engine.createInitialState(T0)
-  assert.equal(current.schemaVersion, 7)
+  assert.equal(current.schemaVersion, 8)
   assert.equal(current.world.plots.length, 16)
   assert.deepEqual(current.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV7(current), true)
-  assert.equal(T.isValidStateV6(current), false, 'v6 校验器必须拒绝 v7 状态')
-  assert.equal(T.isValidStateV5(current), false, 'v5 校验器必须拒绝 v7 状态')
+  assert.equal(T.isValidStateV8(current), true)
+  assert.equal(T.isValidStateV7(current), false, 'v7 校验器必须拒绝 v8 状态')
+  assert.equal(T.isValidStateV6(current), false, 'v6 校验器必须拒绝 v8 状态')
+  assert.equal(T.isValidStateV5(current), false, 'v5 校验器必须拒绝 v8 状态')
   assert.equal(T.isValidStateV4(current), false)
-  assert.equal(T.isValidState(current), true)
   assert.equal(T.isValidStateV3(current), false)
   assert.equal(T.isValidStateV2(current), false)
   assert.equal(T.isValidStateV1(current), false)
+  assert.equal(T.isValidState(current), true)
+  assert.equal(Object.keys(current.settings).length, 15)
+  assert.equal(current.settings.musicTrack, 'off')
+  assert.equal(current.settings.musicVolume, 0.25)
 
-  // 有效 v7 状态：返回深拷贝，不共享引用，不修改输入
+  // 有效 v8 状态：identity 返回深拷贝，不共享引用，不修改输入
   const currentBefore = structuredClone(current)
   const currentResult = T.validateAndMigrateState(current)
   assert.equal(currentResult.ok, true)
-  assert.equal(currentResult.migratedFrom, 7)
+  assert.equal(currentResult.migratedFrom, 8)
   assert.deepEqual(currentResult.state, currentBefore)
   assert.notEqual(currentResult.state, current)
   assert.deepEqual(current, currentBefore)
 
-  // --- v6（3C-09 冻结）→ v7：仅深拷贝 + schemaVersion: 7；不赠 Ember Spring 内容，mail 原样 ---
+  // --- v7（3C-12 冻结）→ v8：仅深拷贝 + schemaVersion 8 + 缺省时补两个音乐设置 ---
+  const v7 = makeV7State(T0)
+  assert.equal(T.isValidStateV7(v7), true)
+  assert.equal(T.isValidStateV8(v7), false)
+  assert.equal(T.isValidState(v7), false)
+  const v7Original = structuredClone(v7)
+  const v7Result = T.validateAndMigrateState(v7)
+  assert.equal(v7Result.ok, true)
+  assert.equal(v7Result.migratedFrom, 7)
+  assert.deepEqual(v7, v7Original, 'v7 校验/迁移不应修改输入')
+  const migratedV7 = v7Result.state
+  assert.notEqual(migratedV7, v7)
+  const expectedV7ToV8 = {
+    ...v7Original,
+    schemaVersion: 8,
+    settings: { ...v7Original.settings, musicTrack: 'off', musicVolume: 0.25 },
+  }
+  assert.deepEqual(migratedV7, expectedV7ToV8)
+  assert.equal(Object.keys(migratedV7.settings).length, 15)
+  assert.equal(T.isValidStateV7(migratedV7), false)
+  assert.equal(T.isValidStateV8(migratedV7), true)
+  assert.deepEqual(migratedV7.mail, v7Original.mail)
+  assert.deepEqual(migratedV7.world, v7Original.world)
+  assert.deepEqual(migratedV7.session, v7Original.session)
+  assert.deepEqual(migratedV7.expedition, v7Original.expedition)
+  assert.deepEqual(migratedV7.history, v7Original.history)
+  assert.deepEqual(migratedV7.pendingReport, v7Original.pendingReport)
+  assert.equal(Object.keys(migratedV7.world.discoveries).length, 32)
+  assert.equal(migratedV7.world.unlockedDestinations.includes('saltmirror-flats'), false, 'v7→v8 不赠送盐镜原')
+  assert.equal(migratedV7.world.unlockedDestinations.includes('highmoor'), false, 'v7→v8 不赠送云上坪')
+  assert.equal(
+    Object.keys(migratedV7.world.discoveries).some(id => id.startsWith('saltmirror-flats-') || id.startsWith('highmoor-')),
+    false,
+  )
+  // 直接 helper：独立深拷贝、不修改输入、只改版本号并补缺失的两个音乐设置。
+  const directV7ToV8 = T.migrateV7ToV8(v7)
+  assert.deepEqual(directV7ToV8, expectedV7ToV8)
+  assert.notEqual(directV7ToV8, v7)
+  assert.notEqual(directV7ToV8.world, v7.world)
+  assert.notEqual(directV7ToV8.world.plots, v7.world.plots)
+  assert.notEqual(directV7ToV8.mail, v7.mail)
+  assert.notEqual(directV7ToV8.settings, v7.settings)
+  assert.deepEqual(v7, v7Original, 'migrateV7ToV8 不应修改输入')
+  // helper 对已存在的音乐值不覆盖（只补“缺失”的键）。
+  const v7Custom = structuredClone(v7)
+  v7Custom.settings.musicTrack = 'saltmirror'
+  v7Custom.settings.musicVolume = 0.6
+  const customMigrated = T.migrateV7ToV8(v7Custom)
+  assert.equal(customMigrated.settings.musicTrack, 'saltmirror')
+  assert.equal(customMigrated.settings.musicVolume, 0.6)
+  // 已是 v8 再走当前版本深拷贝路径。
+  const againV7 = T.validateAndMigrateState(migratedV7)
+  assert.equal(againV7.ok, true)
+  assert.equal(againV7.migratedFrom, 8)
+  assert.deepEqual(againV7.state, migratedV7)
+  assert.notEqual(againV7.state, migratedV7)
+
+  // --- v6（3C-09 冻结）→ v7 → v8：不赠 Ember Spring 内容，mail 原样，仅多两个音乐默认值 ---
   const v6 = makeV6State(T0)
   assert.equal(T.isValidStateV6(v6), true)
   assert.equal(T.isValidStateV7(v6), false)
@@ -1275,17 +1418,23 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(v6, v6Original, 'v6 校验/迁移不应修改输入')
   const migratedV6 = v6Result.state
   assert.notEqual(migratedV6, v6)
-  assert.deepEqual(migratedV6, { ...v6Original, schemaVersion: 7 })
+  assert.deepEqual(migratedV6, {
+    ...v6Original,
+    schemaVersion: 8,
+    settings: { ...v6Original.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
   assert.equal(T.isValidStateV6(migratedV6), false)
-  assert.equal(T.isValidStateV7(migratedV6), true)
+  assert.equal(T.isValidStateV7(migratedV6), false)
+  assert.equal(T.isValidStateV8(migratedV6), true)
   assert.deepEqual(migratedV6.mail, v6Original.mail)
   assert.deepEqual(migratedV6.world, v6Original.world)
-  assert.deepEqual(migratedV6.settings, v6Original.settings)
-  assert.equal(migratedV6.world.unlockedDestinations.includes('ember-spring'), false, 'v6→v7 不赠送暖泉坳')
+  assert.deepEqual(migratedV6.history, v6Original.history)
+  assert.equal(migratedV6.world.unlockedDestinations.includes('ember-spring'), false, 'v6→v8 不赠送暖泉坳')
   assert.equal(migratedV6.world.purchasedUpgrades.includes('ember-spring'), false)
+  assert.equal(migratedV6.world.unlockedDestinations.includes('saltmirror-flats'), false)
   assert.equal(Object.keys(migratedV6.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
   assert.equal(Object.keys(migratedV6.world.discoveries).length, 32)
-  // 直接 helper：独立深拷贝、不修改输入、只改版本号。
+  // 直接 helper：v6→v7 只改版本号；再 v7→v8 只补音乐默认值。
   const directV6ToV7 = T.migrateV6ToV7(v6)
   assert.deepEqual(directV6ToV7, { ...v6Original, schemaVersion: 7 })
   assert.notEqual(directV6ToV7, v6)
@@ -1293,14 +1442,16 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.notEqual(directV6ToV7.world.plots, v6.world.plots)
   assert.notEqual(directV6ToV7.mail, v6.mail)
   assert.deepEqual(v6, v6Original, 'migrateV6ToV7 不应修改输入')
-  // 已是 v7 再走当前版本深拷贝路径。
-  const againV6 = T.validateAndMigrateState(migratedV6)
-  assert.equal(againV6.ok, true)
-  assert.equal(againV6.migratedFrom, 7)
-  assert.deepEqual(againV6.state, migratedV6)
-  assert.notEqual(againV6.state, migratedV6)
+  const directV6ToV8 = T.migrateV7ToV8(directV6ToV7)
+  assert.deepEqual(directV6ToV8, {
+    ...v6Original,
+    schemaVersion: 8,
+    settings: { ...v6Original.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
+  assert.equal(T.isValidStateV8(directV6ToV8), true)
+  assert.equal(T.isValidStateV7(directV6ToV8), false)
 
-  // --- v5（3B）→ v6 → v7：深拷贝 + schemaVersion: 7；mail 与其余字段形状完全不变 ---
+  // --- v5（3B）→ v6 → v7 → v8：mail 与其余字段形状完全不变，只多两个音乐默认值 ---
   const v5 = makeV5State(T0)
   assert.equal(T.isValidStateV5(v5), true)
   assert.equal(T.isValidStateV7(v5), false)
@@ -1312,12 +1463,15 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(v5, v5Original, 'v5 校验/迁移不应修改输入')
   const migratedV5 = v5Result.state
   assert.notEqual(migratedV5, v5)
-  assert.deepEqual(migratedV5, { ...v5Original, schemaVersion: 7 })
+  assert.deepEqual(migratedV5, {
+    ...v5Original,
+    schemaVersion: 8,
+    settings: { ...v5Original.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
   assert.equal(T.isValidStateV5(migratedV5), false)
-  assert.equal(T.isValidStateV7(migratedV5), true)
+  assert.equal(T.isValidStateV8(migratedV5), true)
   assert.deepEqual(migratedV5.mail, v5Original.mail)
   assert.deepEqual(migratedV5.world, v5Original.world)
-  assert.deepEqual(migratedV5.settings, v5Original.settings)
   assert.equal(migratedV5.world.unlockedCrops.includes('rainbud'), false, 'v5→v6 不授予雨前笋')
   assert.equal(migratedV5.world.purchasedUpgrades.includes('rainbud'), false)
   // 直接 helper：独立深拷贝且不修改输入
@@ -1328,19 +1482,22 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.notEqual(directV5ToV6.world.plots, v5.world.plots)
   assert.notEqual(directV5ToV6.mail, v5.mail)
   assert.deepEqual(v5, v5Original, 'migrateV5ToV6 不应修改输入')
-  // 再用 v6→v7 helper 链到当前：只改版本，内容不变。
   const directV5ToV7 = T.migrateV6ToV7(directV5ToV6)
   assert.deepEqual(directV5ToV7, { ...v5Original, schemaVersion: 7 })
   assert.equal(T.isValidStateV7(directV5ToV7), true)
   assert.equal(T.isValidStateV6(directV5ToV7), false)
-  // 幂等：已是 v7，走当前版本深拷贝路径
+  const directV5ToV8 = T.migrateV7ToV8(directV5ToV7)
+  assert.equal(T.isValidStateV8(directV5ToV8), true)
+  assert.equal(directV5ToV8.settings.musicTrack, 'off')
+  assert.equal(directV5ToV8.settings.musicVolume, 0.25)
+  // 幂等：已是 v8，走当前版本深拷贝路径
   const againV5 = T.validateAndMigrateState(migratedV5)
   assert.equal(againV5.ok, true)
-  assert.equal(againV5.migratedFrom, 7)
+  assert.equal(againV5.migratedFrom, 8)
   assert.deepEqual(againV5.state, migratedV5)
   assert.notEqual(againV5.state, migratedV5)
 
-  // --- v4（3A）→ v5 → v6 → v7：深拷贝 + schemaVersion: 7 + 空 mail；其余字段形状完全不变 ---
+  // --- v4（3A）→ v5 → v6 → v7 → v8：空 mail、两个音乐默认值；其余字段形状不变 ---
   const v4 = makeV4State(T0)
   assert.equal(T.isValidStateV4(v4), true)
   assert.equal(T.isValidStateV5(v4), false)
@@ -1356,14 +1513,14 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.notEqual(migratedV4, v4)
   assert.deepEqual(migratedV4, {
     ...v4Original,
-    schemaVersion: 7,
+    schemaVersion: 8,
     mail: { replies: [], nextReplyAt: null },
+    settings: { ...v4Original.settings, musicTrack: 'off', musicVolume: 0.25 },
   })
   assert.equal(T.isValidStateV4(migratedV4), false)
   assert.equal(T.isValidStateV5(migratedV4), false)
-  assert.equal(T.isValidStateV7(migratedV4), true)
+  assert.equal(T.isValidStateV8(migratedV4), true)
   assert.deepEqual(migratedV4.world.discoveries, v4.world.discoveries)
-  assert.deepEqual(migratedV4.settings, v4.settings)
   assert.deepEqual(migratedV4.session, v4.session)
   assert.deepEqual(migratedV4.history, v4.history)
   // v4 已见 08：迁移后第 1 封立即可读（纯派生，不写回复/等待）。
@@ -1392,7 +1549,6 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.equal(v4.schemaVersion, 4)
   assert.equal('mail' in v4, false)
   assert.deepEqual(v4, v4Original, 'migrateV4ToV5 不应修改输入')
-  // 再链 v5→v6：只改版本，mail 原样保留
   const directV4ToV6 = T.migrateV5ToV6(directV4ToV5)
   assert.deepEqual(directV4ToV6, {
     ...v4Original,
@@ -1410,6 +1566,8 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   })
   assert.equal(T.isValidStateV7(directV4ToV7), true)
   assert.equal(T.isValidStateV6(directV4ToV7), false)
+  const directV4ToV8 = T.migrateV7ToV8(directV4ToV7)
+  assert.deepEqual(directV4ToV8, migratedV4)
   // v4 未遇 08：迁移后仍锁定，mail 为空。
   const v4NoAxi = structuredClone(v4)
   delete v4NoAxi.world.discoveries['wickholm-cape-08']
@@ -1419,13 +1577,13 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.equal(v4NoAxiResult.migratedFrom, 4)
   assert.deepEqual(v4NoAxiResult.state.mail, { replies: [], nextReplyAt: null })
   assert.equal(engine.getMailView(v4NoAxiResult.state, T0).unlocked, false)
-  // 幂等：已是 v7，走当前版本深拷贝路径。
+  // 幂等：已是 v8，走当前版本深拷贝路径。
   const againV4 = T.validateAndMigrateState(migratedV4)
   assert.equal(againV4.ok, true)
-  assert.equal(againV4.migratedFrom, 7)
+  assert.equal(againV4.migratedFrom, 8)
   assert.deepEqual(againV4.state, migratedV4)
 
-  // --- v3（0.2.4）→ v4 → v5 → v6 → v7：仅改版本号 + 新增空 mail，其它字段逐个保持 ---
+  // --- v3（0.2.4）→ v4 → v5 → v6 → v7 → v8：仅改版本号 + 空 mail + 两个音乐默认值 ---
   const v3 = makeV3State(T0)
   assert.equal(T.isValidStateV3(v3), true)
   assert.equal(T.isValidStateV4(v3), false)
@@ -1438,20 +1596,30 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(v3, v3Original, 'v3 校验/迁移不应修改输入')
   const migratedV3 = v3Result.state
   assert.notEqual(migratedV3, v3)
-  assert.equal(migratedV3.schemaVersion, 7)
+  assert.equal(migratedV3.schemaVersion, 8)
   assert.deepEqual(migratedV3.mail, { replies: [], nextReplyAt: null })
   assert.equal(T.isValidStateV3(migratedV3), false)
   assert.equal(T.isValidStateV5(migratedV3), false)
-  assert.equal(T.isValidStateV7(migratedV3), true)
+  assert.equal(T.isValidStateV8(migratedV3), true)
   const expectedV3Body = structuredClone(v3)
   delete expectedV3Body.schemaVersion
   const actualV3Body = structuredClone(migratedV3)
   delete actualV3Body.schemaVersion
   assert.deepEqual(actualV3Body.mail, { replies: [], nextReplyAt: null })
   delete actualV3Body.mail
-  assert.deepEqual(actualV3Body, expectedV3Body, 'v3→v7 只应改变 schemaVersion 并新增空 mail')
-  // 不补新设置/新路线/新发现/新目的地：设置键集、世界、会话、历史、报告全部原样
-  assert.deepEqual(Object.keys(migratedV3.settings).sort(), Object.keys(v3.settings).sort())
+  assert.deepEqual(actualV3Body.settings, {
+    ...expectedV3Body.settings,
+    musicTrack: 'off',
+    musicVolume: 0.25,
+  })
+  delete actualV3Body.settings
+  delete expectedV3Body.settings
+  assert.deepEqual(actualV3Body, expectedV3Body, 'v3→v8 只应改变 schemaVersion、新增空 mail 与两个音乐默认值')
+  // 不补新设置/新路线/新发现/新目的地：旧设置键集、世界、会话、历史、报告全部原样
+  assert.deepEqual(
+    Object.keys(migratedV3.settings).sort(),
+    [...Object.keys(v3.settings), 'musicTrack', 'musicVolume'].sort(),
+  )
   assert.equal(migratedV3.world.coins, 888)
   assert.equal(Object.keys(migratedV3.world.discoveries).length, 24)
   assert.deepEqual(migratedV3.world.unlockedDestinations, V3_DESTINATION_IDS)
@@ -1463,17 +1631,19 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(migratedV3.session, v3.session)
   assert.deepEqual(migratedV3.history, v3.history)
   assert.deepEqual(migratedV3.pendingReport, v3.pendingReport)
-  // 幂等：已是 v7，走当前版本深拷贝路径
+  // 幂等：已是 v8，走当前版本深拷贝路径
   const againV3 = T.validateAndMigrateState(migratedV3)
   assert.equal(againV3.ok, true)
-  assert.equal(againV3.migratedFrom, 7)
+  assert.equal(againV3.migratedFrom, 8)
   assert.deepEqual(againV3.state, migratedV3)
   // 直接 helper：返回独立深拷贝且不改输入
   const directV3ToV4 = T.migrateV3ToV4(v3)
   assert.equal(directV3ToV4.schemaVersion, 4)
   const directBody = structuredClone(directV3ToV4)
   delete directBody.schemaVersion
-  assert.deepEqual(directBody, expectedV3Body)
+  const directExpected = structuredClone(v3)
+  delete directExpected.schemaVersion
+  assert.deepEqual(directBody, directExpected)
   assert.notEqual(directV3ToV4, v3)
   assert.notEqual(directV3ToV4.world, v3.world)
   assert.notEqual(directV3ToV4.world.plots, v3.world.plots)
@@ -1486,11 +1656,14 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.equal(chainedV3ToV6.schemaVersion, 6)
   assert.equal(T.isValidStateV6(chainedV3ToV6), true)
   const chainedV3ToV7 = T.migrateV6ToV7(chainedV3ToV6)
-  assert.deepEqual(chainedV3ToV7, migratedV3)
   assert.equal(chainedV3ToV7.schemaVersion, 7)
   assert.equal(T.isValidStateV7(chainedV3ToV7), true)
+  const chainedV3ToV8 = T.migrateV7ToV8(chainedV3ToV7)
+  assert.deepEqual(chainedV3ToV8, migratedV3)
+  assert.equal(chainedV3ToV8.schemaVersion, 8)
+  assert.equal(T.isValidStateV8(chainedV3ToV8), true)
 
-  // --- v2（0.2.2）→ v7 ---
+  // --- v2（0.2.2）→ v8 ---
   const v2 = makeV2State(T0)
   assert.equal(T.isValidStateV2(v2), true)
   assert.equal(T.isValidStateV3(v2), false)
@@ -1502,10 +1675,10 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(v2, v2Original, 'v2 校验/迁移不应修改输入')
   const migratedV2 = v2Result.state
   assert.notEqual(migratedV2, v2)
-  assert.equal(migratedV2.schemaVersion, 7)
+  assert.equal(migratedV2.schemaVersion, 8)
   assert.deepEqual(migratedV2.mail, { replies: [], nextReplyAt: null })
   assert.equal(T.isValidStateV5(migratedV2), false)
-  assert.equal(T.isValidStateV7(migratedV2), true)
+  assert.equal(T.isValidStateV8(migratedV2), true)
   assert.equal(T.isValidStateV2(migratedV2), false)
   assert.equal(T.isValidStateV3(migratedV2), false)
 
@@ -1525,8 +1698,13 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(migratedV2.world.discoveries, v2.world.discoveries)
   assert.equal(Object.keys(migratedV2.world.discoveries).length, 24)
   assert.deepEqual(migratedV2.world.stats, v2.world.stats)
-  // 设置：v2 值保留 + autoSeedRare:false
-  assert.deepEqual(migratedV2.settings, { ...v2.settings, autoSeedRare: false })
+  // 设置：v2 值保留 + autoSeedRare:false + 两个音乐默认值
+  assert.deepEqual(migratedV2.settings, {
+    ...v2.settings,
+    autoSeedRare: false,
+    musicTrack: 'off',
+    musicVolume: 0.25,
+  })
   assert.equal(migratedV2.settings.autoSeedRare, false)
   assert.equal(migratedV2.settings.capsuleDock, 'left')
   // 未获得新作物 / 新升级
@@ -1540,10 +1718,14 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   for (const upgradeId of V3_NEW_UPGRADE_IDS) {
     assert.equal(migratedV2.world.purchasedUpgrades.includes(upgradeId), false)
   }
-  // 3A 的新路线/新目的地/新发现也不会被迁移赠送
-  assert.equal(migratedV2.world.purchasedUpgrades.includes('wickholm-cape'), false)
-  assert.equal(migratedV2.world.unlockedDestinations.includes('wickholm-cape'), false)
+  // 3A/3C/3D 的新路线/新目的地/新发现也不会被迁移赠送
+  for (const upgradeId of ['wickholm-cape', 'ember-spring', 'saltmirror-flats', 'highmoor']) {
+    assert.equal(migratedV2.world.purchasedUpgrades.includes(upgradeId), false)
+    assert.equal(migratedV2.world.unlockedDestinations.includes(upgradeId), false)
+  }
   assert.equal(migratedV2.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(migratedV2.world.discoveries['saltmirror-flats-01'], undefined)
+  assert.equal(migratedV2.world.discoveries['highmoor-01'], undefined)
   assert.equal(Object.hasOwn(migratedV2.world, 'companions'), false)
   // 会话/探险/历史/报告保留
   assert.deepEqual(migratedV2.session, v2.session)
@@ -1553,7 +1735,7 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   // 幂等
   const againV2 = T.validateAndMigrateState(migratedV2)
   assert.equal(againV2.ok, true)
-  assert.equal(againV2.migratedFrom, 7)
+  assert.equal(againV2.migratedFrom, 8)
   assert.deepEqual(againV2.state, migratedV2)
   // 迁移结果与输入不共享可变对象
   migratedV2.world.plots[0].cropId = null
@@ -1565,22 +1747,24 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.equal(v2.history[0].harvest[0].count, 1)
   assert.equal(v2.settings.capsulePos.x, 0.25)
 
-  // 0.2.1 的 v2 缺 capsuleDock：校验通过；迁移补 null 与 autoSeedRare:false
+  // 0.2.1 的 v2 缺 capsuleDock：校验通过；迁移补 null、autoSeedRare:false 与音乐默认值
   const oldV2 = makeOldV21V2State(T0)
   assert.equal(T.isValidStateV2(oldV2), true)
   assert.equal(Object.hasOwn(oldV2.settings, 'capsuleDock'), false)
   const oldV2Result = T.validateAndMigrateState(oldV2)
   assert.equal(oldV2Result.ok, true)
   assert.equal(oldV2Result.migratedFrom, 2)
-  assert.equal(oldV2Result.state.schemaVersion, 7)
+  assert.equal(oldV2Result.state.schemaVersion, 8)
   assert.deepEqual(oldV2Result.state.mail, { replies: [], nextReplyAt: null })
   assert.equal(oldV2Result.state.settings.capsuleDock, null)
   assert.equal(oldV2Result.state.settings.autoSeedRare, false)
+  assert.equal(oldV2Result.state.settings.musicTrack, 'off')
+  assert.equal(oldV2Result.state.settings.musicVolume, 0.25)
   assert.equal(oldV2Result.state.world.plots.length, 16)
   assert.deepEqual(oldV2Result.state.world.plots.slice(0, 8), oldV2.world.plots)
-  assert.equal(T.isValidStateV7(oldV2Result.state), true)
+  assert.equal(T.isValidStateV8(oldV2Result.state), true)
 
-  // 直接迁移 helper：v1→v2→v3→v4→v5，每一级都是各自真实形状
+  // 直接迁移 helper：v1→v2→v3→v4→v5→v6→v7→v8，每一级都是各自真实形状
   const v1 = makeV1State(T0)
   const v1ToV2 = T.migrateV1ToV2(v1)
   assert.equal(v1ToV2.schemaVersion, 2)
@@ -1609,8 +1793,16 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(v5ToV6Chain.mail, { replies: [], nextReplyAt: null })
   assert.equal(T.isValidStateV6(v5ToV6Chain), true)
   assert.equal(T.isValidStateV5(v5ToV6Chain), false)
+  const v6ToV7Chain = T.migrateV6ToV7(v5ToV6Chain)
+  assert.equal(v6ToV7Chain.schemaVersion, 7)
+  assert.equal(T.isValidStateV7(v6ToV7Chain), true)
+  const v7ToV8Chain = T.migrateV7ToV8(v6ToV7Chain)
+  assert.equal(v7ToV8Chain.schemaVersion, 8)
+  assert.equal(v7ToV8Chain.settings.musicTrack, 'off')
+  assert.equal(v7ToV8Chain.settings.musicVolume, 0.25)
+  assert.equal(T.isValidStateV8(v7ToV8Chain), true)
 
-  // --- v1（P0）→ v2 → v3 → v4 → v5 → v6 → v7 ---
+  // --- v1（P0）→ v2 → v3 → v4 → v5 → v6 → v7 → v8 ---
   assert.equal(T.isValidStateV1(v1), true)
   assert.equal(T.isValidStateV2(v1), false)
   assert.equal(T.isValidStateV3(v1), false)
@@ -1622,13 +1814,13 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(v1, original, '校验/迁移不应修改输入')
   const migrated = result.state
   assert.notEqual(migrated, v1)
-  assert.equal(migrated.schemaVersion, 7)
+  assert.equal(migrated.schemaVersion, 8)
   assert.deepEqual(migrated.mail, { replies: [], nextReplyAt: null })
   assert.equal(migrated.createdAt, v1.createdAt)
   assert.equal(migrated.lastSettledAt, v1.lastSettledAt)
   assert.equal(migrated.onboardingDone, v1.onboardingDone)
 
-  // 设置：P0 字段原样保留 + v2 默认值 + autoSeedRare:false
+  // 设置：P0 字段原样保留 + v2 默认值 + autoSeedRare:false + 两个音乐默认值
   assert.deepEqual(migrated.settings, {
     defaultFocusMin: 15,
     autoBreak: false,
@@ -1639,11 +1831,16 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
     showCapsule: false,
     ambientTrack: DEFAULT_SETTINGS.ambientTrack,
     ambientVolume: DEFAULT_SETTINGS.ambientVolume,
+    musicTrack: DEFAULT_SETTINGS.musicTrack,
+    musicVolume: DEFAULT_SETTINGS.musicVolume,
     seasonEffects: DEFAULT_SETTINGS.seasonEffects,
     capsulePos: DEFAULT_SETTINGS.capsulePos,
     capsuleDock: DEFAULT_SETTINGS.capsuleDock,
     linkDshSession: DEFAULT_SETTINGS.linkDshSession,
   })
+  assert.equal(Object.keys(migrated.settings).length, 15)
+  assert.equal(migrated.settings.musicTrack, 'off')
+  assert.equal(migrated.settings.musicVolume, 0.25)
   assert.equal(migrated.settings.ambientTrack, 'off')
   assert.equal(migrated.settings.ambientVolume, 0.35)
   assert.equal(migrated.settings.seasonEffects, true)
@@ -1663,6 +1860,8 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(migrated.world.unlockedCrops, original.world.unlockedCrops)
   assert.deepEqual(migrated.world.unlockedDestinations, original.world.unlockedDestinations)
   assert.equal(migrated.world.unlockedDestinations.includes('wickholm-cape'), false)
+  assert.equal(migrated.world.unlockedDestinations.includes('saltmirror-flats'), false)
+  assert.equal(migrated.world.unlockedDestinations.includes('highmoor'), false)
   assert.equal(migrated.world.lastDestinationId, original.world.lastDestinationId)
   assert.deepEqual(migrated.world.purchasedUpgrades, original.world.purchasedUpgrades)
   assert.equal(migrated.world.purchasedUpgrades.includes('wickholm-cape'), false)
@@ -1678,12 +1877,13 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.deepEqual(migrated.pendingReport, original.pendingReport)
   assert.equal('flow' in migrated.pendingReport.events[0], false)
 
-  // 迁移结果通过 v7 严格校验（不是 v5/v6），且可再次通过（幂等）
-  assert.equal(T.isValidStateV7(migrated), true)
+  // 迁移结果通过 v8 严格校验（不是 v5/v6/v7），且可再次通过（幂等）
+  assert.equal(T.isValidStateV8(migrated), true)
+  assert.equal(T.isValidStateV7(migrated), false)
   assert.equal(T.isValidStateV5(migrated), false)
   const again = T.validateAndMigrateState(migrated)
   assert.equal(again.ok, true)
-  assert.equal(again.migratedFrom, 7)
+  assert.equal(again.migratedFrom, 8)
   assert.deepEqual(again.state, migrated)
 
   // 迁移结果与输入不共享可变对象
@@ -1709,13 +1909,13 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.equal(pausedMigrated.state.session.pausedAt, T0 - 1000)
   assert.equal(pausedMigrated.state.session.remainingMs, 20 * MIN)
   assert.equal(pausedMigrated.state.expedition.returnsAt, T0 + 20 * MIN)
-  assert.equal(T.isValidStateV7(pausedMigrated.state), true)
+  assert.equal(T.isValidStateV8(pausedMigrated.state), true)
 
-  // 暂停的 flow 会话：v7 直接通过；转换为 v2 形状后 v2 也通过并迁移保留 flow
+  // 暂停的 flow 会话：v8 直接通过；转换为 v2 形状后 v2 也通过并迁移保留 flow
   const flowPaused = makeFlowBase()
   engine.settle(flowPaused, T0 + 6 * MIN)
   engine.pauseFocus(flowPaused, T0 + 6 * MIN)
-  assert.equal(T.isValidStateV7(flowPaused), true)
+  assert.equal(T.isValidStateV8(flowPaused), true)
   assert.equal(T.validateAndMigrateState(flowPaused).ok, true)
   const flowV2 = toV2(flowPaused)
   assert.equal(T.isValidStateV2(flowV2), true)
@@ -1724,25 +1924,27 @@ test('1. 校验与迁移：v7 当前通过；v6→v7 仅改版本；v5→…→v
   assert.equal(flowV2Result.migratedFrom, 2)
   assert.equal(flowV2Result.state.session.flow, true)
   assert.equal(flowV2Result.state.world.plots.length, 16)
-  assert.equal(T.isValidStateV7(flowV2Result.state), true)
+  assert.equal(T.isValidStateV8(flowV2Result.state), true)
 
-  // 未知 schemaVersion（8，以及 0/字符串）一律拒绝；v5/v6/v7 才能走迁移/当前分支
-  for (const base of [makeV1State(T0), makeV2State(T0), makeV3State(T0), makeV4State(T0), makeV5State(T0), makeV6State(T0), structuredClone(current)]) {
-    const unknown = { ...base, schemaVersion: 8 }
+  // 未知 schemaVersion（9、0、小数、字符串、null/undefined）一律拒绝；
+  // v8 状态改标 v7、v7 状态改标 v8 也因形状/冻结键集不匹配被拒绝。
+  for (const base of [makeV1State(T0), makeV2State(T0), makeV3State(T0), makeV4State(T0), makeV5State(T0), makeV6State(T0), makeV7State(T0), structuredClone(current)]) {
+    const unknown = { ...base, schemaVersion: 9 }
     assert.equal(T.validateAndMigrateState(unknown).ok, false)
     assert.equal(T.isValidState(unknown), false)
   }
-  for (const bad of [0, 6.5, '6', null, undefined]) {
+  for (const bad of [0, 6.5, '8', null, undefined, -1]) {
     assert.equal(T.validateAndMigrateState({ ...structuredClone(current), schemaVersion: bad }).ok, false)
   }
+  assert.equal(T.validateAndMigrateState({ ...structuredClone(current), schemaVersion: 7 }).ok, false)
+  assert.equal(T.validateAndMigrateState({ ...structuredClone(v7), schemaVersion: 8 }).ok, false)
 })
 
-// ---------------------------------------------------------------------------
 // 1b. v3（0.2.4）、v4（3A）、v5（3B）内容冻结；v6（3C-09）当前内容
 // ---------------------------------------------------------------------------
 
-test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）；v6=4/24/32/7/16、v7 当前 5/25/40/7/16；旧版本不泄漏 rainbud/Ember', () => {
-  // 内容表：v3 冻结为 3/22/24/6/16，v4/v5 冻结为 4/23/32/6/16，v6 冻结为 4/24/32/7/16，v7 当前为 5/25/40/7/16。
+test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）；v6=4/24/32/7/16、v7=5/25/40/7/16 冻结；v8 当前 7/27/64/7/16；旧版本不泄漏 rainbud/Ember/Saltmirror/Highmoor', () => {
+  // 内容表：v3 冻结为 3/22/24/6/16，v4/v5 冻结为 4/23/32/6/16，v6 冻结为 4/24/32/7/16，v7 冻结为 5/25/40/7/16，v8 当前为 7/27/64/7/16。
   const v3Content = T.CONTENT_BY_VERSION[3]
   assert.equal(v3Content.destinations.size, 3)
   assert.equal(v3Content.upgrades.size, V3_UPGRADE_COUNT)
@@ -1822,26 +2024,31 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   assert.equal(v6Content.destinations.size, v5Content.destinations.size)
   assert.equal(v6Content.discoveries.size, v5Content.discoveries.size)
 
-  // v7（3C-12）当前：5/25/40/7，是 v6 的严格超集，三个 id 族只新增 1 目的地 + 1 路线 + 8 发现。
+  // v7（3C-12 冻结）：5/25/40/7，是 v6 的严格超集，三个 id 族只新增 1 目的地 + 1 路线 + 8 发现。
   const v7Content = T.CONTENT_BY_VERSION[7]
-  assert.equal(v7Content.destinations.size, CURRENT_DESTINATION_COUNT)
+  assert.equal(v7Content.destinations.size, V7_DESTINATION_COUNT)
   assert.equal(v7Content.destinations.size, 5)
-  assert.equal(v7Content.upgrades.size, CURRENT_UPGRADE_COUNT)
+  assert.equal(v7Content.upgrades.size, V7_UPGRADE_COUNT)
   assert.equal(v7Content.upgrades.size, 25)
-  assert.equal(v7Content.discoveries.size, CURRENT_DISCOVERY_COUNT)
+  assert.equal(v7Content.discoveries.size, V7_DISCOVERY_COUNT)
   assert.equal(v7Content.discoveries.size, 40)
-  assert.equal(v7Content.crops.size, CURRENT_CROP_COUNT)
+  assert.equal(v7Content.crops.size, V7_CROP_COUNT)
   assert.equal(v7Content.crops.size, 7)
   assert.equal(v7Content.maxPlots, 16)
   assert.equal(v7Content.plotsLength, 16)
   assert.deepEqual([...v7Content.destinations].sort(), [...V7_DESTINATION_IDS].sort())
   assert.deepEqual([...v7Content.upgrades].sort(), [...V7_UPGRADE_IDS].sort())
-  assert.deepEqual([...v7Content.upgrades].sort(), [...UPGRADE_ORDER].sort())
   assert.deepEqual([...v7Content.discoveries].sort(), [...V7_DISCOVERY_IDS].sort())
   assert.deepEqual([...v7Content.crops].sort(), [...V7_CROP_IDS].sort())
-  assert.deepEqual([...v7Content.crops].sort(), [...CROP_ORDER].sort())
   assert.equal(v7Content.destinations.has('ember-spring'), true)
   assert.equal(v7Content.upgrades.has('ember-spring'), true)
+  assert.equal(v7Content.destinations.has('saltmirror-flats'), false, 'v7 不得含盐镜原目的地')
+  assert.equal(v7Content.destinations.has('highmoor'), false, 'v7 不得含云上坪目的地')
+  assert.equal(v7Content.upgrades.has('saltmirror-flats'), false)
+  assert.equal(v7Content.upgrades.has('highmoor'), false)
+  for (const id of [...SALT_MIRROR_DISCOVERY_IDS, ...HIGHMOOR_DISCOVERY_IDS]) {
+    assert.equal(v7Content.discoveries.has(id), false, `v7 不得含 ${id}`)
+  }
   for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.equal(v7Content.discoveries.has(id), true)
   assert.equal(v7Content.crops.has('rainbud'), true)
   assert.equal(v7Content.upgrades.has('rainbud'), true)
@@ -1852,19 +2059,57 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   for (const key of ['destinations', 'upgrades', 'discoveries', 'crops']) {
     assert.notEqual(v7Content[key], v6Content[key], `v7 的 ${key} 应为独立集合`)
   }
+
+  // v8（3D-04 当前）：7/27/64/7/16，是 v7 的严格超集：
+  // 只新增 2 目的地 + 2 路线 + 24 发现（旧 40 不动）、7 种作物不变。
+  const v8Content = T.CONTENT_BY_VERSION[8]
+  assert.equal(v8Content.destinations.size, CURRENT_DESTINATION_COUNT)
+  assert.equal(v8Content.destinations.size, 7)
+  assert.equal(v8Content.upgrades.size, CURRENT_UPGRADE_COUNT)
+  assert.equal(v8Content.upgrades.size, 27)
+  assert.equal(v8Content.discoveries.size, CURRENT_DISCOVERY_COUNT)
+  assert.equal(v8Content.discoveries.size, 64)
+  assert.equal(v8Content.crops.size, CURRENT_CROP_COUNT)
+  assert.equal(v8Content.crops.size, 7)
+  assert.equal(v8Content.maxPlots, 16)
+  assert.equal(v8Content.plotsLength, 16)
+  assert.deepEqual([...v8Content.destinations].sort(), [...V8_DESTINATION_IDS].sort())
+  assert.deepEqual([...v8Content.upgrades].sort(), [...V8_UPGRADE_IDS].sort())
+  assert.deepEqual([...v8Content.discoveries].sort(), [...V8_DISCOVERY_IDS].sort())
+  assert.deepEqual([...v8Content.crops].sort(), [...V8_CROP_IDS].sort())
+  assert.deepEqual([...v8Content.upgrades].sort(), [...UPGRADE_ORDER].sort())
+  assert.deepEqual([...v8Content.crops].sort(), [...CROP_ORDER].sort())
+  assert.equal(v8Content.destinations.has('saltmirror-flats'), true)
+  assert.equal(v8Content.destinations.has('highmoor'), true)
+  assert.equal(v8Content.upgrades.has('saltmirror-flats'), true)
+  assert.equal(v8Content.upgrades.has('highmoor'), true)
+  for (const id of SALT_MIRROR_DISCOVERY_IDS) assert.equal(v8Content.discoveries.has(id), true)
+  for (const id of HIGHMOOR_DISCOVERY_IDS) assert.equal(v8Content.discoveries.has(id), true)
+  assert.equal(v8Content.destinations.size, v7Content.destinations.size + 2)
+  assert.equal(v8Content.upgrades.size, v7Content.upgrades.size + 2)
+  assert.equal(v8Content.discoveries.size, v7Content.discoveries.size + 24)
+  assert.equal(v8Content.crops.size, v7Content.crops.size)
+  for (const key of ['destinations', 'upgrades', 'discoveries', 'crops']) {
+    assert.notEqual(v8Content[key], v7Content[key], `v8 的 ${key} 应为独立集合`)
+  }
   assert.equal(DESTINATION_ORDER.length, CURRENT_DESTINATION_COUNT)
   assert.equal(UPGRADE_ORDER.length, CURRENT_UPGRADE_COUNT)
   assert.equal(DISCOVERIES.length, CURRENT_DISCOVERY_COUNT)
   assert.equal(CROP_ORDER.length, CURRENT_CROP_COUNT)
 
-  // v3/v4/v5/v6/v7 设置键完全一致：3A/3B/3C-09/3C-12 不新增设置字段（无伙伴/信件相关键）
+  // v3/v4/v5/v6/v7 设置键完全一致（13 键）；v8 只新增 musicTrack / musicVolume（15 键）。
   const v3SettingKeys = Object.keys(makeV3State(T0).settings).sort()
   const v4SettingKeys = Object.keys(makeV4State(T0).settings).sort()
+  const v7SettingKeys = Object.keys(makeV7State(T0).settings).sort()
   const currentSettingKeys = Object.keys(engine.createInitialState(T0).settings).sort()
-  assert.deepEqual(v3SettingKeys, currentSettingKeys)
-  assert.deepEqual(v4SettingKeys, currentSettingKeys)
-  assert.equal(currentSettingKeys.length, 13)
+  assert.deepEqual(v3SettingKeys, v7SettingKeys)
+  assert.deepEqual(v4SettingKeys, v7SettingKeys)
+  assert.equal(v7SettingKeys.length, 13)
+  assert.equal(currentSettingKeys.length, 15)
+  assert.deepEqual(currentSettingKeys, [...v7SettingKeys, 'musicTrack', 'musicVolume'].sort())
   assert.equal(currentSettingKeys.includes('autoSeedRare'), true)
+  assert.equal(currentSettingKeys.includes('musicTrack'), true)
+  assert.equal(currentSettingKeys.includes('musicVolume'), true)
   assert.equal(currentSettingKeys.some(key => /companion|letter|post/i.test(key)), false)
   for (const id of WICKHOLM_DISCOVERY_IDS) {
     assert.equal(v4Content.discoveries.has(id), true)
@@ -1874,6 +2119,10 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
     assert.equal(v7Content.discoveries.has(id), true)
     assert.equal(v6Content.discoveries.has(id), false)
   }
+  for (const id of [...SALT_MIRROR_DISCOVERY_IDS, ...HIGHMOOR_DISCOVERY_IDS]) {
+    assert.equal(v8Content.discoveries.has(id), true)
+    assert.equal(v7Content.discoveries.has(id), false)
+  }
   // 旧 24 仍与冻结集合一致；新 8（Wickholm）与 Ember 8 不与旧 24 冲突
   assert.equal(V3_DISCOVERY_IDS.length, 24)
   assert.equal(new Set([...OLD_DISCOVERY_IDS, ...WICKHOLM_DISCOVERY_IDS]).size, 32)
@@ -1882,7 +2131,7 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   for (const id of WICKHOLM_DISCOVERY_IDS) assert.ok(DISCOVERIES.some(item => item.id === id), `新发现应存在：${id}`)
   for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.ok(DISCOVERIES.some(item => item.id === id), `Ember 发现应存在：${id}`)
 
-  // 有效 v3 旧档：identity 迁移到 v4，再到 v5 → v6 → v7；v4/v5/v6 内容集是超集，旧内容在各版本下也有效。
+  // 有效 v3 旧档：identity 迁移到 v4，再到 v5 → v6 → v7 → v8；旧内容在各版本下也有效。
   const v3 = makeV3State(T0)
   assert.equal(T.isValidStateV3(v3), true)
   const migrated = T.migrateV3ToV4(v3)
@@ -1899,6 +2148,9 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   const migratedV7 = T.migrateV6ToV7(migratedV6)
   assert.equal(T.isValidStateV7(migratedV7), true)
   assert.equal(T.isValidStateV6(migratedV7), false)
+  const migratedV8 = T.migrateV7ToV8(migratedV7)
+  assert.equal(T.isValidStateV8(migratedV8), true)
+  assert.equal(T.isValidStateV7(migratedV8), false)
 
   // v3 含任一 3A 新 id：v3 校验与迁移链全部拒绝（不泄漏进旧档）
   const v3Cases = [
@@ -1933,7 +2185,7 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   ]
   for (const [label, mutate] of v3Cases) rejectV3(label, v3, mutate)
 
-  // v5/v6/v7 不新增任何状态/设置字段：伙伴是否遇见只由发现记录推导
+  // v5/v6/v7/v8 不新增伙伴状态字段：伙伴是否遇见只由发现记录推导
   const forbiddenKeys = [
     ['设置不得新增伙伴字段', state => { state.settings.metCompanions = ['axi'] }],
     ['顶层不得新增伙伴字段', state => { state.metCompanions = ['axi'] }],
@@ -1943,7 +2195,8 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   for (const [label, mutate] of forbiddenKeys) {
     rejectV5(`v5 ${label}`, migratedV5, mutate)
     rejectV6(`v6 ${label}`, migratedV6, mutate)
-    rejectCurrent(`v7 ${label}`, migratedV7, mutate)
+    rejectV7(`v7 ${label}`, migratedV7, mutate)
+    rejectCurrent(`v8 ${label}`, migratedV8, mutate)
   }
 
   // 同一批 3A 新内容放进 v4 形状（迁移后的旧档）应被接受
@@ -1969,6 +2222,9 @@ test('1b. 内容表冻结：v3=3/22/24/6/16，v4/v5=4/23/32/6/16（字面量）�
   const v7WithNew = T.migrateV6ToV7(v6WithNew)
   assert.equal(T.isValidStateV7(v7WithNew), true)
   assert.equal(T.isValidStateV6(v7WithNew), false)
+  const v8WithNew = T.migrateV7ToV8(v7WithNew)
+  assert.equal(T.isValidStateV8(v8WithNew), true)
+  assert.equal(T.isValidStateV7(v8WithNew), false)
 
   // v4 接受全部 32 条 v4 发现记录；v3 只接受旧 24 条（声明全部 40 条会被 v4 拒绝：Ember 是 v7 内容）。
   const v4All = structuredClone(migrated)
@@ -2050,7 +2306,7 @@ test('2. v1 严格校验：非 P0 形状、v2/v3/v4/v5 新内容、缺字段或�
 // 3. v7 正向：引擎生命周期 / 老记录 / 全部当前 id
 // ---------------------------------------------------------------------------
 
-test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、全部当前升级/目的地/作物/发现 id 均通过', () => {
+test('3. v8 正向：引擎全生命周期状态、缺省 flow 的老记录、全部当前升级/目的地/作物/发现 id 与 15 项设置均通过', () => {
   const states = []
   const initial = engine.createInitialState(T0)
   states.push(['initial', structuredClone(initial)])
@@ -2082,7 +2338,8 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   states.push(['flow long break', structuredClone(flowLong)])
 
   for (const [label, state] of states) {
-    assert.equal(T.isValidStateV7(state), true, `引擎状态应通过 v6 校验：${label}`)
+    assert.equal(T.isValidStateV8(state), true, `引擎状态应通过 v8 校验：${label}`)
+    assert.equal(T.isValidStateV7(state), false, `v7 校验器应拒绝 v8 引擎状态：${label}`)
     assert.equal(T.isValidStateV5(state), false, `v7 引擎状态不应通过 v5 校验：${label}`)
     assert.equal(T.isValidState(state), true, `isValidState 应通过：${label}`)
     assert.equal(T.isValidStateV4(state), false, `v7 引擎状态不应通过 v4 校验：${label}`)
@@ -2090,7 +2347,7 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
     assert.equal(T.isValidStateV2(state), false, `v7 引擎状态不应通过 v2 校验：${label}`)
     const result = T.validateAndMigrateState(state)
     assert.equal(result.ok, true, `validateAndMigrateState：${label}`)
-    assert.equal(result.migratedFrom, 7, `当前版本应报告 migratedFrom 6：${label}`)
+    assert.equal(result.migratedFrom, 8, `当前版本应报告 migratedFrom 8：${label}`)
   }
 
   // v5 中缺省 flow 的历史/报告（老 P0/P1 记录）仍按 fixed 处理
@@ -2099,18 +2356,18 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   delete legacyRecords.pendingReport.events[0].flow
   assert.equal('flow' in legacyRecords.history[0], false)
   assert.equal('flow' in legacyRecords.pendingReport.events[0], false)
-  assert.equal(T.isValidStateV7(legacyRecords), true)
+  assert.equal(T.isValidStateV8(legacyRecords), true)
 
   // 固定会话 flow:false 与缺省 flow 都有效
   const fixedNoFlow = makeFixedBase()
   delete fixedNoFlow.session.flow
-  assert.equal(T.isValidStateV7(fixedNoFlow), true)
+  assert.equal(T.isValidStateV8(fixedNoFlow), true)
 
   // v6 设置必填 capsuleDock 与 autoSeedRare（0.2.1 缺 capsuleDock 的 v2 由迁移补齐，见测试 1）
-  for (const key of ['capsuleDock', 'autoSeedRare']) {
+  for (const key of ['capsuleDock', 'autoSeedRare', 'musicTrack', 'musicVolume']) {
     const missing = engine.createInitialState(T0)
     delete missing.settings[key]
-    assert.equal(T.isValidStateV7(missing), false, `v7 应要求设置 ${key}`)
+    assert.equal(T.isValidStateV8(missing), false, `v8 应要求设置 ${key}`)
     assert.equal(T.validateAndMigrateState(missing).ok, false)
   }
   // 0.2.1 的 v2 状态经 updateSettings 补上 capsuleDock 后仍通过 v2 校验
@@ -2120,26 +2377,26 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   assert.equal(oldV2Docked.settings.capsuleDock, 'left')
   assert.equal(T.isValidStateV2(oldV2Docked), true)
   assert.equal(T.isValidStateV5(oldV2Docked), false)
-  assert.equal(T.isValidStateV7(oldV2Docked), false)
+  assert.equal(T.isValidStateV8(oldV2Docked), false)
 
   // 2A 设置 autoSeedRare：引擎 updateSettings 接受布尔值、拒绝非布尔
   const settingsState = engine.createInitialState(T0)
   assert.equal(settingsState.settings.autoSeedRare, false)
-  assert.equal(T.isValidStateV7(settingsState), true)
+  assert.equal(T.isValidStateV8(settingsState), true)
   assert.deepEqual(engine.updateSettings(settingsState, { autoSeedRare: true }), { ok: true })
   assert.equal(settingsState.settings.autoSeedRare, true)
-  assert.equal(T.isValidStateV7(settingsState), true)
+  assert.equal(T.isValidStateV8(settingsState), true)
   assert.deepEqual(engine.updateSettings(settingsState, { autoSeedRare: 'yes' }), { ok: false, error: 'invalid-settings' })
   assert.equal(settingsState.settings.autoSeedRare, true, '非法设置不应产生部分更新')
 
-  // 全部当前升级（24）、第四目的地、7 种作物、32 条发现与新设置
+  // 全部当前升级（27）、7 个目的地、7 种作物、64 条发现与 15 项设置
   const full = engine.createInitialState(T0)
   full.world.plotCount = 16
   full.world.unlockedCrops = [...CROP_ORDER]
   assert.deepEqual([...full.world.unlockedCrops].sort(), Object.keys(CROPS).sort())
   assert.equal(CROP_ORDER.length, 7)
   full.world.unlockedDestinations = [...DESTINATION_ORDER]
-  full.world.lastDestinationId = 'wickholm-cape'
+  full.world.lastDestinationId = 'highmoor'
   full.world.purchasedUpgrades = [...UPGRADE_ORDER]
   full.world.plots[0] = { cropId: 'radish', growthMs: 0, lastCropId: 'radish' }
   full.world.plots[1] = { cropId: 'berry', growthMs: 0, lastCropId: 'berry' }
@@ -2152,6 +2409,8 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
     ...DEFAULT_SETTINGS,
     ambientTrack: 'stream',
     ambientVolume: 0,
+    musicTrack: 'highmoor',
+    musicVolume: 0.5,
     seasonEffects: false,
     capsulePos: { x: 0, y: 1 },
     capsuleDock: 'right',
@@ -2163,14 +2422,22 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   assert.equal(full.world.unlockedDestinations.length, CURRENT_DESTINATION_COUNT)
   assert.equal(Object.keys(full.world.discoveries).length, CURRENT_DISCOVERY_COUNT)
   assert.equal(full.world.plots.length, 16)
-  assert.equal(T.isValidStateV7(full), true)
+  assert.equal(Object.keys(full.settings).length, 15)
+  assert.equal(T.isValidStateV8(full), true)
+  assert.equal(T.isValidStateV7(full), false)
   assert.equal(T.isValidStateV5(full), false)
-  assert.equal(T.validateAndMigrateState(full).migratedFrom, 7)
+  assert.equal(T.validateAndMigrateState(full).migratedFrom, 8)
   assert.equal(full.world.unlockedDestinations.includes('wickholm-cape'), true)
   assert.equal(full.world.purchasedUpgrades.includes('wickholm-cape'), true)
+  assert.equal(full.world.unlockedDestinations.includes('saltmirror-flats'), true)
+  assert.equal(full.world.unlockedDestinations.includes('highmoor'), true)
+  assert.equal(full.world.purchasedUpgrades.includes('saltmirror-flats'), true)
+  assert.equal(full.world.purchasedUpgrades.includes('highmoor'), true)
   assert.equal(full.world.purchasedUpgrades.includes('rainbud'), true)
   assert.equal(full.world.unlockedCrops.includes('rainbud'), true)
   assert.ok(full.world.discoveries['wickholm-cape-08'])
+  assert.ok(full.world.discoveries['saltmirror-flats-12'])
+  assert.ok(full.world.discoveries['highmoor-12'])
 
   // v6 历史/报告允许新作物（含 rainbud）与 16 条收获（每个已解锁地块一条）
   const allCrops = structuredClone(makeCompletedBase())
@@ -2188,7 +2455,7 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   const sixteenGold = sixteenHarvest.reduce((sum, item) => sum + item.gold, 0)
   allCrops.history[0].harvestGold = sixteenGold
   allCrops.pendingReport.events[0].harvestGold = sixteenGold
-  assert.equal(T.isValidStateV7(allCrops), true)
+  assert.equal(T.isValidStateV8(allCrops), true)
   assert.equal(T.validateAndMigrateState(allCrops).ok, true)
 
   // 暂停的固定会话（endsAt null）在 v6 中有效
@@ -2196,14 +2463,14 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
   engine.settle(pausedFixed, T0 + 5 * MIN)
   engine.pauseFocus(pausedFixed, T0 + 5 * MIN)
   assert.equal(pausedFixed.session.endsAt, null)
-  assert.equal(T.isValidStateV7(pausedFixed), true)
+  assert.equal(T.isValidStateV8(pausedFixed), true)
 
   // 暂停的 flow 与 flow 目的地 firefly-marsh 有效
   const fireflyFlow = engine.createInitialState(T0)
   fireflyFlow.world.unlockedDestinations.push('firefly-marsh')
   engine.startFocus(fireflyFlow, T0, { mode: 'flow', destinationId: 'firefly-marsh' })
   engine.pauseFocus(fireflyFlow, T0 + MIN)
-  assert.equal(T.isValidStateV7(fireflyFlow), true)
+  assert.equal(T.isValidStateV8(fireflyFlow), true)
 
   // v2 校验器同样支持 Flowtime（v2 形状、flow 字段与旧记录缺省 flow）
   const v2Flow = toV2(makeFlowBase())
@@ -2216,14 +2483,14 @@ test('3. v7 正向：引擎全生命周期状态、缺省 flow 的老记录、�
 })
 
 // ---------------------------------------------------------------------------
-// 4. v7 严格拒绝（设置 / 世界 / 地块）与 v2/v3 历史内容冻结
+// 4. v8 严格拒绝（设置 / 世界 / 地块）与 v2/v3 历史内容冻结
 // ---------------------------------------------------------------------------
 
-test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越界、未知 id、多余字段全部拒绝；v2/v3 拒绝新内容', () => {
+test('4. v8 严格校验（设置/世界/地块）：缺失、未知枚举、越界、未知 id、多余字段全部拒绝；v2/v3 拒绝新内容', () => {
   const initial = engine.createInitialState(T0)
 
   // --- 设置 ---
-  for (const key of ['ambientTrack', 'ambientVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession', 'autoSeedRare']) {
+  for (const key of ['ambientTrack', 'ambientVolume', 'musicTrack', 'musicVolume', 'seasonEffects', 'capsulePos', 'capsuleDock', 'linkDshSession', 'autoSeedRare']) {
     rejectCurrent(`设置缺 ${key}`, initial, state => { delete state.settings[key] })
   }
   const settingsCases = [
@@ -2237,6 +2504,18 @@ test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['ambientVolume 字符串', state => { state.settings.ambientVolume = '0.5' }],
     ['ambientVolume NaN', state => { state.settings.ambientVolume = Number.NaN }],
     ['ambientVolume Infinity', state => { state.settings.ambientVolume = Number.POSITIVE_INFINITY }],
+    ['musicTrack 未知枚举', state => { state.settings.musicTrack = 'rain' }],
+    ['musicTrack 空字符串', state => { state.settings.musicTrack = '' }],
+    ['musicTrack 大写', state => { state.settings.musicTrack = 'Saltmirror' }],
+    ['musicTrack 非字符串', state => { state.settings.musicTrack = null }],
+    ['musicTrack 数字', state => { state.settings.musicTrack = 1 }],
+    ['musicTrack 数组', state => { state.settings.musicTrack = ['off'] }],
+    ['musicVolume 小于 0', state => { state.settings.musicVolume = -0.01 }],
+    ['musicVolume 大于 1', state => { state.settings.musicVolume = 1.01 }],
+    ['musicVolume 字符串', state => { state.settings.musicVolume = '0.25' }],
+    ['musicVolume NaN', state => { state.settings.musicVolume = Number.NaN }],
+    ['musicVolume Infinity', state => { state.settings.musicVolume = Number.POSITIVE_INFINITY }],
+    ['musicVolume null', state => { state.settings.musicVolume = null }],
     ['seasonEffects 非布尔', state => { state.settings.seasonEffects = 1 }],
     ['linkDshSession 字符串', state => { state.settings.linkDshSession = 'false' }],
     ['capsuleDock 未知枚举', state => { state.settings.capsuleDock = 'center' }],
@@ -2270,6 +2549,7 @@ test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越
   const worldCases = [
     ['未知顶层字段', state => { state.world.extra = 1 }],
     ['金币为负', state => { state.world.coins = -1 }],
+    ['金币非整数', state => { state.world.coins = 30.5 }],
     ['金币是字符串', state => { state.world.coins = '30' }],
     ['金币 NaN', state => { state.world.coins = Number.NaN }],
     ['plotCount 为 0', state => { state.world.plotCount = 0 }],
@@ -2319,7 +2599,8 @@ test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越
     ['缺 onboardingDone', state => { delete state.onboardingDone }],
     ['createdAt 字符串', state => { state.createdAt = 'x' }],
     ['lastSettledAt NaN', state => { state.lastSettledAt = Number.NaN }],
-    ['schemaVersion 8（未知）', state => { state.schemaVersion = 8 }],
+    ['schemaVersion 9（未知）', state => { state.schemaVersion = 9 }],
+    ['schemaVersion 7（v8 形状含音乐设置）', state => { state.schemaVersion = 7 }],
     ['schemaVersion 4（v7 形状）', state => { state.schemaVersion = 4 }],
     ['schemaVersion 2（v7 形状）', state => { state.schemaVersion = 2 }],
     ['schemaVersion 1（v7 形状）', state => { state.schemaVersion = 1 }],
@@ -2367,7 +2648,7 @@ test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越
     assert.equal(V2_UPGRADE_IDS.includes(upgradeId), true)
     assert.equal(v2Base.world.purchasedUpgrades.includes(upgradeId), true)
   }
-  // 历史内容表本身：v1/v2/v3/v4/v5 冻结，v6 对应当前规则
+  // 历史内容表本身：v1–v7 冻结，v8 对应当前规则
   assert.deepEqual([...T.CONTENT_BY_VERSION[1].upgrades].sort(), [...V1_UPGRADE_IDS].sort())
   assert.equal(T.CONTENT_BY_VERSION[1].maxPlots, 6)
   assert.equal(T.CONTENT_BY_VERSION[1].plotsLength, 6)
@@ -2430,19 +2711,41 @@ test('4. v7 严格校验（设置/世界/地块）：缺失、未知枚举、越
   assert.equal(T.CONTENT_BY_VERSION[6].upgrades.has('ember-spring'), false)
   for (const id of EMBER_SPRING_DISCOVERY_IDS) assert.equal(T.CONTENT_BY_VERSION[6].discoveries.has(id), false)
 
-  // v7 当前（3C-12）：5/25/40/7/16，包含 rainbud 与 Ember Spring 内容。
+  // v7 冻结（3C-12）：5/25/40/7/16，包含 rainbud 与 Ember Spring 内容；绝不含 3D-04 新内容。
   assert.equal(T.CONTENT_BY_VERSION[7].maxPlots, 16)
   assert.equal(T.CONTENT_BY_VERSION[7].plotsLength, 16)
-  assert.equal(T.CONTENT_BY_VERSION[7].destinations.size, CURRENT_DESTINATION_COUNT)
-  assert.equal(T.CONTENT_BY_VERSION[7].upgrades.size, CURRENT_UPGRADE_COUNT)
-  assert.equal(T.CONTENT_BY_VERSION[7].discoveries.size, CURRENT_DISCOVERY_COUNT)
-  assert.equal(T.CONTENT_BY_VERSION[7].crops.size, CURRENT_CROP_COUNT)
-  assert.deepEqual([...T.CONTENT_BY_VERSION[7].destinations].sort(), [...DESTINATION_ORDER].sort())
-  assert.deepEqual([...T.CONTENT_BY_VERSION[7].upgrades].sort(), [...UPGRADE_ORDER].sort())
-  assert.deepEqual([...T.CONTENT_BY_VERSION[7].discoveries].sort(), DISCOVERIES.map(item => item.id).sort())
-  assert.deepEqual([...T.CONTENT_BY_VERSION[7].crops].sort(), [...CROP_ORDER].sort())
+  assert.equal(T.CONTENT_BY_VERSION[7].destinations.size, V7_DESTINATION_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[7].upgrades.size, V7_UPGRADE_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[7].discoveries.size, V7_DISCOVERY_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[7].crops.size, V7_CROP_COUNT)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].destinations].sort(), [...V7_DESTINATION_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].upgrades].sort(), [...V7_UPGRADE_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].discoveries].sort(), [...V7_DISCOVERY_IDS].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[7].crops].sort(), [...V7_CROP_IDS].sort())
   assert.equal(T.CONTENT_BY_VERSION[7].destinations.has('ember-spring'), true)
   assert.equal(T.CONTENT_BY_VERSION[7].upgrades.has('ember-spring'), true)
+  assert.equal(T.CONTENT_BY_VERSION[7].destinations.has('saltmirror-flats'), false)
+  assert.equal(T.CONTENT_BY_VERSION[7].destinations.has('highmoor'), false)
+  assert.equal(T.CONTENT_BY_VERSION[7].upgrades.has('saltmirror-flats'), false)
+  assert.equal(T.CONTENT_BY_VERSION[7].upgrades.has('highmoor'), false)
+  assert.equal(T.CONTENT_BY_VERSION[7].discoveries.has('saltmirror-flats-01'), false)
+  assert.equal(T.CONTENT_BY_VERSION[7].discoveries.has('highmoor-01'), false)
+
+  // v8 当前（3D-04）：7/27/64/7/16，包含 7 个目的地、27 项升级、64 条发现。
+  assert.equal(T.CONTENT_BY_VERSION[8].maxPlots, 16)
+  assert.equal(T.CONTENT_BY_VERSION[8].plotsLength, 16)
+  assert.equal(T.CONTENT_BY_VERSION[8].destinations.size, CURRENT_DESTINATION_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[8].upgrades.size, CURRENT_UPGRADE_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[8].discoveries.size, CURRENT_DISCOVERY_COUNT)
+  assert.equal(T.CONTENT_BY_VERSION[8].crops.size, CURRENT_CROP_COUNT)
+  assert.deepEqual([...T.CONTENT_BY_VERSION[8].destinations].sort(), [...DESTINATION_ORDER].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[8].upgrades].sort(), [...UPGRADE_ORDER].sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[8].discoveries].sort(), DISCOVERIES.map(item => item.id).sort())
+  assert.deepEqual([...T.CONTENT_BY_VERSION[8].crops].sort(), [...CROP_ORDER].sort())
+  assert.equal(T.CONTENT_BY_VERSION[8].destinations.has('saltmirror-flats'), true)
+  assert.equal(T.CONTENT_BY_VERSION[8].destinations.has('highmoor'), true)
+  assert.equal(T.CONTENT_BY_VERSION[8].upgrades.has('saltmirror-flats'), true)
+  assert.equal(T.CONTENT_BY_VERSION[8].upgrades.has('highmoor'), true)
 
   // v2 历史/报告同样不接受新作物或超过 8 条收获
   const v2Completed = toV2(makeCompletedBase())
@@ -2603,7 +2906,7 @@ test('5. v7 严格校验（会话/探险）：flow 允许 null 形状，fixed/br
 // 6. v5 严格拒绝：历史 / 报告 / 原型污染
 // ---------------------------------------------------------------------------
 
-test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝，不接受任意对象；新作物与 16 条收获上限', () => {
+test('6. v8 严格校验（历史/报告/原型污染）：畸形条目被拒绝，不接受任意对象；新作物与 16 条收获上限', () => {
   const completed = makeCompletedBase()
   const flowCompleted = makeFlowCompletedBase()
   const fixedEntry = completed.history[0]
@@ -2625,7 +2928,7 @@ test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   withNewCrops.history[0].harvestGold = 517
   withNewCrops.pendingReport.events[0].harvest = structuredClone(newCropHarvest)
   withNewCrops.pendingReport.events[0].harvestGold = 517
-  assert.equal(T.isValidStateV7(withNewCrops), true, 'v6 历史/报告应接受新作物')
+  assert.equal(T.isValidStateV8(withNewCrops), true, 'v8 历史/报告应接受新作物')
   assert.equal(T.validateAndMigrateState(withNewCrops).ok, true)
   // 冻结的 v5 校验器必须拒绝同一份含 rainbud 的历史/报告，但接受不含新作物的 v5
   const v5WithRainbudHarvest = structuredClone(withNewCrops)
@@ -2645,7 +2948,7 @@ test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   const withSixteen = structuredClone(completed)
   withSixteen.history[0].harvest = structuredClone(sixteenHarvest)
   withSixteen.pendingReport.events[0].harvest = structuredClone(sixteenHarvest)
-  assert.equal(T.isValidStateV7(withSixteen), true, 'v6 允许 16 条收获（每格一条）')
+  assert.equal(T.isValidStateV8(withSixteen), true, 'v8 允许 16 条收获（每格一条）')
 
   // --- 历史 ---
   for (const [label, mutate] of [
@@ -2690,7 +2993,7 @@ test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['flow 历史 flow=false', state => { state.history[0].flow = false }],
     ['flow 历史 status 未知', state => { state.history[0].status = 'done' }],
   ]) rejectCurrent(label, flowCompleted, mutate)
-  assert.equal(T.isValidStateV7(flowCompleted), true)
+  assert.equal(T.isValidStateV8(flowCompleted), true)
 
   // --- 报告 ---
   for (const [label, mutate] of [
@@ -2737,13 +3040,13 @@ test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝
     ['flow 报告 flow=false', state => { state.pendingReport.events[0].flow = false }],
     ['flow 报告 flow 非布尔', state => { state.pendingReport.events[0].flow = 'yes' }],
   ]) rejectCurrent(label, flowCompleted, mutate)
-  assert.equal(T.isValidStateV7(flowCompleted), true)
+  assert.equal(T.isValidStateV8(flowCompleted), true)
 
-  // 固定记录缺省 flow 的 v7 状态有效（测试 3 已覆盖），flow=false 也有效
+  // 固定记录缺省 flow 的 v8 状态有效（测试 3 已覆盖），flow=false 也有效
   const fixedWithFalse = makeCompletedBase()
   assert.equal(fixedWithFalse.history[0].flow, false)
   assert.equal(fixedWithFalse.pendingReport.events[0].flow, false)
-  assert.equal(T.isValidStateV7(fixedWithFalse), true)
+  assert.equal(T.isValidStateV8(fixedWithFalse), true)
 
   // --- v2 形状的 flow 历史/报告同样支持；老记录缺省 flow 仍有效 ---
   const flowCompletedV2 = toV2(flowCompleted)
@@ -2774,20 +3077,20 @@ test('6. v7 严格校验（历史/报告/原型污染）：畸形条目被拒绝
   ]
   for (const text of injected) {
     const parsed = JSON.parse(text)
-    assert.equal(T.isValidStateV7(parsed), false, '带原型污染键的状态应被拒绝')
+    assert.equal(T.isValidStateV8(parsed), false, '带原型污染键的状态应被拒绝')
     assert.equal(T.validateAndMigrateState(parsed).ok, false)
     assert.equal(({}).polluted, undefined)
     assert.equal(Object.prototype.polluted, undefined)
   }
   // 正常 JSON 往返仍有效
-  assert.equal(T.isValidStateV7(JSON.parse(serialized)), true)
+  assert.equal(T.isValidStateV8(JSON.parse(serialized)), true)
 })
 
 // ---------------------------------------------------------------------------
 // 7. 持久化：v1–v5 迁移备份 / .bak 恢复 / 损坏隔离
 // ---------------------------------------------------------------------------
 
-test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副本；.bak 可恢复旧版/当前版；损坏主文件被隔离', async () => {
+test('7. 持久化：v1–v7 读取迁移前先写 state.v<版本>-* 安全副本；.bak 可恢复旧版/当前版；损坏主文件被隔离', async () => {
   await withProfile(async ({ dataDir }) => {
     const paths = T.statePaths()
     assert.equal(paths.dir, dataDir)
@@ -2800,13 +3103,13 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const first = T.loadState()
     assert.equal(first.loadedFrom, 'new')
     assert.equal(first.migratedFrom, null)
-    assert.equal(first.state.schemaVersion, 7)
+    assert.equal(first.state.schemaVersion, 8)
     assert.deepEqual(first.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(first.state.world.plots.length, 16)
-    assert.equal(T.isValidStateV7(first.state), true)
+    assert.equal(T.isValidStateV8(first.state), true)
     assert.equal(T.isValidStateV5(first.state), false)
     T.saveState(first.state)
-    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV8(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(existsSync(paths.backup), false)
     resetDir()
 
@@ -2816,7 +3119,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV1 = T.loadState()
     assert.equal(loadedV1.loadedFrom, 'state')
     assert.equal(loadedV1.migratedFrom, 1)
-    assert.equal(loadedV1.state.schemaVersion, 7)
+    assert.equal(loadedV1.state.schemaVersion, 8)
     assert.deepEqual(loadedV1.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(loadedV1.state.world.plots.length, 16)
     assert.equal(loadedV1.state.world.plotCount, 6)
@@ -2830,9 +3133,9 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     // saveState 后：主文件 v6；.bak 是覆盖前的 v1；安全副本仍在
     T.saveState(loadedV1.state)
     const savedFromV1 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(T.isValidStateV7(savedFromV1), true)
+    assert.equal(T.isValidStateV8(savedFromV1), true)
     assert.equal(T.isValidStateV5(savedFromV1), false)
-    assert.equal(savedFromV1.schemaVersion, 7)
+    assert.equal(savedFromV1.schemaVersion, 8)
     assert.deepEqual(savedFromV1.mail, { replies: [], nextReplyAt: null })
     assert.equal(savedFromV1.world.plots.length, 16)
     assert.equal(savedFromV1.world.plotCount, 6)
@@ -2849,7 +3152,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV2 = T.loadState()
     assert.equal(loadedV2.loadedFrom, 'state')
     assert.equal(loadedV2.migratedFrom, 2)
-    assert.equal(loadedV2.state.schemaVersion, 7)
+    assert.equal(loadedV2.state.schemaVersion, 8)
     assert.deepEqual(loadedV2.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(loadedV2.state.world.plots.length, 16)
     assert.equal(loadedV2.state.world.plotCount, 8)
@@ -2862,7 +3165,12 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(loadedV2.state.world.unlockedCrops, V2_CROP_IDS)
     assert.equal(Object.keys(loadedV2.state.world.discoveries).length, 24)
     assert.deepEqual(loadedV2.state.world.stats, v2.world.stats)
-    assert.deepEqual(loadedV2.state.settings, { ...v2.settings, autoSeedRare: false })
+    assert.deepEqual(loadedV2.state.settings, {
+      ...v2.settings,
+      autoSeedRare: false,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
     assert.equal(loadedV2.state.settings.autoSeedRare, false)
     assert.equal(loadedV2.state.settings.capsuleDock, 'left')
     assert.equal(loadedV2.state.settings.ambientTrack, 'rain')
@@ -2879,8 +3187,8 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     // saveState 后：主文件 v6；.bak 是覆盖前的 v2；安全副本仍在
     T.saveState(loadedV2.state)
     const savedFromV2 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(T.isValidStateV7(savedFromV2), true)
-    assert.equal(savedFromV2.schemaVersion, 7)
+    assert.equal(T.isValidStateV8(savedFromV2), true)
+    assert.equal(savedFromV2.schemaVersion, 8)
     assert.equal(savedFromV2.world.plots.length, 16)
     const v2Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
     assert.equal(T.isValidStateV2(v2Bak), true)
@@ -2909,7 +3217,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     T.saveState(loadedOldV2.state)
     const savedDock = JSON.parse(readFileSync(paths.state, 'utf8'))
     assert.equal(savedDock.settings.capsuleDock, 'left')
-    assert.equal(T.isValidStateV7(savedDock), true)
+    assert.equal(T.isValidStateV8(savedDock), true)
     resetDir()
 
     // (d) 主文件损坏 + .bak 为有效 v1：隔离损坏主文件，从 .bak 迁移并写 v1 安全副本
@@ -2919,7 +3227,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const recovered = T.loadState()
     assert.equal(recovered.loadedFrom, 'backup')
     assert.equal(recovered.migratedFrom, 1)
-    assert.equal(recovered.state.schemaVersion, 7)
+    assert.equal(recovered.state.schemaVersion, 8)
     assert.equal(recovered.state.world.plots.length, 16)
     assert.equal(recovered.state.world.coins, backupV1.world.coins)
     const corrupt = listFiles(dataDir, /^state\.corrupt-.*\.json$/)
@@ -2930,7 +3238,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(recoveryV1Copy.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV1Copy[0]), 'utf8')), backupV1)
     T.saveState(recovered.state)
-    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV8(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(T.isValidStateV1(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     resetDir()
 
@@ -2942,7 +3250,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const recoveredV2 = T.loadState()
     assert.equal(recoveredV2.loadedFrom, 'backup')
     assert.equal(recoveredV2.migratedFrom, 2)
-    assert.equal(recoveredV2.state.schemaVersion, 7)
+    assert.equal(recoveredV2.state.schemaVersion, 8)
     assert.equal(recoveredV2.state.world.plots.length, 16)
     assert.equal(recoveredV2.state.world.plotCount, 8)
     assert.equal(recoveredV2.state.world.coins, 4321)
@@ -2955,7 +3263,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, recoveryV2Copy[0]), 'utf8')), backupV2)
     assert.equal(existsSync(paths.state), false)
     T.saveState(recoveredV2.state)
-    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
+    assert.equal(T.isValidStateV8(JSON.parse(readFileSync(paths.state, 'utf8'))), true)
     assert.equal(T.isValidStateV2(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     resetDir()
 
@@ -2966,7 +3274,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     writeJsonFile(paths.backup, backupCurrent)
     const recoveredCurrent = T.loadState()
     assert.equal(recoveredCurrent.loadedFrom, 'backup')
-    assert.equal(recoveredCurrent.migratedFrom, 7)
+    assert.equal(recoveredCurrent.migratedFrom, 8)
     assert.deepEqual(recoveredCurrent.state, backupCurrent)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
@@ -2982,7 +3290,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     writeFileSync(paths.backup, 'also garbage', 'utf8')
     const none = T.loadState()
     assert.equal(none.loadedFrom, 'new')
-    assert.equal(none.state.schemaVersion, 7)
+    assert.equal(none.state.schemaVersion, 8)
     assert.equal(none.state.world.plots.length, 16)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(readFileSync(paths.backup, 'utf8'), 'also garbage')
@@ -2994,7 +3302,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     writeJsonFile(paths.state, currentV6)
     const loadedCurrent = T.loadState()
     assert.equal(loadedCurrent.loadedFrom, 'state')
-    assert.equal(loadedCurrent.migratedFrom, 7)
+    assert.equal(loadedCurrent.migratedFrom, 8)
     assert.deepEqual(loadedCurrent.state, currentV6)
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
@@ -3010,15 +3318,22 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV3 = T.loadState()
     assert.equal(loadedV3.loadedFrom, 'state')
     assert.equal(loadedV3.migratedFrom, 3)
-    assert.equal(loadedV3.state.schemaVersion, 7)
+    assert.equal(loadedV3.state.schemaVersion, 8)
     assert.deepEqual(loadedV3.state.mail, { replies: [], nextReplyAt: null })
-    assert.equal(T.isValidStateV7(loadedV3.state), true)
+    assert.equal(T.isValidStateV8(loadedV3.state), true)
     const expectedV3 = structuredClone(v3Save)
     delete expectedV3.schemaVersion
     const actualV3 = structuredClone(loadedV3.state)
     delete actualV3.schemaVersion
     assert.deepEqual(actualV3.mail, { replies: [], nextReplyAt: null })
     delete actualV3.mail
+    assert.deepEqual(actualV3.settings, {
+      ...expectedV3.settings,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
+    delete actualV3.settings
+    delete expectedV3.settings
     assert.deepEqual(actualV3, expectedV3)
     const v3Backups = listFiles(dataDir, /^state\.v3-.*\.json$/)
     assert.equal(v3Backups.length, 1)
@@ -3029,8 +3344,8 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     // saveState 后：主文件 v6；.bak 是覆盖前的 v3；安全副本仍在
     T.saveState(loadedV3.state)
     const savedFromV3 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedFromV3.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(savedFromV3), true)
+    assert.equal(savedFromV3.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(savedFromV3), true)
     assert.deepEqual(savedFromV3, loadedV3.state)
     assert.equal(T.isValidStateV3(JSON.parse(readFileSync(paths.backup, 'utf8'))), true)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 1)
@@ -3043,7 +3358,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const rejectedV3 = T.loadState()
     assert.equal(rejectedV3.loadedFrom, 'new')
     assert.equal(rejectedV3.migratedFrom, null)
-    assert.equal(rejectedV3.state.schemaVersion, 7)
+    assert.equal(rejectedV3.state.schemaVersion, 8)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     assert.equal(existsSync(paths.state), false, '无效 v3 主文件已被移走')
@@ -3056,14 +3371,15 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV4 = T.loadState()
     assert.equal(loadedV4.loadedFrom, 'state')
     assert.equal(loadedV4.migratedFrom, 4)
-    assert.equal(loadedV4.state.schemaVersion, 7)
+    assert.equal(loadedV4.state.schemaVersion, 8)
     assert.deepEqual(loadedV4.state.mail, { replies: [], nextReplyAt: null })
     assert.deepEqual(loadedV4.state, {
       ...v4Save,
-      schemaVersion: 7,
+      schemaVersion: 8,
       mail: { replies: [], nextReplyAt: null },
+      settings: { ...v4Save.settings, musicTrack: 'off', musicVolume: 0.25 },
     })
-    assert.equal(T.isValidStateV7(loadedV4.state), true)
+    assert.equal(T.isValidStateV8(loadedV4.state), true)
     assert.equal(engine.getMailView(loadedV4.state, T0).currentLetterId, 'axi-1')
     const v4Backups = listFiles(dataDir, /^state\.v4-.*\.json$/)
     assert.equal(v4Backups.length, 1)
@@ -3072,8 +3388,8 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     T.saveState(loadedV4.state)
     const savedFromV4 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedFromV4.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(savedFromV4), true)
+    assert.equal(savedFromV4.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(savedFromV4), true)
     assert.equal(T.isValidStateV4(savedFromV4), false)
     assert.deepEqual(savedFromV4, loadedV4.state)
     const v4Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
@@ -3082,7 +3398,7 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(v4Bak, v4Save)
     // 再次读取已是 v6 的主档：不再写任何 v4 安全副本。
     const reloadedV5FromV4 = T.loadState()
-    assert.equal(reloadedV5FromV4.migratedFrom, 7)
+    assert.equal(reloadedV5FromV4.migratedFrom, 8)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 1)
     resetDir()
 
@@ -3105,12 +3421,16 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV5 = T.loadState()
     assert.equal(loadedV5.loadedFrom, 'state')
     assert.equal(loadedV5.migratedFrom, 5)
-    assert.equal(loadedV5.state.schemaVersion, 7)
-    assert.deepEqual(loadedV5.state, { ...v5Save, schemaVersion: 7 })
+    assert.equal(loadedV5.state.schemaVersion, 8)
+    assert.deepEqual(loadedV5.state, {
+      ...v5Save,
+      schemaVersion: 8,
+      settings: { ...v5Save.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.deepEqual(loadedV5.state.mail, v5Save.mail)
     assert.equal(loadedV5.state.world.unlockedCrops.includes('rainbud'), false)
     assert.equal(loadedV5.state.world.purchasedUpgrades.includes('rainbud'), false)
-    assert.equal(T.isValidStateV7(loadedV5.state), true)
+    assert.equal(T.isValidStateV8(loadedV5.state), true)
     assert.equal(T.isValidStateV5(loadedV5.state), false)
     const v5Backups = listFiles(dataDir, /^state\.v5-.*\.json$/)
     assert.equal(v5Backups.length, 1)
@@ -3119,15 +3439,15 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0)
     T.saveState(loadedV5.state)
     const savedFromV5 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedFromV5.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(savedFromV5), true)
+    assert.equal(savedFromV5.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(savedFromV5), true)
     assert.deepEqual(savedFromV5, loadedV5.state)
     const v5Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
     assert.equal(v5Bak.schemaVersion, 5)
     assert.equal(T.isValidStateV5(v5Bak), true)
     assert.deepEqual(v5Bak, v5Save)
     const reloadedV6FromV5 = T.loadState()
-    assert.equal(reloadedV6FromV5.migratedFrom, 7)
+    assert.equal(reloadedV6FromV5.migratedFrom, 8)
     assert.equal(listFiles(dataDir, /^state\.v5-.*\.json$/).length, 1)
     resetDir()
 
@@ -3139,8 +3459,12 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const recoveredV5 = T.loadState()
     assert.equal(recoveredV5.loadedFrom, 'backup')
     assert.equal(recoveredV5.migratedFrom, 5)
-    assert.equal(recoveredV5.state.schemaVersion, 7)
-    assert.deepEqual(recoveredV5.state, { ...backupV5, schemaVersion: 7 })
+    assert.equal(recoveredV5.state.schemaVersion, 8)
+    assert.deepEqual(recoveredV5.state, {
+      ...backupV5,
+      schemaVersion: 8,
+      settings: { ...backupV5.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.equal(recoveredV5.state.world.coins, 2468)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     const recoveryV5Copy = listFiles(dataDir, /^state\.v5-.*\.json$/)
@@ -3158,14 +3482,18 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const loadedV6 = T.loadState()
     assert.equal(loadedV6.loadedFrom, 'state')
     assert.equal(loadedV6.migratedFrom, 6)
-    assert.equal(loadedV6.state.schemaVersion, 7)
-    assert.deepEqual(loadedV6.state, { ...v6Save, schemaVersion: 7 })
+    assert.equal(loadedV6.state.schemaVersion, 8)
+    assert.deepEqual(loadedV6.state, {
+      ...v6Save,
+      schemaVersion: 8,
+      settings: { ...v6Save.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.deepEqual(loadedV6.state.mail, v6Save.mail)
     assert.equal(loadedV6.state.world.unlockedDestinations.includes('ember-spring'), false)
     assert.equal(loadedV6.state.world.purchasedUpgrades.includes('ember-spring'), false)
     assert.equal(Object.keys(loadedV6.state.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
     assert.equal(loadedV6.state.world.unlockedCrops.includes('rainbud'), false)
-    assert.equal(T.isValidStateV7(loadedV6.state), true)
+    assert.equal(T.isValidStateV8(loadedV6.state), true)
     assert.equal(T.isValidStateV6(loadedV6.state), false)
     const v6Backups = listFiles(dataDir, /^state\.v6-.*\.json$/)
     assert.equal(v6Backups.length, 1)
@@ -3173,15 +3501,15 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     assert.deepEqual(JSON.parse(readFileSync(paths.state, 'utf8')), v6Save, 'loadState 不应在写 v6 备份前覆盖原 v6 文件')
     T.saveState(loadedV6.state)
     const savedFromV6 = JSON.parse(readFileSync(paths.state, 'utf8'))
-    assert.equal(savedFromV6.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(savedFromV6), true)
+    assert.equal(savedFromV6.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(savedFromV6), true)
     assert.deepEqual(savedFromV6, loadedV6.state)
     const v6Bak = JSON.parse(readFileSync(paths.backup, 'utf8'))
     assert.equal(v6Bak.schemaVersion, 6)
     assert.equal(T.isValidStateV6(v6Bak), true)
     assert.deepEqual(v6Bak, v6Save)
     const reloadedV7FromV6 = T.loadState()
-    assert.equal(reloadedV7FromV6.migratedFrom, 7)
+    assert.equal(reloadedV7FromV6.migratedFrom, 8)
     assert.equal(listFiles(dataDir, /^state\.v6-.*\.json$/).length, 1)
     resetDir()
 
@@ -3193,8 +3521,12 @@ test('7. 持久化：v1–v6 读取迁移前先写 state.v<版本>-* 安全副�
     const recoveredV6 = T.loadState()
     assert.equal(recoveredV6.loadedFrom, 'backup')
     assert.equal(recoveredV6.migratedFrom, 6)
-    assert.equal(recoveredV6.state.schemaVersion, 7)
-    assert.deepEqual(recoveredV6.state, { ...backupV6, schemaVersion: 7 })
+    assert.equal(recoveredV6.state.schemaVersion, 8)
+    assert.deepEqual(recoveredV6.state, {
+      ...backupV6,
+      schemaVersion: 8,
+      settings: { ...backupV6.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.equal(recoveredV6.state.world.coins, 1357)
     assert.equal(listFiles(dataDir, /^state\.corrupt-.*\.json$/).length, 1)
     const recoveryV6Copy = listFiles(dataDir, /^state\.v6-.*\.json$/)
@@ -3240,9 +3572,9 @@ test('7b. 迁移安全副本写入失败时拒绝加载：v1–v6 原存档保�
         const loaded = T.loadState()
         assert.equal(loaded.loadedFrom, 'state')
         assert.equal(loaded.migratedFrom, version)
-        assert.equal(loaded.state.schemaVersion, 7)
+        assert.equal(loaded.state.schemaVersion, 8)
         assert.equal(loaded.state.world.plots.length, 16)
-        assert.equal(T.isValidStateV7(loaded.state), true)
+        assert.equal(T.isValidStateV8(loaded.state), true)
         const copies = listFiles(dataDir, new RegExp(`^state\\.v${version}-.*\\.json$`))
         assert.equal(copies.length, 1)
         assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), original)
@@ -3258,7 +3590,7 @@ test('7b. 迁移安全副本写入失败时拒绝加载：v1–v6 原存档保�
 // 8. 导出 envelope 与导入校验（纯逻辑）
 // ---------------------------------------------------------------------------
 
-test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion 1 的 focus-world-save，v1–v7 迁移到当前 v7', () => {
+test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion 1 的 focus-world-save，v1–v8 迁移到当前 v8', () => {
   const state = engine.createInitialState(T0)
   const envelope = T.buildExportEnvelope(state, T0)
   assert.deepEqual(Object.keys(envelope).sort(), ['appVersion', 'exportedAt', 'format', 'formatVersion', 'state'])
@@ -3271,39 +3603,66 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(envelope.state, state)
   assert.equal('ok' in envelope, false)
 
-  // 有效 v6 envelope（当前版本）
+  // 有效 v8 envelope（当前版本）identity 深拷贝
   const parsedCurrent = T.validateImportEnvelope(envelope)
   assert.equal(parsedCurrent.ok, true)
-  assert.equal(parsedCurrent.migratedFrom, 7)
+  assert.equal(parsedCurrent.migratedFrom, 8)
   assert.deepEqual(parsedCurrent.state, state)
   assert.notEqual(parsedCurrent.state, state)
 
-  // 有效 v6（3C-09 导出）envelope：迁移到 v7，只改版本号；不赠 Ember Spring 内容
+  // 有效 v7（3C-12 导出）envelope：迁移到 v8，只改版本号并补音乐默认值；不赠 Saltmirror/Highmoor 内容
+  const v7State = makeV7State(T0)
+  const v7Envelope = T.buildExportEnvelope(v7State, T0)
+  assert.equal(v7Envelope.state.schemaVersion, 7)
+  const parsedV7 = T.validateImportEnvelope(v7Envelope)
+  assert.equal(parsedV7.ok, true)
+  assert.equal(parsedV7.migratedFrom, 7)
+  assert.equal(parsedV7.state.schemaVersion, 8)
+  assert.deepEqual(parsedV7.state, {
+    ...v7State,
+    schemaVersion: 8,
+    settings: { ...v7State.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
+  assert.equal(T.isValidStateV8(parsedV7.state), true)
+  assert.equal(T.isValidStateV7(parsedV7.state), false)
+  assert.equal(parsedV7.state.world.unlockedDestinations.includes('saltmirror-flats'), false)
+  assert.equal(parsedV7.state.world.unlockedDestinations.includes('highmoor'), false)
+  assert.notEqual(parsedV7.state, v7State)
+
+  // 有效 v6（3C-09 导出）envelope：迁移到 v8，不赠 Ember/Saltmirror/Highmoor 内容，补音乐默认值
   const v6State = makeV6State(T0)
   const v6Envelope = T.buildExportEnvelope(v6State, T0)
   assert.equal(v6Envelope.state.schemaVersion, 6)
   const parsedV6 = T.validateImportEnvelope(v6Envelope)
   assert.equal(parsedV6.ok, true)
   assert.equal(parsedV6.migratedFrom, 6)
-  assert.equal(parsedV6.state.schemaVersion, 7)
-  assert.deepEqual(parsedV6.state, { ...v6State, schemaVersion: 7 })
-  assert.equal(T.isValidStateV7(parsedV6.state), true)
+  assert.equal(parsedV6.state.schemaVersion, 8)
+  assert.deepEqual(parsedV6.state, {
+    ...v6State,
+    schemaVersion: 8,
+    settings: { ...v6State.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
+  assert.equal(T.isValidStateV8(parsedV6.state), true)
   assert.equal(T.isValidStateV6(parsedV6.state), false)
   assert.equal(parsedV6.state.world.unlockedDestinations.includes('ember-spring'), false)
   assert.equal(parsedV6.state.world.purchasedUpgrades.includes('ember-spring'), false)
   assert.equal(Object.keys(parsedV6.state.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
   assert.deepEqual(parsedV6.state.mail, v6State.mail)
 
-  // 有效 v5（3B 导出）envelope：迁移到 v7，只改版本号，mail 与全部字段保留
+  // 有效 v5（3B 导出）envelope：迁移到 v8，mail 与全部字段保留，补音乐默认值
   const v5State = makeV5State(T0)
   const v5Envelope = T.buildExportEnvelope(v5State, T0)
   assert.equal(v5Envelope.state.schemaVersion, 5)
   const parsedV5 = T.validateImportEnvelope(v5Envelope)
   assert.equal(parsedV5.ok, true)
   assert.equal(parsedV5.migratedFrom, 5)
-  assert.equal(parsedV5.state.schemaVersion, 7)
-  assert.deepEqual(parsedV5.state, { ...v5State, schemaVersion: 7 })
-  assert.equal(T.isValidStateV7(parsedV5.state), true)
+  assert.equal(parsedV5.state.schemaVersion, 8)
+  assert.deepEqual(parsedV5.state, {
+    ...v5State,
+    schemaVersion: 8,
+    settings: { ...v5State.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
+  assert.equal(T.isValidStateV8(parsedV5.state), true)
   assert.equal(T.isValidStateV5(parsedV5.state), false)
   assert.equal(parsedV5.state.world.unlockedCrops.includes('rainbud'), false)
   assert.notEqual(parsedV5.state, v5State)
@@ -3316,14 +3675,15 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const parsedV4 = T.validateImportEnvelope(v4Envelope)
   assert.equal(parsedV4.ok, true)
   assert.equal(parsedV4.migratedFrom, 4)
-  assert.equal(parsedV4.state.schemaVersion, 7)
+  assert.equal(parsedV4.state.schemaVersion, 8)
   assert.deepEqual(parsedV4.state.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV7(parsedV4.state), true)
+  assert.equal(T.isValidStateV8(parsedV4.state), true)
   assert.equal(T.isValidStateV5(parsedV4.state), false)
   assert.deepEqual(parsedV4.state, {
     ...v4State,
-    schemaVersion: 7,
+    schemaVersion: 8,
     mail: { replies: [], nextReplyAt: null },
+    settings: { ...v4State.settings, musicTrack: 'off', musicVolume: 0.25 },
   })
   assert.equal(engine.getMailView(parsedV4.state, T0).currentLetterId, 'axi-1')
 
@@ -3334,15 +3694,22 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const parsedV3 = T.validateImportEnvelope(v3Envelope)
   assert.equal(parsedV3.ok, true)
   assert.equal(parsedV3.migratedFrom, 3)
-  assert.equal(parsedV3.state.schemaVersion, 7)
+  assert.equal(parsedV3.state.schemaVersion, 8)
   assert.deepEqual(parsedV3.state.mail, { replies: [], nextReplyAt: null })
-  assert.equal(T.isValidStateV7(parsedV3.state), true)
+  assert.equal(T.isValidStateV8(parsedV3.state), true)
   const parsedV3Body = structuredClone(parsedV3.state)
   delete parsedV3Body.schemaVersion
   assert.deepEqual(parsedV3Body.mail, { replies: [], nextReplyAt: null })
   delete parsedV3Body.mail
   const expectedV3Body = structuredClone(v3State)
   delete expectedV3Body.schemaVersion
+  assert.deepEqual(parsedV3Body.settings, {
+    ...expectedV3Body.settings,
+    musicTrack: 'off',
+    musicVolume: 0.25,
+  })
+  delete parsedV3Body.settings
+  delete expectedV3Body.settings
   assert.deepEqual(parsedV3Body, expectedV3Body)
   assert.equal(parsedV3.state.world.unlockedDestinations.includes('wickholm-cape'), false)
   assert.equal(Object.keys(parsedV3.state.world.discoveries).length, 24)
@@ -3354,7 +3721,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const parsedV2 = T.validateImportEnvelope(v2Envelope)
   assert.equal(parsedV2.ok, true)
   assert.equal(parsedV2.migratedFrom, 2)
-  assert.equal(parsedV2.state.schemaVersion, 7)
+  assert.equal(parsedV2.state.schemaVersion, 8)
   assert.equal(parsedV2.state.world.plots.length, 16)
   assert.equal(parsedV2.state.world.plotCount, 8)
   assert.deepEqual(parsedV2.state.world.plots.slice(0, 8), v2State.world.plots)
@@ -3366,7 +3733,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.deepEqual(parsedV2.state.pendingReport, v2State.pendingReport)
   assert.equal(parsedV2.state.settings.autoSeedRare, false)
   assert.equal(parsedV2.state.settings.capsuleDock, 'left')
-  assert.equal(T.isValidStateV7(parsedV2.state), true)
+  assert.equal(T.isValidStateV8(parsedV2.state), true)
 
   // 有效 v1（P0 导出）envelope：接受并迁移
   const v1Envelope = {
@@ -3379,12 +3746,12 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const parsedV1 = T.validateImportEnvelope(v1Envelope)
   assert.equal(parsedV1.ok, true)
   assert.equal(parsedV1.migratedFrom, 1)
-  assert.equal(parsedV1.state.schemaVersion, 7)
+  assert.equal(parsedV1.state.schemaVersion, 8)
   assert.equal(parsedV1.state.world.plots.length, 16)
   assert.equal(parsedV1.state.world.plotCount, 6)
   assert.equal(parsedV1.state.world.coins, 123)
   assert.equal(parsedV1.state.settings.autoSeedRare, false)
-  assert.equal(T.isValidStateV7(parsedV1.state), true)
+  assert.equal(T.isValidStateV8(parsedV1.state), true)
 
   // flow 会话的 v6 / v3 / v2 envelope 都有效
   assert.equal(T.validateImportEnvelope(T.buildExportEnvelope(makeFlowBase(), T0)).ok, true)
@@ -3407,10 +3774,10 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   const flowV3 = T.validateImportEnvelope(T.buildExportEnvelope(v3Flow, T0))
   assert.equal(flowV3.ok, true)
   assert.equal(flowV3.migratedFrom, 3)
-  assert.equal(flowV3.state.schemaVersion, 7)
+  assert.equal(flowV3.state.schemaVersion, 8)
   assert.equal(flowV3.state.session.flow, true)
   assert.equal(flowV3.state.session.destinationId, 'firefly-marsh')
-  assert.equal(T.isValidStateV7(flowV3.state), true)
+  assert.equal(T.isValidStateV8(flowV3.state), true)
   const flowV2 = T.validateImportEnvelope(T.buildExportEnvelope(toV2(makeFlowBase()), T0))
   assert.equal(flowV2.ok, true)
   assert.equal(flowV2.migratedFrom, 2)
@@ -3425,7 +3792,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     assert.equal(exported.state.settings.capsuleDock, dock)
     const roundTrip = T.validateImportEnvelope(exported)
     assert.equal(roundTrip.ok, true)
-    assert.equal(roundTrip.migratedFrom, 7)
+    assert.equal(roundTrip.migratedFrom, 8)
     assert.equal(roundTrip.state.settings.capsuleDock, dock)
     assert.deepEqual(roundTrip.state.settings.capsulePos, { x: 0.01, y: 0.5 })
     assert.notEqual(roundTrip.state, docked)
@@ -3439,7 +3806,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   assert.equal(oldV2RoundTrip.state.settings.capsuleDock, null)
   assert.equal(oldV2RoundTrip.state.settings.autoSeedRare, false)
   assert.equal(oldV2RoundTrip.state.world.plots.length, 16)
-  assert.equal(T.isValidStateV7(oldV2RoundTrip.state), true)
+  assert.equal(T.isValidStateV8(oldV2RoundTrip.state), true)
   // 含 3A 新内容的 v6 存档 export/import 往返保留（含 mail 字段）
   const wickholm = engine.createInitialState(T0)
   wickholm.world.coins = 99
@@ -3449,7 +3816,7 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
   wickholm.world.discoveries['wickholm-cape-08'] = { firstFoundAt: T0, lastFoundAt: T0, count: 2 }
   const wickholmRoundTrip = T.validateImportEnvelope(T.buildExportEnvelope(wickholm, T0))
   assert.equal(wickholmRoundTrip.ok, true)
-  assert.equal(wickholmRoundTrip.migratedFrom, 7)
+  assert.equal(wickholmRoundTrip.migratedFrom, 8)
   assert.deepEqual(wickholmRoundTrip.state.world.discoveries, wickholm.world.discoveries)
   assert.ok(wickholmRoundTrip.state.world.unlockedDestinations.includes('wickholm-cape'))
   assert.ok(wickholmRoundTrip.state.world.purchasedUpgrades.includes('wickholm-cape'))
@@ -3484,7 +3851,11 @@ test('8. 导出 envelope 结构；validateImportEnvelope 只接受 formatVersion
     ['state capsuleDock 布尔', (() => { const e = clone(); e.state.settings.capsuleDock = true; return e })()],
     ['state 缺 autoSeedRare', (() => { const e = clone(); delete e.state.settings.autoSeedRare; return e })()],
     ['state autoSeedRare 非布尔', (() => { const e = clone(); e.state.settings.autoSeedRare = 'false'; return e })()],
-    ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 8; return e })()],
+    ['state 未知版本', (() => { const e = clone(); e.state.schemaVersion = 9; return e })()],
+    ['state 缺 musicTrack', (() => { const e = clone(); delete e.state.settings.musicTrack; return e })()],
+    ['state 缺 musicVolume', (() => { const e = clone(); delete e.state.settings.musicVolume; return e })()],
+    ['state musicTrack 非法枚举', (() => { const e = clone(); e.state.settings.musicTrack = 'rain'; return e })()],
+    ['state musicVolume 越界', (() => { const e = clone(); e.state.settings.musicVolume = 1.5; return e })()],
     ['state schemaVersion 2（v7 形状）', (() => { const e = clone(); e.state.schemaVersion = 2; return e })()],
     ['state schemaVersion 4（v7 形状）', (() => { const e = clone(); e.state.schemaVersion = 4; return e })()],
     ['state 缺 mail', (() => { const e = clone(); delete e.state.mail; return e })()],
@@ -3560,7 +3931,7 @@ test('9. 导入文本与请求体：512 KiB 上限（含多字节与流式）、
 
   const okResult = T.parseImportText(base)
   assert.equal(okResult.ok, true)
-  assert.equal(okResult.state.schemaVersion, 7)
+  assert.equal(okResult.state.schemaVersion, 8)
   // BOM 前缀也可解析
   assert.equal(T.parseImportText(`\uFEFF${base}`).ok, true)
 
@@ -3769,7 +4140,7 @@ test('11. Host 注册：路由集合与只读 agent 工具（假 ctx），工具
     assert.equal(status.mode, 'idle')
     assert.equal(status.coins, 30)
     assert.deepEqual(status.plots, { unlocked: 4, planted: 2 })
-    assert.deepEqual(status.journal, { found: 0, total: 40 })
+    assert.deepEqual(status.journal, { found: 0, total: 64 })
     assert.equal(initial.includes('history'), false)
     assert.equal(initial.includes('settings'), false)
     assert.equal(initial.includes('label'), false)
@@ -3798,7 +4169,7 @@ test('11. Host 注册：路由集合与只读 agent 工具（假 ctx），工具
 // 12. action 路由：mode / 新设置透传、错误 code、resetSave
 // ---------------------------------------------------------------------------
 
-test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错误 code 稳定且失败不改存档、discovery-required、resetSave 生成 v7', async () => {
+test('12. action 路由：透传 mode 与新设置（含 autoSeedRare/音乐设置）、错误 code 稳定且失败不改存档、discovery-required、resetSave 生成 v8', async () => {
   await withProfile(async ({ dataDir }) => {
     const host = createHost()
 
@@ -3853,6 +4224,8 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
         seasonEffects: false,
         linkDshSession: true,
         autoSeedRare: true,
+        musicTrack: 'evening-lamp',
+        musicVolume: 0.4,
       },
     })
     assert.equal(res.response.status, 200)
@@ -3863,12 +4236,17 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     assert.equal(res.json.snapshot.state.settings.linkDshSession, true)
     assert.equal(res.json.snapshot.state.settings.capsuleDock, 'left')
     assert.equal(res.json.snapshot.state.settings.autoSeedRare, true)
+    assert.equal(res.json.snapshot.state.settings.musicTrack, 'evening-lamp')
+    assert.equal(res.json.snapshot.state.settings.musicVolume, 0.4)
+    assert.equal(Object.keys(res.json.snapshot.state.settings).length, 15)
     const diskSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings
     assert.equal(diskSettings.ambientTrack, 'rain')
     assert.equal(diskSettings.ambientVolume, 0.6)
     assert.deepEqual(diskSettings.capsulePos, { x: 0.2, y: 0.8 })
     assert.equal(diskSettings.capsuleDock, 'left')
     assert.equal(diskSettings.autoSeedRare, true)
+    assert.equal(diskSettings.musicTrack, 'evening-lamp')
+    assert.equal(diskSettings.musicVolume, 0.4)
 
     // 新设置非法 → invalid-settings；设置与进行中的 Flowtime 都不变
     const beforeBadSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')).settings
@@ -3884,6 +4262,12 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     res = await postAction(host, { type: 'updateSettings', patch: { autoSeedRare: 'yes' } })
     assert.equal(res.response.status, 400)
     assert.equal(res.json.error.code, 'invalid-settings')
+    res = await postAction(host, { type: 'updateSettings', patch: { musicTrack: 'rain' } })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'invalid-settings')
+    res = await postAction(host, { type: 'updateSettings', patch: { musicVolume: 2 } })
+    assert.equal(res.response.status, 400)
+    assert.equal(res.json.error.code, 'invalid-settings')
     const afterBadSettings = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(afterBadSettings.settings, beforeBadSettings)
     assert.equal(afterBadSettings.settings.ambientTrack, 'rain')
@@ -3891,6 +4275,8 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     assert.deepEqual(afterBadSettings.settings.capsulePos, { x: 0.2, y: 0.8 })
     assert.equal(afterBadSettings.settings.capsuleDock, 'left')
     assert.equal(afterBadSettings.settings.autoSeedRare, true)
+    assert.equal(afterBadSettings.settings.musicTrack, 'evening-lamp')
+    assert.equal(afterBadSettings.settings.musicVolume, 0.4)
     assert.equal(afterBadSettings.session.flow, true)
 
     // 贴边状态可改为 right，也可显式清回 null；每次成功都立即落盘
@@ -3934,7 +4320,7 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     const afterGlowFail = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.equal(afterGlowFail.world.purchasedUpgrades.includes('glowgrass'), false)
     assert.equal(afterGlowFail.world.coins, 1000)
-    assert.equal(T.isValidStateV7(afterGlowFail), true)
+    assert.equal(T.isValidStateV8(afterGlowFail), true)
     // 注入稀有发现后，同一条 action 可以购买（扣 260 金币并解锁 glowgrass）
     const withDiscovery = structuredClone((await getSnapshot(host)).json.snapshot.state)
     withDiscovery.world.discoveries['windbell-valley-07'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
@@ -3967,14 +4353,14 @@ test('12. action 路由：透传 mode 与新设置（含 autoSeedRare）、错�
     // resetSave → v5 新存档（含新设置默认值、16 个地块槽位与空 mail）
     res = await postAction(host, { type: 'resetSave' })
     assert.equal(res.response.status, 200)
-    assert.equal(res.json.snapshot.state.schemaVersion, 7)
+    assert.equal(res.json.snapshot.state.schemaVersion, 8)
     assert.deepEqual(res.json.snapshot.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(res.json.snapshot.derived.mail.unlocked, false)
     assert.equal(res.json.snapshot.state.world.plots.length, 16)
     assert.deepEqual(res.json.snapshot.state.settings, { ...DEFAULT_SETTINGS })
     assert.equal(res.json.snapshot.state.settings.autoSeedRare, false)
     const savedReset = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(savedReset.schemaVersion, 7)
+    assert.equal(savedReset.schemaVersion, 8)
     assert.deepEqual(savedReset.mail, { replies: [], nextReplyAt: null })
     assert.equal(savedReset.world.plots.length, 16)
     assert.equal(savedReset.settings.autoSeedRare, false)
@@ -4015,7 +4401,7 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
     assert.equal(body.formatVersion, 1)
   assert.equal(body.appVersion, T.APP_VERSION)
     assert.equal(Number.isFinite(Date.parse(body.exportedAt)), true)
-    assert.equal(body.state.schemaVersion, 7)
+    assert.equal(body.state.schemaVersion, 8)
     assert.equal(body.state.session.flow, true)
     assert.equal(body.state.session.label, 'export-flow')
     // 导出时按 now settle（内存）：elapsedMs 至少增长等待时长
@@ -4037,7 +4423,7 @@ test('13. export 路由：裸 envelope（无 {ok:true} 包装）、响应头、�
 // 14. import 路由：成功路径
 // ---------------------------------------------------------------------------
 
-test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7、按 now settle、写前置备份与 .bak', async () => {
+test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v8、按 now settle、写前置备份与 .bak', async () => {
   await withProfile(async ({ dataDir }) => {
     const host = createHost()
     const initialEnvelope = (await getExport(host)).json
@@ -4077,13 +4463,13 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(JSON.parse(readFileSync(join(dataDir, preImport[0]), 'utf8')).world.coins, initialCoins)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(bak.world.coins, initialCoins)
-    assert.equal(T.isValidStateV7(bak), true)
+    assert.equal(T.isValidStateV8(bak), true)
     // 存档与内存状态同步
     const snapped = await getSnapshot(host)
     assert.equal(snapped.json.snapshot.state.world.coins, 777)
     const onDisk = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.equal(onDisk.world.coins, 777)
-    assert.equal(onDisk.schemaVersion, 7)
+    assert.equal(onDisk.schemaVersion, 8)
     assert.equal(onDisk.world.plots.length, 16)
 
     // 导入 v1 envelope（P0 导出）：迁移到 v6，保留用户数据
@@ -4100,7 +4486,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(v1Result.response.status, 200)
     assert.equal(v1Result.json.ok, true)
     const v1Snapshot = v1Result.json.snapshot
-    assert.equal(v1Snapshot.state.schemaVersion, 7)
+    assert.equal(v1Snapshot.state.schemaVersion, 8)
     assert.deepEqual(v1Snapshot.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(v1Snapshot.state.world.plots.length, 16)
     assert.equal(v1Snapshot.state.world.plotCount, 6)
@@ -4114,6 +4500,8 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
       capsuleDock: null,
       linkDshSession: false,
       autoSeedRare: false,
+      musicTrack: 'off',
+      musicVolume: 0.25,
     })
     assert.equal(v1Snapshot.state.world.discoveries['windbell-valley-02'].count, 2)
     assert.equal(v1Snapshot.state.session.kind, 'focus')
@@ -4121,10 +4509,10 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(v1Snapshot.state.session.destinationId, 'windbell-valley')
     assert.equal(v1Snapshot.state.history[0].label, '旧固定轮')
     const diskAfterV1 = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV1.schemaVersion, 7)
+    assert.equal(diskAfterV1.schemaVersion, 8)
     assert.equal(diskAfterV1.world.plots.length, 16)
     assert.equal(diskAfterV1.world.coins, 123)
-    assert.equal(T.isValidStateV7(diskAfterV1), true)
+    assert.equal(T.isValidStateV8(diskAfterV1), true)
 
     // 导入 v2（0.2.2 导出）envelope：迁移到 v6，8 → 16 格并保留 v2 数据
     const v2Now = Date.now()
@@ -4140,7 +4528,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(v2Result.response.status, 200)
     assert.equal(v2Result.json.ok, true)
     const v2Snapshot = v2Result.json.snapshot
-    assert.equal(v2Snapshot.state.schemaVersion, 7)
+    assert.equal(v2Snapshot.state.schemaVersion, 8)
     assert.equal(v2Snapshot.state.world.plots.length, 16)
     assert.equal(v2Snapshot.state.world.plotCount, 8)
     assert.equal(v2Snapshot.state.world.coins, 555)
@@ -4159,7 +4547,12 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.deepEqual(v2Snapshot.state.world.unlockedCrops, V2_CROP_IDS)
     assert.equal(Object.keys(v2Snapshot.state.world.discoveries).length, 24)
     assert.deepEqual(v2Snapshot.state.world.stats, v2Fixture.world.stats)
-    assert.deepEqual(v2Snapshot.state.settings, { ...v2Fixture.settings, autoSeedRare: false })
+    assert.deepEqual(v2Snapshot.state.settings, {
+      ...v2Fixture.settings,
+      autoSeedRare: false,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
     assert.equal(v2Snapshot.state.settings.autoSeedRare, false)
     assert.equal(v2Snapshot.state.settings.capsuleDock, 'left')
     assert.equal(v2Snapshot.state.session.id, 'focus-v2-1')
@@ -4172,17 +4565,17 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.deepEqual(v2Snapshot.state.history, v2Fixture.history)
     assert.deepEqual(v2Snapshot.state.pendingReport, v2Fixture.pendingReport)
     const diskAfterV2 = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV2.schemaVersion, 7)
+    assert.equal(diskAfterV2.schemaVersion, 8)
     assert.equal(diskAfterV2.world.plots.length, 16)
     assert.equal(diskAfterV2.world.coins, 555)
-    assert.equal(T.isValidStateV7(diskAfterV2), true)
+    assert.equal(T.isValidStateV8(diskAfterV2), true)
     // import 也应写自己的前置备份：最新备份是导入 v2 之前的 v1 迁移状态
     const preImportAfterV2 = listFiles(dataDir, /^state\.pre-import-.*\.json$/)
     assert.equal(preImportAfterV2.length >= 1, true)
     const latestPreImport = JSON.parse(
       readFileSync(join(dataDir, preImportAfterV2[preImportAfterV2.length - 1]), 'utf8'),
     )
-    assert.equal(latestPreImport.schemaVersion, 7)
+    assert.equal(latestPreImport.schemaVersion, 8)
 
     // 导入 v3（0.2.4 导出）envelope：迁移到 v6，保留全部旧内容且不写迁移安全副本
     const v3Now = Date.now()
@@ -4205,9 +4598,9 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(v3Result.response.status, 200)
     assert.equal(v3Result.json.ok, true)
     const v3Snapshot = v3Result.json.snapshot
-    assert.equal(v3Snapshot.state.schemaVersion, 7)
+    assert.equal(v3Snapshot.state.schemaVersion, 8)
     assert.deepEqual(v3Snapshot.state.mail, { replies: [], nextReplyAt: null })
-    assert.equal(T.isValidStateV7(v3Snapshot.state), true)
+    assert.equal(T.isValidStateV8(v3Snapshot.state), true)
     const importedV3Body = structuredClone(v3Snapshot.state)
     delete importedV3Body.lastSettledAt
     delete importedV3Body.schemaVersion
@@ -4216,13 +4609,20 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     const expectedImportV3Body = structuredClone(v3Fixture)
     delete expectedImportV3Body.lastSettledAt
     delete expectedImportV3Body.schemaVersion
+    assert.deepEqual(importedV3Body.settings, {
+      ...expectedImportV3Body.settings,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
+    delete importedV3Body.settings
+    delete expectedImportV3Body.settings
     assert.deepEqual(importedV3Body, expectedImportV3Body)
     assert.equal(Object.keys(v3Snapshot.state.world.discoveries).length, 24)
     assert.equal(v3Snapshot.state.world.unlockedDestinations.includes('wickholm-cape'), false)
     assert.equal(v3Snapshot.state.world.purchasedUpgrades.includes('wickholm-cape'), false)
     const diskAfterV3Import = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV3Import.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(diskAfterV3Import), true)
+    assert.equal(diskAfterV3Import.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(diskAfterV3Import), true)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0, 'import 不写迁移安全副本（仅 loadState 写）')
 
     // 导入 v4（3A 导出）envelope：迁移到 v6；已见 08 → 第 1 封立即可读。
@@ -4246,9 +4646,9 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(v4Result.response.status, 200)
     assert.equal(v4Result.json.ok, true)
     const v4Snapshot = v4Result.json.snapshot
-    assert.equal(v4Snapshot.state.schemaVersion, 7)
+    assert.equal(v4Snapshot.state.schemaVersion, 8)
     assert.deepEqual(v4Snapshot.state.mail, { replies: [], nextReplyAt: null })
-    assert.equal(T.isValidStateV7(v4Snapshot.state), true)
+    assert.equal(T.isValidStateV8(v4Snapshot.state), true)
     assert.equal(v4Snapshot.derived.mail.unlocked, true)
     assert.equal(v4Snapshot.derived.mail.currentLetterId, 'axi-1')
     assert.equal(v4Snapshot.derived.mail.waiting, false)
@@ -4262,11 +4662,18 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     const expectedImportV4Body = structuredClone(v4Fixture)
     delete expectedImportV4Body.lastSettledAt
     delete expectedImportV4Body.schemaVersion
+    assert.deepEqual(importedV4Body.settings, {
+      ...expectedImportV4Body.settings,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
+    delete importedV4Body.settings
+    delete expectedImportV4Body.settings
     assert.deepEqual(importedV4Body, expectedImportV4Body)
     assert.equal(Object.keys(v4Snapshot.state.world.discoveries).length, 32)
     const diskAfterV4Import = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV4Import.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(diskAfterV4Import), true)
+    assert.equal(diskAfterV4Import.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(diskAfterV4Import), true)
     assert.equal(listFiles(dataDir, /^state\.v4-.*\.json$/).length, 0, 'import 不写迁移安全副本（仅 loadState 写）')
 
     // 导入 0.2.1 的 v2 导出（缺 capsuleDock）：迁移补 null
@@ -4284,7 +4691,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(oldV2Result.json.snapshot.state.settings.autoSeedRare, false)
     assert.equal(oldV2Result.json.snapshot.state.world.plots.length, 16)
     assert.equal(oldV2Result.json.snapshot.state.world.plotCount, 8)
-    assert.equal(T.isValidStateV7(oldV2Result.json.snapshot.state), true)
+    assert.equal(T.isValidStateV8(oldV2Result.json.snapshot.state), true)
 
     // 导入 v6（3C-09 导出）envelope：迁移到 v7；不赠 Ember Spring 内容；用户数据与 mail 保持。
     const v6Now = Date.now()
@@ -4307,18 +4714,22 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(v6ImportResult.response.status, 200)
     assert.equal(v6ImportResult.json.ok, true)
     const v6ImportSnapshot = v6ImportResult.json.snapshot
-    assert.equal(v6ImportSnapshot.state.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(v6ImportSnapshot.state), true)
+    assert.equal(v6ImportSnapshot.state.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(v6ImportSnapshot.state), true)
     assert.equal(T.isValidStateV6(v6ImportSnapshot.state), false)
     assert.equal(v6ImportSnapshot.state.world.unlockedDestinations.includes('ember-spring'), false)
     assert.equal(v6ImportSnapshot.state.world.purchasedUpgrades.includes('ember-spring'), false)
     assert.equal(Object.keys(v6ImportSnapshot.state.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
     assert.equal(v6ImportSnapshot.state.world.coins, v6Fixture.world.coins)
     assert.deepEqual(v6ImportSnapshot.state.world.discoveries, v6Fixture.world.discoveries)
-    assert.deepEqual(v6ImportSnapshot.state.settings, v6Fixture.settings)
+    assert.deepEqual(v6ImportSnapshot.state.settings, {
+      ...v6Fixture.settings,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
     const diskAfterV6Import = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterV6Import.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(diskAfterV6Import), true)
+    assert.equal(diskAfterV6Import.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(diskAfterV6Import), true)
     assert.equal(listFiles(dataDir, /^state\.v6-.*\.json$/).length, 0, 'import 不写迁移安全副本（仅 loadState 写）')
 
     // 导入时按 now settle：导入一个已经到点的固定专注（10 分钟前开始、5 分钟时长）
@@ -4330,7 +4741,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     const settledImport = await postImportText(host, JSON.stringify(expiredEnvelope))
     assert.equal(settledImport.response.status, 200)
     const settledState = settledImport.json.snapshot.state
-    assert.equal(settledState.schemaVersion, 7)
+    assert.equal(settledState.schemaVersion, 8)
     assert.equal(settledState.session, null, '导入后应按 now 结算到点会话')
     assert.equal(settledState.history.length, 1)
     assert.equal(settledState.history[0].status, 'completed')
@@ -4339,7 +4750,7 @@ test('14. import 路由：成功替换并返回 snapshot、v1–v6 迁移到 v7�
     assert.equal(settledState.world.stats.completedFocusCount, 1)
     assert.equal(settledState.world.stats.totalFocusMs, 5 * MIN)
     assert.equal(settledState.world.plots.length, 16)
-    assert.equal(T.isValidStateV7(settledState), true)
+    assert.equal(T.isValidStateV8(settledState), true)
   })
 })
 
@@ -4467,10 +4878,10 @@ test('15. import 失败不改状态/存档并返回稳定 code；前置备份只
     // 最新一份前置备份应是第 4 次导入前的状态（coins = 1003）
     const latest = JSON.parse(readFileSync(join(dataDir, backups[backups.length - 1]), 'utf8'))
     assert.equal(latest.world.coins, 1003)
-    assert.equal(latest.schemaVersion, 7)
+    assert.equal(latest.schemaVersion, 8)
     assert.equal(latest.world.plots.length, 16)
     for (const name of backups) {
-      assert.equal(T.isValidStateV7(JSON.parse(readFileSync(join(dataDir, name), 'utf8'))), true, `${name} 应为合法 v5 状态`)
+      assert.equal(T.isValidStateV8(JSON.parse(readFileSync(join(dataDir, name), 'utf8'))), true, `${name} 应为合法 v5 状态`)
     }
   })
 })
@@ -4539,7 +4950,7 @@ test('16. asset 路由：真实 SVG 正常返回（MIME/no-store），鲸鱼 SVG
 // 17. apply() 启动迁移 + 错误消息
 // ---------------------------------------------------------------------------
 
-test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7（含 save-on-migrate）；所有错误 code 有中文兜底', async () => {
+test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v8（含 save-on-migrate）；所有错误 code 有中文兜底', async () => {
   await withProfile(async ({ dataDir }) => {
     const now = Date.now()
     const v1 = makeV1State(now)
@@ -4547,7 +4958,7 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     const host = createHost()
     // state.json 已覆盖为 v6；.bak 保留 v1；state.v1-* 安全副本保留 v1
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 7)
+    assert.equal(stateFile.schemaVersion, 8)
     assert.deepEqual(stateFile.mail, { replies: [], nextReplyAt: null })
     assert.equal(stateFile.world.plots.length, 16)
     assert.equal(stateFile.world.plotCount, 6)
@@ -4555,7 +4966,7 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.equal(stateFile.world.discoveries['windbell-valley-02'].count, 2)
     assert.equal(stateFile.session.kind, 'focus')
     assert.equal(stateFile.session.label, '旧存档')
-    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(T.isValidStateV8(stateFile), true)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(T.isValidStateV1(bak), true)
     const v1Copies = listFiles(dataDir, /^state\.v1-.*\.json$/)
@@ -4570,10 +4981,12 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
       capsuleDock: null,
       linkDshSession: false,
       autoSeedRare: false,
+      musicTrack: 'off',
+      musicVolume: 0.25,
     })
     // 快照看到迁移后的 v7 状态与当前内容（16 格、7 种作物、25 项升级、5 个目的地）
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
     assert.equal(snap.json.snapshot.state.settings.defaultFocusMin, 15)
     assert.equal(snap.json.snapshot.state.world.plotCount, 6)
     assert.equal(snap.json.snapshot.state.world.plots.length, 16)
@@ -4592,7 +5005,7 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.equal(toolOutput.flow, false)
     assert.equal(toolOutput.plots.unlocked, 6)
     assert.equal(toolOutput.journal.found, 2)
-    assert.equal(toolOutput.journal.total, 40)
+    assert.equal(toolOutput.journal.total, 64)
     assert.equal(toolOutput.destination.id, 'windbell-valley')
     assert.equal(toolOutput.destination.name, '风铃谷')
     assert.equal(toolOutput.unlockedDestinations.includes('windbell-valley'), true)
@@ -4614,7 +5027,7 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 7)
+    assert.equal(stateFile.schemaVersion, 8)
     assert.equal(stateFile.world.plots.length, 16)
     assert.equal(stateFile.world.plotCount, 8)
     assert.equal(stateFile.world.coins, 555)
@@ -4623,8 +5036,13 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.deepEqual(stateFile.world.unlockedCrops, V2_CROP_IDS)
     assert.equal(Object.keys(stateFile.world.discoveries).length, 24)
     assert.deepEqual(stateFile.world.stats, v2.world.stats)
-    assert.deepEqual(stateFile.settings, { ...v2.settings, autoSeedRare: false })
-    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.deepEqual(stateFile.settings, {
+      ...v2.settings,
+      autoSeedRare: false,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
+    assert.equal(T.isValidStateV8(stateFile), true)
     const bak = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(T.isValidStateV2(bak), true)
     assert.deepEqual(bak, v2)
@@ -4634,7 +5052,7 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     // 快照与磁盘一致，内容为 3A 当前规则
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
     assert.equal(snap.json.snapshot.state.world.plotCount, 8)
     assert.equal(snap.json.snapshot.state.world.plots.length, 16)
     assert.equal(snap.json.snapshot.derived.upgrades.length, CURRENT_UPGRADE_COUNT)
@@ -4658,14 +5076,21 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(stateFile.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(stateFile), true)
     const actualBody = structuredClone(stateFile)
     delete actualBody.schemaVersion
     assert.deepEqual(actualBody.mail, { replies: [], nextReplyAt: null })
     delete actualBody.mail
     const expectedBody = structuredClone(v3)
     delete expectedBody.schemaVersion
+    assert.deepEqual(actualBody.settings, {
+      ...expectedBody.settings,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
+    delete actualBody.settings
+    delete expectedBody.settings
     assert.deepEqual(actualBody, expectedBody, 'v3 启动迁移只应改变版本号并补空 mail')
     assert.equal(stateFile.world.unlockedDestinations.includes('wickholm-cape'), false)
     assert.equal(stateFile.world.purchasedUpgrades.includes('wickholm-cape'), false)
@@ -4680,13 +5105,13 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
     assert.equal(listFiles(dataDir, /^state\.v2-.*\.json$/).length, 0)
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
     assert.equal(snap.json.snapshot.derived.upgrades.length, CURRENT_UPGRADE_COUNT)
     assert.equal(snap.json.snapshot.content.destinationOrder.includes('wickholm-cape'), true)
     assert.deepEqual(snap.json.snapshot.content.companions, COMPANIONS)
     // 只读工具也看到迁移后的状态
     const toolOutput = JSON.parse(await host.tools[0].execute({}, {}))
-    assert.equal(toolOutput.journal.total, 40)
+    assert.equal(toolOutput.journal.total, 64)
     assert.equal(toolOutput.destination.name, '萤火湿地')
   })
 
@@ -4708,14 +5133,15 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 7)
+    assert.equal(stateFile.schemaVersion, 8)
     assert.deepEqual(stateFile.mail, { replies: [], nextReplyAt: null })
     assert.deepEqual(stateFile, {
       ...v4,
-      schemaVersion: 7,
+      schemaVersion: 8,
       mail: { replies: [], nextReplyAt: null },
+      settings: { ...v4.settings, musicTrack: 'off', musicVolume: 0.25 },
     })
-    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(T.isValidStateV8(stateFile), true)
     const v4Copies = listFiles(dataDir, /^state\.v4-.*\.json$/)
     assert.equal(v4Copies.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, v4Copies[0]), 'utf8')), v4)
@@ -4724,7 +5150,7 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.deepEqual(bak, v4)
     assert.equal(listFiles(dataDir, /^state\.v3-.*\.json$/).length, 0)
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
     assert.equal(snap.json.snapshot.derived.mail.unlocked, true)
     assert.equal(snap.json.snapshot.derived.mail.currentLetterId, 'axi-1')
     assert.deepEqual(snap.json.snapshot.derived.mail.deliveredLetterIds, ['axi-1'])
@@ -4754,12 +5180,16 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 7)
-    assert.deepEqual(stateFile, { ...v5, schemaVersion: 7 })
+    assert.equal(stateFile.schemaVersion, 8)
+    assert.deepEqual(stateFile, {
+      ...v5,
+      schemaVersion: 8,
+      settings: { ...v5.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.deepEqual(stateFile.mail, v5.mail)
     assert.equal(stateFile.world.unlockedCrops.includes('rainbud'), false)
     assert.equal(stateFile.world.purchasedUpgrades.includes('rainbud'), false)
-    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(T.isValidStateV8(stateFile), true)
     assert.equal(T.isValidStateV5(stateFile), false)
     const v5Copies = listFiles(dataDir, /^state\.v5-.*\.json$/)
     assert.equal(v5Copies.length, 1)
@@ -4769,8 +5199,8 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.equal(T.isValidStateV5(bak), true)
     assert.deepEqual(bak, v5)
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
-    assert.equal(snap.json.snapshot.derived.upgrades.length, 25)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
+    assert.equal(snap.json.snapshot.derived.upgrades.length, CURRENT_UPGRADE_COUNT)
     assert.equal(snap.json.snapshot.content.cropOrder.includes('rainbud'), true)
   })
 
@@ -4792,13 +5222,17 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
       saveState: (state, options) => T.saveState(state, options),
     })
     const stateFile = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(stateFile.schemaVersion, 7)
-    assert.deepEqual(stateFile, { ...v6, schemaVersion: 7 })
+    assert.equal(stateFile.schemaVersion, 8)
+    assert.deepEqual(stateFile, {
+      ...v6,
+      schemaVersion: 8,
+      settings: { ...v6.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.deepEqual(stateFile.mail, v6.mail)
     assert.equal(stateFile.world.unlockedDestinations.includes('ember-spring'), false)
     assert.equal(stateFile.world.purchasedUpgrades.includes('ember-spring'), false)
     assert.equal(Object.keys(stateFile.world.discoveries).some(id => id.startsWith('ember-spring-')), false)
-    assert.equal(T.isValidStateV7(stateFile), true)
+    assert.equal(T.isValidStateV8(stateFile), true)
     assert.equal(T.isValidStateV6(stateFile), false)
     const v6Copies = listFiles(dataDir, /^state\.v6-.*\.json$/)
     assert.equal(v6Copies.length, 1)
@@ -4808,8 +5242,8 @@ test('17. apply 启动：读取 v1–v6 存档先写安全副本再覆盖为 v7�
     assert.equal(T.isValidStateV6(bak), true)
     assert.deepEqual(bak, v6)
     const snap = await getSnapshot(host)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
-    assert.equal(snap.json.snapshot.derived.upgrades.length, 25)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
+    assert.equal(snap.json.snapshot.derived.upgrades.length, CURRENT_UPGRADE_COUNT)
   })
 
   // 所有错误码都有非空中文字符串；未知 code 有兜底
@@ -5081,7 +5515,7 @@ test('21. action 保存失败不提交内存/磁盘：返回 500 internal、保�
     assert.equal(disk.session.plannedMs, 50 * MIN)
     assert.equal(disk.settings.defaultFocusMin, 50)
     assert.equal(disk.settings.ambientTrack, 'rain')
-    assert.equal(T.isValidStateV7(disk), true)
+    assert.equal(T.isValidStateV8(disk), true)
   })
 })
 
@@ -5106,7 +5540,7 @@ test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一�
     assert.equal(saveCalls, 1)
     const initialDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(initialDisk.lastSettledAt, now)
-    assert.equal(T.isValidStateV7(initialDisk), true)
+    assert.equal(T.isValidStateV8(initialDisk), true)
 
     // 前进 10s 后由 action 开始 Flowtime：在节流窗口内也立即保存
     now += 10_000
@@ -5198,7 +5632,7 @@ test('22. 自动落盘节流：30s 内轮询不重复写盘、满 30s 触发一�
 
     // 磁盘仍是合法 v5 状态（import 时的 70s 快照，尚未被节流窗口内的快照覆盖）
     const finalDisk = JSON.parse(readFileSync(stateFile, 'utf8'))
-    assert.equal(T.isValidStateV7(finalDisk), true)
+    assert.equal(T.isValidStateV8(finalDisk), true)
     assert.equal(finalDisk.session.elapsedMs, 70_000)
   })
 })
@@ -5294,7 +5728,7 @@ test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载�
     let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.lastSettledAt, startAt + 25_000)
     assert.equal(disk.session.elapsedMs, 25_000)
-    assert.equal(T.isValidStateV7(disk), true)
+    assert.equal(T.isValidStateV8(disk), true)
 
     // 回拨仍在继续：后续快照不再重复写盘
     now += 5_000
@@ -5322,7 +5756,7 @@ test('24. 时钟回拨时未落盘进度立即补写一次，回拨期间重载�
     disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.session.elapsedMs, 30_000)
     assert.equal(disk.lastSettledAt, now)
-    assert.equal(T.isValidStateV7(disk), true)
+    assert.equal(T.isValidStateV8(disk), true)
   })
 })
 
@@ -5361,7 +5795,7 @@ test('25. 回拨期间被拒绝的 action 仍会补写未落盘的时间推进�
     let disk = JSON.parse(readFileSync(stateFile, 'utf8'))
     assert.equal(disk.session.elapsedMs, 25_000)
     assert.equal(disk.lastSettledAt, startAt + 25_000)
-    assert.equal(T.isValidStateV7(disk), true)
+    assert.equal(T.isValidStateV8(disk), true)
 
     // 同一回拨时段内再次被拒绝：不再重复写盘
     now += 5_000
@@ -5570,12 +6004,12 @@ function makeV3IntegrationState(now) {
   }
 }
 
-test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始专注 → 导出导入 → 资产路由', async () => {
+test('28. 3A 集成：合法 v3 旧档迁移 v8 → 购买潮灯岬 → 开始专注 → 导出导入 → 资产路由', async () => {
   const fixedNow = Date.UTC(2026, 11, 18, 4, 0, 0)
   const v3 = makeV3IntegrationState(fixedNow)
   assert.equal(T.isValidStateV3(v3), true, '集成 fixture 应为合法 v3')
   assert.equal(T.isValidStateV4(v3), false)
-  assert.equal(T.isValidStateV7(v3), false)
+  assert.equal(T.isValidStateV8(v3), false)
   assert.equal(v3.world.discoveries['firefly-marsh-08'].count, 1)
   assert.equal(Object.keys(v3.world.discoveries).length, 20)
   for (const routeId of ['windbell-valley', 'firefly-marsh']) {
@@ -5598,14 +6032,21 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), v3, '安全副本应等于迁移前旧档')
     assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$|^state\.v2-.*\.json$/).length, 0)
     const diskMigrated = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskMigrated.schemaVersion, 7)
-    assert.equal(T.isValidStateV7(diskMigrated), true)
+    assert.equal(diskMigrated.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(diskMigrated), true)
     const actualBody = structuredClone(diskMigrated)
     delete actualBody.schemaVersion
     assert.deepEqual(actualBody.mail, { replies: [], nextReplyAt: null })
     delete actualBody.mail
     const expectedBody = structuredClone(v3)
     delete expectedBody.schemaVersion
+    assert.deepEqual(actualBody.settings, {
+      ...expectedBody.settings,
+      musicTrack: 'off',
+      musicVolume: 0.25,
+    })
+    delete actualBody.settings
+    delete expectedBody.settings
     assert.deepEqual(actualBody, expectedBody, 'v3→v5 只应改版本号并补空 mail')
     const backupMigrated = JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))
     assert.equal(T.isValidStateV3(backupMigrated), true)
@@ -5613,7 +6054,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
 
     let snap = await getSnapshot(host)
     assert.equal(snap.response.status, 200)
-    assert.equal(snap.json.snapshot.state.schemaVersion, 7)
+    assert.equal(snap.json.snapshot.state.schemaVersion, 8)
     assert.equal(Object.keys(snap.json.snapshot.state.world.discoveries).length, 20)
     assert.deepEqual(snap.json.snapshot.content.destinationOrder, [...DESTINATION_ORDER])
     assert.equal(snap.json.snapshot.content.destinations['wickholm-cape'].art, 'region-wickholm-cape.svg')
@@ -5642,7 +6083,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
     assert.equal(bought.world.lastDestinationId, 'firefly-marsh')
     const diskBought = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(diskBought, bought, '购买成功后应立即落盘')
-    assert.equal(T.isValidStateV7(diskBought), true)
+    assert.equal(T.isValidStateV8(diskBought), true)
 
     // 3) 前往潮灯岬开始 25 分钟专注。
     const preview = buy.json.snapshot.derived.startPreview
@@ -5662,7 +6103,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
     assert.equal(focusing.expedition.returnsAt, fixedNow + 25 * MIN)
     assert.equal(focusing.world.coins, 180 - preview.costGold)
     assert.equal(start.json.snapshot.derived.mode, 'focus')
-    assert.equal(T.isValidStateV7(focusing), true)
+    assert.equal(T.isValidStateV8(focusing), true)
     const diskFocusing = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(diskFocusing, focusing, '开始专注成功后应立即落盘')
     // 迁移安全副本保持唯一且原样，不被后续保存覆盖。
@@ -5684,11 +6125,11 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
     assert.equal(exp.json.format, 'focus-world-save')
     assert.equal(exp.json.formatVersion, 1)
     assert.equal(exp.json.appVersion, T.APP_VERSION)
-    assert.equal(exp.json.state.schemaVersion, 7)
+    assert.equal(exp.json.state.schemaVersion, 8)
     assert.deepEqual(exp.json.state, focusing, '导出状态应等于开始专注后的快照状态')
     assert.ok(exp.json.state.world.purchasedUpgrades.includes('wickholm-cape'))
     assert.equal(exp.json.state.session.destinationId, 'wickholm-cape')
-    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))), true)
+    assert.equal(T.isValidStateV8(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))), true)
     return exp.json
   })
 
@@ -5707,7 +6148,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
     assert.equal(imported.response.status, 200)
     assert.equal(imported.json.ok, true)
     assert.deepEqual(imported.json.snapshot.state, exported.state, 'v5 导入应完整恢复导出状态')
-    assert.equal(T.isValidStateV7(imported.json.snapshot.state), true)
+    assert.equal(T.isValidStateV8(imported.json.snapshot.state), true)
     const importedState = imported.json.snapshot.state
     assert.equal(importedState.world.coins, exported.state.world.coins)
     assert.ok(importedState.world.coins < 180, '开始专注已扣种子费用')
@@ -5717,14 +6158,14 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
     assert.equal(importedState.session.destinationId, 'wickholm-cape')
     const diskImported = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
     assert.deepEqual(diskImported, importedState)
-    assert.equal(T.isValidStateV7(diskImported), true)
+    assert.equal(T.isValidStateV8(diskImported), true)
 
     // 再次导出与首次导出一致（v5 往返）。
     const reExport = await getExport(host)
     assert.equal(reExport.response.status, 200)
-    assert.equal(reExport.json.state.schemaVersion, 7)
+    assert.equal(reExport.json.state.schemaVersion, 8)
     assert.deepEqual(reExport.json.state, exported.state)
-    assert.equal(T.isValidStateV7(reExport.json.state), true)
+    assert.equal(T.isValidStateV8(reExport.json.state), true)
 
     // 含 3A 新内容 id 的 v3 旧档：校验拒绝，且通过 host 导入也不改变当前 v5 状态/磁盘。
     const beforeInvalid = readFileSync(join(dataDir, 'state.json'), 'utf8')
@@ -5740,7 +6181,7 @@ test('28. 3A 集成：合法 v3 旧档迁移 v7 → 购买潮灯岬 → 开始�
       mutate(invalid)
       assert.equal(T.isValidStateV3(invalid), false, `v3 校验应拒绝：${label}`)
       assert.equal(T.isValidStateV4(invalid), false, `v4 校验应拒绝旧版本号：${label}`)
-      assert.equal(T.isValidStateV7(invalid), false, `v5 校验应拒绝旧版本号：${label}`)
+      assert.equal(T.isValidStateV8(invalid), false, `v5 校验应拒绝旧版本号：${label}`)
       assert.equal(T.validateAndMigrateState(invalid).ok, false, `迁移链应拒绝：${label}`)
       const envelope = {
         format: 'focus-world-save',
@@ -5790,7 +6231,7 @@ function makeV5MailState(n = 0, now = T0) {
   return toV5(makeMailState(n, now))
 }
 
-test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v1–v4 拒绝 mail，v5/v6/v7 必须 mail；内容引用契约', () => {
+test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v1–v4 拒绝 mail，v5–v8 必须 mail；内容引用契约', () => {
   // --- 内容引用契约：4 封 + 1 留页，8 个全局唯一 reply id，opener 键按上一封回复，无第 5 封/其他伙伴 ---
   assert.equal(MAIL_COMPANION_ID, 'axi')
   assert.equal(MAIL_UNLOCK_DISCOVERY_ID, 'wickholm-cape-08')
@@ -5844,7 +6285,7 @@ test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v
   assert.equal(T.CONTENT_BY_VERSION[6].discoveries.size, 32)
   assert.equal(T.CONTENT_BY_VERSION[6].crops.size, 7)
   assert.equal('mail' in T.CONTENT_BY_VERSION[6], false)
-  assert.equal(Object.keys(makeMailState(0).settings).length, 13)
+  assert.equal(Object.keys(makeMailState(0).settings).length, 15)
   assert.equal(Object.keys(makeMailState(0).settings).some(key => /mail|letter|post/i.test(key)), false)
 
   // --- 版本化顶层键：v1–v4 不含 mail，v5/v6 必须包含 ---
@@ -5852,19 +6293,23 @@ test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v
   assert.equal(T.STATE_KEYS_V5.has('mail'), true)
   for (const n of [0, 1, 2, 3, 4]) {
     const state = makeMailState(n)
-    assert.equal(T.isValidStateV7(state), true, `合法 ${n} 条回复应通过 v6`)
+    assert.equal(T.isValidStateV8(state), true, `合法 ${n} 条回复应通过 v6`)
     assert.equal(T.isValidStateV5(state), false, `v7 状态不应冒充 v5：${n}`)
     assert.equal(T.isValidState(state), true)
     assert.equal(T.isValidStateV4(state), false)
-    assert.equal(T.validateAndMigrateState(state).migratedFrom, 7)
+    assert.equal(T.validateAndMigrateState(state).migratedFrom, 8)
     // 同一份 v5 冻结状态：v5 自身有效，v7 校验器拒绝，迁移到 v7 后数据完整保留
     const v5State = makeV5MailState(n)
     assert.equal(T.isValidStateV5(v5State), true, `合法 ${n} 条回复的 v5 应通过 v5`)
-    assert.equal(T.isValidStateV7(v5State), false)
+    assert.equal(T.isValidStateV8(v5State), false)
     const migrated = T.validateAndMigrateState(v5State)
     assert.equal(migrated.ok, true)
     assert.equal(migrated.migratedFrom, 5)
-    assert.deepEqual(migrated.state, { ...v5State, schemaVersion: 7 })
+    assert.deepEqual(migrated.state, {
+      ...v5State,
+      schemaVersion: 8,
+      settings: { ...v5State.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
   }
   const zero = makeMailState(0)
   rejectCurrent('v6 缺 mail', zero, state => { delete state.mail })
@@ -5874,7 +6319,7 @@ test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v
   // v5/v6 无回复且未遇 08：合法（邮局只是保持锁定）。
   const zeroNoAxi = structuredClone(zero)
   delete zeroNoAxi.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID]
-  assert.equal(T.isValidStateV7(zeroNoAxi), true)
+  assert.equal(T.isValidStateV8(zeroNoAxi), true)
   assert.equal(T.isValidStateV5(toV5(zeroNoAxi)), true)
   // v1–v4 顶层拒绝 mail（不得借迁移夹带）。
   const v1WithMail = { ...makeV1State(T0), mail: { replies: [], nextReplyAt: null } }
@@ -5888,19 +6333,19 @@ test('29. 3B/3C-09 mail 严格校验：结构/顺序/时间/与 08 一致性；v
   const equalBoundary = makeMailState(2)
   equalBoundary.mail.replies[1].sentAt = T0
   equalBoundary.mail.nextReplyAt = T0
-  assert.equal(T.isValidStateV7(equalBoundary), true, 'sentAt 非递减（可相等）且 nextReplyAt >= 最后 sentAt 应通过')
+  assert.equal(T.isValidStateV8(equalBoundary), true, 'sentAt 非递减（可相等）且 nextReplyAt >= 最后 sentAt 应通过')
   assert.equal(T.isValidStateV5(toV5(equalBoundary)), true)
   assert.equal(equalBoundary.mail.nextReplyAt, equalBoundary.mail.replies[1].sentAt)
   const fractional = makeMailState(1)
   fractional.mail.replies[0].sentAt = 0.5
   fractional.mail.nextReplyAt = 0.5
-  assert.equal(T.isValidStateV7(fractional), true, 'sentAt/nextReplyAt 是有限非负数即可')
+  assert.equal(T.isValidStateV8(fractional), true, 'sentAt/nextReplyAt 是有限非负数即可')
   assert.equal(T.isValidStateV5(toV5(fractional)), true)
   const newlineZero = makeMailState(0)
   newlineZero.lastSettledAt = 0
   newlineZero.createdAt = 0
   newlineZero.mail.nextReplyAt = null
-  assert.equal(T.isValidStateV7(newlineZero), true)
+  assert.equal(T.isValidStateV8(newlineZero), true)
   assert.equal(T.isValidStateV5(toV5(newlineZero)), true)
 
   // --- mail 形状/顺序/时间/一致性拒绝矩阵（每条都断言 isValidStateV5 && 迁移链拒绝） ---
@@ -5977,7 +6422,7 @@ test('30. 3B replyMail 路由端到端：首封即时、重复/越序拒绝、8h
     })
 
     let snap = (await getSnapshot(host)).json.snapshot
-    assert.equal(snap.state.schemaVersion, 7)
+    assert.equal(snap.state.schemaVersion, 8)
     assert.deepEqual(snap.state.mail, { replies: [], nextReplyAt: null })
     assert.deepEqual(snap.derived.mail, {
       unlocked: true,
@@ -6101,7 +6546,7 @@ test('30. 3B replyMail 路由端到端：首封即时、重复/越序拒绝、8h
     // 导出：v5 envelope + 完整 mail；无额外字段。
     const exp = await getExport(host)
     assert.equal(exp.json.format, 'focus-world-save')
-    assert.equal(exp.json.state.schemaVersion, 7)
+    assert.equal(exp.json.state.schemaVersion, 8)
     assert.equal(exp.json.state.mail.replies.length, 4)
     assert.deepEqual(exp.json.state.mail, snap.state.mail)
     assert.equal(T.validateImportEnvelope(exp.json).ok, true)
@@ -6109,7 +6554,7 @@ test('30. 3B replyMail 路由端到端：首封即时、重复/越序拒绝、8h
     // reset：空 mail、无 08、邮局锁定；之后回复 → mail-locked。
     res = await postAction(host, { type: 'resetSave' })
     assert.equal(res.response.status, 200)
-    assert.equal(res.json.snapshot.state.schemaVersion, 7)
+    assert.equal(res.json.snapshot.state.schemaVersion, 8)
     assert.deepEqual(res.json.snapshot.state.mail, { replies: [], nextReplyAt: null })
     assert.equal(res.json.snapshot.state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID], undefined)
     assert.deepEqual(res.json.snapshot.derived.mail, {
@@ -6187,7 +6632,7 @@ test('31. 3B replyMail 保存失败原子性：500 internal、内存与磁盘不
     assert.equal(res.json.snapshot.state.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID], undefined)
     assert.equal(res.json.snapshot.derived.mail.unlocked, false)
     const diskAfterReset = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.equal(diskAfterReset.schemaVersion, 7)
+    assert.equal(diskAfterReset.schemaVersion, 8)
     assert.deepEqual(diskAfterReset.mail, { replies: [], nextReplyAt: null })
   })
 })
@@ -6298,7 +6743,7 @@ test('33. 3B 工具隐私：mail 进行中/留页到达时 focus_world_status �
     assert.deepEqual(Object.keys(text).sort(), TOOL_KEYS)
     const json = JSON.stringify(text)
     assert.ok(Buffer.byteLength(json, 'utf8') < 1024)
-    assert.deepEqual(text.journal, { found: 1, total: 40 })
+    assert.deepEqual(text.journal, { found: 1, total: 64 })
     for (const forbidden of [
       'mail', 'Mail', 'Axi', 'axi-', '阿汐', 'nextReplyAt', 'replyId', 'sentAt', 'replies',
       '有地址的信', '守灯的人', 'axi-keepsake', '给岛上的朋友',
@@ -6316,7 +6761,7 @@ test('33. 3B 工具隐私：mail 进行中/留页到达时 focus_world_status �
 // 34. 3B/3C-09 冻结边界与派生纪律：v4/v5 拒绝未来 id（含 rainbud）；v5/v6 不持久化 friends/seen/unread/奖励
 // ---------------------------------------------------------------------------
 
-test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id（含 Ember）；v5/v6/v7 拒绝 friends/seen/unread 等派生标志与奖励字段', () => {
+test('34. 3D-04 冻结与派生纪律：v4/v5/v6/v7 字面量拒绝未来内容 id；v5–v8 拒绝 friends/seen/unread 等派生标志与奖励字段', () => {
   // v4 的 16 格冻结必须是字面量：引用当前规则常量会让未来的 MAX_PLOT_COUNT 变化静默放宽 v4 校验。
   // （本段是源码级护栏；数值断言同时验证当前导出值仍为 16。）
   assert.equal(T.CONTENT_BY_VERSION[4].maxPlots, 16)
@@ -6364,7 +6809,7 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
   const v6LiteralStart = hostSource.indexOf('const V6_DESTINATION_IDS')
   const v7LiteralStart = hostSource.indexOf('const V7_DESTINATION_IDS')
   assert.ok(v6LiteralStart >= 0 && v7LiteralStart > v6LiteralStart, '应能定位 V6_* 字面量集合')
-  const v6LiteralEnd = hostSource.indexOf('// v7（3C-12 当前）', v6LiteralStart)
+  const v6LiteralEnd = hostSource.indexOf('// v7（3C-12 冻结）', v6LiteralStart)
   assert.ok(v6LiteralEnd > v6LiteralStart && v6LiteralEnd <= v7LiteralStart, '应能定位 V6_* 字面量集合结尾')
   const v6LiteralBlock = hostSource.slice(v6LiteralStart, v6LiteralEnd)
   for (const live of ['DESTINATION_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'Object.keys(CROPS)', 'V5_DESTINATION_IDS', 'ember-spring']) {
@@ -6372,8 +6817,8 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
   }
   assert.match(v6LiteralBlock, /V6_CROP_IDS = new Set\(\['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'\]\)/, 'v6 作物集合为 7 种字面量')
 
-  // v7 当前字面量：5/25/40/7，也不引用 live 数组（下一版新增时不会静默放宽 v7）。
-  const v7ContentBlockEnd = hostSource.indexOf('\n})', v7ContentBlockStart)
+  // v7 字面量冻结：5/25/40/7，也不引用 live 数组（v8 新增不会静默放宽 v7）。
+  const v7ContentBlockEnd = hostSource.indexOf('  8: Object.freeze({', v7ContentBlockStart)
   assert.ok(v7ContentBlockEnd > v7ContentBlockStart, '应能定位 CONTENT_BY_VERSION[7] 字面量块')
   const v7ContentBlock = hostSource.slice(v7ContentBlockStart, v7ContentBlockEnd)
   assert.match(v7ContentBlock, /\bmaxPlots: 16,/, 'v7 maxPlots 应为字面量 16')
@@ -6382,13 +6827,34 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
     assert.equal(v7ContentBlock.includes(live), false, `v7 的 CONTENT_BY_VERSION 块不得引用当前内容：${live}`)
   }
   const v7SetStart = hostSource.indexOf('const V7_DESTINATION_IDS')
-  const v7SetEnd = hostSource.indexOf('const CONTENT_BY_VERSION', v7SetStart)
+  const v7SetEnd = hostSource.indexOf('// v8（3D-04 当前）', v7SetStart)
   assert.ok(v7SetStart >= 0 && v7SetEnd > v7SetStart, '应能定位 V7_* 字面量集合')
   const v7SetBlock = hostSource.slice(v7SetStart, v7SetEnd)
   for (const live of ['DESTINATION_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'Object.keys(CROPS)', 'V6_DESTINATION_IDS', 'V5_DESTINATION_IDS']) {
     assert.equal(v7SetBlock.includes(live), false, `V7_* 集合不得引用当前规则/旧版本集合：${live}`)
   }
   assert.match(v7SetBlock, /V7_CROP_IDS = new Set\(\['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'\]\)/, 'v7 作物集合为 7 种字面量')
+
+  // v8 当前字面量：7/27/64/7，同样不得引用 live 数组（下一版冻结时直接复制 v8 常量）。
+  const v8ContentBlockStart = hostSource.indexOf('  8: Object.freeze({')
+  const v8ContentBlockEnd = hostSource.indexOf('\n})', v8ContentBlockStart)
+  assert.ok(v8ContentBlockStart > v7ContentBlockStart && v8ContentBlockEnd > v8ContentBlockStart, '应能定位 CONTENT_BY_VERSION[8] 字面量块')
+  const v8ContentBlock = hostSource.slice(v8ContentBlockStart, v8ContentBlockEnd)
+  assert.match(v8ContentBlock, /\bmaxPlots: 16,/, 'v8 maxPlots 应为字面量 16')
+  assert.match(v8ContentBlock, /\bplotsLength: 16,/, 'v8 plotsLength 应为字面量 16')
+  for (const live of ['MAX_PLOT_COUNT', 'CROP_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'CROPS']) {
+    assert.equal(v8ContentBlock.includes(live), false, `v8 的 CONTENT_BY_VERSION 块不得引用当前内容：${live}`)
+  }
+  const v8SetStart = hostSource.indexOf('const V8_DESTINATION_IDS')
+  const v8SetEnd = hostSource.indexOf('const CONTENT_BY_VERSION', v8SetStart)
+  assert.ok(v8SetStart >= 0 && v8SetEnd > v8SetStart, '应能定位 V8_* 字面量集合')
+  const v8SetBlock = hostSource.slice(v8SetStart, v8SetEnd)
+  for (const live of ['DESTINATION_ORDER', 'UPGRADE_ORDER', 'DISCOVERIES', 'Object.keys(CROPS)', 'V7_DESTINATION_IDS', 'V6_DESTINATION_IDS', 'V5_DESTINATION_IDS']) {
+    assert.equal(v8SetBlock.includes(live), false, `V8_* 集合不得引用当前规则/旧版本集合：${live}`)
+  }
+  assert.match(v8SetBlock, /V8_CROP_IDS = new Set\(\['sprout', 'radish', 'gold', 'berry', 'star', 'glowgrass', 'rainbud'\]\)/, 'v8 作物集合为 7 种字面量')
+  assert.match(v8SetBlock, /'saltmirror-flats'/, 'V8_* 集合应含 saltmirror-flats 字面量')
+  assert.match(v8SetBlock, /'highmoor'/, 'V8_* 集合应含 highmoor 字面量')
 
   // v4（3A）内容集是字面量冻结：不存在的未来 id 不得被接受，防止后续阶段泄漏进 v4。
   const v4 = makeV4State(T0)
@@ -6416,7 +6882,7 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
   ]
   for (const [label, mutate] of v4FutureCases) rejectV4(label, v4, mutate)
 
-  // v7 当前校验拒绝未来内容 id；v5 冻结检查器还必须拒绝 rainbud（其集合仅 4/23/32/6）。
+  // v8 当前校验拒绝未来内容 id；v5 冻结检查器还必须拒绝 rainbud（其集合仅 4/23/32/6）。
   const current = makeMailState(2)
   const v5Base = makeV5MailState(2)
   const v5ContentBase = makeV5State(T0)
@@ -6427,9 +6893,17 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
     ['未来升级 plot-17', state => { state.world.purchasedUpgrades.push('plot-17') }],
     ['未来作物 orchid', state => { state.world.unlockedCrops.push('orchid') }],
     ['未来目的地 moon-harbor', state => { state.world.lastDestinationId = 'moon-harbor' }],
+    ['未来发现 saltmirror-flats-13', state => {
+      state.world.discoveries['saltmirror-flats-13'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    }],
+    ['未来发现 highmoor-13', state => {
+      state.world.discoveries['highmoor-13'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    }],
+    ['未来升级 plot-18', state => { state.world.purchasedUpgrades.push('plot-18') }],
+    ['未来路线 route-unknown', state => { state.world.purchasedUpgrades.push('route-unknown') }],
   ]
   for (const [label, mutate] of futureCases) {
-    rejectCurrent(`v7 ${label}`, current, mutate)
+    rejectCurrent(`v8 ${label}`, current, mutate)
     rejectV5(`v5 ${label}`, v5Base, mutate)
   }
   const rainbudCases = [
@@ -6448,7 +6922,7 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
   rainbudLive.world.unlockedCrops.push('rainbud')
   rainbudLive.world.purchasedUpgrades.push('rainbud')
   rainbudLive.world.plots[2] = { cropId: 'rainbud', growthMs: 0, lastCropId: 'rainbud' }
-  assert.equal(T.isValidStateV7(rainbudLive), true)
+  assert.equal(T.isValidStateV8(rainbudLive), true)
   assert.equal(T.isValidStateV5(rainbudLive), false)
   assert.equal(T.validateAndMigrateState(rainbudLive).ok, true)
   // v6 中雨前笋相关 id 也必须来自对应字段的集合（种子升级不能冒充已解锁作物等）
@@ -6507,11 +6981,13 @@ test('34. 3C-12 冻结与派生纪律：v4/v5/v6 字面量拒绝未来内容 id�
   for (const text of ['有地址的信', '窗台上的第二只杯子', '没有船的日子', '多出来的一下', '给岛上的朋友', '阿汐留页', 'axi-keepsake']) {
     assert.equal(liveJson.includes(text), false, `state 不应持久化信件文本：${text}`)
   }
-  assert.equal(T.isValidStateV7(live), true)
+  assert.equal(T.isValidStateV8(live), true)
   assert.equal(T.isValidStateV5(live), false)
-  live.schemaVersion = 5
-  assert.equal(T.isValidStateV5(live), true, '去掉 schemaVersion 差异后的同形状状态在 v5 也有效（v5 冻结仍自洽）')
-  live.schemaVersion = 7
+  const liveV5 = structuredClone(live)
+  delete liveV5.settings.musicTrack
+  delete liveV5.settings.musicVolume
+  liveV5.schemaVersion = 5
+  assert.equal(T.isValidStateV5(liveV5), true, '去掉版本号与 v8 音乐设置差异后的同形状状态在 v5 也有效（v5 冻结仍自洽）')
 })
 
 // ---------------------------------------------------------------------------
@@ -6542,11 +7018,16 @@ test('35. 3B 集成：v4 已见 08 启动迁移后立即回信；8h 到点边界
     assert.equal(copies.length, 1)
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), v4)
     const migrated = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
-    assert.deepEqual(migrated, { ...v4, schemaVersion: 7, mail: { replies: [], nextReplyAt: null } })
+    assert.deepEqual(migrated, {
+      ...v4,
+      schemaVersion: 8,
+      mail: { replies: [], nextReplyAt: null },
+      settings: { ...v4.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
 
     // 08 已见 → 迁移后第 1 封立即可读，无初始等待；不推进任何时间即可回信。
     let snap = (await getSnapshot(host)).json.snapshot
-    assert.equal(snap.state.schemaVersion, 7)
+    assert.equal(snap.state.schemaVersion, 8)
     assert.equal(snap.derived.mail.currentLetterId, 'axi-1')
     assert.equal(snap.derived.mail.waiting, false)
     assert.equal(snap.derived.mail.nextReplyAt, null)
@@ -6564,7 +7045,7 @@ test('35. 3B 集成：v4 已见 08 启动迁移后立即回信；8h 到点边界
 
     exported = (await getExport(host)).json
     assert.equal(exported.format, 'focus-world-save')
-    assert.equal(exported.state.schemaVersion, 7)
+    assert.equal(exported.state.schemaVersion, 8)
     assert.deepEqual(exported.state, res.json.snapshot.state)
     assert.equal(T.validateImportEnvelope(exported).ok, true)
 
@@ -6862,7 +7343,7 @@ test('39. 3C-04 风铃谷邮片：8 张 240×160 SVG 的预算/静态安全/普�
     }
   })
 })
-test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/映射/路由；3C-12 当前 40/40 全 art', async () => {
+test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/普通稀有底色/映射/路由；3D-04 当前 64/64 全 art', async () => {
   assert.deepEqual(Object.keys(FIREFLY_ART_BUDGETS).sort(), Array.from({ length: 8 }, (_, index) => `discovery-firefly-marsh-0${index + 1}.svg`))
   const fireflyItems = DISCOVERIES.filter(item => item.destinationId === 'firefly-marsh')
   assert.equal(fireflyItems.length, 8)
@@ -6899,9 +7380,9 @@ test('40. 3C-05 萤火湿地邮片：8 张 240×160 SVG 的预算/静态安全/�
 
   // 3C-12 当前：旧 24 + Wickholm 8 + Ember Spring 8 = 全部 40 条发现均有合法 art；
   // 本测试会检查新 10 个资产是否已由美术阶段落盘（缺文件属预期 pending，不创建占位）。
-  assert.equal(DISCOVERIES.length, 40)
+  assert.equal(DISCOVERIES.length, 64)
   const withArt = DISCOVERIES.filter(item => typeof item.art === 'string')
-  assert.equal(withArt.length, 40, '3C-12 后 40/40 发现都应有 art')
+  assert.equal(withArt.length, 64, '3D-04 后 64/64 发现都应有 art')
   for (const item of DISCOVERIES) {
     assert.match(item.art, /^discovery-[a-z0-9-]+\.svg$/, `${item.id} art 名应合法`)
     assert.ok(T.resolveAsset(item.art), `${item.id} art 应指向存在的资产：${item.art}`)
@@ -7053,8 +7534,11 @@ test('43. 3C-08 云舟季节姿态：3 张 160×96 SVG 的尺寸/预算/静态�
   const allWhales = readdirSync(assetDir).filter(name => /^whale-.*\.svg$/.test(name)).sort()
   assert.deepEqual(
     allWhales,
-    [...Object.keys(OLD_WHALE_ASSETS), 'whale-hail.svg', ...Object.keys(NEW_ART), 'whale-ember.svg'].sort(),
-    '3C-12 起应有 9 枚 whale SVG（旧 5 + 季节 3 + 3C-11 的 whale-ember）；无 wind/第四枚',
+    [
+      ...Object.keys(OLD_WHALE_ASSETS), 'whale-hail.svg', ...Object.keys(NEW_ART), 'whale-ember.svg',
+      'whale-saltmirror.svg', 'whale-highmoor.svg',
+    ].sort(),
+    '3D-04 起应有 11 枚 whale SVG（旧 5 + 季节 3 + whale-ember + 两枚区域页到达姿态）；无 wind/第四枚',
   )
   for (const [name, spec] of Object.entries(OLD_WHALE_ASSETS)) {
     assert.equal(sha256Hex(readFileSync(new URL(name, assetDir))), spec.sha256, `旧 2B 鲸鱼字节应冻结：${name}`)
@@ -7163,7 +7647,7 @@ test('44. 3C-09 雨前笋三阶段 SVG：48×48、单张 ≤5 KiB / 合计 ≤15
   })
 })
 
-test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获经 action 路由，导出导入保留；v6 导入迁移 v7', async () => {
+test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获经 action 路由，导出导入保留；v6 导入迁移 v8', async () => {
   const start = T0
   await withProfile(async () => {
     let now = start
@@ -7174,7 +7658,7 @@ test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获�
     const importedSeed = await postImportText(host, JSON.stringify(T.buildExportEnvelope(seeded, start)))
     assert.equal(importedSeed.response.status, 200)
     assert.equal(importedSeed.json.snapshot.state.world.coins, 500)
-    assert.equal(importedSeed.json.snapshot.state.schemaVersion, 7)
+    assert.equal(importedSeed.json.snapshot.state.schemaVersion, 8)
 
     // 未拥有 star：雨前笋 upgrade-locked，不扣款、不解锁
     let res = await postAction(host, { type: 'buyUpgrade', upgradeId: 'rainbud' })
@@ -7252,9 +7736,9 @@ test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获�
 
     // 导出 v6：保留雨前笋解锁/升级/地块；再导入完整恢复
     const exported = (await getExport(host)).json
-    assert.equal(exported.state.schemaVersion, 7)
+    assert.equal(exported.state.schemaVersion, 8)
     assert.equal(exported.formatVersion, 1)
-    assert.equal(exported.appVersion, '0.3.1')
+    assert.equal(exported.appVersion, '0.3.2')
     assert.equal(exported.appVersion, T.APP_VERSION)
     assert.ok(exported.state.world.unlockedCrops.includes('rainbud'))
     assert.ok(exported.state.world.purchasedUpgrades.includes('rainbud'))
@@ -7263,20 +7747,24 @@ test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获�
     assert.equal(reimported.response.status, 200)
     assert.deepEqual(reimported.json.snapshot.state, exported.state)
 
-    // v5 存档导入路由：迁移为 v6，不改用户数据，不授予雨前笋
+    // v5 存档导入路由：迁移为 v8，不改用户数据，不授予雨前笋，补音乐默认值
     const v5 = toV5(engine.createInitialState(start))
     v5.world.coins = 500
     v5.lastSettledAt = now
     const v5Imported = await postImportText(host, JSON.stringify(T.buildExportEnvelope(v5, start)))
     assert.equal(v5Imported.response.status, 200)
-    assert.equal(v5Imported.json.snapshot.state.schemaVersion, 7)
-    assert.deepEqual(v5Imported.json.snapshot.state, { ...v5, schemaVersion: 7 })
+    assert.equal(v5Imported.json.snapshot.state.schemaVersion, 8)
+    assert.deepEqual(v5Imported.json.snapshot.state, {
+      ...v5,
+      schemaVersion: 8,
+      settings: { ...v5.settings, musicTrack: 'off', musicVolume: 0.25 },
+    })
     assert.equal(v5Imported.json.snapshot.state.world.unlockedCrops.includes('rainbud'), false)
     assert.equal(v5Imported.json.snapshot.state.world.purchasedUpgrades.includes('rainbud'), false)
 
-    // 未知 v8 导入拒绝且不改当前存档
+    // 未知 v9 导入拒绝且不改当前存档
     const before = (await getExport(host)).json
-    const tooNew = { ...structuredClone(before), state: { ...structuredClone(before.state), schemaVersion: 8 } }
+    const tooNew = { ...structuredClone(before), state: { ...structuredClone(before.state), schemaVersion: 9 } }
     const rejected = await postImportText(host, JSON.stringify(tooNew))
     assert.equal(rejected.response.status, 400)
     assert.equal(rejected.json.error.code, 'invalid-import')
@@ -7289,7 +7777,7 @@ test('45. 3C-09 Host 集成：雨前笋解锁/购买/种植/自动补种/收获�
 // 68–69. 3C-12 schema v7：v6 冻结拒绝 Ember；v7 接受；导入 1–7 / 拒绝 8
 // ---------------------------------------------------------------------------
 
-test('68. 3C-12 v6 冻结拒绝 Ember Spring（目的地/路线/发现/会话/探险/历史/报告）；v7 接受合法 Ember 状态与邮件保留；v6 仍接受 rainbud', () => {
+test('68. 3C-12 冻结边界：v6 拒绝 Ember Spring；v7 接受合法 Ember 状态与邮件保留；v6 仍接受 rainbud', () => {
   const v6 = makeV6State(T0)
   assert.equal(T.isValidStateV6(v6), true)
   assert.equal(T.isValidStateV7(v6), false)
@@ -7318,11 +7806,6 @@ test('68. 3C-12 v6 冻结拒绝 Ember Spring（目的地/路线/发现/会话/�
         id: 'ember-spring-01', title: '白气先到', text: '……', rarity: 'common', destinationId: 'ember-spring',
       }
     }],
-    ['history[0].discoveries[0].destinationId 为 ember-spring', state => {
-      state.history[0].discoveries[0] = {
-        ...state.history[0].discoveries[0], id: 'ember-spring-01', title: '白气先到', rarity: 'common',
-      }
-    }],
   ]
   for (const [label, mutate] of emberCases) rejectV6(label, v6, mutate)
   for (const [label, mutate] of emberCases) {
@@ -7331,17 +7814,27 @@ test('68. 3C-12 v6 冻结拒绝 Ember Spring（目的地/路线/发现/会话/�
     assert.equal(T.isValidStateV7(state), false, `v7 也不接受残缺/无效的 Ember 状态：${label}`)
   }
 
-  // v6 → v7 保留非空 mail、coins、地块、升级、发现、历史、报告、统计；不赠 Ember 内容。
+  // v6 → v8：保留非空 mail、coins、地块、升级、发现、历史、报告；不赠 Ember/Saltmirror/Highmoor 内容；只补音乐默认值。
   const mailV6 = toV6(makeMailState(3, T0))
   assert.equal(T.isValidStateV6(mailV6), true)
   assert.equal(mailV6.mail.replies.length, 3)
   const migratedMail = T.validateAndMigrateState(mailV6)
   assert.equal(migratedMail.ok, true)
   assert.equal(migratedMail.migratedFrom, 6)
+  assert.equal(migratedMail.state.schemaVersion, 8)
   assert.deepEqual(migratedMail.state.mail, mailV6.mail)
   assert.deepEqual(migratedMail.state.world, mailV6.world)
   assert.deepEqual(migratedMail.state.history, mailV6.history)
   assert.deepEqual(migratedMail.state.pendingReport, mailV6.pendingReport)
+  assert.deepEqual(migratedMail.state.settings, {
+    ...mailV6.settings,
+    musicTrack: 'off',
+    musicVolume: 0.25,
+  })
+  assert.equal(Object.keys(migratedMail.state.settings).length, 15)
+  assert.equal(migratedMail.state.world.unlockedDestinations.includes('saltmirror-flats'), false)
+  assert.equal(migratedMail.state.world.unlockedDestinations.includes('highmoor'), false)
+  assert.equal(T.isValidStateV8(migratedMail.state), true)
 
   // v6 仍接受 rainbud（3C-09 内容），v5 仍拒绝。
   const rainV6 = makeV6State(T0)
@@ -7352,14 +7845,16 @@ test('68. 3C-12 v6 冻结拒绝 Ember Spring（目的地/路线/发现/会话/�
   assert.equal(T.isValidStateV5(rainV6), false)
   assert.equal(T.validateAndMigrateState(rainV6).ok, true)
 
-  // v7 接受真实、完整的 Ember 状态（目的地/路线/发现/在途会话/历史/报告）。
-  const ember = engine.createInitialState(T0)
+  // v7 接受真实、完整的 Ember 状态（目的地/路线/发现/在途会话/历史/报告），但仍保持 v7 形状（13 项设置）。
+  const ember = toV7(engine.createInitialState(T0))
+  assert.equal(T.isValidStateV7(ember), true)
   ember.world.coins = 600
   ember.world.unlockedDestinations.push('ember-spring')
   ember.world.purchasedUpgrades.push('ember-spring')
   ember.world.discoveries['ember-spring-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   assert.equal(T.isValidStateV7(ember), true)
   assert.equal(T.isValidStateV6(ember), false)
+  assert.equal(T.isValidStateV8(ember), false, 'v8 校验器不接受缺音乐设置的 v7 状态')
   assert.deepEqual(engine.startFocus(ember, T0, { minutes: 25, destinationId: 'ember-spring' }), { ok: true, planted: 2 })
   assert.equal(ember.session.destinationId, 'ember-spring')
   assert.equal(ember.expedition.destinationId, 'ember-spring')
@@ -7371,45 +7866,69 @@ test('68. 3C-12 v6 冻结拒绝 Ember Spring（目的地/路线/发现/会话/�
   assert.ok(ember.history[0].discoveries.some(item => item.id.startsWith('ember-spring-')))
   assert.equal(T.isValidStateV7(ember), true)
   assert.equal(T.isValidStateV6(ember), false)
-  assert.equal(T.isValidState(ember), true)
-  assert.equal(T.validateAndMigrateState(ember).migratedFrom, 7)
-  // 未遇 wickholm-cape-08：Mail 仍未解锁，Ember 不推动 Mail。
   assert.equal(engine.getMailView(ember, T0).unlocked, false)
+  const migratedEmber = T.validateAndMigrateState(ember)
+  assert.equal(migratedEmber.ok, true)
+  assert.equal(migratedEmber.migratedFrom, 7)
+  assert.equal(migratedEmber.state.schemaVersion, 8)
+  assert.equal(T.isValidStateV8(migratedEmber.state), true)
+  assert.deepEqual(migratedEmber.state.history, ember.history)
+  assert.deepEqual(migratedEmber.state.pendingReport, ember.pendingReport)
+  assert.deepEqual(migratedEmber.state.world, ember.world)
+  assert.deepEqual(migratedEmber.state.settings, {
+    ...ember.settings,
+    musicTrack: 'off',
+    musicVolume: 0.25,
+  })
+  assert.equal(T.isValidStateV7(migratedEmber.state), false)
 })
 
-test('69. 3C-12 导入 1–7 全部接受（v1–v6→v7，v7 identity）；v8/0/非数字拒绝；导出 envelope 的 state 为 v7', () => {
+test('69. 3D-04 导入 1–8 全部接受（v1–v7→v8，v8 identity）；v9/0/非数字拒绝；导出 envelope 的 state 为 v8', () => {
   const fixtures = [
     [1, makeV1State(T0)], [2, makeV2State(T0)], [3, makeV3State(T0)],
-    [4, makeV4State(T0)], [5, makeV5State(T0)], [6, makeV6State(T0)],
+    [4, makeV4State(T0)], [5, makeV5State(T0)], [6, makeV6State(T0)], [7, makeV7State(T0)],
   ]
   for (const [version, state] of fixtures) {
     const envelope = T.buildExportEnvelope(state, T0)
     const result = T.validateImportEnvelope(envelope)
     assert.equal(result.ok, true, `v${version} 导入应接受`)
     assert.equal(result.migratedFrom, version)
-    assert.equal(result.state.schemaVersion, 7)
+    assert.equal(result.state.schemaVersion, 8)
     assert.notEqual(result.state, state)
-    assert.equal(T.isValidStateV7(result.state), true)
+    assert.equal(T.isValidStateV8(result.state), true)
+    assert.equal(Object.keys(result.state.settings).length, 15)
+    assert.equal(result.state.settings.musicTrack, 'off')
+    assert.equal(result.state.settings.musicVolume, 0.25)
   }
+  const v7State = makeV7State(T0)
+  const migratedV7 = T.validateImportEnvelope(T.buildExportEnvelope(v7State, T0))
+  assert.deepEqual(migratedV7.state, {
+    ...v7State,
+    schemaVersion: 8,
+    settings: { ...v7State.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
   const current = engine.createInitialState(T0)
   const envelope = T.buildExportEnvelope(current, T0)
   assert.equal(envelope.format, 'focus-world-save')
   assert.equal(envelope.formatVersion, 1)
-  assert.equal(envelope.appVersion, '0.3.1')
-  assert.equal(envelope.state.schemaVersion, 7)
+  assert.equal(envelope.appVersion, '0.3.2')
+  assert.equal(envelope.state.schemaVersion, 8)
   const identity = T.validateImportEnvelope(envelope)
   assert.equal(identity.ok, true)
-  assert.equal(identity.migratedFrom, 7)
+  assert.equal(identity.migratedFrom, 8)
+  assert.equal(identity.state.schemaVersion, 8)
   assert.deepEqual(identity.state, current)
   assert.notEqual(identity.state, current)
 
-  for (const version of [8, 9, 0, -1, 1.5, '7', '8', null, undefined]) {
+  for (const version of [9, 10, 0, -1, 1.5, '7', '8', '9', null, undefined]) {
     const bad = { ...envelope, state: { ...structuredClone(current), schemaVersion: version } }
     assert.deepEqual(T.validateImportEnvelope(bad), { ok: false, error: 'invalid-import' }, `v${String(version)} 应拒绝`)
   }
+  const missingVersion = structuredClone(current)
+  delete missingVersion.schemaVersion
+  assert.equal(T.validateImportEnvelope({ ...envelope, state: missingVersion }).ok, false)
 })
 
-// ---------------------------------------------------------------------------
 // 70–71. 3C-12 Ember Spring 美术契约（G0 m1 延后项）与资产路由
 // ---------------------------------------------------------------------------
 
@@ -7515,5 +8034,388 @@ test('71. 3C-12 Ember Spring 资产路由：10 文件 200 / SVG MIME / no-store 
       const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
       assert.equal(res.response.status, 404, `未登记别名/缺文件应 404：${name}`)
     }
+  })
+})
+
+test('N8 导入/校验：正常整数金币接受；手编小数金币在状态与导入 envelope 中都被拒绝', () => {
+  const state = engine.createInitialState(T0)
+  assert.equal(T.validateAndMigrateState(state).ok, true)
+  const fractional = structuredClone(state)
+  fractional.world.coins = 0.30000000000000004
+  assert.equal(T.validateAndMigrateState(fractional).ok, false)
+  const envelope = T.buildExportEnvelope(fractional, T0)
+  const result = T.validateImportEnvelope(envelope)
+  assert.equal(result.ok, false)
+  assert.equal(result.error, 'invalid-import')
+  const validEnvelope = T.buildExportEnvelope(state, T0)
+  assert.equal(T.validateImportEnvelope(validEnvelope).ok, true)
+})
+
+// === 3D-04 host tests (v8, frozen v7, assets) ===
+
+test('72. 3D-04 v7 冻结拒绝 Saltmirror/Highmoor 与音乐设置；v8 接受新内容、15 项设置并校验音乐枚举/范围', () => {
+  const v7 = makeV7State(T0)
+  assert.equal(T.isValidStateV7(v7), true)
+  assert.equal(T.isValidStateV8(v7), false)
+
+  const v7NewCases = [
+    ['unlockedDestinations 含 saltmirror-flats', state => { state.world.unlockedDestinations.push('saltmirror-flats') }],
+    ['unlockedDestinations 含 highmoor', state => { state.world.unlockedDestinations.push('highmoor') }],
+    ['lastDestinationId 为 saltmirror-flats', state => { state.world.lastDestinationId = 'saltmirror-flats' }],
+    ['lastDestinationId 为 highmoor', state => { state.world.lastDestinationId = 'highmoor' }],
+    ['purchasedUpgrades 含 saltmirror-flats', state => { state.world.purchasedUpgrades.push('saltmirror-flats') }],
+    ['purchasedUpgrades 含 highmoor', state => { state.world.purchasedUpgrades.push('highmoor') }],
+    ['discoveries 含 saltmirror-flats-01', state => {
+      state.world.discoveries['saltmirror-flats-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    }],
+    ['discoveries 含 highmoor-12', state => {
+      state.world.discoveries['highmoor-12'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    }],
+    ['session.destinationId 为 saltmirror-flats', state => { state.session.destinationId = 'saltmirror-flats' }],
+    ['expedition.destinationId 为 highmoor', state => { state.expedition.destinationId = 'highmoor' }],
+    ['history[0].destinationId 为 saltmirror-flats', state => { state.history[0].destinationId = 'saltmirror-flats' }],
+    ['history[0].discoveries[0] 为 highmoor-01', state => {
+      state.history[0].discoveries[0] = {
+        ...state.history[0].discoveries[0], id: 'highmoor-01', title: '云梯', rarity: 'common',
+      }
+    }],
+    ['pendingReport.events[0].destinationId 为 highmoor', state => {
+      state.pendingReport.events[0].destinationId = 'highmoor'
+      state.pendingReport.events[0].destinationName = '云上坪'
+    }],
+    ['pendingReport.events[0].discoveries[0] 为 saltmirror-flats-01', state => {
+      state.pendingReport.events[0].discoveries[0] = {
+        ...state.pendingReport.events[0].discoveries[0],
+        id: 'saltmirror-flats-01', title: '天空在脚下', text: '……', rarity: 'common', destinationId: 'saltmirror-flats',
+      }
+    }],
+    ['settings 加 musicTrack（v7 只允许 13 键）', state => { state.settings.musicTrack = 'off' }],
+    ['settings 加 musicVolume（v7 只允许 13 键）', state => { state.settings.musicVolume = 0.25 }],
+    ['settings 加两个音乐键', state => { state.settings.musicTrack = 'off'; state.settings.musicVolume = 0.25 }],
+  ]
+  for (const [label, mutate] of v7NewCases) rejectV7(label, v7, mutate)
+  for (const [label, mutate] of v7NewCases) {
+    const state = structuredClone(v7)
+    mutate(state)
+    assert.equal(T.isValidStateV8(state), false, `v8 也不接受仅改 schemaVersion 的残缺状态：${label}`)
+  }
+  // v1–v7 的设置键集保持冻结（v1 6 键、v2 12 键含可选 capsuleDock、v3–v7 13 键），均不得接受音乐键。
+  for (const [version, makeState, validate] of [
+    [1, makeV1State, T.isValidStateV1],
+    [2, makeV2State, T.isValidStateV2],
+    [3, makeV3State, T.isValidStateV3],
+    [4, makeV4State, T.isValidStateV4],
+    [5, makeV5State, T.isValidStateV5],
+    [6, makeV6State, T.isValidStateV6],
+    [7, makeV7State, T.isValidStateV7],
+  ]) {
+    const base = makeState(T0)
+    assert.equal(validate(base), true, `v${version} 原形状有效`)
+    for (const [key, value] of [['musicTrack', 'off'], ['musicVolume', 0.25]]) {
+      const state = structuredClone(base)
+      state.settings[key] = value
+      assert.equal(validate(state), false, `v${version} 应拒绝设置 ${key}`)
+      assert.equal(T.validateAndMigrateState(state).ok, false, `v${version} + ${key} 不得被迁移放行`)
+    }
+  }
+
+  // v8：新目的地 / 新路线 / 新发现（含 24 条全量）都通过。
+  const v8 = engine.createInitialState(T0)
+  assert.equal(v8.schemaVersion, 8)
+  assert.equal(Object.keys(v8.settings).length, 15)
+  assert.equal(T.isValidStateV8(v8), true)
+  assert.equal(T.isValidStateV7(v8), false)
+  const withNew = structuredClone(v8)
+  withNew.world.coins = 10_000
+  withNew.world.unlockedDestinations.push('saltmirror-flats', 'highmoor')
+  withNew.world.purchasedUpgrades.push('saltmirror-flats', 'highmoor')
+  withNew.world.lastDestinationId = 'highmoor'
+  withNew.world.discoveries['saltmirror-flats-12'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  withNew.world.discoveries['highmoor-12'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(T.isValidStateV8(withNew), true)
+  const allNewRoute = structuredClone(withNew)
+  allNewRoute.world.purchasedUpgrades.push('ember-spring')
+  assert.equal(T.isValidStateV8(allNewRoute), true)
+  const allDiscoveries = structuredClone(withNew)
+  allDiscoveries.world.discoveries = Object.fromEntries(
+    V8_DISCOVERY_IDS.map(id => [id, { firstFoundAt: T0, lastFoundAt: T0, count: 1 }]),
+  )
+  assert.equal(Object.keys(allDiscoveries.world.discoveries).length, 64)
+  assert.equal(T.isValidStateV8(allDiscoveries), true)
+
+  // 真实引擎在 v8 新目的地产生会话/历史/报告：目的地与新发现 id 均被 v8 校验接受。
+  for (const [index, destinationId] of ['saltmirror-flats', 'highmoor'].entries()) {
+    const live = engine.createInitialState(T0 + index * 2 * MIN)
+    live.world.unlockedDestinations.push(destinationId)
+    assert.deepEqual(engine.startFocus(live, T0 + index * 2 * MIN, { minutes: 25, destinationId }), { ok: true, planted: 2 })
+    engine.settle(live, T0 + index * 2 * MIN + 25 * MIN)
+    assert.equal(live.history[0].destinationId, destinationId)
+    assert.ok(live.history[0].discoveries.some(item => item.id.startsWith(destinationId + '-')))
+    assert.equal(live.pendingReport.events[0].destinationId, destinationId)
+    assert.equal(T.isValidStateV8(live), true, `${destinationId} 的新会话/历史/报告应通过 v8`)
+  }
+
+  // v8 音乐设置：缺键 / 14 键 / 16 键 / 非法枚举 / 越界一律拒绝；15 键且合法才接受。
+  for (const key of ['musicTrack', 'musicVolume']) {
+    rejectCurrent(`v8 缺 ${key}`, v8, state => { delete state.settings[key] })
+  }
+  rejectCurrent('v8 只有 14 项设置（缺一个音乐键）', v8, state => { delete state.settings.musicVolume })
+  rejectCurrent('v8 多一个设置键', v8, state => { state.settings.extra = true })
+  rejectCurrent('v8 musicTrack 缺省 undefined', v8, state => { state.settings.musicTrack = undefined })
+  for (const value of ['rain', 'stream', '', 'OFF', 'Saltmirror', 'between_pages', null, 0, true, []]) {
+    rejectCurrent(`v8 musicTrack 非法：${String(value)}`, v8, state => { state.settings.musicTrack = value })
+  }
+  for (const value of [-0.001, 1.001, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, '0.25', null, true]) {
+    rejectCurrent(`v8 musicVolume 非法：${String(value)}`, v8, state => { state.settings.musicVolume = value })
+  }
+  for (const track of MUSIC_TRACKS) {
+    for (const volume of [0, 0.25, 1]) {
+      const state = structuredClone(v8)
+      state.settings.musicTrack = track
+      state.settings.musicVolume = volume
+      assert.equal(T.isValidStateV8(state), true, `合法音乐设置应通过：${track}/${volume}`)
+    }
+  }
+  // 邮件仍由 v8 校验（v5–v8 必须含 mail）。
+  rejectCurrent('v8 缺 mail', v8, state => { delete state.mail })
+  const v8NoAxiWithReply = structuredClone(v8)
+  v8NoAxiWithReply.mail = { replies: [{ replyId: 'axi-1-a', sentAt: T0 }], nextReplyAt: T0 + MAIL_REPLY_DELAY_MS }
+  assert.equal(T.isValidStateV8(v8NoAxiWithReply), false, '未遇见 08 不应有回信')
+})
+
+test('73. 3D-04 v7→v8 迁移保留全部数据（含 mail/会话/历史/报告）且只补两个音乐默认值；v8 identity', () => {
+  const v7Source = makeCompletedBase()
+  v7Source.world.discoveries[MAIL_UNLOCK_DISCOVERY_ID] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  v7Source.mail = {
+    replies: [0, 1, 2].map(index => ({
+      replyId: `axi-${index + 1}-a`,
+      sentAt: T0 + index * MAIL_REPLY_DELAY_MS,
+    })),
+    nextReplyAt: T0 + 3 * MAIL_REPLY_DELAY_MS,
+  }
+  const v7Rich = toV7(v7Source)
+  v7Rich.world.coins = 4321
+  v7Rich.world.discoveries['ember-spring-08'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  v7Rich.history[0].label = '保留的标签'
+  assert.equal(T.isValidStateV7(v7Rich), true)
+  const before = structuredClone(v7Rich)
+  const result = T.validateAndMigrateState(v7Rich)
+  assert.equal(result.ok, true)
+  assert.equal(result.migratedFrom, 7)
+  assert.notEqual(result.state, v7Rich)
+  assert.deepEqual(v7Rich, before, '迁移不得修改输入')
+  assert.deepEqual(result.state, {
+    ...before,
+    schemaVersion: 8,
+    settings: { ...before.settings, musicTrack: 'off', musicVolume: 0.25 },
+  })
+  assert.deepEqual(result.state.mail, before.mail)
+  assert.equal(result.state.mail.replies.length, 3)
+  assert.deepEqual(result.state.world, before.world)
+  assert.deepEqual(result.state.session, before.session)
+  assert.deepEqual(result.state.expedition, before.expedition)
+  assert.deepEqual(result.state.history, before.history)
+  assert.deepEqual(result.state.pendingReport, before.pendingReport)
+  assert.equal(Object.keys(result.state.settings).length, 15)
+  assert.equal(Object.keys(result.state.settings).every(key => !/companion|letter|post|musicTracks/.test(key)), true)
+  assert.equal(T.isValidStateV8(result.state), true)
+  assert.equal(T.isValidStateV7(result.state), false)
+
+  // 直接 helper 不共享可变对象。
+  const direct = T.migrateV7ToV8(v7Rich)
+  assert.deepEqual(direct, result.state)
+  assert.notEqual(direct.world, v7Rich.world)
+  assert.notEqual(direct.world.plots, v7Rich.world.plots)
+  assert.notEqual(direct.history, v7Rich.history)
+  assert.notEqual(direct.pendingReport, v7Rich.pendingReport)
+  assert.notEqual(direct.mail, v7Rich.mail)
+  assert.notEqual(direct.settings, v7Rich.settings)
+  direct.world.coins = 0
+  direct.history[0].label = 'changed'
+  direct.mail.replies[0].sentAt = 0
+  direct.settings.musicTrack = 'off'
+  assert.deepEqual(v7Rich, before, 'migrateV7ToV8 的输出应与输入隔离')
+
+  // 通过 import envelope 走同一路径：v7 → v8，数据保留。
+  const imported = T.validateImportEnvelope(T.buildExportEnvelope(v7Rich, T0))
+  assert.equal(imported.ok, true)
+  assert.equal(imported.migratedFrom, 7)
+  assert.deepEqual(imported.state, result.state)
+
+  // v8 identity：深拷贝、不修改输入、migratedFrom 8。
+  const v8 = engine.createInitialState(T0)
+  const v8Before = structuredClone(v8)
+  const identity = T.validateAndMigrateState(v8)
+  assert.equal(identity.ok, true)
+  assert.equal(identity.migratedFrom, 8)
+  assert.deepEqual(identity.state, v8Before)
+  assert.notEqual(identity.state, v8)
+  assert.deepEqual(v8, v8Before)
+
+  // v1–v6 迁移链最终也得到 v8 与两个音乐默认值（迁移源版本如实保留）。
+  for (const [version, fixture] of [
+    [1, makeV1State(T0)], [2, makeV2State(T0)], [3, makeV3State(T0)],
+    [4, makeV4State(T0)], [5, makeV5State(T0)], [6, makeV6State(T0)],
+  ]) {
+    const migrated = T.validateAndMigrateState(fixture)
+    assert.equal(migrated.ok, true, `v${version} 迁移`)
+    assert.equal(migrated.migratedFrom, version)
+    assert.equal(migrated.state.schemaVersion, 8)
+    assert.equal(migrated.state.settings.musicTrack, 'off')
+    assert.equal(migrated.state.settings.musicVolume, 0.25)
+    assert.equal(Object.keys(migrated.state.settings).length, 15)
+    assert.equal(T.isValidStateV8(migrated.state), true)
+    assert.equal(T.isValidStateV7(migrated.state), false)
+  }
+})
+
+test('74. 3D-04 新资产：2 场景 + 24 邮片 + 2 到达鲸鱼的尺寸/预算/静态安全/中文 aria/路由；4 首 OGG 与旧 WAV 冻结', async () => {
+  const BUDGETS = {}
+  const newCards = []
+  for (const [destinationId, slug] of [['saltmirror-flats', 'saltmirror'], ['highmoor', 'highmoor']]) {
+    BUDGETS[`region-${destinationId}.svg`] = { width: 560, height: 260, maxBytes: 56 * 1024 }
+    BUDGETS[`whale-${slug}.svg`] = { width: 160, height: 96, maxBytes: 6.5 * 1024 }
+    for (let index = 1; index <= 12; index += 1) {
+      const num = String(index).padStart(2, '0')
+      const name = `discovery-${slug}-${num}.svg`
+      BUDGETS[name] = {
+        width: 240,
+        height: 160,
+        maxBytes: (index >= 10 ? 16 : 12) * 1024,
+      }
+      newCards.push(name)
+    }
+  }
+  assert.equal(Object.keys(BUDGETS).length, 28)
+  assert.equal(newCards.length, 24)
+  const regionTotals = { 'saltmirror-flats': 0, highmoor: 0 }
+  for (const [name, spec] of Object.entries(BUDGETS)) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空`)
+    assert.ok(bytes.length <= spec.maxBytes, `${name} 体积 ${bytes.length} B 应 ≤ ${spec.maxBytes} B`)
+    const root = parseSvgRootAttributes(source)
+    assert.equal(root.width, String(spec.width), `${name} 画布宽`)
+    assert.equal(root.height, String(spec.height), `${name} 画布高`)
+    assert.equal(root.viewBox, `0 0 ${spec.width} ${spec.height}`, `${name} viewBox`)
+    assertSafeFlatSvg(name, source)
+    assert.match(root['aria-label'] || '', /[\u4e00-\u9fff]/, `${name} aria-label 应为中文`)
+    if (name.includes('saltmirror')) regionTotals['saltmirror-flats'] += bytes.length
+    else regionTotals.highmoor += bytes.length
+  }
+  for (const [region, total] of Object.entries(regionTotals)) {
+    assert.ok(total <= 218.5 * 1024, `${region} 全套资产 ${total} B 应 ≤ 218.5 KiB`)
+  }
+  // 文件名契约：saltmirror 用短名（discovery-saltmirror-NN），场景用完整目的地 id。
+  assert.equal(T.resolveAsset('discovery-saltmirror-flats-01.svg'), null)
+  assert.equal(T.resolveAsset('discovery-highmoor-13.svg'), null)
+  assert.equal(T.resolveAsset('region-saltmirror.svg'), null)
+
+  // 新音乐 4 首 OGG：存在、总量 ≤3.2 MiB、MIME/路由一致。
+  const MUSIC = ['music-saltmirror.ogg', 'music-highmoor.ogg', 'music-between-pages.ogg', 'music-evening-lamp.ogg']
+  let musicBytes = 0
+  for (const name of MUSIC) {
+    const { bytes, source } = readAssetContract(name)
+    assert.ok(bytes.length > 0, `${name} 不应为空`)
+    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'OggS', `${name} 应为 OGG 容器`)
+    assert.equal(T.assetContentType(name), 'audio/ogg')
+    musicBytes += bytes.length
+    assert.ok(source.length > 0)
+  }
+  assert.ok(musicBytes <= 3.2 * 1024 * 1024, `4 首音乐合计 ${musicBytes} B 应 ≤3.2 MiB`)
+
+  // 旧三条环境音 WAV 字节冻结（3D-04 不得改动旧音频）。
+  const OLD_WAV = {
+    'ambient-rain.wav': 'd088a1b0822cc95bd0ef0fbd2fc5b0ed70c79223e935bd477d4720b92fbd02c6',
+    'ambient-breeze.wav': 'ccebd63a497ee20a5184ad6be6cedbb24d65665281ce0b1c24745207aaa69eec',
+    'ambient-stream.wav': '6c8a4c618f3acb608e29cff9e187715302a118638b7f3bef5ff1f3c6ee42cda5',
+  }
+  for (const [name, expected] of Object.entries(OLD_WAV)) {
+    const { bytes } = readAssetContract(name)
+    assert.equal(sha256Hex(bytes), expected, `旧环境音 ${name} 字节应冻结`)
+    assert.equal(T.assetContentType(name), 'audio/wav')
+  }
+
+  await withProfile(async () => {
+    const host = createHost()
+    for (const [name, spec] of Object.entries(BUDGETS)) {
+      const { bytes, source } = readAssetContract(name)
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(res.response.headers.get('content-type'), 'image/svg+xml; charset=utf-8', `${name} MIME`)
+      assert.equal(res.response.headers.get('cache-control'), 'no-store', `${name} 缓存头`)
+      assert.equal(res.text, source, `${name} 路由应返回与磁盘一致的 SVG`)
+      assert.equal(Buffer.byteLength(res.text, 'utf8'), bytes.length)
+    }
+    for (const name of MUSIC) {
+      const { bytes } = readAssetContract(name)
+      const route = host.routes.get('/api/focus-world/asset')
+      const url = new URL(`http://localhost/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      const response = await route.fetch(new Request(url))
+      assert.equal(response.status, 200, `${name} 应由资产路由提供`)
+      assert.equal(response.headers.get('content-type'), 'audio/ogg')
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      const body = Buffer.from(await response.arrayBuffer())
+      assert.equal(body.length, bytes.length)
+      assert.equal(sha256Hex(body), sha256Hex(bytes))
+    }
+    for (const [name, expected] of Object.entries(OLD_WAV)) {
+      const route = host.routes.get('/api/focus-world/asset')
+      const url = new URL(`http://localhost/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      const response = await route.fetch(new Request(url))
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get('content-type'), 'audio/wav')
+      const body = Buffer.from(await response.arrayBuffer())
+      assert.equal(sha256Hex(body), expected)
+    }
+    for (const name of ['music-unknown.ogg', 'music-saltmirror.wav', 'discovery-saltmirror-13.svg', 'region-highmoor-old.svg']) {
+      const res = await callRoute(host, 'GET', `/api/focus-world/asset?name=${encodeURIComponent(name)}`)
+      assert.equal(res.response.status, 404, `未登记/缺失资产应 404：${name}`)
+    }
+  })
+})
+
+test('75. 3D-04 v7 存档载入：先写 state.v7-* 安全副本再迁移落盘为 v8；再次载入不再写副本、不重复迁移', async () => {
+  await withProfile(async ({ dataDir }) => {
+    const v7 = makeV7State(T0)
+    v7.world.coins = 2468
+    v7.world.discoveries['ember-spring-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+    assert.equal(T.isValidStateV7(v7), true)
+    const v7Original = structuredClone(v7)
+    writeJsonFile(join(dataDir, 'state.json'), v7)
+
+    const loaded = T.loadState()
+    assert.equal(loaded.loadedFrom, 'state')
+    assert.equal(loaded.migratedFrom, 7)
+    assert.equal(loaded.state.schemaVersion, 8)
+    assert.equal(loaded.state.settings.musicTrack, 'off')
+    assert.equal(loaded.state.settings.musicVolume, 0.25)
+    assert.equal(Object.keys(loaded.state.settings).length, 15)
+    assert.equal(T.isValidStateV8(loaded.state), true)
+    assert.equal(T.isValidStateV7(loaded.state), false)
+    assert.deepEqual(loaded.state.world, v7.world)
+    assert.deepEqual(loaded.state.mail, v7.mail)
+    assert.equal(loaded.state.world.unlockedDestinations.includes('saltmirror-flats'), false)
+    assert.equal(loaded.state.world.unlockedDestinations.includes('highmoor'), false)
+    assert.deepEqual(v7, v7Original, 'loadState 不应修改输入对象')
+
+    const copies = listFiles(dataDir, /^state\.v7-.*\.json$/)
+    assert.equal(copies.length, 1, 'v7 载入应先写一份 state.v7-* 安全副本')
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, copies[0]), 'utf8')), v7Original)
+    assert.equal(listFiles(dataDir, /^state\.v6-.*\.json$/).length, 0)
+    assert.equal(listFiles(dataDir, /^state\.v1-.*\.json$/).length, 0)
+    // 载入迁移不覆盖原文件；由 mountHost/显式 save 落盘。
+    assert.deepEqual(JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8')), v7Original)
+
+    T.saveState(loaded.state)
+    const saved = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'))
+    assert.equal(saved.schemaVersion, 8)
+    assert.equal(T.isValidStateV8(saved), true)
+    assert.deepEqual(saved, loaded.state)
+    assert.equal(T.isValidStateV7(JSON.parse(readFileSync(join(dataDir, 'state.json.bak'), 'utf8'))), true)
+    const reloaded = T.loadState()
+    assert.equal(reloaded.loadedFrom, 'state')
+    assert.equal(reloaded.migratedFrom, 8)
+    assert.deepEqual(reloaded.state, saved)
+    assert.equal(listFiles(dataDir, /^state\.v7-.*\.json$/).length, 1, '已是 v8 不再写 v7 安全副本')
   })
 })

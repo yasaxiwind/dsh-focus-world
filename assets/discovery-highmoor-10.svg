@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：夜紫色云隙下方是极深的蓝色水面，一小粒深绿岛影像草籽般浮在下面，一侧亮着一点暖灯；左上角只探入云舟的鼻尖、一只眼睛与星灯的一角，向下凝望">
+  <!-- 云上坪 / Highmoor · 发现插画（稀有 10）：「岛在下面」 · 夜紫星纸、星金 keyline、四角四角星与扁平堆叠光晕 -->
+  <rect x="0" y="0" width="240" height="160" rx="16" fill="#211C3D"/>
+  <path d="M16 0H224A16 16 0 0 1 240 16V28Q198 34 160 30Q120 36 80 31Q40 35 0 29V16A16 16 0 0 1 16 0Z" fill="#17132E"/>
+  <path d="M0 130H240V144A16 16 0 0 1 224 160H16A16 16 0 0 1 0 144Z" fill="#17132E"/>
+  <!-- 扁平堆叠的紫/蓝光晕（无渐变） -->
+  <ellipse cx="120" cy="96" rx="92" ry="59" fill="#55497F"/>
+  <ellipse cx="120" cy="96" rx="74" ry="44" fill="#7E73AE"/>
+  <!-- 深处水面向下铺开 -->
+  <path d="M26 116H36V104H52V96H72V90H94V86H118V88H142V86H164V90H184V96H200V104H214V116V150H26Z" fill="#3D528A"/>
+  <path d="M30 146H54V142H74V146H96V142H116V146H140V142H162V146H186V142H206V146H214V150H30Z" fill="#2C3154"/>
+  <rect x="64" y="101" width="42" height="2.6" rx="1.3" fill="#6F87C4"/>
+  <rect x="132" y="98" width="28" height="2.4" rx="1.2" fill="#6F87C4"/>
+  <rect x="166" y="113" width="26" height="2.4" rx="1.2" fill="#8FA4D6"/>
+  <rect x="74" y="132" width="24" height="2.2" rx="1.1" fill="#6F87C4"/>
+  <rect x="142" y="137" width="34" height="2.2" rx="1.1" fill="#6F87C4"/>
+  <rect x="46" y="120" width="16" height="2.2" rx="1.1" fill="#8FA4D6"/>
+  <rect x="96" y="142" width="16" height="2" rx="1" fill="#8FA4D6"/>
+  <rect x="183" y="126" width="14" height="2" rx="1" fill="#6F87C4"/>
+  <!-- 云角：右上大云 -->
+  <path d="M146 52H152V42H160V34H172V28H186V24H200V18H216V22H228V30V66H196V62H180V60H164V58H152V56H146Z" fill="#F5EBDD" stroke="#1E223D" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M152 50H160V44H172V36H186V30H200V26H216V30H228V66H196V62H180V60H164V58H152Z" fill="#EADBC6"/>
+  <path d="M170 42H192V48H178V52H162V46H170Z" fill="#B9B3D1"/>
+  <path d="M198 32H216V38H206V44H194V38H198Z" fill="#B9B3D1"/>
+  <path d="M206 54H228V60H218V64H204V58H206Z" fill="#9C96BD"/>
+  <rect x="162" y="35" width="8" height="2" rx="1" fill="#FCFBFF"/>
+  <rect x="186" y="25" width="12" height="2" rx="1" fill="#FCFBFF"/>
+  <rect x="202" y="19" width="12" height="2" rx="1" fill="#FCFBFF"/>
+  <!-- 云角：左下与右下 -->
+  <path d="M12 150V138H18V128H28V120H42V116H56V120H64V128H68V136H62V142H70V150Z" fill="#F5EBDD" stroke="#1E223D" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16 148V140H22V132H32V124H44V120H54V124H60V130H58V136H50V142H58V148Z" fill="#EADBC6"/>
+  <path d="M28 128H42V134H32V140H22V134H28Z" fill="#B9B3D1"/>
+  <path d="M46 140H58V146H40V142H46Z" fill="#9C96BD"/>
+  <rect x="44" y="117.2" width="10" height="2" rx="1" fill="#FCFBFF"/>
+  <path d="M168 150V140H174V130H182V122H194V116H208V112H220V118H228V150Z" fill="#F5EBDD" stroke="#1E223D" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M174 148V142H180V134H188V126H198V120H208V116H218V122H228V150Z" fill="#EADBC6"/>
+  <path d="M188 128H200V134H188V140H180V134H188Z" fill="#B9B3D1"/>
+  <path d="M206 128H222V134H212V138H200V134H206Z" fill="#9C96BD"/>
+  <rect x="183" y="123" width="10" height="2" rx="1" fill="#FCFBFF"/>
+  <rect x="208" y="113.2" width="10" height="2" rx="1" fill="#FCFBFF"/>
+  <path d="M214 84H222V78H228V98H220V94H214Z" fill="#EADBC6" stroke="#1E223D" stroke-width="2" stroke-linejoin="round"/>
+  <!-- 家岛：极小深绿草籽影，光勾出左上边缘，一侧一点暖灯 -->
+  <rect x="112" y="127.4" width="20" height="1.8" rx="0.9" fill="#2C3154"/>
+  <path d="M109 124H114V122H118V120H123V119H127V121H130V123H131V126H127V127H121V128H115V127H111V126H109Z" fill="#4E6845"/>
+  <path d="M110 124H115V122H119V121H123V120H127V121.4H123V122.4H120V123.6H116V124.6H110Z" fill="#8FAE6F"/>
+  <rect x="120" y="120.4" width="1.6" height="1.6" fill="#CBD3C5"/>
+  <path d="M116 122.6h2v1h2v3.2h-4z" fill="#2C3154"/>
+  <path d="M124.4 122.2h2v1h1.6v3.2h-3.6z" fill="#2C3154"/>
+  <rect x="121.6" y="121.4" width="1.8" height="4.4" fill="#2C3154"/>
+  <circle cx="128.4" cy="122" r="1.9" fill="#E8B86A"/>
+  <circle cx="128.4" cy="122" r="1.25" fill="#F3D28E"/>
+  <!-- 云舟：只从左上探入鼻尖、一只眼睛与星灯一角（手绘局部，沿用 canonical 造型语言与共享 token；暖可可轮廓） -->
+  <g>
+    <!-- 星灯一角（挂在前脸左下；左侧由外框截断） -->
+    <path d="M8.5 60H19V62H23V66H25V77H8.5Z" fill="#4A3F35"/>
+    <path d="M10.8 62.6H17V64.6H20.6V67.6H22.4V72.2H10.8Z" fill="#F4D88F"/>
+    <path d="M10.8 63.6H16V66.4H10.8Z" fill="#FBEAB8"/>
+    <rect x="19" y="68.2" width="3" height="3.4" fill="#E3B65A"/>
+    <path d="M14.8 64.6L15.9 67.1L18.4 68.2L15.9 69.3L14.8 71.8L13.7 69.3L11.2 68.2L13.7 67.1Z" fill="#FFF9EC"/>
+    <path d="M10.8 73.4H22.4V74.8H10.8Z" fill="#C88E6B"/>
+  </g>
+  <g>
+    <!-- 云帽额沿 + 一只眼 + 前伸的鼻尖（左侧由外框截断） -->
+    <path d="M8.4 26H22V20H34V16H44V20H50V26H56V32H60V38H64V46H66V54H68V62H64V66H54V68H44V64H34V62H22V58H8.4Z" fill="#6D7F96"/>
+    <rect x="24" y="21.4" width="8" height="2.6" rx="1.3" fill="#93A6B8"/>
+    <rect x="36" y="17.4" width="6" height="2.6" rx="1.3" fill="#93A6B8"/>
+    <rect x="45" y="21.4" width="4" height="2.4" rx="1.2" fill="#93A6B8"/>
+    <rect x="12" y="28.4" width="6" height="2.4" rx="1.2" fill="#93A6B8"/>
+    <rect x="8.4" y="38" width="8" height="14" fill="#52637A"/>
+    <path d="M20 36H30V38H24V44H20Z" fill="#52637A"/>
+    <rect x="34" y="30" width="10" height="8" rx="1.6" fill="#52637A"/>
+    <rect x="46" y="26" width="5" height="8" rx="1.2" fill="#52637A"/>
+    <path d="M8.4 54H18V50H28V46H38V42H46V36H52V32H56V34H60V38H64V46H66V54H68V62H64V66H54V68H44V64H34V62H22V58H8.4Z" fill="#F3ECDC"/>
+    <rect x="64.6" y="47.4" width="1.6" height="2.2" rx="0.8" fill="#FFF9EC"/>
+    <rect x="66.4" y="55.2" width="1.4" height="2.4" rx="0.7" fill="#FFF9EC"/>
+    <rect x="39" y="43.4" width="5.2" height="2.2" rx="1.1" fill="#FFF9EC"/>
+    <rect x="42" y="59" width="14" height="2.4" rx="1.2" fill="#F1DFC0"/>
+    <rect x="56" y="63" width="8" height="2.4" rx="1.2" fill="#F1DFC0"/>
+    <rect x="47.2" y="37.8" width="5.2" height="9.4" rx="2.6" fill="#4A3F35"/>
+    <rect x="48.5" y="39.4" width="1.9" height="3" rx="0.95" fill="#FFF9EC"/>
+    <path d="M8.4 26H22V20H34V16H44V20H50V26H56V32H60V38H64V46H66V54H68V62H64V66H54V68H44V64H34V62H22V58H8.4Z" fill="none" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  <!-- 线框：深靛外框 + 内星金 keyline + 四角四角星 -->
+  <rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2C3154" stroke-width="2.6"/>
+  <rect x="11" y="11" width="218" height="138" rx="9" fill="none" stroke="#F0CE8C" stroke-width="2"/>
+  <path d="M30 14L31.68 18.32L36 20L31.68 21.68L30 26L28.32 21.68L24 20L28.32 18.32Z" fill="#F0CE8C"/>
+  <path d="M210 14L211.68 18.32L216 20L211.68 21.68L210 26L208.32 21.68L204 20L208.32 18.32Z" fill="#F0CE8C"/>
+  <path d="M30 134L31.68 138.32L36 140L31.68 141.68L30 146L28.32 141.68L24 140L28.32 138.32Z" fill="#F0CE8C"/>
+  <path d="M210 134L211.68 138.32L216 140L211.68 141.68L210 146L208.32 141.68L204 140L208.32 138.32Z" fill="#F0CE8C"/>
+  <circle cx="30" cy="20" r="1.7" fill="#E8B86A"/><circle cx="210" cy="20" r="1.7" fill="#E8B86A"/><circle cx="30" cy="140" r="1.7" fill="#E8B86A"/><circle cx="210" cy="140" r="1.7" fill="#E8B86A"/>
+</svg>

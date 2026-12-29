@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.3.2 — 2026-12-29
+
+Early test build update — **0.3.2** combines the 3D update with the accepted post-0.3.1 audit follow-up that was not included in 0.3.1. Both sets of changes ship in this release; the 0.3.1 and earlier records below are unchanged.
+
+### Saltmirror Flats and Highmoor (3D)
+
+- Two new destinations: **Saltmirror Flats** (sixth, a shallow salt lake after rain) and **Highmoor** (seventh, a high meadow above the weather). Each region has twelve discoveries — nine common and three rare — for 24 new discoveries in all. The original five regions keep their eight discoveries each and their 8/8 completion pages.
+- **Saltmirror Flats Route:** needs the Ember Spring route, 36 unique discoveries, and 600 coins. **Highmoor Route:** needs the Saltmirror Flats route, 48 unique discoveries, and 780 coins. Neither route has a rare-discovery gate, and both regions use a rare-discovery chance of 0.30. The full seven-region engine simulation completed 20,000 of 20,000 runs, with a mean of 152.8 sessions to all 64 discoveries; 5,000 paired runs of the earlier five regions showed no change.
+- Each new region has an original 560×260 scene (`region-saltmirror-flats.svg`, `region-highmoor.svg`), twelve 240×160 postcards, and a region-only arrival pose (`whale-saltmirror.svg`, `whale-highmoor.svg`). Buying a route opens its read-only region page once; the journal heading reopens it. The page shows twelve cards and adds a completion page signed “— Yunzhou” only at 12/12 (11/12 does not complete). There is no keeper row, no Axi, no Mail, and no letter content. Both regions are reachable before “The Keeper of the Lamp”; Mail still unlocks only through that discovery.
+- 24 new postcards bring the journal to 64 illustrated discoveries. The 28 new SVGs total 260,580 bytes within the 437 KiB art budget (two scenes, 24 postcards, two arrival poses); the earlier 114 SVGs are unchanged, for 142 SVGs in all. Counts now: 7 destinations, 64 discoveries (48 common, 16 rare), 27 upgrades (12 plot, 5 crop, 6 route, 4 decoration; 18,180 coins in total), 11 “Growing up” rows, 7 crops, 16 plots, 4 decorations, 15 settings, and 485 dictionary keys in each language.
+
+### Music (3D)
+
+- Four original offline OGG Vorbis loops join the three existing ambient WAV loops: **Ambient music** holds Saltmirror Flats (`music-saltmirror.ogg`) and Highmoor (`music-highmoor.ogg`); **Light music** holds Between Pages (`music-between-pages.ogg`) and Evening Lamp (`music-evening-lamp.ogg`). The four OGG files total 3,204,520 bytes within the 3.2 MiB music budget, are 72–80 seconds each, and use original synthesized compositions with no external samples.
+- Two new settings bring the total from 13 to 15: `musicTrack` (`off` by default, or one of the four track ids) and `musicVolume` (0–1, default 0.25). The Settings music block offers Off and all four tracks from the start, with a labelled volume slider, Play, and Stop. Nothing plays automatically; choosing a track while stopped only stores the choice, and choosing another track while playing switches immediately. Stop or Off stops playback, and a failed play reports a toast and stops.
+- Ambient sound and music have independent players, controls, and volumes and may play together. Playback state is not saved. Closing the panel does not stop music; leaving the page, unmounting, choosing Off, or importing a save does.
+
+### Saves and compatibility
+
+- **Save schema is now version 8.** Version 8 adds the Saltmirror Flats and Highmoor destinations, their routes, 24 discovery ids, and the `musicTrack`/`musicVolume` settings. It raises settings from 13 to 15 while keeping the same top-level save shape, 16 plots, and four decorations; it adds no currency, plot, or companion.
+- Saves and exports from schema versions 1–7 migrate automatically on load or import. Existing coins, plots, upgrades, crops, growth, discoveries, statistics, sessions, history, reports, and mail are preserved. **Version 7 to 8 adds only the music defaults (`off` and 0.25) and never grants the new regions, routes, discoveries, upgrades, or other content.**
+- Loading an older save writes a versioned safety copy named for its original schema (`state.v1-<timestamp>.json` through `state.v7-<timestamp>.json`); if that copy cannot be written, the old save is left untouched and migration is refused. Normal saves keep their `.bak` backup. Imports accept schema versions 1–8 and reject version 9 or later.
+- **Schema 8 saves cannot be read by 0.3.1 or any earlier version.** Export a save before rolling back to an older build; older exports remain importable into 0.3.2 and migrate on import.
+- DSH compatibility is unchanged: `^0.4.0-rc.1`, verified with `0.4.0-rc.1` (Node.js 20 or newer). The package remains dependency-free and local-only, with no telemetry, external network requests, or model calls.
+
+### Accepted post-0.3.1 review follow-up
+
+- **Upgrade confirmation and recovery (N1-A, N2-A).** Buying an upgrade that would leave too few coins for next-round auto-seeding under the current empty plots first shows a confirmation with the balance afterward, seed cost, plots planted, and plots left empty; Cancel is the default, direct upgrades without a shortfall stay one click, and plot-expansion boards use the same preview. Unlocked crop rows offer “Plant now” to plant all currently empty, affordable plots with that crop through the existing plant action; they also show a non-blocking unlock notice, rare unlocks explain the default rare-auto-seeding behavior, and the first rare harvest adds a short hint.
+- **Truthful guidance and settlement (N7-A, U1, U5-A).** Growth help in the start sheet and field hint explains ×1 focus, ×0.25 break/idle/offline, the 8-hour cap per idle stretch, growth carried across rounds, harvest timing, no auto-replant during breaks or offline time, and Flowtime continuing until ended. Crop rows name the actual missing prerequisites and show harvest time, seed-to-harvest reward, and a fit note; “Growing up” places Rainbud Shoot after Star-Blue Flower and lists the six routes in order. The settlement card reports only this round's new discoveries and coins returned, or a neutral line for zero return, and lists “Journal total” separately; “Keep it” (“Keep it and keep resting” during an automatic break) is the primary action.
+- **Notifications and save validation (U2-A, N8).** Notification permission is requested only from explicit actions in Settings, never when a focus session starts; Settings shows the current permission state when notifications are on, and the stored `notify` default remains `true`. Hand-edited saves and manual imports now reject fractional `world.coins`; coin totals must be non-negative integers. Progress remains a local single-player record that trusts the local wall clock, as documented in `SECURITY.md`.
+- **Contrast, focus, and layout (U3-A, U4-A).** Local semantic inks and pills, the dark close button, dark secondary overlay text, and the focus ring use accessible colors. English crop names wrap in full, the 320px header no longer overlaps, narrow helper roles sit above the status line, and panel height stays stable across tabs.
+
+### Verification
+
+- Automated tests pass **213/213** (73 engine, 56 host, 84 client helper), and `npm run verify:package` passes **254 checks**. `release:check` and the sync check pass.
+- **3D-05 browser QA: PASS**, 0 blockers, 0 major, 1 minor. **3D-06 integration QA: PASS**, 0 blockers, 0 major, no new product defects; independent integration, content, art, and audio reviews returned PASS or PASS WITH MINOR with no blocker or major finding. The known 3D-05 minor asset-route observation remains: the binary asset response lacks `Content-Length` and Range/206 support, so direct audio `duration` reports `Infinity` and `seekable` ends at `Infinity`. Playback, looping, switching, Stop, Off, volume, and error recovery are unaffected, and the UI has no seek bar or duration display.
+- A human listening review of the four music tracks is still pending; objective loudness, file integrity, and browser playback checks passed.
+
 ## 0.3.1 — 2026-12-27
 
 Early test build update — the post-0.3.0 **3C-07 through 3C-12** work: seasonal plot decals, three seasonal idle poses for Yunzhou, the seventh crop Rainbud Shoot, and the fifth destination Ember Spring. Together with 0.3.0's 3C-01–3C-06, stages 3C-01–3C-12 are complete. No new setting, currency, plot, or companion is added.

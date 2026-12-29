@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：左侧是长着短草的深蓝崖壁，一条宽阔的奶油色云瀑从草沿分成几层绸带般的云片，斜斜垂落到右下的云海；云舟小小的，收拢一点云翼，悬在右侧凝望云瀑，右上纸面只有一条高蓝天空">
+  <!-- 云上坪 / Highmoor · 发现插画（普通 03）：「云瀑」 · 浅紫高地纸、深靛线框、斜落的层叠云瀑 -->
+  <rect x="0" y="0" width="240" height="160" rx="16" fill="#E7E4F2"/>
+  <!-- 纸面安静页边记号 -->
+  <rect x="16" y="14" width="30" height="5" rx="2.5" fill="#F3F1FA"/>
+  <rect x="50" y="15.5" width="9" height="2" rx="1" fill="#D4D0E7"/>
+  <circle cx="63" cy="16.5" r="1.4" fill="#B9B3D1"/>
+  <!-- 右上一条高蓝天空 -->
+  <path d="M146 22V20H208V22H218V26H212V29H198V30H160V28H150V25H146Z" fill="#8FA4D6"/>
+  <rect x="156" y="21" width="48" height="1.8" rx=".9" fill="#B8C7E6"/>
+  <rect x="166" y="27" width="38" height="1.6" rx=".8" fill="#6F87C4"/>
+  <!-- 崖下与右下：奶油色云海 -->
+  <path d="M104 151V141H112V135H124V129H138V125H152V127H164V123H180V125H192V121H206V124H218V130H229V151Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="120" y="141" width="52" height="3.4" rx="1.7" fill="#EADBC6"/>
+  <rect x="182" y="139" width="36" height="3.4" rx="1.7" fill="#EADBC6"/>
+  <rect x="128" y="146.4" width="56" height="3" rx="1.5" fill="#D7C4AE"/>
+  <rect x="140" y="133.6" width="16" height="3" rx="1.5" fill="#B9B3D1"/>
+  <rect x="194" y="132" width="14" height="3" rx="1.5" fill="#B9B3D1"/>
+  <path d="M206 142H218V146H228V151H204V148H196V143H206Z" fill="#B9B3D1"/>
+  <rect x="128" y="132.4" width="12" height="2.2" rx="1.1" fill="#FCFBFF"/>
+  <rect x="166" y="125.4" width="12" height="2.2" rx="1.1" fill="#FCFBFF"/>
+  <rect x="196" y="123.4" width="10" height="2" rx="1" fill="#FCFBFF"/>
+  <!-- 左侧崖壁（深蓝石） -->
+  <path d="M11 151V48H18V42H30V38H46V34H60V38H68V44H62V54H58V68H54V84H52V100H48V118H42V136H38V151Z" fill="#3D528A" stroke="#2C3154" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M14 64H30V58H44V64H38V72H24V78H14Z" fill="#2C3154"/>
+  <path d="M16 104H30V96H44V104H40V114H28V122H16Z" fill="#1E223D"/>
+  <path d="M16 132H28V126H36V136H22Z" fill="#2C3154"/>
+  <path d="M50 58H56V66H53V78H49V70H50Z" fill="#6F87C4"/>
+  <path d="M48 88H52V102H46V96H48Z" fill="#8FA4D6"/>
+  <path d="M42 120H46V134H42Z" fill="#6F87C4"/>
+  <path d="M30 50V60H24V72M60 82H54V92H52M44 138H40V146" fill="none" stroke="#1E223D" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- 崖顶草沿与银白叶背 -->
+  <path d="M11 52V44H18V38H30V34H46V30H60V34H68V38H74V44H66V48H54V46H40V48H26V50H11Z" fill="#6E8B56" stroke="#2C3154" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="34" y="36.4" width="24" height="2.6" rx="1.3" fill="#8FAE6F"/>
+  <rect x="18" y="42.4" width="12" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="24" y="45.4" width="22" height="2.4" rx="1.2" fill="#4E6845"/>
+  <path d="M34 35V28H36V23H40V20H46V23H42V27H40V35Z" fill="#CBD3C5" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M52 33V24H56V19H62V17H68V21H63V25H59V33Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M64 39V33H68V30H74V33H71V36H69V39Z" fill="#CBD3C5" stroke="#2C3154" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- 崖壁上被风托回的云絮 -->
+  <path d="M58 85V79H64V75H74V79H78V85H74V89H64V87Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="64" y="83.4" width="8" height="2.4" rx="1.2" fill="#B9B3D1"/>
+  <path d="M45 105V99H51V95H61V99H65V105H59V109H49V107Z" fill="#EADBC6" stroke="#2F3558" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="52" y="102.6" width="8" height="2.4" rx="1.2" fill="#B9B3D1"/>
+  <!-- 云瀑后层绸带 -->
+  <path d="M52 46H70V44H86V48H98V54H110V60H122V68H134V76H148V86H160V98H166V110H156V120H146V112H134V104H122V96H110V88H98V82H86V74H74V66H62V58H52Z" fill="#EADBC6" stroke="#2F3558" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M60 48H84V52H96V58H108V64H120V72H132V80H146V90H156V102H160V112" fill="none" stroke="#F5EBDD" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M56 54H74V62H86V70H98V78H110V84H122V92H134V100H146V108H156V114" fill="none" stroke="#B9B3D1" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- 云瀑中层绸带 -->
+  <path d="M60 58H76V56H92V60H104V66H116V72H128V80H140V88H152V98H164V108H176V120H166V132H156V122H144V114H132V106H120V98H108V90H96V84H84V76H72V68H60Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M68 61H90V64H102V70H114V76H126V84H138V92H150V102H162V112H168V116" fill="none" stroke="#FCFBFF" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M66 63H82V74H96V80H108V88H120V96H132V104H144V112H156V120H162V124" fill="none" stroke="#B9B3D1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="150" y="124" width="8" height="6" fill="#D7C4AE"/>
+  <!-- 云瀑前层绸带（垂进云海） -->
+  <path d="M70 70H86V68H100V72H112V78H124V84H136V92H148V100H160V110H172V120H184V130H196V142H184V151H172V140H160V130H148V122H136V114H124V106H112V98H100V90H88V82H76V76H70Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M78 73H98V76H110V82H122V88H134V96H146V104H158V114H170V124H182V134H188V139" fill="none" stroke="#FCFBFF" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M78 75H90V86H104V94H118V102H132V110H146V118H160V126H174V134H180V140" fill="none" stroke="#B9B3D1" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- 云瀑上方的云舟：小小的，收拢一点云翼，面向云瀑出神（共用 canonical 云舟部件与共享 token，暖可可轮廓） -->
+  <defs>
+    <path id="b" d="M56 50v-6h2v-6h2v-8h2v-6h2v-2h10v2h2v6h6v-4h2v-4h4v-4h14v4h4v4h2v4h4v-4h2v-2h8v2h4v4h4v2h4v4h4v4h4v4h4v4h4v12h-2v4h-4v3h-4v2h-6v2h-8v1h-40v-2h-8v-2h-6v-3h-6v-3h-4v-4h-4v-4h-2z"/>
+    <path id="c" d="M56 54h2v4h4v4h4v3h6v3h6v2h8v2h40v-1h8v-2h6v-2h4v-3h4v-4h2v-8h-4v-2h-4v-3h-4v-2h-4v-2h-6v1h-4v3h-4v3h-4v3h-4v-1h-4v3h-6v-2h-6v3h-6v-1h-6v2h-6v-2h-6v3h-6v-3h-4v-2h-4v-1h-2z"/>
+    <path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+  </defs>
+  <g transform="translate(190 74) scale(-0.42 0.42) translate(-86 -55)">
+    <g transform="rotate(-4 86 55)">
+      <g transform="rotate(-12 60 52) translate(4 0)">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M58 44H52V40H46V36H42V32" stroke="#4A3F35" stroke-width="9"/>
+          <path d="M58 44H52V40H46V36H42V32" stroke="#F3ECDC" stroke-width="4.4"/>
+          <path d="M56 42.5h-4v-4h-4.5v-3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+          <path d="M58 56H53V60H48V64H43V69" stroke="#4A3F35" stroke-width="9"/>
+          <path d="M58 56H53V60H48V64H43V69" stroke="#F1DFC0" stroke-width="4.4"/>
+          <path d="M55.4 58.5h-2.4v3h-3.4v3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+        </g>
+        <use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+        <use href="#p" y="50" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M34 21h6v2h-6zM41 27h5v2h-5zM34 71h6v2h-6zM41 77h5v2h-5z" fill="#93A6B8"/>
+      </g>
+      <path d="M102 64v8h-4v4h-6v3h-6v2h-6v2h-6v2h-6v-3h2v-4h6v-3h6v-3h6v-3h6v-3h6z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M76 76h6v2h-6z" fill="#93A6B8"/>
+      <path d="M74 81h7v2h-7z" fill="#52637A"/>
+      <path d="M68 78v-2h5v2h4v3h-2v3h-4v3h-5v-2h-2v-4h3v-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M67 79h4v2h-4z" fill="#DDA98C"/>
+      <use href="#b" fill="#6D7F96"/>
+      <path d="M66 24.6h7v2.6h-7zM88 20.4h12v2.8H88zM114 26.4h6v2.4h-6z" fill="#93A6B8"/>
+      <path d="M60 46h6v-2h6v2h6v2h-4v4h-6v2h-4v-4h-4zM108 33h4v-2h4v4h4v4h-6v-2h-6z" fill="#52637A"/>
+      <use href="#c" fill="#F3ECDC"/>
+      <path d="M76 66h4v2h6v1.5h42v-1h8v-1.5h6v-2h4v-3h2v2h-4v3h-4v1.5h-6v1.5h-8v1h-38v-1.5h-8v-1.5h-4z" fill="#F1DFC0"/>
+      <path d="M136 45.6h6v2h4v2h-6v-1h-4zM80 59.6h5v2h4v2h-6v-1h-3z" fill="#FFF9EC"/>
+      <use href="#b" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+      <path d="M85 35h2v3h2.5v2.5h3v3h-3v2.5h-2.5v3h-2v-3h-2.5v-2.5h-3v-3h3v-2.5h2.5z" fill="#F4D88F"/>
+      <path d="M85 38.5h2v2h2v2.5h-2v2h-2v-2h-2v-2.5h2z" fill="#FBEAB8"/>
+      <path d="M77 53h4v-2h4v2h4v-2h4v2" fill="none" stroke="#F4D88F" stroke-width="1.7"/>
+      <g fill="#F4D88F"><circle cx="104" cy="35" r="1.35"/><circle cx="112" cy="37.5" r="1.15"/><circle cx="120" cy="38.5" r="1.35"/></g>
+      <rect x="131.6" y="47" width="3.2" height="5.2" rx="1.6" fill="#4A3F35"/>
+      <path d="M132.2 48h1.2v1.8h-1.2z" fill="#FFF9EC"/>
+      <path d="M130.6 45.4h2.4v-.8h2.6m-1 13.8c1.2 2 4.2 2 5.6 0" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="138.2" y="54.6" width="4.4" height="2.6" rx="1.3" fill="#DDA98C"/>
+      <path d="M118 28h-5v-2.6h-5l-2.4 3l2.8 2.6h4.6v2h5z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+      <path d="M116 28.6h-3v-1h-3.6" fill="none" stroke="#DDA98C" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M117 25.5h5.5v3.5h1v5h0.5v11h-1v10h0.5v8h1.5v8h-5.5v-4h-2v-9h-0.5v-10h-0.5v-10h-0.5v-9h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+      <path d="M118.6 29h1.4v10h0.5v10h0.5v10h0.4v7h-1.4v-7h-0.5v-10h-0.5v-10h-0.4z" fill="#DDA98C"/>
+      <path d="M122 60h1.2v9h-0.8z" fill="#A97155"/>
+      <rect x="117.6" y="29.6" width="4" height="4" rx="1.2" fill="#F4D88F" stroke="#4A3F35" stroke-width="1.4"/>
+      <path d="M121 70.5l-3.6 2.7" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linecap="round"/>
+      <rect x="110.5" y="73.2" width="12.4" height="3.4" rx="1.2" fill="#C88E6B" stroke="#4A3F35" stroke-width="2"/>
+      <path d="M112 76.5h9v1h1.5v6.5h-1.5v1h-9v-1h-1.5v-6.5h1.5z" fill="#F4D88F" stroke="#4A3F35" stroke-width="2.2"/>
+      <path d="M112 78.4h3v5h-3z" fill="#FBEAB8"/>
+      <path d="M119 78.4h2v5h-2z" fill="#E3B65A"/>
+      <path d="M115.2 77.8h1.6v1.8h1.8v2h-1.8v1.8h-1.6v-1.8h-1.8v-2h1.8z" fill="#FFF9EC"/>
+      <rect x="112.5" y="85" width="7" height="2.2" rx="1" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.9"/>
+      <path d="M116 87.2v.8" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M115 88h2.2l.4 1.7h-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.4"/>
+      <path d="M128 75.8h1.2v1.6h1.6v1.2h-1.6v1.6h-1.2v-1.6h-1.6v-1.2h1.6z" fill="#F4D88F"/>
+    </g>
+  </g>
+  <!-- 纸面深靛线框 -->
+  <rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F3558" stroke-width="2.6"/>
+</svg>

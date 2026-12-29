@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：薄盐壳上留下一串弯弯的三趾鸟爪印，近处深而密，向右渐渐变浅变疏，像一行没写完的字，但只是短划与点；云舟的鼻尖与一只眼睛从左侧垂入，低头停看，画面上半留着安静的淡粉纸面。">
+<!-- 盐镜原 / Saltmirror Flats · 发现 08「鸟留在盐上的字」（普通）· 贝壳粉纸、薄盐上的抽象三趾爪印小径；云舟只从左侧探入鼻尖与一只眼 -->
+<defs>
+<g id="tr" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 1.5L-4.7 -6M0 1.5L0.7 -7.2M0 1.5L5.2 -5.2" stroke-width="2.1"/>
+<path d="M0 2.4V5.2" stroke="#D9A09C" stroke-width="1.8"/>
+</g>
+</defs>
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F6E7E2"/>
+<ellipse cx="40" cy="26" rx="36" ry="19" fill="#FBF4EF"/>
+<!-- 薄盐壳：低伏而发白的盐面，带阶梯盐唇、玫瑰阴影与直裂 -->
+<path d="M8 86H32V82H64V78H96V82H128V86H160V82H192V78H218V82H232V152H8Z" fill="#FBF4EF"/>
+<path d="M8 89H32V85H64V81H96V85H128V89H160V85H192V81H218V85H232" fill="none" stroke="#EAD7D2" stroke-width="3" stroke-linejoin="round"/>
+<path d="M8 86H32V82H64V78H96V82H128V86H160V82H192V78H218V82H232" fill="none" stroke="#2F4854" stroke-width="2" stroke-linejoin="round"/>
+<path d="M14 112H34V108H64V112H90V118H60V120H20Z" fill="#FFFDF8"/>
+<path d="M148 129H176V125H210V131H222V138H164Z" fill="#FFFDF8"/>
+<path d="M50 140H78V136H104V140H128V146H92V144H66Z" fill="#E9D7D1"/>
+<g fill="none" stroke="#4A6670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M127 90V98L139 105L137 113M197 92L205 99V108M20 139L36 133L46 141L58 137M160 145L174 139L187 144L201 140M113 133L124 138L137 134M166 91L176 96L186 92M78 121L88 117L94 122"/>
+</g>
+<g fill="none" stroke="#D9A09C" stroke-width="1.3" stroke-linecap="round">
+<path d="M24 102H44V106H58M108 86V92H124M180 134H194V138H208"/>
+</g>
+<!-- 翘起的薄盐片 -->
+<path d="M120 90L127 86L129 93L123 96Z" fill="#E9D7D1"/>
+<path d="M119 88L126 84L128 91L122 94Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M202 112L209 108L211 115L205 118Z" fill="#E9D7D1"/>
+<path d="M201 110L208 106L210 113L204 116Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M161 88L167 85L168 91L163 93Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.4" stroke-linejoin="round"/>
+<!-- 一串弯弯的鸟爪印：近处深而密，往右渐小、渐疏、渐浅；只有三趾短划与点 -->
+<g>
+<use href="#tr" transform="translate(84 101) rotate(98) scale(1.1)" stroke="#233A45"/>
+<use href="#tr" transform="translate(97 109) rotate(78) scale(.96)" stroke="#233A45"/>
+<use href="#tr" transform="translate(105 98) rotate(118) scale(.86)" stroke="#233A45"/>
+<use href="#tr" transform="translate(113 114) rotate(94) scale(1.04)" stroke="#233A45"/>
+<use href="#tr" transform="translate(126 102) rotate(70) scale(.9)" stroke="#233A45"/>
+<path d="M118 107H122.4M92 105.6H95.6" fill="none" stroke="#233A45" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="108" cy="106" r="1.2" fill="#2F4854"/>
+</g>
+<g>
+<use href="#tr" transform="translate(137 111) rotate(100) scale(.86)" stroke="#2F4854"/>
+<use href="#tr" transform="translate(146 102) rotate(66) scale(.7)" stroke="#2F4854"/>
+<use href="#tr" transform="translate(150 120) rotate(86) scale(.82)" stroke="#2F4854"/>
+<use href="#tr" transform="translate(162 109) rotate(112) scale(.74)" stroke="#2F4854"/>
+<use href="#tr" transform="translate(172 121) rotate(78) scale(.72)" stroke="#2F4854"/>
+<path d="M155 114.5H158.8M131 104.6H133.6" fill="none" stroke="#4A6670" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="166.5" cy="116.2" r="1" fill="#4A6670"/>
+</g>
+<g>
+<use href="#tr" transform="translate(184 116) rotate(98) scale(.68)" stroke="#4A6670"/>
+<use href="#tr" transform="translate(196 125) rotate(72) scale(.6)" stroke="#4A6670"/>
+<path d="M190 121H193M178 120.6H180.2" fill="none" stroke="#4A6670" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="201.4" cy="120" r=".9" fill="#4A6670"/>
+</g>
+<g>
+<use href="#tr" transform="translate(208 121) rotate(104) scale(.66)" stroke="#C48684"/>
+<use href="#tr" transform="translate(218 130) rotate(84) scale(.58)" stroke="#C48684"/>
+<path d="M213 126H215.4M203 127.7H204.6" fill="none" stroke="#D9A09C" stroke-width="1.4" stroke-linecap="round"/>
+</g>
+<!-- 盐粒与盐晶碎片 -->
+<path d="M70 131l3.2 5.4-3.2 5.4-3.2-5.4z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M71 134.4l1.4 2-1.4 3z" fill="#E9D7D1"/>
+<path d="M141 143l2.8 4.8-2.8 4.8-2.8-4.8z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M224 138l2.6 4.4-2.6 4.4-2.6-4.4z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.3" stroke-linejoin="round"/>
+<!-- 云舟：只从左侧探入云帽、鼻尖与一只向下看的眼睛（共享 token 与暖可可轮廓） -->
+<g transform="translate(-4 22) scale(1.15)">
+<path d="M8.4 26H22V20H34V16H44V20H50V26H56V32H60V38H64V46H66V54H68V62H64V66H54V68H44V64H34V62H22V58H8.4Z" fill="#6D7F96"/>
+<rect x="24" y="21.4" width="8" height="2.6" rx="1.3" fill="#93A6B8"/>
+<rect x="36" y="17.4" width="6" height="2.6" rx="1.3" fill="#93A6B8"/>
+<rect x="45" y="21.4" width="4" height="2.4" rx="1.2" fill="#93A6B8"/>
+<rect x="12" y="28.4" width="6" height="2.4" rx="1.2" fill="#93A6B8"/>
+<rect x="8.4" y="38" width="8" height="14" fill="#52637A"/>
+<path d="M20 36H30V38H24V44H20Z" fill="#52637A"/>
+<rect x="34" y="30" width="10" height="8" rx="1.6" fill="#52637A"/>
+<rect x="46" y="26" width="5" height="8" rx="1.2" fill="#52637A"/>
+<path d="M8.4 54H18V50H28V46H38V42H46V36H52V32H56V34H60V38H64V46H66V54H68V62H64V66H54V68H44V64H34V62H22V58H8.4Z" fill="#F3ECDC"/>
+<rect x="64.6" y="47.4" width="1.6" height="2.2" rx="0.8" fill="#FFF9EC"/>
+<rect x="66.4" y="55.2" width="1.4" height="2.4" rx="0.7" fill="#FFF9EC"/>
+<rect x="39" y="43.4" width="5.2" height="2.2" rx="1.1" fill="#FFF9EC"/>
+<rect x="42" y="59" width="14" height="2.4" rx="1.2" fill="#F1DFC0"/>
+<rect x="56" y="63" width="8" height="2.4" rx="1.2" fill="#F1DFC0"/>
+<rect x="47.2" y="37.8" width="5.2" height="9.4" rx="2.6" fill="#4A3F35"/>
+<rect x="48.5" y="39.4" width="1.9" height="3" rx="0.95" fill="#FFF9EC"/>
+<path d="M8.4 26H22V20H34V16H44V20H50V26H56V32H60V38H64V46H66V54H68V62H64V66H54V68H44V64H34V62H22V58H8.4Z" fill="none" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+</g>
+<!-- 安静页边记号与墨蓝画框 -->
+<path d="M204 14l3 5-3 5-3-5z" fill="#FFFDF8" stroke="#4A6670" stroke-width="1.4" stroke-linejoin="round"/>
+<circle cx="223" cy="21" r="1.4" fill="#D9A09C"/>
+<circle cx="217.5" cy="23.5" r="1" fill="#E9BEB8"/>
+<path d="M186 23H192" fill="none" stroke="#2F4854" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F4854" stroke-width="2.6"/>
+</svg>

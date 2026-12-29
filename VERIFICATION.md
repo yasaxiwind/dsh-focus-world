@@ -1,4 +1,211 @@
-# Verification — dsh-focus-world 0.3.1
+# Verification — dsh-focus-world 0.3.2
+
+Release verification for the early test build, covering the 0.3.2 release
+(2026-12-29): the 3D update — Saltmirror Flats and Highmoor, 24 discoveries,
+four music tracks, and two music settings — together with the accepted
+post-0.3.1 review follow-up that was not part of 0.3.1. This is the
+pre-publication snapshot shipped inside the npm tarball. It is a public record;
+it contains no local paths, credentials, or personal data.
+
+The repository copy is updated after publication with the distribution
+details. The **pending** Distribution record below is intentional and does not
+claim that npm or GitHub publication has already happened.
+
+## Environment
+
+- DSH: declared compatibility `engines.dsh` = `^0.4.0-rc.1`, verified with
+  **`0.4.0-rc.1`** (unchanged from 0.3.1; 0.3.0 declared `^0.3.0-rc.2`,
+  verified with `0.3.0-rc.4`)
+- Node.js: local v24.21.0 for the test and QA runs; GitHub Actions uses
+  Node.js 22; `engines.node` = `>=20`
+- npm: local 11.19.0; GitHub Actions uses the npm bundled with setup-node
+- Browser QA: Chrome 159.0.8154.113 headless in the DSH web client, DSH
+  `0.4.0-rc.1`, isolated `DSH_HOME` and clean profiles; 320/380/430 responsive
+  checks, light/dark, Chinese/English, and reduced motion
+- Candidate date: 2026-12-29
+- Save schema: **8** (adds Saltmirror Flats and Highmoor destinations, routes,
+  24 discovery ids, and `musicTrack`/`musicVolume`; versions 1–7 migrate and
+  v7 → v8 adds only the music defaults)
+- Package: `dsh-focus-world@0.3.2`, dependency-free and local-only
+
+### Candidate source fingerprint
+
+SHA-256 of the final 0.3.2 candidate sources used for the checks below:
+
+| File | SHA-256 |
+|---|---|
+| `package.json` | `8c0815aff79ea91733da592a415f89b0e6c4b3d1936f6966c9aaea5b075186ff` |
+| `index.js` | `23f7936fa424c2c074aeebc06ee17fd0289bdf3c97078320d6a6991377ccae49` |
+| `client.js` | `e38c89092b464ffce1dbb63073324b4e8c0dda130206695d3ad8cc1cb2cc2fa4` |
+| `cordis.patch.yml` | `d24cf3b50b2698893871e3742dbd4848f5235b4098161ee045b6d866f32cc69b` |
+| `lib/engine.js` | `1a27268d5579caadc341cecf18cac56af7b05a434d6f82ae7c7711678ccc17d5` |
+| `lib/rules.js` | `fcda5ce55a831b57c099de60f881b6513510bea619e86275f7200108655202d1` |
+| `lib/discoveries.js` | `fbedd504fbb1e70981863ab825e5d3a3a6a1e177e072b208680b934a70f3295e` |
+| `lib/content-en.js` | `be6314931c98925271797d29637c84bd7b0185f1610dcaa38b3dbf8439c2e869` |
+| `lib/letters.js` | `7899213233ab553cb888336ffbb19b8c29bd4348dffe9702c58a2d91138c5d70` |
+| `locale/en.json` | `8091acbc4a0efa98c640db3f94e7db9f87673a9e045d75d3fd1c98b07cc35428` |
+| `locale/zh.json` | `7fab3cb0ed6aeea17ce38664dcf8018e2c48c24b1ca0c4bd50971eb8d770eb31` |
+| `market/index.json` | `c54d19715e32f1c3006c4c39ea8b985e2a93cb6694c5142d5d4a89fe6347addd` |
+
+The runtime, library, assets, and tests match the 0.3.2 development source
+through `scripts/sync-release.mjs`; the public package keeps its own name and
+packaging fields, and the client uses the public module id. The public docs,
+locale files, `market/index.json`, changelog, and release metadata are
+maintained here and are fingerprinted above where relevant. The full candidate
+tarball size and checksums are recorded in the maintainer's candidate metadata
+and, after publication, in the repository's Distribution record; they are not
+self-referential entries inside this shipped copy.
+
+## Pre-publication checks
+
+| Check | Result |
+|---|---|
+| `npm test` | **213 tests passed**: 73 engine, 56 host, 84 client helper; includes `node --check index.js` and `node --check client.js`; 0 failures, cancelled, skipped, or todo |
+| `npm run verify:package` | Passed (**254 checks**): version constants, README policy/install links/engine range across docs, market metadata, all new SVG and OGG files, discovery postcards, scene family, required screenshots, and the package file list |
+| `npm run release:check` | Passed (213 tests + 254 verification checks) |
+| Final candidate tarball | **179 files** including **142 SVG assets + icon.svg + docs/preview.svg = 144 SVGs**, 3 WAV files, and 4 OGG files; no tests, scripts, workflows, internal asset notes, browser screenshots, tarballs, or `.npmrc`. Full size and SHA-256/SHA-1/SHA-512 are recorded in the candidate metadata/release record, not inside the tarball. |
+| Runtime sync | Development and public runtime, library, assets, tests, and package version/engines match at 0.3.2; `sync-release --check` passes; the public package keeps its own name, module id, and packaging fields |
+| Release identity | `package.json`, Host `APP_VERSION`, Client `VERSION`, the first CHANGELOG entry, README install links, market index, and release workflow notes agree on 0.3.2 / `0.4.0-rc.1` |
+| 3D-06 integration QA | **PASS** — 0 blockers, 0 major findings, no new product defects, 1 known minor carryover (**FW-3D05-MINOR-01**); 172 suite-level assertions plus 8/8 full 64-layout cells in isolated DSH 0.4.0-rc.1 |
+| 3D-05 browser QA | **PASS** — 0 blockers, 0 major findings, 1 minor (the same known asset-route observation), 1,669 script assertions, 8/8 matrix cells, four tracks and dual audio players verified |
+| Human listening review | Still pending; objective loudness, file checks, and browser playback checks passed. No human listening pass is claimed. |
+| Public release state at candidate time | No 0.3.2 public commit, tag, npm publication, or GitHub Release existed when this pre-publication snapshot was prepared. The public repository HEAD was still `6a120702b7883d8a50737fd05fc045aaaac0a612`; the 3D work and release metadata were uncommitted in the working tree. |
+
+### Automated tests
+
+- **213/213** tests pass: engine 73, host 56, client helper 84, with 0
+  failures, cancelled, skipped, or todo. The 3D-06 closure and independent
+  integration reviewer both re-ran the suite at 213/213.
+- Coverage highlights:
+  - **Saltmirror Flats and Highmoor:** eight SVGs and four OGG files present
+    with dimensions and budgets; 12 discoveries per region (9 common, 3 rare);
+    route gates at 36 discoveries + 600 coins after Ember Spring and 48
+    discoveries + 780 coins after Saltmirror Flats; no rare gate; rare chance
+    0.30; 12-card region pages and completion only at 12/12; no keeper/Axi/Mail;
+    fail-closed arrival whales; old five regions remain 8/8.
+  - **Music:** four tracks, groups, Off default, independent volume, no
+    autoplay, explicit Play/Stop, switching, fail-closed error handling, dual
+    ambient/music players, 15 settings, and 485 dictionary keys.
+  - **Schema 8:** v1–v7 migration chain, v7 → v8 adding only `musicTrack: 'off'`
+    and `musicVolume: 0.25`, `state.v7-*` safety copy, imports 1–8 and
+    rejection of 9+, old-build rejection, and no content granted by migration.
+  - **Accepted follow-up:** seed-preview confirmation for upgrades, Plant now,
+    crop prerequisite/reward/fit copy, accurate growth help, current-round
+    settlement and separate journal total, Settings-only notification
+    permission, contrast/focus/320px layout fixes, and integer coin validation.
+  - **Preservation:** earlier region pages, old 40 discovery entries and art,
+    Mail, seasonal scenes, Plot seasons, Rainbud Shoot, Ember Spring, Axi
+    portrait/keepsake, and prior save migrations remain covered.
+
+### Browser QA
+
+- **3D-06 integration QA — PASS:** isolated DSH 0.4.0-rc.1, Node v24.21.0,
+  Chrome 159 headless, fresh `DSH_HOME`/profile. Six runs cleaned up their
+  temporary state and ports. Old five regions passed 10/10 regression checks;
+  the full 64/64 discovery and 7-group journal passed 18/18 plus all 8 layout
+  cells across 320/430, Chinese/English, light/dark; Mail passed 9/9; ambient
+  plus music playback/stop/volume passed 18/18 including full loop wrap;
+  keyboard/focus passed 13/13; reduced motion passed 14/14; schema UI checks
+  passed 4/4; and startup migration from v3/v4/v5/v6/v7 to v8 each passed
+  14/14 with safety copies and music defaults only. No new product bugs, 0
+  blockers, 0 major findings, and the one known minor carryover.
+- **3D-05 browser QA — PASS:** 1,669 script assertions, 0 blocker, 0 major,
+  1 minor; 8/8 matrix cells (320/430 × zh/en × light/dark); 4 tracks loaded and
+  played through real HTTP; duration decoded as 72/80/72/75 seconds from Blob,
+  `currentTime` advanced, loop, playing-switch, stop/off, volumes 0/0.25/0.6/1,
+  ambient+music simultaneous playback and separate stop, no autoplay on reload,
+  session/region start or end, import stops audio, failure toast/recovery, and
+  no external requests; schema v8 UI export/import and v9 rejection; startup
+  v7→v8 migration; reduced motion; all new music controls keyboard reachable.
+- **Known minor (FW-3D05-MINOR-01):** the binary asset response streams without
+  `Content-Length` or Range/206 support, so direct `HTMLAudioElement.duration`
+  reports `Infinity` and `seekable` spans 0 to Infinity (the ambient WAVs also
+  do this). Playback, looping, track switching, Stop/Off, volume, and error
+  recovery are unaffected; there is no seek/progress UI. This is carried as
+  the single known minor and does not block the release.
+- **Limits:** no human listening review was possible in this environment; real
+  screen-reader software, other browsers, touch, high-contrast, and in-place
+  migration of the daily profile were not tested. These limits do not change
+  the release verdict.
+
+### Independent review
+
+- **3D-06 integration review:** PASS WITH MINOR; no required fixes; the only
+  minor is the known FW-3D05-MINOR-01. Independently re-ran 213/213 tests, 9/9
+  syntax checks, 14/14 data checks, 15/15 schema/security/route checks, and
+  10/10 client/SSR/hooks checks; verified asset hashes and migration chains.
+- **Content/copy review:** PASS — CLEAN; 24 bilingual discovery strings, old 40
+  unchanged, 485 keys, 451 old keys preserved, and 0 player-facing banned
+  terms in reviewed new copy. Final UI copy checks in 8 cells passed.
+- **Art G3:** PASS; no required art/UI fixes; 28 SVG hashes unchanged from the
+  approved set; real-UI region/whale/postcard/11-of-12/12-of-12 checks passed.
+- **Audio G3:** PASS WITH MINOR; 4/4 files byte-identical to the approved
+  assets, independently measured −20.0 to −20.1 LUFS and −7.4 to −8.5 dBFS; 69/69
+  real playback checks passed; the only minor is the shared asset-route
+  observation, not an audio-asset defect.
+- **3D-07 docs/packaging review:** initial PASS WITH MINOR (three documentation
+  typos/omissions), all fixed, closure review **PASS** with no remaining
+  required items.
+
+## What 0.3.2 includes
+
+- **Saltmirror Flats and Highmoor:** the sixth and seventh destinations, with
+  twelve discoveries each (nine common, three rare), original 560×260 scenes,
+  twenty-four 240×160 postcards, region-only arrival whales, and read-only
+  twelve-card pages. Routes need 36 unique discoveries + 600 coins after Ember
+  Spring, and 48 unique discoveries + 780 coins after Saltmirror Flats; no
+  rare-discovery gate; rare chance 0.30. Completion appears only at 12/12;
+  there is no keeper, Axi, or Mail content, and both regions are reachable
+  before “The Keeper of the Lamp.” The earlier five regions keep 8/8.
+- **Music:** four original offline OGG loops — Ambient music: Saltmirror Flats,
+  Highmoor; Light music: Between Pages, Evening Lamp — totaling 3,204,520
+  bytes. `musicTrack` defaults to `off`; `musicVolume` defaults to 0.25. The
+  Settings block has Off, four tracks, an independent volume slider, Play, and
+  Stop. Nothing autoplays; ambient sound and music can play simultaneously with
+  separate volumes; playback state is not saved; closing the panel does not
+  stop music, while leaving/unmounting/Off/import does.
+- **Counts:** 7 destinations, 64 discoveries (48 common, 16 rare), 27 upgrades
+  (12 plot, 5 crop, 6 route, 4 decoration; 18,180 coins total), 11 “Growing up”
+  rows, 7 crops, 16 plots, 4 decorations, 15 settings, 485 dictionary keys in
+  each language, 142 SVG assets, 3 ambient WAVs, and 4 music OGGs. The new SVG
+  set totals 260,580 bytes and the approved four OGG files total 3,204,520
+  bytes.
+- **Accepted post-0.3.1 audit follow-up:** confirmation before an upgrade that
+  would leave a next-round seed shortfall under the current empty plots; Plant
+  now for empty affordable plots plus rare unlock/first-harvest hints; specific
+  crop prerequisites, reward values, fit notes, and corrected order; accurate
+  growth help; settlement summaries limited to the current round with a
+  separate journal total and “Keep it” primary; Settings-only notification
+  permission; accessible contrast and focus styling; full English crop-name
+  wrapping, non-overlapping 320px header, helper-role placement, and stable
+  panel height; and integer-only manual coin imports.
+- **Saves and compatibility:** schema 8. Saves and exports from versions 1–7
+  load and import automatically. Version 7 → 8 adds only the two music
+  defaults and grants no new regions, routes, discoveries, upgrades, or other
+  content. Loading an older save writes `state.v1-<timestamp>.json` through
+  `state.v7-<timestamp>.json`; if that copy cannot be written, the old save is
+  left untouched and migration is refused. Imports accept 1–8 and reject 9 or
+  later. Schema 8 saves cannot be read by 0.3.1 or earlier; export before
+  rolling back. DSH compatibility remains `^0.4.0-rc.1` (verified with
+  `0.4.0-rc.1`) and Node.js 20 or newer is required.
+
+## Distribution record (0.3.2) — PENDING
+
+**Status: pre-publication placeholder — not yet filled.** No npm version,
+publication timestamp, registry tarball hash, clean-profile install result,
+GitHub tag/Release id, workflow run, mirror status, or catalog result is
+asserted here. The maintainer will replace this section in the repository
+copy after publication with the final candidate and registry tarball checksums,
+npm metadata and install result, Git/Release identifiers, workflow runs,
+mirror status, and any catalog note. The tarball's copy keeps this
+pre-publication snapshot; do not alter a published version or move a tag.
+
+---
+
+# 0.3.1 verification record (published 2026-12-27)
+
+> Historical record retained from the 0.3.1 release. It describes schema 7 and
+> 0.3.1 features; the 0.3.2 sections above record current compatibility.
 
 Release verification for the early test build, covering the post-0.3.0
 **3C-07 through 3C-12** updates: seasonal plot decals, three seasonal idle

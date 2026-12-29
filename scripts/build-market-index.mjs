@@ -38,8 +38,8 @@ const index = {
   format: 1,
   title: { en: 'Focus World', zh: '专注小世界' },
   description: {
-    en: 'A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound, and a read-only status tool.',
-    zh: 'DeepSeek Harness 的安静专注陪伴插件：专注计时、小岛经营、发现与手记、统计、环境音，以及只读状态工具。',
+    en: 'A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound and music, and a read-only status tool.',
+    zh: 'DeepSeek Harness 的安静专注陪伴插件：专注计时、小岛经营、发现与手记、统计、环境音与音乐，以及只读状态工具。',
   },
   metadata: {
     categories: {

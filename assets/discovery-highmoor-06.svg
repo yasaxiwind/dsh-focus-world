@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：一圈短草密密围成的小圆湖，湖心只盛着一小片高蓝的天空和一朵奶油色小云，清浅的水里能看见几颗圆石与细沙；云舟的奶油色鼻尖从左上探下来，鼻尖碰到水面，留下两圈扁平涟漪；圈外是安静的浅紫纸面，右上只伸进几根草尖">
+  <!-- 云上坪 / Highmoor · 发现插画（普通 06）：「云上的小湖」 · 浅紫高地纸、草圈小圆湖与一小片天 -->
+  <rect x="0" y="0" width="240" height="160" rx="16" fill="#E7E4F2"/>
+  <rect x="188" y="138" width="24" height="5" rx="2.5" fill="#F3F1FA"/>
+  <rect x="180" y="139.5" width="8" height="2" rx="1" fill="#D4D0E7"/>
+  <circle cx="174" cy="140.5" r="1.4" fill="#B9B3D1"/>
+  <!-- 草圈小湖（整体略上移，安静地坐在画面中央） -->
+  <g transform="translate(0 -8)">
+    <!-- 草圈底座与受光草面 -->
+    <ellipse cx="116" cy="100" rx="56" ry="39" fill="#4E6845" stroke="#2C3154" stroke-width="2.6"/>
+    <ellipse cx="116" cy="96.5" rx="53" ry="35" fill="#6E8B56"/>
+    <rect x="92" y="66.6" width="12" height="2.4" rx="1.2" fill="#8FAE6F"/>
+    <rect x="132" y="68" width="10" height="2.4" rx="1.2" fill="#8FAE6F"/>
+    <rect x="66" y="112" width="8" height="2.6" rx="1.3" fill="#6E8B56"/>
+    <rect x="155" y="114" width="10" height="2.6" rx="1.3" fill="#8FAE6F"/>
+    <!-- 草圈后侧草叶（银叶背与青绿草尖，向上略向右伏） -->
+    <path d="M68 72V64H72V56H78V50H86V54H82V60H78V68H76V74Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M82 66V56H86V48H92V42H100V46H104V52H98V56H92V64H90V68Z" fill="#CBD3C5" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="94" y="44" width="6" height="2" rx="1" fill="#F0EADB"/>
+    <path d="M100 64V56H104V50H110V46H118V50H122V56H116V58H110V64H108V66Z" fill="#6E8B56" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M124 66V60H128V57H136V55H146V58H150V63H144V65H136V68H130V68Z" fill="#CBD3C5" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M144 72V66H148V61H154V58H162V61H166V67H160V69H154V74H152V76Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M156 80V72H160V67H164V64H170V62H176V65H178V70H173V73H168V78H166V82Z" fill="#CBD3C5" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M58 96V88H62V80H68V74H74V76H72V82H66V90H64V98Z" fill="#6E8B56" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M166 104V94H170V86H174V78H180V74H186V78H184V84H180V92H176V100H172V106Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M156 128V122H160V116H166V114H172V118H170V122H166V128Z" fill="#6E8B56" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- 碗沿与一小泓天光水色 -->
+    <ellipse cx="116" cy="99" rx="45" ry="29.6" fill="#2C3154"/>
+    <ellipse cx="116" cy="99" rx="41.5" ry="26.5" fill="#6F87C4" stroke="#1E223D" stroke-width="2.4"/>
+    <path d="M86 84H128V87H142V92H150V106H146V113H132V118H102V114H90V107H82V95H84Z" fill="#8FA4D6"/>
+    <path d="M92 80H124V82H138V85H146V90H136V88H124V86H104V88H94Z" fill="#B8C7E6"/>
+    <path d="M94 112H112V110H130V112H140V118H128V121H108V118H94Z" fill="#3D528A"/>
+    <rect x="128" y="98.4" width="10" height="1.8" rx=".9" fill="#FCFBFF"/>
+    <rect x="144" y="93.6" width="7" height="1.8" rx=".9" fill="#FCFBFF"/>
+    <!-- 湖心里唯一一小朵奶油云（带深靛轮廓与冷影） -->
+    <path d="M114 88V85H120V82H132V80H142V83H148V87H152V90H142V92H128V93H118V91H114Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M118 88.6H124V86.6H134V84.6H142V86.6H148V88.8H138V90H126V91H118Z" fill="#B9B3D1"/>
+    <rect x="126" y="82.4" width="8" height="1.8" rx=".9" fill="#FCFBFF"/>
+    <!-- 鼻尖碰水处的两圈扁平涟漪 -->
+    <ellipse cx="98" cy="87" rx="14" ry="5.4" fill="none" stroke="#2F3558" stroke-width="3.2"/>
+    <ellipse cx="98" cy="87" rx="14" ry="5.4" fill="none" stroke="#FCFBFF" stroke-width="1.4"/>
+    <ellipse cx="98" cy="87" rx="7.4" ry="2.8" fill="none" stroke="#2F3558" stroke-width="2.8"/>
+    <ellipse cx="98" cy="87" rx="7.4" ry="2.8" fill="none" stroke="#FCFBFF" stroke-width="1.2"/>
+    <!-- 浅水里的圆石与细沙 -->
+    <ellipse cx="140" cy="107" rx="6" ry="3.5" fill="#CBD3C5" stroke="#2F3558" stroke-width="1.6"/>
+    <ellipse cx="138.6" cy="105.8" rx="2.4" ry="1" fill="#F0EADB"/>
+    <ellipse cx="130" cy="116" rx="4.6" ry="2.8" fill="#B9B3D1" stroke="#2F3558" stroke-width="1.6"/>
+    <ellipse cx="128.8" cy="115" rx="1.8" ry=".8" fill="#F0EADB"/>
+    <ellipse cx="148.4" cy="99" rx="3.2" ry="2.1" fill="#F0EADB" stroke="#2F3558" stroke-width="1.6"/>
+    <ellipse cx="88" cy="107" rx="4.2" ry="2.5" fill="#CBD3C5" stroke="#2F3558" stroke-width="1.6"/>
+    <circle cx="136" cy="113" r="1.1" fill="#D7C4AE"/>
+    <circle cx="144" cy="117" r="1.1" fill="#D7C4AE"/>
+    <circle cx="122" cy="118" r="1" fill="#D7C4AE"/>
+    <!-- 草圈前侧探到水边的短叶 -->
+    <path d="M66 118V112H70V106H78V104H84V108H80V114H76V120Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M108 136V130H112V126H120V128H118V132H116V136Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M140 134V128H144V124H152V126H150V130H148V136Z" fill="#8FAE6F" stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+  <!-- 云舟的鼻尖：从左上探下，轻轻碰到水面（共享 token 与暖可可轮廓） -->
+  <path d="M44 8H64V12H66V20H70V28H74V36H78V44H84V50H88V58H92V64H96V70H100V74H102V80V85H96V87H90V83H86V77H82V71H78V64H74V56H70V48H66V40H60V32H54V24H50V16H44Z" fill="#F3ECDC" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="50" y="12" width="10" height="2.2" rx="1.1" fill="#FFF9EC"/>
+  <rect x="76" y="52" width="6" height="2" rx="1" fill="#FFF9EC"/>
+  <rect x="86" y="70" width="5" height="2" rx="1" fill="#FFF9EC"/>
+  <rect x="64" y="34" width="6" height="2.2" rx="1.1" fill="#F1DFC0"/>
+  <rect x="74" y="54" width="8" height="2.2" rx="1.1" fill="#F1DFC0"/>
+  <rect x="82" y="72" width="8" height="2.2" rx="1.1" fill="#F1DFC0"/>
+  <ellipse cx="94" cy="80.6" rx="1.5" ry="1.9" fill="#4A3F35"/>
+  <path d="M89 82.2q3.4 2.2 6.2 .6" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- 纸面深靛线框 -->
+  <rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F3558" stroke-width="2.6"/>
+</svg>

@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const API = '/api/focus-world'
-    const VERSION = '0.3.1'
+    const VERSION = '0.3.2'
     const NS = 'focus-world'
     const ASSET = name => `${API}/asset?name=${encodeURIComponent(name)}&v=${VERSION}`
     const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -89,10 +89,13 @@ const BUBBLE_LEAVE_MS = 180
       reportTooShortNext: '下次见',
       reportBreakNote: '休息中',
       reportAccept: '收下',
+      reportAcceptRest: '收下，继续休息',
       reportContinueBreak: '跳过休息，开始下一轮',
       reportContinue: '开始下一轮',
-      reportSummaryGrow: '小岛又长大了一点',
-      reportSummaryFound: '已记下 {found} 条',
+      reportSummaryNew: '新发现 {count} 条',
+      reportSummaryCoins: '带回 {gold} 金币',
+      reportSummaryNone: '这次没有新的发现或收成',
+      reportJournalTotal: '手记累计已记下 {found} 条',
       reportBubbleTitleComplete: '专注完成',
       reportBubbleBodyComplete: '小岛把这一轮的东西收好了，点这里看看。',
       reportBubbleTitleNews: '小岛有新消息',
@@ -123,6 +126,10 @@ const BUBBLE_LEAVE_MS = 180
       modeFixed: '固定时长',
       modeFlow: 'Flowtime',
       modeFlowHelp: '正计时，不设结束时间；随时可以暂停或结束。结束时按实际专注时间结算：满 5 分钟计为完成并有机会带回发现，不足 5 分钟不计发现。',
+      growthHelpTitle: '植物怎样生长？',
+      growthHelpTime: '专注时 1 分钟 = 1 生长分钟；休息、空闲或离线时按 1/4 速度。单次未结算的空闲最多按 8 小时计。',
+      growthHelpHarvest: '未成熟的进度会保留。成熟作物在专注结束时结算一次；休息或离线中成熟则自动收下，之后不会自动补种。',
+      growthHelpFlow: '自动补种只在下一轮开始时进行。Flowtime 没有终点；结束前会一直按专注速度累计。',
       durationLabel: '这一轮专注多久？',
       durationRange: '{min}–{max} 分钟',
       custom: '自定义',
@@ -195,6 +202,7 @@ const BUBBLE_LEAVE_MS = 180
       fieldsAllPlanted: '地块都已种下；专注结束时，成熟作物会自动收成并换成金币。',
       fieldsOff: '自动补种已关闭，田地将保持现在的样子。',
       fieldsRareFallback: '稀有种子不会自动补种，下次开始时这些空地会改种晨芽。',
+      fieldsGrowthHint: '专注时生长；休息与闲置按 1/4 速度，未成熟进度保留。成熟在专注结束或休息/离线结算时收下。',
       plotLocked: '扩建后可用',
       plotTapTitle: '点这里种下一轮',
       plotAriaLocked: '第 {index} 块地，未开垦',
@@ -230,16 +238,40 @@ const BUBBLE_LEAVE_MS = 180
       unlockCost: '解锁 {cost}',
       placeCost: '布置 {cost}',
       upgradePrereq: '先完成前面的解锁',
+      upgradePrereqNamed: '先解锁「{names}」',
+      nameListSeparator: '、',
       upgradeNeedDiscoveries: '还需要 {n} 个发现',
       upgradeNeedGold: '还差 {n} 金币',
       upgradeCost: '需要 {n} 金币',
-      upgradeWaitingPrereq: '等待前置',
+      upgradeWaitingPrereq: '前置未满足',
       upgradeWaitingDiscoveries: '发现还不够',
       upgradeWaitingGold: '金币还不够',
       upgradeFocusNote: '专注中，解锁和布置先等这一轮结束。',
       upgradeNeedRareDiscovery: '需要稀有发现「{name}」',
       upgradeRareDiscoveryFound: '已遇见稀有发现「{name}」',
       upgradeWaitingRareDiscovery: '还没遇见「{name}」',
+      upgradeBalanceAfter: '购买后还剩 {coins} 金币',
+      upgradeSeedAfterTitle: '下一轮补种预览（按现在的空地）',
+      upgradeSeedAfterPlan: '自动补种将用 {cost} 金币种下 {planted} 块地',
+      upgradeSeedAfterEmpty: '另有 {count} 块地会暂时空着',
+      upgradeSeedAfterNone: '下一轮没有空地需要补种',
+      upgradeSeedAfterOff: '自动补种已关闭，下一轮不会自动花种子钱',
+      upgradeSeedConfirmTitle: '买下「{name}」后，下一轮种子钱不够',
+      upgradeSeedConfirmContinue: '仍要购买',
+      upgradeBenefitCrop: '解锁后：{crop} · {minutes} 生长分钟成熟 · 种子 {seed} → 收成 {harvest} 金币；{role}',
+      cropRoleStar: '适合 50 分钟；也是后续三种种子的前置',
+      cropRoleRainbud: '更适合 15 分钟；更长专注里每轮只收一茬',
+      cropRoleRadish: '适合 25 分钟；也是夜光草的前置',
+      cropRoleBerry: '适合 35 分钟；也是夜光草的前置',
+      cropRoleGlowgrass: '适合 50–120 分钟；35 分钟低于山莓；默认不自动续种',
+      cropUnlockNotice: '「{name}」已解锁。可在空地种下；开启自动补种时，下次开始会按地块最近种下的作物继续。',
+      cropUnlockNoticeRare: '稀有种子默认不会自动续种：可在设置里开启「稀有种子也自动补种」，或每次手动种下。',
+      cropUnlockNoticeDismiss: '知道了',
+      plantToEmpty: '去种下',
+      plantToEmptyMeta: '可种下 {count} 块空地（-{cost} 金币）',
+      plantToEmptyPoor: '金币不够，暂时种不了',
+      plantToEmptyAria: '把 {count} 块空地种成 {crop}，花 {cost} 金币',
+      reportRareRenewHint: '第一次收到稀有作物。稀有种子默认不会自动续种：下一轮可在空地手动种下，或在设置里开启「稀有种子也自动补种」。',
 
       journalIntro: '旅者云舟带回来的小东西。完成专注，或专注满 5 分钟后收工，都会至少带回一条发现；完整完成时偶尔多带一条。',
       journalLockedTitle: '云舟还没有去过{destination}。',
@@ -256,6 +288,12 @@ const BUBBLE_LEAVE_MS = 180
       journalCompleteEmberSpringEyebrow: '暖泉坳留页',
       journalCompleteEmberSpring: '暖泉坳的石头里，藏着一小片不肯凉的地气。池沿的薄霜、石缝里的暖、平石上那把旧木勺、白气写了又散的字，我都收在这几页里了。这里没有谁守着，也没有门要敲；山坳只是暖着，谁飞累了，都可以在热石上歇一歇。往后风还会冷，霜还会落，只要想起这一小片暖，我就知道，自己也有个地方可以停一停。',
       journalCompleteEmberSpringSign: '——云舟',
+      journalCompleteSaltmirrorFlatsEyebrow: '盐镜原留页',
+      journalCompleteSaltmirrorFlats: '盐镜原的白天很亮，亮得把天放到了脚下。我记得盐壳上细小的盐花，记得正午那一道跟着翼尖走的淡影，也记得旧木耙在盐垄上留下的整齐纹路；风来时，盐粒滚成白浪，雨停后，一洼一洼的水把天收拢又散开。走到镜的边，我才看见水上只有自己的那盏灯，碎在涟漪里，又慢慢拢回来。这片原上没有人等我，也没有谁跟着我；天在上面，也在下面，我只管慢慢飞过去，把这一片白留在页间。',
+      journalCompleteSaltmirrorFlatsSign: '——云舟',
+      journalCompleteHighmoorEyebrow: '云上坪留页',
+      journalCompleteHighmoor: '云上坪的风从更高处来，也更干净。穿过一层层云阶时，翼尖的水珠被吹干了；雨落在身下，云瀑在崖沿缓缓垂落。我记得石台上短暂的停歇，记得小湖里只盛着一小片天，记得一颗星先亮起来，也记得云缝底下那片深蓝里，小岛只亮着一点灯。从这么高的地方看，来处小了，却没有变远。等我看够了，就顺着风回去；天色还早，云还在，起飞时，翅膀上的风会和来时一样清。',
+      journalCompleteHighmoorSign: '——云舟',
       regionPageEyebrow: '手记里的新地方',
       regionUnlockWickholmCapeTitle: '雾外有灯',
       regionUnlockWickholmCape: '云舟把那粒从泥里捡回的星片带在身边，让它挨着灯笼。入夜后，萤火湿地照旧亮成一条河，可更远的水面上，又浮起一点小小的光——不是应和萤火，是隔着雾，朝这边应了一声。云舟循着那点光飞过芦苇，飞过潮声，一直飞到雾的尽头。',
@@ -268,6 +306,14 @@ const BUBBLE_LEAVE_MS = 180
       regionUnlockEmberSpringTitle: '霜停之处',
       regionUnlockEmberSpring: '云舟飞过许多地方，手记添了一页又一页，也认得了岛上那些细小的记号。这天清晨，它沿着背风的山脊飞，望见岩缝里升起一线白气，把四周的霜烘化了一小圈。别处的霜还硬着，只有那里是软的、暖的。云舟压低灯笼，跟着白气往里飞；山脊背后，石池一口接一口露出来——原来这山坳一直把一口暖气含在背风处，今天才呼给云舟看。',
       regionSceneAltEmberSpring: '背风山坳里的几口石池：白气缓缓升起，池沿结着薄霜，石缝里透着暖色，池边的平石上搁着一把旧木勺。',
+      regionUnlockSaltmirrorFlatsTitle: '盐上有天',
+      regionUnlockSaltmirrorFlats: '雨停不久，云舟飞过一道低矮的盐脊，前方的地面忽然亮了起来。起初它以为是贴着地平线的薄云，飞近些才看清，那是一大片盐壳，壳上积着浅浅一层水，把整片天安安稳稳地接住了。盐壳之间有一线亮光，顺着地势一直铺向远处。云舟放低灯笼，让自己飞得慢一点，贴着这道亮光往里飞；水里的天光跟着它往前移，白盐在身下一点点展开，像另一片刚被雨洗过的天空。',
+      regionSceneAltSaltmirrorFlats: '雨后的盐镜原：浅水铺在白色盐壳上，把天光与云影收在脚下，左前方搁着一把旧木耙，近处结着细小的盐花。',
+      whaleAltSaltmirror: '云舟低低掠过盐镜原，一侧云翼轻轻压低，灯笼垂向水面，灯光落在涟漪里，碎成几瓣。',
+      regionUnlockHighmoorTitle: '晴在云上',
+      regionUnlockHighmoor: '云舟往高处飞的那天，低处的雨云正一层层堆起来，一直铺到天边，云底还垂着雨丝。它钻过最下面一层湿云，翼尖挂满水珠，鼻尖全是雨的气味；越往上，风越干，湿意慢慢退尽。四周的云一团叠着一团，像被风随手堆起的阶；等最后一片云从身下退开，前面露出一片从没到过的高坪：草色很深，崖沿的云正缓缓往下淌，连空气都透着蓝。',
+      regionSceneAltHighmoor: '云层之上的高坪：草甸贴着崖沿，云瀑缓缓垂进云海，高处亮着一颗星，极远的蓝里只有一粒岛影和一点灯。',
+      whaleAltHighmoor: '云舟停在崖沿，云翼松松收拢，身子微微偏向远方的家岛，星灯低低亮着，云从身下流过。',
 
       tabMail: '邮局',
       mailTitle: '邮局',
@@ -331,7 +377,13 @@ const BUBBLE_LEAVE_MS = 180
       soundLabel: '完成提示音',
       soundHint: '结算时播放一声很轻的合成音，不加载音频文件。',
       notifyLabel: '系统通知',
-      notifyHint: '页面不在前台时，用系统通知告诉你专注结束了。',
+      notifyHint: '页面不在前台时，用系统通知告诉你专注结束了。只有在这里点「允许系统通知」后才会请求权限。',
+      notifyStatusAllowed: '已允许系统通知',
+      notifyStatusNeeded: '尚未允许系统通知',
+      notifyStatusBlocked: '系统或浏览器已拦截通知；请在浏览器或系统设置里允许。',
+      notifyStatusUnsupported: '当前环境不支持系统通知',
+      notifyAllow: '允许系统通知',
+      notifyRecheck: '检查权限',
       showCapsuleLabel: '显示小岛胶囊',
       showCapsuleHint: '关闭后只保留右下角的小叶子入口，仍可打开面板。',
       defaultDurationError: '默认专注时长需要是 {min}–{max} 的整数。',
@@ -353,6 +405,26 @@ const BUBBLE_LEAVE_MS = 180
       ambientOffState: '环境音已关闭',
       ambientStarting: '正在准备：{track}…',
       errAmbientPlay: '环境音没有播放成功，已停止。可以稍后再试。',
+      musicTitle: '音乐',
+      musicHint: '本地原创的离线循环；只有点“播放”才会出声，播放中切换曲目会直接换播，切到“关闭”会立即停止。可与环境音同时播放，音量各自独立。',
+      musicTracksAria: '音乐曲目',
+      musicOff: '关闭',
+      musicSaltmirror: '盐镜原',
+      musicHighmoor: '云上坪',
+      musicGroupAmbient: '环境音乐',
+      musicBetweenPages: '纸页之间',
+      musicEveningLamp: '晚灯',
+      musicGroupLight: '轻音乐',
+      musicVolumeLabel: '音乐音量',
+      musicPlay: '播放',
+      musicStop: '停止',
+      musicPlayAria: '播放所选音乐',
+      musicStopAria: '停止音乐',
+      musicPlaying: '正在播放：{track}',
+      musicStopped: '已停止 · 已选：{track}',
+      musicOffState: '音乐已关闭',
+      musicStarting: '正在准备：{track}…',
+      errMusicPlay: '音乐没有播放成功，已停止。可以稍后再试。',
 
       seasonWeather: '{season} · {weather}',
       seasonSpring: '春',
@@ -434,7 +506,6 @@ const BUBBLE_LEAVE_MS = 180
       errNotifyUnsupported: '这个环境不支持系统通知。',
       errNotifyDenied: '系统通知权限被拒绝了，可以在系统或应用的通知设置里重新允许。',
       errNotifyNotGranted: '没有拿到通知权限，之后可以再开启。',
-      errNotifyAutoOff: '没有拿到系统通知权限，已自动关闭通知；可随时在设置里重新开启。',
 
       errFocusActive: '已经有一轮专注在进行中。',
       errNoActiveFocus: '现在没有进行中的专注。',
@@ -526,10 +597,13 @@ const BUBBLE_LEAVE_MS = 180
       reportTooShortNext: 'Maybe next time',
       reportBreakNote: 'On a break',
       reportAccept: 'Keep it',
+      reportAcceptRest: 'Keep it and keep resting',
       reportContinueBreak: 'Skip the break and start another round',
       reportContinue: 'Start another round',
-      reportSummaryGrow: 'The island grew a little more',
-      reportSummaryFound: 'Recorded {found}',
+      reportSummaryNew: 'New discoveries: {count}',
+      reportSummaryCoins: 'Brought back {gold} coins',
+      reportSummaryNone: 'No new discoveries or harvest this time',
+      reportJournalTotal: 'Journal total: {found}',
       reportBubbleTitleComplete: 'Focus complete',
       reportBubbleBodyComplete: 'The island has put this round’s finds away. Click to take a look.',
       reportBubbleTitleNews: 'News from the island',
@@ -560,6 +634,10 @@ const BUBBLE_LEAVE_MS = 180
       modeFixed: 'Fixed',
       modeFlow: 'Flowtime',
       modeFlowHelp: 'A count-up timer with no set end; pause or end it whenever you like. It settles by your actual focus time: 5 minutes or more counts as complete and may bring discoveries home; under 5 minutes brings none.',
+      growthHelpTitle: 'How crops grow',
+      growthHelpTime: 'Focus grows crops 1 minute per minute. Breaks and idle grow them at 1/4 speed; one unsettled idle gap counts up to 8 hours.',
+      growthHelpHarvest: 'Growing progress carries over. Ripe crops settle once when a focus session ends; if they ripen during a break or offline, they are harvested once automatically. Neither auto-replants.',
+      growthHelpFlow: 'Auto-seeding happens only when the next round starts. Flowtime has no endpoint; it keeps counting at focus speed until you end it.',
       durationLabel: 'How long is this session?',
       durationRange: '{min}–{max} min',
       custom: 'Custom',
@@ -632,6 +710,7 @@ const BUBBLE_LEAVE_MS = 180
       fieldsAllPlanted: 'All plots are planted; ripe crops are harvested for coins when a focus session ends.',
       fieldsOff: 'Auto-seeding is off; the fields will stay as they are.',
       fieldsRareFallback: 'Rare seeds are not auto-seeded; those plots will get Morning Sprout next session.',
+      fieldsGrowthHint: 'Focus grows crops at full speed; breaks and idle take 1/4 speed, and growing progress carries over. Ripe crops settle once when focus ends or at a break/offline settlement.',
       plotLocked: 'Expand to unlock',
       plotTapTitle: 'Tap to plant for the next round',
       plotAriaLocked: 'Plot {index}, not cleared yet',
@@ -667,16 +746,40 @@ const BUBBLE_LEAVE_MS = 180
       unlockCost: 'Unlock {cost}',
       placeCost: 'Place {cost}',
       upgradePrereq: 'Unlock the previous item first',
+      upgradePrereqNamed: 'Unlock “{names}” first',
+      nameListSeparator: ', ',
       upgradeNeedDiscoveries: 'Discoveries still needed: {n}',
       upgradeNeedGold: 'Coins still needed: {n}',
       upgradeCost: '{n} coins needed',
-      upgradeWaitingPrereq: 'Locked for now',
+      upgradeWaitingPrereq: 'Prerequisite missing',
       upgradeWaitingDiscoveries: 'Not enough discoveries',
       upgradeWaitingGold: 'Not enough coins',
       upgradeFocusNote: 'While focusing, unlocking and placing are paused until this round ends.',
       upgradeNeedRareDiscovery: 'Requires the rare discovery “{name}”',
       upgradeRareDiscoveryFound: 'Rare discovery found: “{name}”',
       upgradeWaitingRareDiscovery: 'Not found yet: “{name}”',
+      upgradeBalanceAfter: 'Coins left after purchase: {coins}',
+      upgradeSeedAfterTitle: 'Next seeding preview (current empty plots)',
+      upgradeSeedAfterPlan: 'Auto-seeding would spend {cost} coins on {planted} plots',
+      upgradeSeedAfterEmpty: '{count} more plots would stay empty',
+      upgradeSeedAfterNone: 'No empty plots need seeding next round',
+      upgradeSeedAfterOff: 'Auto-seeding is off; no seed coins will be spent next round',
+      upgradeSeedConfirmTitle: 'Buying {name} leaves too few coins for next round’s seeds',
+      upgradeSeedConfirmContinue: 'Buy anyway',
+      upgradeBenefitCrop: 'After unlocking: {crop} · {minutes} growth min · seed {seed} → harvest {harvest} coins; {role}',
+      cropRoleStar: 'fits 50-minute focus; prerequisite for three later seeds',
+      cropRoleRainbud: 'best fit for 15-minute focus; only one harvest in longer sessions',
+      cropRoleRadish: 'fits 25-minute focus; also required for Glowgrass',
+      cropRoleBerry: 'fits 35-minute focus; also required for Glowgrass',
+      cropRoleGlowgrass: 'fits 50–120-minute focus; below Wild Berry at 35 minutes; not auto-replanted by default',
+      cropUnlockNotice: '{name} unlocked. Plant it on empty plots; with auto-seeding on, the next round keeps what each plot was last planted with.',
+      cropUnlockNoticeRare: 'Rare seeds are not auto-replanted by default. Turn on “Auto-seed rare seeds too” in Settings, or plant it on an empty plot each time.',
+      cropUnlockNoticeDismiss: 'Got it',
+      plantToEmpty: 'Plant now',
+      plantToEmptyMeta: 'Can plant {count} empty plots (-{cost} coins)',
+      plantToEmptyPoor: 'Not enough coins to plant',
+      plantToEmptyAria: 'Plant {crop} on {count} empty plots for {cost} coins',
+      reportRareRenewHint: 'First rare harvest. Rare seeds are not auto-replanted by default: plant it on an empty plot next round, or turn on “Auto-seed rare seeds too” in Settings.',
 
       journalIntro: 'Little things the traveler Yunzhou brings back. Finishing after at least 5 minutes of focus brings at least one discovery; a completed session sometimes brings one more.',
       journalLockedTitle: 'Yunzhou hasn’t been to {destination} yet.',
@@ -693,6 +796,12 @@ const BUBBLE_LEAVE_MS = 180
       journalCompleteEmberSpringEyebrow: 'A page kept from Ember Spring',
       journalCompleteEmberSpring: 'In the rocks of Ember Spring there is a small warmth that will not cool. The thin frost on the rims, the heat in the seams, the old wooden ladle on the flat stone, the words the steam wrote and let go — I have kept them all on these pages. No one watches over this place, and there is no door to knock on; the hollow is simply warm, and whoever has flown far may rest a while on the hot stone. The wind will turn cold again and the frost will fall; but when I remember this small warmth, I know I too have a place where I can stop for a while.',
       journalCompleteEmberSpringSign: '— Yunzhou',
+      journalCompleteSaltmirrorFlatsEyebrow: 'A page kept from Saltmirror Flats',
+      journalCompleteSaltmirrorFlats: 'At Saltmirror Flats the day is so bright that the sky is laid underfoot. I remember the tiny salt flowers on the crust, the pale shadow that kept pace with my wing tip at noon, and the neat lines the old wooden rake left along the salt rows; when the wind came, the grains rolled into white waves, and when the rain stopped, the shallow pools gathered the sky and let it go again. Only at the mirror’s edge did I see that the water held nothing but my own lantern, broken across the ripples and slowly closing back together. On this flat no one waits for me, and no one follows me; the sky is above, and the sky is below, and I have only to fly on slowly and keep this whiteness between these pages.',
+      journalCompleteSaltmirrorFlatsSign: '— Yunzhou',
+      journalCompleteHighmoorEyebrow: 'A page kept from Highmoor',
+      journalCompleteHighmoor: 'The wind on Highmoor comes from higher up than elsewhere, and it is cleaner. When I passed through the steps of cloud, the water beads on my wing tips dried in the air; the rain fell below me, and the cloudfall slipped slowly over the cliff edge. I remember the short rest on the stone shelf, the small tarn that held only a patch of sky, the star that came out first, and, far down in the blue beneath a seam of cloud, the small island with its single light. Seen from so high, the place I came from looks smaller, but has not grown farther away. When I have looked my fill, I will follow the wind home. It is still early; the clouds are still here; and when I take off, the wind on my wings will be as clear as on the way up.',
+      journalCompleteHighmoorSign: '— Yunzhou',
       regionPageEyebrow: 'A new place in the journal',
       regionUnlockWickholmCapeTitle: 'A Light Beyond the Mist',
       regionUnlockWickholmCape: 'Yunzhou kept the star from the mud close by the lantern. After dark, Firefly Marsh glowed as it always did, but farther out on the water another small light rose — not answering the fireflies. It was answering Yunzhou, across the mist. Yunzhou followed it over the reeds and the sound of the tide, all the way to the edge of the mist.',
@@ -705,6 +814,14 @@ const BUBBLE_LEAVE_MS = 180
       regionUnlockEmberSpringTitle: 'Where the Frost Stops',
       regionUnlockEmberSpring: 'Yunzhou had flown many places, filled page after page of the journal, and learned the island’s small signs. One morning, flying along the leeward ridge, it saw a thin thread of white rise from a seam in the rock and soften the frost in a small ring around it. Everywhere else the frost still held firm; here alone it had gone soft and warm. Yunzhou lowered the lantern and followed the thread inward; behind the ridge, stone pools came into view one after another — the hollow had held a mouthful of warmth on its sheltered side all along, and only now breathed it out for Yunzhou to see.',
       regionSceneAltEmberSpring: 'A few stone pools in a sheltered hollow: pale steam rises from the water, thin frost rings the rims, warmth shows in the seams of the rock, and an old wooden ladle rests on a flat stone.',
+      regionUnlockSaltmirrorFlatsTitle: 'The Sky on the Salt',
+      regionUnlockSaltmirrorFlats: 'Not long after the rain, Yunzhou flew over a low salt ridge, and the ground ahead suddenly brightened. At first it took the white for thin cloud lying along the horizon; closer, it saw a wide salt crust with a shallow film of water resting on it, holding the whole sky steady. A thin line of light ran along the salt, following the land’s contours into the distance. Yunzhou lowered its lantern, slowed its flight, and followed that line inward; the daylight in the water moved forward with it, and the white salt spread out below like another sky fresh from the rain.',
+      regionSceneAltSaltmirrorFlats: 'Saltmirror Flats after rain: shallow water over a white salt crust holds the daylight and clouds beneath, an old wooden rake lies at the front left, and tiny salt flowers have formed nearby.',
+      whaleAltSaltmirror: 'Yunzhou skims low over Saltmirror Flats, one cloud wing dipped, lantern lowered toward the water, its light breaking into petals across the ripples.',
+      regionUnlockHighmoorTitle: 'Clear Above the Clouds',
+      regionUnlockHighmoor: 'The day Yunzhou flew upward, rain clouds were piling up around it, layer upon layer, all the way to the horizon, with rain still trailing from their bases. It slipped through the lowest layer of wet cloud, beads of water hanging from its wing tips and the smell of rain filling its nose; higher up, the wind grew drier, and the wetness faded away. The cloud banks around it lay heaped in tiers, like steps the wind had piled up in passing; when the last layer slipped away beneath it, a high moor it had never visited came into view ahead: deep green grass, cloud flowing slowly over the cliff edge, and the very air held a hint of blue.',
+      regionSceneAltHighmoor: 'A high moor above the clouds: grass along the cliff edge, a cloudfall spilling slowly into the cloud sea, one star bright overhead, and, far off in the blue, a tiny island shadow with a single light.',
+      whaleAltHighmoor: 'Yunzhou resting at the cliff edge, cloud wings loosely folded, body turned a little toward the distant home island, star lantern glowing low, clouds streaming beneath.',
 
       tabMail: 'Mail',
       mailTitle: 'Post Office',
@@ -768,7 +885,13 @@ const BUBBLE_LEAVE_MS = 180
       soundLabel: 'Completion chime',
       soundHint: 'A faint synthesized chime on settlement; no audio files are loaded.',
       notifyLabel: 'System notifications',
-      notifyHint: 'When the page isn’t in front, tell you with a system notification that the session ended.',
+      notifyHint: 'When the page isn’t in front, tell you with a system notification that the session ended. Permission is requested only when you choose “Allow notifications” here.',
+      notifyStatusAllowed: 'System notifications allowed',
+      notifyStatusNeeded: 'System notifications not allowed yet',
+      notifyStatusBlocked: 'Notifications are blocked by your system or browser. Allow them in browser or system settings.',
+      notifyStatusUnsupported: 'System notifications are not supported in this environment',
+      notifyAllow: 'Allow notifications',
+      notifyRecheck: 'Check permission',
       showCapsuleLabel: 'Show the island capsule',
       showCapsuleHint: 'When off, only the small leaf entry stays in the bottom-right corner; the panel is still reachable.',
       defaultDurationError: 'The default focus length must be a whole number from {min} to {max}.',
@@ -790,6 +913,26 @@ const BUBBLE_LEAVE_MS = 180
       ambientOffState: 'Ambient sound is off',
       ambientStarting: 'Starting: {track}…',
       errAmbientPlay: 'The ambient track couldn’t play and has been stopped. Try again in a moment.',
+      musicTitle: 'Music',
+      musicHint: 'Original offline loops. Nothing plays until you press Play; switching tracks while playing changes right away, and choosing Off stops at once. Music and ambient sound can play together, each with its own volume.',
+      musicTracksAria: 'Music tracks',
+      musicOff: 'Off',
+      musicSaltmirror: 'Saltmirror Flats',
+      musicHighmoor: 'Highmoor',
+      musicGroupAmbient: 'Ambient music',
+      musicBetweenPages: 'Between Pages',
+      musicEveningLamp: 'Evening Lamp',
+      musicGroupLight: 'Light music',
+      musicVolumeLabel: 'Music volume',
+      musicPlay: 'Play',
+      musicStop: 'Stop',
+      musicPlayAria: 'Play the selected music track',
+      musicStopAria: 'Stop music',
+      musicPlaying: 'Now playing: {track}',
+      musicStopped: 'Stopped · selected: {track}',
+      musicOffState: 'Music is off',
+      musicStarting: 'Starting: {track}…',
+      errMusicPlay: 'The music track couldn’t play and has been stopped. Try again in a moment.',
 
       seasonWeather: '{season} · {weather}',
       seasonSpring: 'Spring',
@@ -871,7 +1014,6 @@ const BUBBLE_LEAVE_MS = 180
       errNotifyUnsupported: 'This environment doesn’t support system notifications.',
       errNotifyDenied: 'Notification permission was denied; you can allow it again in your system or app notification settings.',
       errNotifyNotGranted: 'Notification permission wasn’t granted; you can turn it on again later.',
-      errNotifyAutoOff: 'Notification permission wasn’t granted, so notifications were turned off automatically; you can re-enable them anytime in settings.',
 
       errFocusActive: 'A focus session is already in progress.',
       errNoActiveFocus: 'There’s no focus session in progress.',
@@ -1198,6 +1340,8 @@ const BUBBLE_LEAVE_MS = 180
       'firefly-marsh': 'journalCompleteFireflyMarsh',
       'wickholm-cape': 'journalCompleteWickholmCape',
       'ember-spring': 'journalCompleteEmberSpring',
+      'saltmirror-flats': 'journalCompleteSaltmirrorFlats',
+      'highmoor': 'journalCompleteHighmoor',
     }
 
     function journalCompletionKey(destinationId) {
@@ -1211,11 +1355,15 @@ const BUBBLE_LEAVE_MS = 180
     const JOURNAL_COMPLETE_EYEBROW_KEYS = {
       'wickholm-cape': 'journalCompleteWickholmCapeEyebrow',
       'ember-spring': 'journalCompleteEmberSpringEyebrow',
+      'saltmirror-flats': 'journalCompleteSaltmirrorFlatsEyebrow',
+      'highmoor': 'journalCompleteHighmoorEyebrow',
     }
 
     const JOURNAL_COMPLETE_SIGN_KEYS = {
       'wickholm-cape': 'journalCompleteWickholmCapeSign',
       'ember-spring': 'journalCompleteEmberSpringSign',
+      'saltmirror-flats': 'journalCompleteSaltmirrorFlatsSign',
+      'highmoor': 'journalCompleteHighmoorSign',
     }
 
     function journalCompletionEyebrowKey(destinationId) {
@@ -1256,6 +1404,20 @@ const BUBBLE_LEAVE_MS = 180
         keeperDiscoveryId: null,
         arrivalWhaleAlt: 'whaleAltEmber',
       }),
+      'saltmirror-flats': Object.freeze({
+        unlockTitle: 'regionUnlockSaltmirrorFlatsTitle',
+        unlockNarrative: 'regionUnlockSaltmirrorFlats',
+        sceneAlt: 'regionSceneAltSaltmirrorFlats',
+        keeperDiscoveryId: null,
+        arrivalWhaleAlt: 'whaleAltSaltmirror',
+      }),
+      'highmoor': Object.freeze({
+        unlockTitle: 'regionUnlockHighmoorTitle',
+        unlockNarrative: 'regionUnlockHighmoor',
+        sceneAlt: 'regionSceneAltHighmoor',
+        keeperDiscoveryId: null,
+        arrivalWhaleAlt: 'whaleAltHighmoor',
+      }),
     })
 
     // 3C-12: the region-page arrival whale is separate from the 8-key
@@ -1264,6 +1426,8 @@ const BUBBLE_LEAVE_MS = 180
     const REGION_ARRIVAL_WHALE = Object.freeze({
       'wickholm-cape': 'whale-hail.svg',
       'ember-spring': 'whale-ember.svg',
+      'saltmirror-flats': 'whale-saltmirror.svg',
+      'highmoor': 'whale-highmoor.svg',
     })
 
     // Fail closed: an unmapped (or malformed) destination has no arrival whale
@@ -1873,10 +2037,40 @@ const BUBBLE_LEAVE_MS = 180
       }
     }
 
-    /** 「慢慢长大」列表：地块扩建改走告示牌，装饰另列。 */
+    const GROWTH_DISPLAY_ORDER = Object.freeze([
+      'star', 'rainbud', 'radish', 'berry', 'glowgrass',
+      'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
+      'saltmirror-flats', 'highmoor',
+    ])
+    const CROP_ROLE_KEYS = Object.freeze({
+      star: 'cropRoleStar',
+      rainbud: 'cropRoleRainbud',
+      radish: 'cropRoleRadish',
+      berry: 'cropRoleBerry',
+      glowgrass: 'cropRoleGlowgrass',
+    })
+
+    /** 「慢慢长大」列表：地块扩建改走告示牌，装饰另列；雨前笋摆在同层的星蓝花之后。 */
     function growthUpgradeList(upgrades) {
       return (Array.isArray(upgrades) ? upgrades : [])
         .filter(upgrade => upgrade && upgrade.kind !== 'decoration' && upgrade.kind !== 'plot')
+        .map((upgrade, index) => ({ upgrade, index }))
+        .sort((left, right) => {
+          const leftRank = GROWTH_DISPLAY_ORDER.indexOf(left.upgrade.id)
+          const rightRank = GROWTH_DISPLAY_ORDER.indexOf(right.upgrade.id)
+          return (leftRank < 0 ? 999 : leftRank) - (rightRank < 0 ? 999 : rightRank)
+            || left.index - right.index
+        })
+        .map(item => item.upgrade)
+    }
+
+    function upgradePrerequisiteNames(upgrade, content, t) {
+      const required = Array.isArray(upgrade?.requires) ? upgrade.requires : []
+      if (required.length === 0) return ''
+      return required
+        .map(id => content?.upgrades?.[id]?.name || id)
+        .filter(Boolean)
+        .join(t('nameListSeparator'))
     }
 
     /** 升级行的 meta / 锁定短句；前置与稀有发现同时未满足时，额外露出发现门槛。 */
@@ -1888,8 +2082,9 @@ const BUBBLE_LEAVE_MS = 180
         : ''
       const discoveryMissing = Boolean(upgrade.requiresDiscoveryId)
         && !(state?.world?.discoveries && state.world.discoveries[upgrade.requiresDiscoveryId])
+      const prerequisiteNames = upgradePrerequisiteNames(upgrade, content, t)
       const meta = reason === 'prerequisite'
-        ? t('upgradePrereq')
+        ? (prerequisiteNames ? t('upgradePrereqNamed', { names: prerequisiteNames }) : t('upgradePrereq'))
         : reason === 'discovery-required'
           ? t('upgradeNeedRareDiscovery', { name: rareDiscoveryName })
           : reason === 'insufficient-discoveries'
@@ -1921,6 +2116,53 @@ const BUBBLE_LEAVE_MS = 180
             ? t('upgradeWaitingDiscoveries')
             : t('upgradeWaitingGold')
       return { meta, extraMeta, lockedText }
+    }
+
+    /** 购买前可比较的解锁后回报与适配时长；只读展示，不改变数值。 */
+    function upgradeBenefitCopy(upgrade, t, content) {
+      if (!upgrade || upgrade.kind !== 'crop') return ''
+      const crop = content?.crops?.[upgrade.cropId]
+      const growMs = Number(crop?.growMs)
+      if (!crop || !Number.isFinite(growMs)) return ''
+      const roleKey = CROP_ROLE_KEYS[upgrade.cropId]
+      return t('upgradeBenefitCrop', {
+        crop: crop.name || upgrade.cropId,
+        minutes: Math.round(growMs / 60000),
+        seed: Number(crop.seedCost) || 0,
+        harvest: Number(crop.harvestGold) || 0,
+        role: roleKey ? t(roleKey) : '',
+      })
+    }
+
+    /** 一次性「种到空地」的只读计划：仅在未种地块上按现有金币从索引小到大购买。 */
+    function cropPlantingPlan(state, cropId, content) {
+      const crop = content?.crops?.[cropId] || null
+      if (!crop) {
+        return { crop: null, cropId, emptyIndexes: [], affordableIndexes: [], emptyCount: 0, count: 0, cost: 0, affordable: false }
+      }
+      const plots = state?.world?.plots
+      const plotCount = Math.min(Number(state?.world?.plotCount) || 0, Array.isArray(plots) ? plots.length : 0)
+      const emptyIndexes = []
+      if (Array.isArray(plots)) {
+        for (let index = 0; index < plotCount; index += 1) {
+          if (plots[index] && !plots[index].cropId) emptyIndexes.push(index)
+        }
+      }
+      const seedCost = Math.max(0, Number(crop.seedCost) || 0)
+      const coins = Math.max(0, Number(state?.world?.coins) || 0)
+      const count = seedCost > 0
+        ? Math.min(emptyIndexes.length, Math.floor(coins / seedCost))
+        : emptyIndexes.length
+      return {
+        crop,
+        cropId,
+        emptyIndexes,
+        affordableIndexes: emptyIndexes.slice(0, count),
+        emptyCount: emptyIndexes.length,
+        count,
+        cost: count * seedCost,
+        affordable: count > 0,
+      }
     }
 
     /** 锁定地块对应的扩建项：plotCount 等于地块序号（1 起算）。 */
@@ -2227,7 +2469,7 @@ const BUBBLE_LEAVE_MS = 180
     }
 
     // Local shape/size validation for an import file. The Host remains the
-    // authority for strict save validation (including v1-v7 migration).
+    // authority for strict save validation (including v1-v8 migration).
     function validateImportText(text) {
       if (typeof text !== 'string' || text.trim() === '') return { ok: false, key: 'importEmpty' }
       let data = null
@@ -2242,7 +2484,7 @@ const BUBBLE_LEAVE_MS = 180
       if (!save || typeof save !== 'object' || Array.isArray(save)) return { ok: false, key: 'importInvalidFormat' }
       const schemaVersion = save.schemaVersion
       if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== 4 &&
-        schemaVersion !== 5 && schemaVersion !== 6 && schemaVersion !== 7) {
+        schemaVersion !== 5 && schemaVersion !== 6 && schemaVersion !== 7 && schemaVersion !== 8) {
         return { ok: false, key: 'importInvalidFormat' }
       }
       return { ok: true, envelope: data }
@@ -2279,6 +2521,42 @@ const BUBBLE_LEAVE_MS = 180
     const AMBIENT_TRACKS = ['off', 'rain', 'breeze', 'stream']
     const AMBIENT_LABEL_KEYS = { off: 'ambientOff', rain: 'ambientRain', breeze: 'ambientBreeze', stream: 'ambientStream' }
     const AMBIENT_ASSETS = { rain: 'ambient-rain.wav', breeze: 'ambient-breeze.wav', stream: 'ambient-stream.wav' }
+
+    const MUSIC_TRACKS = ['off', 'saltmirror', 'highmoor', 'between-pages', 'evening-lamp']
+    const MUSIC_LABEL_KEYS = {
+      off: 'musicOff',
+      saltmirror: 'musicSaltmirror',
+      highmoor: 'musicHighmoor',
+      'between-pages': 'musicBetweenPages',
+      'evening-lamp': 'musicEveningLamp',
+    }
+    const MUSIC_ASSETS = {
+      saltmirror: 'music-saltmirror.ogg',
+      highmoor: 'music-highmoor.ogg',
+      'between-pages': 'music-between-pages.ogg',
+      'evening-lamp': 'music-evening-lamp.ogg',
+    }
+    const MUSIC_GROUPS = [
+      { id: 'ambient', labelKey: 'musicGroupAmbient', tracks: ['saltmirror', 'highmoor'] },
+      { id: 'light', labelKey: 'musicGroupLight', tracks: ['between-pages', 'evening-lamp'] },
+    ]
+    const MUSIC_DEFAULT_VOLUME = 0.25
+    const SILENT_LOOP_AUDIO = Object.freeze({
+      playing: null,
+      pending: null,
+      play() {},
+      stop() {},
+      setVolume() {},
+    })
+
+    function resolveMusicTrack(settings) {
+      return MUSIC_TRACKS.includes(settings?.musicTrack) ? settings.musicTrack : 'off'
+    }
+
+    function resolveMusicVolume(settings) {
+      const raw = settings?.musicVolume
+      return typeof raw === 'number' && Number.isFinite(raw) ? clamp(raw, 0, 1) : MUSIC_DEFAULT_VOLUME
+    }
 
 
     // ------------------------------------------------------------------ audio (chime + ambient)
@@ -2324,13 +2602,14 @@ const BUBBLE_LEAVE_MS = 180
       }
     }
 
-    // Ambient loops live at Overlay level (so they survive tab switches) and
+    // Loop players live at Overlay level (so they survive tab switches) and
     // only ever start from an explicit user gesture. Playback state is local
-    // to the mounted plugin, never persisted.
-    function useAmbientAudio(showError, audioElementRef) {
+    // to the mounted plugin, never persisted. Each call owns its own refs and
+    // state, so ambient and music can play at the same time independently.
+    function useLoopAudio({ showError, audioElementRef, assets, errorKey, dataFw, defaultVolume }) {
       const audioRef = useRef(null)
       const tokenRef = useRef(0)
-      const volumeRef = useRef(0.35)
+      const volumeRef = useRef(defaultVolume)
       const [playing, setPlaying] = useState(null)
       const [pending, setPending] = useState(null)
       const getAudio = useCallback(() => {
@@ -2356,11 +2635,11 @@ const BUBBLE_LEAVE_MS = 180
 
       const fail = useCallback(() => {
         stop()
-        showError({ key: 'errAmbientPlay' })
-      }, [showError, stop])
+        showError({ key: errorKey })
+      }, [errorKey, showError, stop])
 
       const play = useCallback(track => {
-        const asset = AMBIENT_ASSETS[track]
+        const asset = assets[track]
         if (!asset) return
         if (typeof Audio === 'undefined') {
           fail()
@@ -2375,7 +2654,7 @@ const BUBBLE_LEAVE_MS = 180
             audio = new Audio()
             audio.loop = true
             audio.preload = 'auto'
-            audio.setAttribute('data-fw', 'ambient-audio')
+            audio.setAttribute('data-fw', dataFw)
             audioRef.current = audio
           }
           audio.pause()
@@ -2406,7 +2685,7 @@ const BUBBLE_LEAVE_MS = 180
         } catch {
           fail()
         }
-      }, [fail, getAudio])
+      }, [assets, dataFw, fail, getAudio])
 
       const setVolume = useCallback(value => {
         const next = clamp(Number(value), 0, 1)
@@ -2436,6 +2715,28 @@ const BUBBLE_LEAVE_MS = 180
       }, [getAudio])
 
       return { playing, pending, play, stop, release, setVolume }
+    }
+
+    function useAmbientAudio(showError, audioElementRef) {
+      return useLoopAudio({
+        showError,
+        audioElementRef,
+        assets: AMBIENT_ASSETS,
+        errorKey: 'errAmbientPlay',
+        dataFw: 'ambient-audio',
+        defaultVolume: 0.35,
+      })
+    }
+
+    function useMusicAudio(showError, audioElementRef) {
+      return useLoopAudio({
+        showError,
+        audioElementRef,
+        assets: MUSIC_ASSETS,
+        errorKey: 'errMusicPlay',
+        dataFw: 'music-audio',
+        defaultVolume: MUSIC_DEFAULT_VOLUME,
+      })
     }
 
     // ------------------------------------------------------------------ icons
@@ -2590,7 +2891,7 @@ const BUBBLE_LEAVE_MS = 180
           ? returnFocus
           : (document.activeElement instanceof HTMLElement ? document.activeElement : null)
         const focusable = () => Array.from(node.querySelectorAll(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
         )).filter(element => element.getClientRects().length > 0)
         const focusInitial = () => {
           const preferred = node.querySelector('[data-autofocus]')
@@ -2695,7 +2996,7 @@ const BUBBLE_LEAVE_MS = 180
       )
     }
 
-    function Switch({ checked, onChange, label, hint, disabled, dataFw }) {
+    function Switch({ checked, onChange, label, hint, disabled, dataFw, extra }) {
       return h(
         'div',
         { className: 'fw-settings-row' },
@@ -2704,6 +3005,7 @@ const BUBBLE_LEAVE_MS = 180
           { className: 'fw-setting-copy' },
           h('div', { className: 'fw-setting-label' }, label),
           hint ? h('div', { className: 'fw-setting-hint' }, hint) : null,
+          extra || null,
         ),
         h(
           'button',
@@ -3125,6 +3427,27 @@ const BUBBLE_LEAVE_MS = 180
   color: var(--dsw-alias-label-primary, #2b2620);
 }
 .fw-root * { box-sizing: border-box; }
+.fw-root, .fw-backdrop {
+  --fw-ink-success: #166534;
+  --fw-ink-warn: #92400e;
+  --fw-ink-rare: #7a3e00;
+  --fw-pill-success-bg: color-mix(in srgb, var(--dsw-alias-state-success-primary, #4f8562) 14%, transparent);
+  --fw-pill-warm-bg: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 18%, transparent);
+  --fw-pill-rare-bg: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 26%, transparent);
+}
+/* DSH dark theme sets a secondary ink tuned for cards; on the overlay surface
+   it falls below 4.5:1. Keep replacements local to the plugin UI, and use
+   brighter semantic inks with darker translucent pills for status labels. */
+body[data-ds-dark-theme] .fw-root,
+body[data-ds-dark-theme] .fw-backdrop {
+  --dsw-alias-label-secondary: #e4e7e9;
+  --fw-ink-success: #d1fae5;
+  --fw-ink-warn: #fde68a;
+  --fw-ink-rare: #fef3c7;
+  --fw-pill-success-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #2c2c2e) 78%, var(--dsw-alias-state-success-primary, #22c55e));
+  --fw-pill-warm-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #2c2c2e) 82%, var(--dsw-alias-state-warn-primary, #f59e0b));
+  --fw-pill-rare-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #2c2c2e) 74%, var(--dsw-alias-state-warn-primary, #f59e0b));
+}
 .fw-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .fw-root button, .fw-modal button, .fw-backdrop button, .fw-backdrop input { font: inherit; }
 .fw-root :focus-visible, .fw-modal :focus-visible, .fw-backdrop :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 2px; }
@@ -3319,6 +3642,8 @@ const BUBBLE_LEAVE_MS = 180
   width: 430px;
   max-width: calc(100vw - 28px);
   max-height: calc(100vh - 36px);
+  height: calc(100vh - 36px);
+  height: calc(100dvh - 36px);
   display: flex;
   flex-direction: column;
   border-radius: 26px;
@@ -3599,6 +3924,10 @@ const BUBBLE_LEAVE_MS = 180
   cursor: pointer;
 }
 .fw-icon-btn:hover { background: var(--dsw-alias-bg-layer-2, rgba(128, 110, 84, .1)); color: var(--dsw-alias-label-primary, #2b2620); }
+/* This cream pill sits on the bright scene in both themes. Win over the later
+   .fw-icon-btn colour (same specificity, declared after .fw-panel-close). */
+.fw-icon-btn.fw-panel-close { color: #3e372c; background: rgba(255, 250, 240, .9); }
+.fw-icon-btn.fw-panel-close:hover { color: #2b231a; background: #fff7e8; }
 
 .fw-tabs { display: flex; gap: 3px; padding: 4px; margin: 13px 0 12px; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); }
 .fw-tab {
@@ -3628,6 +3957,7 @@ const BUBBLE_LEAVE_MS = 180
 .fw-section-title { font-size: 12px; font-weight: 650; letter-spacing: .04em; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-section-hint { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-section-copy { margin: 0 2px 10px; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-fields-growth { margin-top: -4px; }
 
 .fw-plots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .fw-plot {
@@ -3670,7 +4000,7 @@ const BUBBLE_LEAVE_MS = 180
   gap: 2px;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
-.fw-plot-name { font-size: 11px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-plot-name { font-size: 11px; font-weight: 650; line-height: 1.15; white-space: normal; overflow: hidden; text-overflow: clip; }
 .fw-plot-meta { font-size: 9.5px; line-height: 1.25; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fw-plot-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .28); z-index: 2; }
 .fw-plot-progress-fill { height: 100%; background: var(--dsw-alias-brand-primary, #5d9279); border-radius: 0 99px 99px 0; transition: width .35s linear; }
@@ -3680,7 +4010,7 @@ const BUBBLE_LEAVE_MS = 180
 .fw-plot-lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #fff; font-size: 10px; font-weight: 600; text-align: center; padding: 0 4px; text-shadow: 0 1px 3px rgba(0,0,0,.35); background: rgba(38, 31, 22, .18); }
 .fw-plot.is-board { color: #fff; background: radial-gradient(circle at 16% 22%, rgba(255, 255, 255, .16) 0 2px, transparent 3px), radial-gradient(circle at 84% 34%, rgba(255, 255, 255, .12) 0 2px, transparent 3px), linear-gradient(180deg, #9bbd7b 0%, #82a569 48%, #6d8f59 100%); border-color: rgba(70, 99, 55, .42); }
 .fw-plot.is-board:hover:not(:disabled) { border-color: rgba(255, 255, 255, .62); }
-.fw-plot.is-board:focus-visible { outline-color: #fff; }
+.fw-plot.is-board:focus-visible { outline-color: var(--dsw-alias-brand-primary, #3b7b6a); }
 .fw-plot.is-board:disabled { opacity: 1; }
 .fw-plot-board { position: absolute; left: 50%; top: 9px; width: calc(100% - 12px); max-width: 68px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 1; pointer-events: none; }
 .fw-plot-board-face { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 36px; border: 2px solid #8a6545; border-radius: 6px; background: linear-gradient(180deg, #f3dcae 0%, #dfbd86 55%, #cda56f 100%); box-shadow: 0 2px 0 #6f5139, inset 0 1px 0 rgba(255, 255, 255, .35); color: #4a3522; font-size: 15px; font-weight: 700; line-height: 1; box-sizing: border-box; text-shadow: none; }
@@ -3697,7 +4027,7 @@ const BUBBLE_LEAVE_MS = 180
 .fw-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-picker-title { font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-picker-hint { margin: 0 0 7px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
-.fw-picker-rare { padding: 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 24%, transparent); color: var(--dsw-alias-state-warn-primary, #8d6420); font-size: 9.5px; font-weight: 650; }
+.fw-picker-rare { padding: 1px 5px; border-radius: 999px; background: var(--fw-pill-rare-bg); color: var(--fw-ink-rare, #7a3e00); font-size: 9.5px; font-weight: 650; }
 .fw-picker-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .fw-picker-option { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .15)); background: var(--dsw-alias-bg-overlay, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .fw-picker-option:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--dsw-alias-brand-primary, #4d7a67); }
@@ -3713,13 +4043,19 @@ const BUBBLE_LEAVE_MS = 180
 .fw-upgrade-thumb { width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain; display: block; }
 .fw-upgrade-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .fw-upgrade-title { font-size: 12px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.fw-upgrade-title .fw-owned-mark { display: inline-flex; align-items: center; gap: 3px; color: var(--dsw-alias-state-success-primary, #4f8562); font-size: 10.5px; font-weight: 600; }
+.fw-upgrade-title .fw-owned-mark { display: inline-flex; align-items: center; gap: 3px; color: var(--fw-ink-success, #166534); font-size: 10.5px; font-weight: 600; }
 .fw-upgrade-desc { font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-upgrade-meta { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-upgrade-meta-extra { margin-top: 2px; }
 .fw-upgrade-action { flex: 0 0 auto; }
 .fw-upgrade-locked { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #746a5a); text-align: right; max-width: 104px; line-height: 1.4; }
 .fw-upgrade-focus-note { margin: -4px 2px 8px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-upgrade-benefit { margin-top: 1px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-upgrade-crop-meta { margin-top: 1px; }
+.fw-crop-unlock-notice { padding: 9px 11px; border-radius: 14px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-crop-unlock-text { color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-crop-unlock-rare { margin-top: 3px; }
+.fw-crop-unlock-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
 .fw-subhead { margin-top: 16px; }
 
 .fw-journal-group + .fw-journal-group { margin-top: 17px; }
@@ -3778,6 +4114,9 @@ const BUBBLE_LEAVE_MS = 180
 .fw-setting-copy { flex: 1; min-width: 0; }
 .fw-setting-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary, #2b2620); }
 .fw-setting-hint { margin-top: 3px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-notify-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-notify-status.is-ok { color: var(--fw-ink-success, #166534); }
+.fw-notify-status.is-blocked { color: var(--fw-ink-warn, #92400e); }
 .fw-number { width: 64px; height: 30px; border-radius: 9px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .16)); background: var(--dsw-alias-bg-layer-1, #fffdf7); color: var(--dsw-alias-label-primary, #2b2620); text-align: center; font-size: 12px; padding: 0 4px; }
 .fw-number:focus { outline: 2px solid var(--dsw-alias-brand-primary, #4d7a67); outline-offset: 1px; }
 .fw-toggle-inline { display: flex; align-items: center; gap: 6px; }
@@ -3798,6 +4137,8 @@ const BUBBLE_LEAVE_MS = 180
 .fw-ambient-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--dsw-alias-border-l2, rgba(92, 78, 58, .35)); flex: 0 0 auto; }
 .fw-ambient-dot.is-playing { background: var(--dsw-alias-state-success-primary, #4f8562); }
 .fw-ambient-dot.is-pending { background: var(--dsw-alias-state-warn-primary, #c49a62); }
+.fw-music-group { margin-top: 8px; }
+.fw-music-group-label { margin: 0 2px 4px; font-size: 10.5px; font-weight: 600; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-import-confirm { margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 30%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b55242) 5%, transparent); scroll-margin-top: 180px; scroll-margin-bottom: 12px; }
 .fw-import-confirm:focus { outline: 2px solid var(--dsw-alias-brand-primary, #3b7b6a); outline-offset: 2px; }
 .fw-import-confirm-title { font-size: 11.5px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
@@ -3866,6 +4207,9 @@ const BUBBLE_LEAVE_MS = 180
 .fw-plot-unlock-coin { width: 18px; height: 18px; flex: none; }
 .fw-plot-unlock-balance { font-size: 11px; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-plot-unlock-status { margin: 10px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-seed-preview { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding: 10px 11px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-seed-preview-title { font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-seed-preview-balance { color: var(--dsw-alias-label-primary, #2b2620); }
 
 .fw-hero { position: relative; width: 100%; aspect-ratio: 560 / 260; border-radius: 17px; overflow: hidden; background: #c9dce3; margin-bottom: 14px; }
 .fw-hero .fw-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -3920,6 +4264,10 @@ const BUBBLE_LEAVE_MS = 180
 .fw-plan-line { display: flex; align-items: flex-start; gap: 7px; padding: 10px 11px; margin-top: 4px; border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d7a67) 7%, transparent); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; line-height: 1.55; }
 .fw-plan-line .fw-plan-icon { flex: 0 0 auto; margin-top: 1px; color: var(--dsw-alias-brand-primary, #4d7a67); }
 .fw-plan-line strong { font-weight: 650; }
+.fw-growth-help { margin-top: 8px; padding: 8px 11px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); background: var(--dsw-alias-bg-layer-2, #f6f0e4); font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-growth-help summary { cursor: pointer; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
+.fw-growth-help-body { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.fw-growth-help-body p { margin: 0; }
 .fw-dsh-picker { padding: 10px; border-radius: 13px; background: var(--dsw-alias-bg-layer-2, #f6f0e4); border: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); }
 .fw-dsh-hint { margin: 0 0 7px; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-dsh-list { display: flex; flex-direction: column; gap: 7px; max-height: 170px; overflow-y: auto; padding-right: 2px; }
@@ -3932,6 +4280,8 @@ const BUBBLE_LEAVE_MS = 180
 .fw-dsh-todo:hover { color: var(--dsw-alias-label-primary, #2b2620); border-color: var(--dsw-alias-brand-primary, #4d7a67); }
 
 .fw-report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fw-report-total { flex-basis: 100%; font-size: 10.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary, #746a5a); }
+.fw-report-rare-hint { margin: 0 0 10px; padding: 9px 11px; border-left: 3px solid var(--fw-ink-warn, #92400e); border-radius: 0 10px 10px 0; background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-primary, #2b2620); font-size: 11.5px; line-height: 1.55; }
 .fw-report-event + .fw-report-event { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(80, 65, 45, .12)); }
 .fw-report-event-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .fw-report-event-title { font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary, #2b2620); }
@@ -3985,9 +4335,9 @@ const BUBBLE_LEAVE_MS = 180
 }
 .fw-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 650; letter-spacing: .02em; white-space: nowrap; }
 .fw-pill--default { background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-secondary, #746a5a); }
-.fw-pill--success { background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #4f8562) 14%, transparent); color: var(--dsw-alias-state-success-primary, #4f8562); }
-.fw-pill--warm { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 18%, transparent); color: var(--dsw-alias-state-warn-primary, #9d6c37); }
-.fw-pill--rare { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #c49a62) 26%, transparent); color: var(--dsw-alias-state-warn-primary, #8d6420); }
+.fw-pill--success { background: var(--fw-pill-success-bg); color: var(--fw-ink-success, #166534); }
+.fw-pill--warm { background: var(--fw-pill-warm-bg); color: var(--fw-ink-warn, #92400e); }
+.fw-pill--rare { background: var(--fw-pill-rare-bg); color: var(--fw-ink-rare, #7a3e00); }
 .fw-pill--muted { background: var(--dsw-alias-bg-layer-2, #f6f0e4); color: var(--dsw-alias-label-secondary, #746a5a); }
 .fw-coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
 .fw-coin-icon { width: 16px; height: 16px; object-fit: contain; display: block; }
@@ -4303,6 +4653,8 @@ const BUBBLE_LEAVE_MS = 180
   .fw-tabs { gap: 2px; padding: 3px; }
   .fw-tab { min-width: 0; font-size: 11px; gap: 3px; letter-spacing: -.01em; }
   .fw-root .fw-tab { font-size: 11px; }
+  .fw-season-chip { left: auto; right: 56px; top: 17px; transform: none; padding: 4px 7px; font-size: 10px; }
+  .fw-helper-role { bottom: 42px; max-width: min(170px, calc(100% - 100px)); white-space: normal; line-height: 1.2; overflow: hidden; text-overflow: clip; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fw-mail-option, .fw-mail-radio::after { transition: none; }
@@ -4338,7 +4690,7 @@ const BUBBLE_LEAVE_MS = 180
 }
 @media (max-width: 760px) {
   .fw-capsule { display: none; }
-  .fw-panel { width: calc(100vw - 20px); max-height: calc(100vh - 20px); border-radius: 20px; }
+  .fw-panel { width: calc(100vw - 20px); max-height: calc(100vh - 20px); height: calc(100vh - 20px); height: calc(100dvh - 20px); border-radius: 20px; }
   .fw-scene { aspect-ratio: 16 / 8; }
   .fw-backdrop { padding: 10px; align-items: flex-end; }
   .fw-modal { max-height: 90vh; border-radius: 20px; padding: 16px; }
@@ -4764,6 +5116,18 @@ const BUBBLE_LEAVE_MS = 180
               : null,
           ),
         ),
+        h(
+          'details',
+          { className: 'fw-growth-help', 'data-fw': 'growth-help' },
+          h('summary', null, t('growthHelpTitle')),
+          h(
+            'div',
+            { className: 'fw-growth-help-body' },
+            h('p', null, t('growthHelpTime')),
+            h('p', null, t('growthHelpHarvest')),
+            h('p', null, t('growthHelpFlow')),
+          ),
+        ),
       )
     }
 
@@ -4977,6 +5341,80 @@ const BUBBLE_LEAVE_MS = 180
       )
     }
 
+    /** 本轮回报只从当前报告事件聚合；累计手记数单独展示，不混成本轮所得。 */
+    function reportRoundSummary(events) {
+      let newDiscoveries = 0
+      let harvestGold = 0
+      let duplicateGold = 0
+      for (const event of Array.isArray(events) ? events : []) {
+        if (!event || typeof event !== 'object') continue
+        if (Array.isArray(event.discoveries)) {
+          newDiscoveries += event.discoveries.filter(item => item && item.isNew === true).length
+        }
+        const harvest = Number(event.harvestGold)
+        if (Number.isFinite(harvest) && harvest > 0) harvestGold += harvest
+        const duplicate = Number(event.duplicateGold)
+        if (Number.isFinite(duplicate) && duplicate > 0) duplicateGold += duplicate
+      }
+      return {
+        newDiscoveries,
+        harvestGold,
+        duplicateGold,
+        coins: harvestGold + duplicateGold,
+      }
+    }
+
+    /** 只在本轮报告首次带回稀有作物时提示一次（按历史判断，不新增存档字段）。 */
+    function reportIsFirstRareHarvest(snapshot, events, content) {
+      const rareIds = new Set(
+        Object.entries(content?.crops || {})
+          .filter(([, crop]) => crop && crop.rarity === 'rare')
+          .map(([id]) => id),
+      )
+      if (rareIds.size === 0) return false
+      const hasRareHarvest = (harvest) => Array.isArray(harvest)
+        && harvest.some(item => item && rareIds.has(item.cropId))
+      const eventList = Array.isArray(events) ? events : []
+      if (!eventList.some(event => event && hasRareHarvest(event.harvest))) return false
+      const currentSessionIds = new Set(
+        eventList
+          .filter(event => event && event.type === 'focus' && event.sessionId)
+          .map(event => event.sessionId),
+      )
+      const history = Array.isArray(snapshot?.state?.history) ? snapshot.state.history : []
+      return !history.some(record => record
+        && !currentSessionIds.has(record.id)
+        && hasRareHarvest(record.harvest))
+    }
+
+    /** 购买前种子预览的纯文案；输入是 engine 的紧凑 upgradeSeedPreviews 条目。 */
+    function seedPreviewCopy(preview, t) {
+      if (!preview || typeof preview !== 'object') return []
+      if (!preview.enabled) return [t('upgradeSeedAfterOff')]
+      const planted = Math.max(0, Number(preview.count) || 0)
+      const skipped = Math.max(0, Number(preview.skippedCount
+        ?? (Array.isArray(preview.skipped) ? preview.skipped.length : 0)))
+      if (planted === 0 && skipped === 0) return [t('upgradeSeedAfterNone')]
+      const lines = [t('upgradeSeedAfterPlan', { cost: Number(preview.costGold) || 0, planted })]
+      if (skipped > 0) lines.push(t('upgradeSeedAfterEmpty', { count: skipped }))
+      return lines
+    }
+
+    function needsSeedPurchaseConfirm(preview) {
+      return Boolean(preview && preview.enabled && Math.max(0, Number(preview.skippedCount) || 0) > 0)
+    }
+
+    function notificationPermissionState(notification) {
+      const api = notification === undefined
+        ? (typeof Notification !== 'undefined' ? Notification : undefined)
+        : notification
+      if (!api) return 'unsupported'
+      if (api.permission === 'granted' || api.permission === 'denied' || api.permission === 'default') {
+        return api.permission
+      }
+      return 'unsupported'
+    }
+
     function ReportModal({ snapshot, now, busy, onAccept, onContinue, t, content }) {
       const state = snapshot.state
       const report = state.pendingReport
@@ -4987,6 +5425,9 @@ const BUBBLE_LEAVE_MS = 180
       const isFocus = session?.kind === 'focus'
       const breakRemaining = isBreak ? remainingOf(session, now, state.lastSettledAt) : 0
       const canContinue = !isFocus
+      const roundSummary = reportRoundSummary(events)
+      const firstRareHarvest = reportIsFirstRareHarvest(snapshot, events, content)
+      const hasRoundGain = roundSummary.newDiscoveries > 0 || roundSummary.coins > 0
       return h(
         Modal,
         {
@@ -5007,18 +5448,33 @@ const BUBBLE_LEAVE_MS = 180
                 h('span', null, `${t('reportBreakNote')} `, h('strong', null, fmtClock(breakRemaining))),
               )
               : null,
-            h(Button, { variant: 'secondary', size: 'md', onClick: onAccept, disabled: busy, 'data-autofocus': 'true', 'data-fw': 'report-accept' }, t('reportAccept')),
             canContinue
-              ? h(Button, { variant: 'primary', size: 'md', onClick: onContinue, disabled: busy, 'data-fw': 'report-continue' }, isBreak ? t('reportContinueBreak') : t('reportContinue'))
+              ? h(Button, { variant: 'secondary', size: 'md', onClick: onContinue, disabled: busy, 'data-fw': 'report-continue' }, isBreak ? t('reportContinueBreak') : t('reportContinue'))
               : null,
+            h(Button, { variant: 'primary', size: 'md', onClick: onAccept, disabled: busy, 'data-autofocus': 'true', 'data-fw': 'report-accept' }, isBreak ? t('reportAcceptRest') : t('reportAccept')),
           ),
         },
         h(
           'div',
-          { className: 'fw-report-summary' },
-          h(Pill, { tone: 'success' }, t('reportSummaryGrow')),
-          h(Pill, { tone: 'default' }, t('reportSummaryFound', { found: snapshot.derived?.uniqueDiscoveries ?? 0 })),
+          { className: 'fw-report-summary', 'data-fw': 'report-summary' },
+          roundSummary.newDiscoveries > 0
+            ? h(Pill, { tone: 'success' }, t('reportSummaryNew', { count: roundSummary.newDiscoveries }))
+            : null,
+          roundSummary.coins > 0
+            ? h(Pill, { tone: 'warm' }, t('reportSummaryCoins', { gold: roundSummary.coins }))
+            : null,
+          !hasRoundGain
+            ? h(Pill, { tone: 'default' }, t('reportSummaryNone'))
+            : null,
+          h(
+            'div',
+            { className: 'fw-report-total', 'data-fw': 'report-journal-total' },
+            t('reportJournalTotal', { found: snapshot.derived?.uniqueDiscoveries ?? 0 }),
+          ),
         ),
+        firstRareHarvest
+          ? h('div', { className: 'fw-report-rare-hint', 'data-fw': 'report-rare-hint' }, t('reportRareRenewHint'))
+          : null,
         events.map((event, index) => h(ReportEventView, {
           key: `${report.id || 'report'}-${index}`,
           event,
@@ -5029,7 +5485,55 @@ const BUBBLE_LEAVE_MS = 180
       )
     }
 
-    function PlotUnlockModal({ upgrade, plotIndex, coins, mode, busy, onConfirm, onClose, prerequisiteName, returnFocus, t }) {
+    function SeedAfterPurchase({ preview, t }) {
+      if (!preview) return null
+      const lines = seedPreviewCopy(preview, t)
+      return h(
+        'div',
+        { className: 'fw-seed-preview', 'data-fw': 'seed-preview' },
+        h('div', { className: 'fw-seed-preview-title' }, t('upgradeSeedAfterTitle')),
+        h('div', { className: 'fw-seed-preview-balance' }, t('upgradeBalanceAfter', { coins: Number(preview.coinsAfter) || 0 })),
+        lines.map((line, index) => h('div', { key: index, className: 'fw-seed-preview-line' }, line)),
+      )
+    }
+
+    function UpgradeSeedConfirmModal({ upgrade, preview, busy, onConfirm, onClose, t }) {
+      if (!upgrade || !preview) return null
+      return h(
+        Modal,
+        {
+          title: t('upgradeSeedConfirmTitle', { name: upgrade.name }),
+          eyebrow: t('appName'),
+          t,
+          dataFw: 'upgrade-seed-confirm',
+          width: 460,
+          onClose: busy ? undefined : onClose,
+          footer: h(
+            React.Fragment,
+            null,
+            h(Button, {
+              variant: 'ghost',
+              size: 'md',
+              onClick: onClose,
+              disabled: busy,
+              'data-autofocus': 'true',
+              'data-fw': 'upgrade-seed-cancel',
+            }, t('cancel')),
+            h(Button, {
+              variant: 'primary',
+              size: 'md',
+              onClick: onConfirm,
+              disabled: busy,
+              'data-fw': 'upgrade-seed-confirm-buy',
+            }, t('upgradeSeedConfirmContinue')),
+          ),
+        },
+        h('p', { className: 'fw-plot-unlock-desc' }, upgrade.desc || ''),
+        h(SeedAfterPurchase, { preview, t }),
+      )
+    }
+
+    function PlotUnlockModal({ upgrade, plotIndex, coins, mode, busy, onConfirm, onClose, prerequisiteName, returnFocus, t, seedPreview }) {
       const availability = plotUnlockAvailability(upgrade, mode, prerequisiteName)
       const cost = Number.isFinite(Number(upgrade?.costGold)) ? Number(upgrade.costGold) : 0
       const balance = Number.isFinite(Number(coins)) ? Number(coins) : 0
@@ -5105,6 +5609,9 @@ const BUBBLE_LEAVE_MS = 180
         ),
         statusText
           ? h('p', { className: 'fw-plot-unlock-status' }, statusText)
+          : null,
+        availability.confirmable && seedPreview
+          ? h(SeedAfterPurchase, { preview: seedPreview, t })
           : null,
       )
     }
@@ -5637,6 +6144,7 @@ const BUBBLE_LEAVE_MS = 180
       content,
       lang,
       ambient,
+      music,
       seasonInfo,
       timeOfDay,
       seasonEffects,
@@ -5648,10 +6156,15 @@ const BUBBLE_LEAVE_MS = 180
       onExport,
       onOpenPlotUnlock,
       onOpenRegion,
+      onUpgradePurchased,
+      onOpenUpgradeConfirm,
+      cropUnlockNotice,
+      onDismissCropUnlock,
       useSessions,
     }) {
       const state = snapshot.state
       const derived = snapshot.derived || {}
+      const musicPlayer = music || SILENT_LOOP_AUDIO
       const mailView = derived.mail || null
       const mailUnlocked = Boolean(mailView && mailView.unlocked)
       const [tab, setTab] = useState('island')
@@ -5664,10 +6177,12 @@ const BUBBLE_LEAVE_MS = 180
         const raw = Number(state.settings.ambientVolume)
         return Number.isFinite(raw) ? clamp(raw, 0, 1) : 0.35
       })
+      const [musicVolumeDraft, setMusicVolumeDraft] = useState(() => resolveMusicVolume(state.settings))
       const [importCandidate, setImportCandidate] = useState(null)
       const [importErrorKey, setImportErrorKey] = useState(null)
       const [importing, setImporting] = useState(false)
       const [exportBusy, setExportBusy] = useState(false)
+      const [, bumpNotifyPermission] = useState(0)
       const tabOrder = visibleTabOrder(mailUnlocked)
       const effectiveTab = effectiveTabFor(tab, mailUnlocked)
       const mailIndicator = mailTabIndicator(mailView, effectiveTab, seenMailKey)
@@ -5679,6 +6194,8 @@ const BUBBLE_LEAVE_MS = 180
       const wasBusyRef = useRef(false)
       const volumeTimerRef = useRef(null)
       const sentVolumeRef = useRef(0.35)
+      const musicVolumeTimerRef = useRef(null)
+      const sentMusicVolumeRef = useRef(MUSIC_DEFAULT_VOLUME)
       const fileInputRef = useRef(null)
       const exportingBusyRef = useRef(false)
       const session = state.session
@@ -5696,10 +6213,21 @@ const BUBBLE_LEAVE_MS = 180
       const destinationOrder = content.destinationOrder || []
       const unlockedDestinations = Array.isArray(state.world.unlockedDestinations) ? state.world.unlockedDestinations : []
       const settings = state.settings || {}
+      const notifyPermission = notificationPermissionState()
+      const notifyStatusKey = notifyPermission === 'granted'
+        ? 'notifyStatusAllowed'
+        : notifyPermission === 'denied'
+          ? 'notifyStatusBlocked'
+          : notifyPermission === 'default'
+            ? 'notifyStatusNeeded'
+            : 'notifyStatusUnsupported'
       const ambientTrack = AMBIENT_TRACKS.includes(settings.ambientTrack) ? settings.ambientTrack : 'off'
       const ambientVolume = clamp(Number.isFinite(Number(settings.ambientVolume)) ? Number(settings.ambientVolume) : 0.35, 0, 1)
+      const musicTrack = resolveMusicTrack(settings)
+      const musicVolume = resolveMusicVolume(settings)
       const linkDsh = settings.linkDshSession === true
       sentVolumeRef.current = ambientVolume
+      sentMusicVolumeRef.current = musicVolume
 
       // Mail is the conditional fifth tab: a state import/reset can withdraw it
       // while it is active. Fall back to the island (render already uses
@@ -5733,10 +6261,19 @@ const BUBBLE_LEAVE_MS = 180
         setVolumeDraft(ambientVolume)
       }, [ambientVolume])
 
+      useEffect(() => {
+        if (musicVolumeTimerRef.current) return
+        setMusicVolumeDraft(musicVolume)
+      }, [musicVolume])
+
       useEffect(() => () => {
         if (volumeTimerRef.current) {
           clearTimeout(volumeTimerRef.current)
           volumeTimerRef.current = null
+        }
+        if (musicVolumeTimerRef.current) {
+          clearTimeout(musicVolumeTimerRef.current)
+          musicVolumeTimerRef.current = null
         }
       }, [])
 
@@ -5937,14 +6474,37 @@ const BUBBLE_LEAVE_MS = 180
         if (result && result.ok) closePicker(pickerPlot)
       }
 
+      const handlePlantEmptyCrop = async cropId => {
+        if (busy || mode === 'focus') return
+        const plan = cropPlantingPlan(state, cropId, content)
+        if (plan.affordableIndexes.length === 0) return
+        for (const plotIndex of plan.affordableIndexes) {
+          const result = await act('plant', { plotIndex, cropId })
+          if (!result || !result.ok) break
+        }
+        if (typeof onDismissCropUnlock === 'function') onDismissCropUnlock()
+      }
+
       const handleSetting = (key, value) => act('updateSettings', { patch: { [key]: value } })
 
       const handleNotifyChange = async next => {
         if (next) {
           const allowed = await requestNotifyPermission()
+          bumpNotifyPermission(value => value + 1)
           if (!allowed) return
         }
         handleSetting('notify', next)
+      }
+
+      const handleAllowNotify = async () => {
+        const allowed = await requestNotifyPermission()
+        bumpNotifyPermission(value => value + 1)
+        if (allowed && settings.notify !== true) handleSetting('notify', true)
+      }
+
+      const handleRecheckNotify = () => {
+        bumpNotifyPermission(value => value + 1)
+        if (notificationPermissionState() !== 'granted') showError({ key: 'errNotifyDenied' })
       }
 
       const commitDefaultDraft = () => {
@@ -5989,6 +6549,40 @@ const BUBBLE_LEAVE_MS = 180
 
       const flushVolume = () => {
         if (volumeTimerRef.current) commitVolume(volumeDraft)
+      }
+
+      const handleMusicTrack = async nextTrack => {
+        if (!MUSIC_TRACKS.includes(nextTrack) || nextTrack === musicTrack) return
+        if (nextTrack === 'off') musicPlayer.stop()
+        else if (musicPlayer.playing || musicPlayer.pending) musicPlayer.play(nextTrack)
+        const result = await handleSetting('musicTrack', nextTrack)
+        if (result && result.ok === false) musicPlayer.stop()
+      }
+
+      const commitMusicVolume = nextValue => {
+        if (musicVolumeTimerRef.current) {
+          clearTimeout(musicVolumeTimerRef.current)
+          musicVolumeTimerRef.current = null
+        }
+        const rounded = Math.round(clamp(nextValue, 0, 1) * 100) / 100
+        if (Math.abs(rounded - sentMusicVolumeRef.current) < 0.0001) return
+        sentMusicVolumeRef.current = rounded
+        handleSetting('musicVolume', rounded)
+      }
+
+      const handleMusicVolumeChange = event => {
+        const next = clamp(Number(event.target.value), 0, 1)
+        setMusicVolumeDraft(next)
+        musicPlayer.setVolume(next)
+        if (musicVolumeTimerRef.current) clearTimeout(musicVolumeTimerRef.current)
+        musicVolumeTimerRef.current = setTimeout(() => {
+          musicVolumeTimerRef.current = null
+          commitMusicVolume(next)
+        }, 350)
+      }
+
+      const flushMusicVolume = () => {
+        if (musicVolumeTimerRef.current) commitMusicVolume(musicVolumeDraft)
       }
 
       const openFilePicker = () => {
@@ -6118,20 +6712,49 @@ const BUBBLE_LEAVE_MS = 180
       // destination upgrade whose destination definition carries a valid art
       // opens a page; old routes, failed purchases and plot unlocks never do.
       // It only runs from this click handler, never from load/import/reset.
-      const buyUpgrade = async upgrade => {
+      // N1-A: if this purchase would leave next round's auto-seeding short,
+      // ask the Overlay to show the seed-money preview before buying. The rules
+      // and the Host action are unchanged; direct purchases stay one click.
+      const buyUpgrade = async (upgrade, trigger) => {
         if (!upgrade) return
+        const seedPreview = derived.upgradeSeedPreviews?.[upgrade.id]
+        if (needsSeedPurchaseConfirm(seedPreview) && typeof onOpenUpgradeConfirm === 'function') {
+          onOpenUpgradeConfirm(upgrade.id, trigger)
+          return
+        }
         const result = await act('buyUpgrade', { upgradeId: upgrade.id })
         if (!result || result.ok !== true) return
+        if (typeof onUpgradePurchased === 'function') {
+          onUpgradePurchased(upgrade)
+          return
+        }
         const destinationId = regionUpgradeTarget(upgrade, content)
         if (destinationId && typeof onOpenRegion === 'function') onOpenRegion(destinationId)
       }
 
       const renderUpgrade = upgrade => {
         const isDeco = upgrade.kind === 'decoration'
+        const isCrop = upgrade.kind === 'crop'
         const thumb = isDeco ? decorationAsset(upgrade.id) : null
         const { meta, extraMeta, lockedText } = upgradeRequirementCopy(upgrade, state, t, content)
         const focusBlocked = upgrade.available && mode === 'focus'
-        return h(
+        const benefit = !upgrade.owned && isCrop ? upgradeBenefitCopy(upgrade, t, content) : ''
+        const cropPlan = upgrade.owned && isCrop ? cropPlantingPlan(state, upgrade.cropId, content) : null
+        const showPlant = Boolean(cropPlan && cropPlan.emptyCount > 0)
+        const plantBlocked = busy || mode === 'focus' || !cropPlan?.affordable
+        const ownedCropMeta = cropPlan && cropPlan.emptyCount > 0
+          ? (cropPlan.affordable
+            ? t('plantToEmptyMeta', { count: cropPlan.count, cost: cropPlan.cost })
+            : t('plantToEmptyPoor'))
+          : null
+        const hasUnlockNotice = Boolean(
+          upgrade.owned
+          && isCrop
+          && cropUnlockNotice
+          && cropUnlockNotice.upgradeId === upgrade.id,
+        )
+        const cropName = content.crops?.[upgrade.cropId]?.name || upgrade.name
+        const row = h(
           'div',
           { key: upgrade.id, className: cx('fw-upgrade', upgrade.owned && 'is-owned'), 'data-fw': `upgrade-row-${upgrade.id}` },
           thumb ? h(Art, { name: thumb, alt: '', className: 'fw-upgrade-thumb' }) : null,
@@ -6147,25 +6770,75 @@ const BUBBLE_LEAVE_MS = 180
                 : null,
             ),
             h('div', { className: 'fw-upgrade-desc' }, upgrade.desc),
+            benefit ? h('div', { className: 'fw-upgrade-benefit', 'data-fw': `upgrade-benefit-${upgrade.id}` }, benefit) : null,
             !upgrade.owned ? h('div', { className: 'fw-upgrade-meta' }, meta) : null,
             !upgrade.owned && extraMeta ? h('div', { className: 'fw-upgrade-meta fw-upgrade-meta-extra' }, extraMeta) : null,
+            upgrade.owned && isCrop && ownedCropMeta
+              ? h('div', { className: 'fw-upgrade-meta fw-upgrade-crop-meta', 'data-fw': `upgrade-crop-meta-${upgrade.id}` }, ownedCropMeta)
+              : null,
           ),
           h(
             'div',
             { className: 'fw-upgrade-action' },
             upgrade.owned
-              ? h(Icon, { name: 'check', size: 18 })
+              ? (showPlant
+                ? h(Button, {
+                  variant: 'secondary',
+                  size: 'sm',
+                  onClick: () => handlePlantEmptyCrop(upgrade.cropId),
+                  disabled: plantBlocked,
+                  title: mode === 'focus'
+                    ? t('plotTapHintFocus')
+                    : (cropPlan.affordable
+                      ? t('plantToEmptyAria', { count: cropPlan.count, crop: cropName, cost: cropPlan.cost })
+                      : t('plantToEmptyPoor')),
+                  'aria-label': mode === 'focus'
+                    ? t('plotTapHintFocus')
+                    : (cropPlan.affordable
+                      ? t('plantToEmptyAria', { count: cropPlan.count, crop: cropName, cost: cropPlan.cost })
+                      : t('plantToEmptyPoor')),
+                  'data-fw': `plant-crop-${upgrade.cropId}`,
+                }, t('plantToEmpty'))
+                : h(Icon, { name: 'check', size: 18 }))
               : upgrade.available
                 ? h(Button, {
                   variant: 'secondary',
                   size: 'sm',
-                  onClick: () => buyUpgrade(upgrade),
+                  onClick: event => buyUpgrade(upgrade, event && event.currentTarget),
                   disabled: busy || focusBlocked,
                   title: focusBlocked ? t('upgradeFocusNote') : undefined,
                   'aria-describedby': focusBlocked ? 'fw-upgrade-focus-note' : undefined,
                   'data-fw': `upgrade-${upgrade.id}`,
                 }, isDeco ? t('placeCost', { cost: upgrade.costGold }) : t('unlockCost', { cost: upgrade.costGold }))
                 : h('span', { className: 'fw-upgrade-locked' }, lockedText),
+          ),
+        )
+        if (!hasUnlockNotice) return row
+        return h(
+          React.Fragment,
+          { key: upgrade.id },
+          row,
+          h(
+            'div',
+            { className: 'fw-crop-unlock-notice', 'data-fw': 'crop-unlock-notice', 'data-crop-id': upgrade.cropId },
+            h(
+              'div',
+              { className: 'fw-crop-unlock-text', role: 'status', 'aria-live': 'polite' },
+              t('cropUnlockNotice', { name: cropName }),
+            ),
+            content.crops?.[upgrade.cropId]?.rarity === 'rare'
+              ? h('div', { className: 'fw-crop-unlock-rare' }, t('cropUnlockNoticeRare'))
+              : null,
+            h(
+              'div',
+              { className: 'fw-crop-unlock-actions' },
+              h(Button, {
+                variant: 'quiet',
+                size: 'sm',
+                onClick: typeof onDismissCropUnlock === 'function' ? onDismissCropUnlock : undefined,
+                'data-fw': 'crop-unlock-dismiss',
+              }, t('cropUnlockNoticeDismiss')),
+            ),
           ),
         )
       }
@@ -6243,6 +6916,23 @@ const BUBBLE_LEAVE_MS = 180
         || ambient.pending === ambientTrack
         || ambient.playing === ambientTrack
       const stopUnavailable = !ambient.playing && !ambient.pending
+
+      const musicTrackLabel = track => t(MUSIC_LABEL_KEYS[track] || 'musicOff')
+      let musicStatus = t('musicOffState')
+      let musicDotClass = ''
+      if (musicPlayer.pending) {
+        musicStatus = t('musicStarting', { track: musicTrackLabel(musicPlayer.pending) })
+        musicDotClass = 'is-pending'
+      } else if (musicPlayer.playing) {
+        musicStatus = t('musicPlaying', { track: musicTrackLabel(musicPlayer.playing) })
+        musicDotClass = 'is-playing'
+      } else if (musicTrack !== 'off') {
+        musicStatus = t('musicStopped', { track: musicTrackLabel(musicTrack) })
+      }
+      const musicPlayUnavailable = musicTrack === 'off'
+        || musicPlayer.pending === musicTrack
+        || musicPlayer.playing === musicTrack
+      const musicStopUnavailable = !musicPlayer.playing && !musicPlayer.pending
 
       const capsuleCorners = [
         { id: 'br', labelKey: 'capsuleCornerBR' },
@@ -6498,6 +7188,7 @@ const BUBBLE_LEAVE_MS = 180
                   h('div', { className: 'fw-section-hint' }, session?.kind === 'focus' ? (session?.pausedAt != null ? t('fieldsHintPaused') : t('fieldsHintFocus')) : t('fieldsHintIdle')),
                 ),
                 h('p', { className: 'fw-section-copy' }, fieldsCopy),
+                h('p', { className: 'fw-section-copy fw-fields-growth', 'data-fw': 'fields-growth-hint' }, t('fieldsGrowthHint')),
                 h(
                   'div',
                   { className: 'fw-plots', 'data-season': plotSeasonName ? seasonInfo?.season : undefined },
@@ -6905,6 +7596,39 @@ const BUBBLE_LEAVE_MS = 180
                   hint: t('notifyHint'),
                   disabled: busy,
                   dataFw: 'setting-notify',
+                  extra: state.settings.notify === true
+                    ? h(
+                      'div',
+                      {
+                        className: cx(
+                          'fw-notify-status',
+                          notifyPermission === 'granted' && 'is-ok',
+                          notifyPermission === 'denied' && 'is-blocked',
+                        ),
+                        'data-fw': 'notify-status',
+                        'data-permission': notifyPermission,
+                      },
+                      h('span', { role: 'status' }, t(notifyStatusKey)),
+                      notifyPermission === 'default'
+                        ? h(Button, {
+                          variant: 'secondary',
+                          size: 'sm',
+                          onClick: handleAllowNotify,
+                          disabled: busy,
+                          'data-fw': 'notify-allow',
+                        }, t('notifyAllow'))
+                        : null,
+                      notifyPermission === 'denied'
+                        ? h(Button, {
+                          variant: 'quiet',
+                          size: 'sm',
+                          onClick: handleRecheckNotify,
+                          disabled: busy,
+                          'data-fw': 'notify-recheck',
+                        }, t('notifyRecheck'))
+                        : null,
+                    )
+                    : null,
                 }),
                 h(Switch, {
                   checked: state.settings.showCapsule !== false,
@@ -6992,6 +7716,114 @@ const BUBBLE_LEAVE_MS = 180
                       { className: 'fw-ambient-status', role: 'status', 'aria-live': 'polite', 'data-fw': 'ambient-status', style: { marginTop: 0 } },
                       h('span', { className: cx('fw-ambient-dot', ambientDotClass) }),
                       ambientStatus,
+                    ),
+                  ),
+                ),
+                h(
+                  'div',
+                  { className: 'fw-block', 'data-fw': 'music-block' },
+                  h('div', { className: 'fw-block-title' }, h(Icon, { name: 'sound', size: 15 }), t('musicTitle')),
+                  h('div', { className: 'fw-block-hint' }, t('musicHint')),
+                  h(
+                    'div',
+                    { className: 'fw-chip-row', role: 'group', 'aria-label': t('musicTracksAria') },
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: cx('fw-minute-chip', musicTrack === 'off' && 'is-active'),
+                        'aria-pressed': musicTrack === 'off' ? 'true' : 'false',
+                        onClick: () => handleMusicTrack('off'),
+                        disabled: busy,
+                        'data-fw': 'music-track-off',
+                      },
+                      t('musicOff'),
+                    ),
+                  ),
+                  MUSIC_GROUPS.map(group => h(
+                    'div',
+                    {
+                      key: group.id,
+                      className: 'fw-music-group',
+                      'data-fw': `music-group-${group.id}`,
+                      role: 'group',
+                      'aria-label': t(group.labelKey),
+                    },
+                    h('div', { className: 'fw-music-group-label' }, t(group.labelKey)),
+                    h(
+                      'div',
+                      { className: 'fw-chip-row' },
+                      group.tracks.map(track => h(
+                        'button',
+                        {
+                          key: track,
+                          type: 'button',
+                          className: cx('fw-minute-chip', musicTrack === track && 'is-active'),
+                          'aria-pressed': musicTrack === track ? 'true' : 'false',
+                          onClick: () => handleMusicTrack(track),
+                          disabled: busy,
+                          'data-fw': `music-track-${track}`,
+                        },
+                        t(MUSIC_LABEL_KEYS[track]),
+                      )),
+                    ),
+                  )),
+                  h(
+                    'div',
+                    { className: 'fw-ambient-row' },
+                    h('span', { className: 'fw-setting-label', style: { flex: '0 0 auto' } }, t('musicVolumeLabel')),
+                    h('input', {
+                      type: 'range',
+                      className: 'fw-range',
+                      min: 0,
+                      max: 1,
+                      step: 0.05,
+                      value: musicVolumeDraft,
+                      onChange: handleMusicVolumeChange,
+                      onPointerUp: flushMusicVolume,
+                      onTouchEnd: flushMusicVolume,
+                      onKeyUp: flushMusicVolume,
+                      onBlur: flushMusicVolume,
+                      'aria-label': t('musicVolumeLabel'),
+                      'aria-valuetext': `${Math.round(musicVolumeDraft * 100)}%`,
+                      'data-fw': 'music-volume',
+                    }),
+                    h('span', { className: 'fw-range-value' }, `${Math.round(musicVolumeDraft * 100)}%`),
+                  ),
+                  h(
+                    'div',
+                    { className: 'fw-ambient-actions' },
+                    h(
+                      Button,
+                      {
+                        variant: 'secondary',
+                        size: 'sm',
+                        onClick: () => { if (!musicPlayUnavailable) musicPlayer.play(musicTrack) },
+                        'aria-disabled': musicPlayUnavailable ? 'true' : undefined,
+                        'aria-label': t('musicPlayAria'),
+                        'data-fw': 'music-play',
+                      },
+                      h(Icon, { name: 'play', size: 12 }),
+                      t('musicPlay'),
+                    ),
+                    h(
+                      Button,
+                      {
+                        variant: 'ghost',
+                        size: 'sm',
+                        onClick: () => { if (!musicStopUnavailable) musicPlayer.stop() },
+                        'aria-disabled': musicStopUnavailable ? 'true' : undefined,
+                        'aria-label': t('musicStopAria'),
+                        'data-fw': 'music-stop',
+                      },
+                      h(Icon, { name: 'stop', size: 11 }),
+                      t('musicStop'),
+                    ),
+                    h(
+                      'span',
+                      { className: 'fw-ambient-status', role: 'status', 'aria-live': 'polite', 'data-fw': 'music-status', style: { marginTop: 0 } },
+                      h('span', { className: cx('fw-ambient-dot', musicDotClass) }),
+                      musicStatus,
                     ),
                   ),
                 ),
@@ -7391,6 +8223,8 @@ const BUBBLE_LEAVE_MS = 180
       const [startOpen, setStartOpen] = useState(false)
       const [reportDismissedId, setReportDismissedId] = useState(null)
       const [plotUnlockTarget, setPlotUnlockTarget] = useState(null)
+      const [upgradeConfirmTarget, setUpgradeConfirmTarget] = useState(null)
+      const [cropUnlockNotice, setCropUnlockNotice] = useState(null)
       const [regionTarget, setRegionTarget] = useState(null)
       const [posOverride, setPosOverride] = useState(null)
       const [dockOverride, setDockOverride] = useState(undefined)
@@ -7415,6 +8249,8 @@ const BUBBLE_LEAVE_MS = 180
       const bubbleRemainingRef = useRef(REPORT_BUBBLE_MS)
       const ambientAudioRef = useRef(null)
       const ambient = useAmbientAudio(showError, ambientAudioRef)
+      const musicAudioRef = useRef(null)
+      const music = useMusicAudio(showError, musicAudioRef)
 
       useEffect(() => {
         snapshotRef.current = snapshot
@@ -7430,6 +8266,8 @@ const BUBBLE_LEAVE_MS = 180
       const settings = state?.settings || {}
       const selectedTrack = AMBIENT_TRACKS.includes(settings.ambientTrack) ? settings.ambientTrack : 'off'
       const ambientVolume = clamp(Number.isFinite(Number(settings.ambientVolume)) ? Number(settings.ambientVolume) : 0.35, 0, 1)
+      const selectedMusicTrack = resolveMusicTrack(settings)
+      const musicVolume = resolveMusicVolume(settings)
       const seasonEffects = settings.seasonEffects !== false
       const seasonInfo = deriveSeasonWeather(new Date(now))
       const timeOfDay = deriveTimeOfDay(new Date(now))
@@ -7468,6 +8306,25 @@ const BUBBLE_LEAVE_MS = 180
           ambient.release()
         }
       }, [ambient.stop, ambient.release])
+
+      // ---- music playback: independent of ambient; explicit gesture only,
+      // stops when turned off, when the plugin unmounts, or when the page is left.
+      useEffect(() => {
+        music.setVolume(musicVolume)
+      }, [musicVolume, music.setVolume])
+
+      useEffect(() => {
+        if (selectedMusicTrack === 'off') music.stop()
+      }, [selectedMusicTrack, music.stop])
+
+      useEffect(() => {
+        const onPageHide = () => music.stop()
+        window.addEventListener('pagehide', onPageHide)
+        return () => {
+          window.removeEventListener('pagehide', onPageHide)
+          music.release()
+        }
+      }, [music.stop, music.release])
 
       // ---- capsule position override reconciles once the Host snapshot agrees
       useEffect(() => {
@@ -7552,29 +8409,10 @@ const BUBBLE_LEAVE_MS = 180
         }
       }, [showError])
 
-      const notifyIfNeeded = useCallback(() => {
-        const current = snapshotRef.current
-        if (!current?.state?.settings?.notify) return
-        if (typeof Notification === 'undefined') return
-        if (Notification.permission === 'granted') return
-        const disableNotify = () => {
-          showError({ key: 'errNotifyAutoOff' })
-          act('updateSettings', { patch: { notify: false } })
-        }
-        if (Notification.permission === 'denied') {
-          disableNotify()
-          return
-        }
-        Notification.requestPermission().then(permission => {
-          if (permission !== 'granted') disableNotify()
-        }).catch(disableNotify)
-      }, [act, showError])
-
       const quickStart = useCallback(async (minutes, destinationId) => {
         const current = snapshotRef.current
         if (!current) return
         unlockAudio()
-        notifyIfNeeded()
         // The capsule and other one-click entries recall the last focus mode.
         // An explicit minutes argument (the first-run welcome) stays fixed.
         const nextMode = minutes == null ? lastFocusMode(current.state) : 'fixed'
@@ -7592,7 +8430,7 @@ const BUBBLE_LEAVE_MS = 180
           setStartOpen(false)
           setPanelOpen(false)
         }
-      }, [act, notifyIfNeeded])
+      }, [act])
 
       const openPanel = useCallback(() => {
         setPanelOpen(true)
@@ -7616,13 +8454,12 @@ const BUBBLE_LEAVE_MS = 180
 
       const handleStart = useCallback(async params => {
         unlockAudio()
-        notifyIfNeeded()
         const result = await act('startFocus', params)
         if (result && result.ok) {
           setStartOpen(false)
           setPanelOpen(false)
         }
-      }, [act, notifyIfNeeded])
+      }, [act])
 
       const acceptReport = useCallback(async () => {
         if (!pendingReport) return
@@ -7668,10 +8505,11 @@ const BUBBLE_LEAVE_MS = 180
         const result = await importSave(envelope)
         if (!result || !result.ok) return { ok: false }
         // The imported snapshot takes over: silence the chime for any report it
-        // carries, stop ambient playback, and let onboarding/report follow it.
+        // carries, stop ambient and music playback, and let onboarding/report follow it.
         lastReportRef.current = result.snapshot?.state?.pendingReport?.id ?? null
         firstReportRef.current = false
         ambient.stop()
+        music.stop()
         setPosOverride(null)
         setDockOverride(undefined)
         if (posOverrideTimerRef.current) {
@@ -7681,13 +8519,15 @@ const BUBBLE_LEAVE_MS = 180
         setPanelOpen(false)
         setStartOpen(false)
         setReportDismissedId(null)
+        setUpgradeConfirmTarget(null)
+        setCropUnlockNotice(null)
         setRegionTarget(null)
         setBubbleDismissedKey(null)
         setBubbleInteracting(false)
         setLiveReportKey(null)
         showToast({ key: 'importSuccess', tone: 'success' })
         return { ok: true }
-      }, [ambient.stop, importSave, showToast])
+      }, [ambient.stop, music.stop, importSave, showToast])
 
       // ---- completion notification (fixed sessions only; Flowtime has no end)
       useEffect(() => {
@@ -7755,7 +8595,7 @@ const BUBBLE_LEAVE_MS = 180
         : ''
 
       // ---- plot unlock confirmation (part of the Overlay modal stack)
-      const plotUnlockUpgrades = Array.isArray(derived?.upgrades) && derived.upgrades.length > 0
+      const localUpgradeViews = Array.isArray(derived?.upgrades) && derived.upgrades.length > 0
         ? derived.upgrades.map(upgrade => localizedUpgradeView(content, upgrade))
         : (content.upgradeOrder || []).map(id => {
           const def = content.upgrades?.[id] || { id, name: id, desc: '' }
@@ -7763,12 +8603,12 @@ const BUBBLE_LEAVE_MS = 180
           return localizedUpgradeView(content, { ...def, id, owned, available: false, reason: owned ? null : 'prerequisite' })
         })
       const plotUnlockUpgrade = plotUnlockTarget
-        ? plotUnlockUpgrades.find(upgrade => upgrade.id === plotUnlockTarget.upgradeId) || null
+        ? localUpgradeViews.find(upgrade => upgrade.id === plotUnlockTarget.upgradeId) || null
         : null
       const plotUnlockPrerequisiteName = (() => {
         const requiredId = plotUnlockUpgrade?.requires?.[0]
         if (!requiredId) return ''
-        return plotUnlockUpgrades.find(upgrade => upgrade.id === requiredId)?.name || ''
+        return localUpgradeViews.find(upgrade => upgrade.id === requiredId)?.name || ''
       })()
       const plotUnlockVisible = Boolean(
         plotUnlockTarget
@@ -7778,6 +8618,23 @@ const BUBBLE_LEAVE_MS = 180
         && !onboardingVisible
         && !reportVisible
         && !startOpen,
+      )
+      const upgradeConfirmUpgrade = upgradeConfirmTarget
+        ? localUpgradeViews.find(upgrade => upgrade.id === upgradeConfirmTarget.upgradeId) || null
+        : null
+      const upgradeConfirmSeedPreview = upgradeConfirmUpgrade
+        ? derived?.upgradeSeedPreviews?.[upgradeConfirmUpgrade.id] || null
+        : null
+      const upgradeConfirmVisible = Boolean(
+        upgradeConfirmTarget
+        && upgradeConfirmUpgrade
+        && upgradeConfirmSeedPreview
+        && needsSeedPurchaseConfirm(upgradeConfirmSeedPreview)
+        && panelOpen
+        && !onboardingVisible
+        && !reportVisible
+        && !startOpen
+        && !plotUnlockVisible,
       )
       const openPlotUnlock = useCallback((upgradeId, plotIndex, trigger) => {
         plotUnlockReturnFocusRef.current = trigger instanceof HTMLElement ? trigger : null
@@ -7793,6 +8650,14 @@ const BUBBLE_LEAVE_MS = 180
         const result = await act('buyUpgrade', { upgradeId: plotUnlockTarget.upgradeId })
         if (result && result.ok) setPlotUnlockTarget(null)
       }, [act, busy, plotUnlockTarget, plotUnlockUpgrade, session?.kind])
+      const openUpgradeConfirm = useCallback(upgradeId => {
+        if (!upgradeId) return
+        setUpgradeConfirmTarget({ upgradeId })
+      }, [])
+      const closeUpgradeConfirm = useCallback(() => {
+        if (busy) return
+        setUpgradeConfirmTarget(null)
+      }, [busy])
 
       // Close the notice dialog whenever it is no longer the right layer: the
       // panel closed, a higher-priority modal appeared, the upgrade vanished or
@@ -7810,6 +8675,33 @@ const BUBBLE_LEAVE_MS = 180
           setPlotUnlockTarget(null)
         }
       }, [plotUnlockTarget, panelOpen, onboardingVisible, reportVisible, startOpen, plotUnlockUpgrade])
+
+      // A pending seed-money confirmation must not resurface after its layer
+      // closed, the state changed, or another modal took over.
+      useEffect(() => {
+        if (!upgradeConfirmTarget) return
+        if (
+          !panelOpen
+          || onboardingVisible
+          || reportVisible
+          || startOpen
+          || plotUnlockVisible
+          || !upgradeConfirmUpgrade
+          || upgradeConfirmUpgrade.owned
+          || !needsSeedPurchaseConfirm(upgradeConfirmSeedPreview)
+        ) {
+          setUpgradeConfirmTarget(null)
+        }
+      }, [
+        upgradeConfirmTarget,
+        panelOpen,
+        onboardingVisible,
+        reportVisible,
+        startOpen,
+        plotUnlockVisible,
+        upgradeConfirmUpgrade,
+        upgradeConfirmSeedPreview,
+      ])
 
       // ---- region page (part of the Overlay modal stack, below plot unlock)
       // Opens only when a route purchase succeeds or from the journal button.
@@ -7835,6 +8727,26 @@ const BUBBLE_LEAVE_MS = 180
         if (typeof destinationId === 'string' && destinationId) setRegionTarget(destinationId)
       }, [])
       const closeRegion = useCallback(() => setRegionTarget(null), [])
+      const rememberCropUnlocked = useCallback(upgrade => {
+        if (!upgrade || upgrade.kind !== 'crop' || !upgrade.cropId) return
+        setCropUnlockNotice({ upgradeId: upgrade.id, cropId: upgrade.cropId })
+      }, [])
+      const handleUpgradePurchased = useCallback(upgrade => {
+        if (!upgrade) return
+        rememberCropUnlocked(upgrade)
+        const destinationId = regionUpgradeTarget(upgrade, content)
+        if (destinationId) setRegionTarget(destinationId)
+      }, [content, rememberCropUnlocked])
+      const dismissCropUnlock = useCallback(() => setCropUnlockNotice(null), [])
+      const confirmUpgradePurchase = useCallback(async () => {
+        if (!upgradeConfirmTarget || !upgradeConfirmUpgrade) return
+        if (!upgradeConfirmUpgrade.available || session?.kind === 'focus' || busy) return
+        const upgrade = upgradeConfirmUpgrade
+        const result = await act('buyUpgrade', { upgradeId: upgrade.id })
+        if (!result || !result.ok) return
+        setUpgradeConfirmTarget(null)
+        handleUpgradePurchased(upgrade)
+      }, [act, busy, upgradeConfirmTarget, upgradeConfirmUpgrade, session?.kind, handleUpgradePurchased])
       // Clear a stale target when the panel closes (including after an import),
       // when the destination is gone or no longer has a page, or when a reset
       // removes its unlock. Other modals above the region leave the target
@@ -7922,6 +8834,9 @@ const BUBBLE_LEAVE_MS = 180
           } else if (startOpen) {
             event.preventDefault()
             setStartOpen(false)
+          } else if (upgradeConfirmVisible) {
+            event.preventDefault()
+            closeUpgradeConfirm()
           } else if (plotUnlockVisible) {
             event.preventDefault()
             closePlotUnlock()
@@ -7935,7 +8850,7 @@ const BUBBLE_LEAVE_MS = 180
         }
         window.addEventListener('keydown', onKeyDown)
         return () => window.removeEventListener('keydown', onKeyDown)
-      }, [onboardingVisible, reportVisible, startOpen, plotUnlockVisible, regionVisible, panelOpen, dismissOnboarding, acceptReport, closePlotUnlock, closeRegion])
+      }, [onboardingVisible, reportVisible, startOpen, upgradeConfirmVisible, plotUnlockVisible, regionVisible, panelOpen, dismissOnboarding, acceptReport, closeUpgradeConfirm, closePlotUnlock, closeRegion])
 
       // ---- capsule placement / dragging
       const savedCapsulePos = validCapsulePos(settings.capsulePos) ? settings.capsulePos : null
@@ -8160,7 +9075,7 @@ const BUBBLE_LEAVE_MS = 180
         }
         return { right: '18px', bottom: '62px' }
       })()
-      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen || plotUnlockVisible || regionVisible)
+      const overlayModalOpen = Boolean(onboardingVisible || reportVisible || startOpen || upgradeConfirmVisible || plotUnlockVisible || regionVisible)
 
       return h(
         React.Fragment,
@@ -8174,7 +9089,15 @@ const BUBBLE_LEAVE_MS = 180
           'aria-hidden': 'true',
           style: { display: 'none' },
         }),
-        panelOpen && !startOpen && !onboardingVisible && !reportVisible && !plotUnlockVisible && !regionVisible
+        h('audio', {
+          ref: musicAudioRef,
+          'data-fw': 'music-audio',
+          preload: 'none',
+          loop: true,
+          'aria-hidden': 'true',
+          style: { display: 'none' },
+        }),
+        panelOpen && !startOpen && !onboardingVisible && !reportVisible && !upgradeConfirmVisible && !plotUnlockVisible && !regionVisible
           ? h('div', {
             className: 'fw-panel-backdrop',
             'aria-hidden': 'true',
@@ -8353,6 +9276,7 @@ const BUBBLE_LEAVE_MS = 180
               content,
               lang,
               ambient,
+              music,
               seasonInfo,
               timeOfDay,
               seasonEffects,
@@ -8364,6 +9288,10 @@ const BUBBLE_LEAVE_MS = 180
               onExport: handleExport,
               onOpenPlotUnlock: openPlotUnlock,
               onOpenRegion: openRegion,
+              onUpgradePurchased: handleUpgradePurchased,
+              onOpenUpgradeConfirm: openUpgradeConfirm,
+              cropUnlockNotice,
+              onDismissCropUnlock: dismissCropUnlock,
               useSessions,
             })
             : null,
@@ -8398,6 +9326,15 @@ const BUBBLE_LEAVE_MS = 180
                   useSessions,
                   lang,
                 })
+                : upgradeConfirmVisible && upgradeConfirmUpgrade
+                  ? h(UpgradeSeedConfirmModal, {
+                    upgrade: upgradeConfirmUpgrade,
+                    preview: upgradeConfirmSeedPreview,
+                    busy,
+                    onConfirm: confirmUpgradePurchase,
+                    onClose: closeUpgradeConfirm,
+                    t,
+                  })
                 : plotUnlockVisible && plotUnlockUpgrade
                   ? h(PlotUnlockModal, {
                     upgrade: plotUnlockUpgrade,
@@ -8410,6 +9347,7 @@ const BUBBLE_LEAVE_MS = 180
                     prerequisiteName: plotUnlockPrerequisiteName,
                     returnFocus: plotUnlockReturnFocusRef.current,
                     t,
+                    seedPreview: derived?.upgradeSeedPreviews?.[plotUnlockUpgrade.id] || null,
                   })
                   : regionVisible && regionDestination
                     ? h(RegionPageModal, {
@@ -8482,6 +9420,13 @@ const BUBBLE_LEAVE_MS = 180
         en: DICT_EN,
         errorKeys: ERROR_KEYS,
         ambientAssets: AMBIENT_ASSETS,
+        musicTracks: MUSIC_TRACKS,
+        musicLabelKeys: MUSIC_LABEL_KEYS,
+        musicAssets: MUSIC_ASSETS,
+        musicGroups: MUSIC_GROUPS,
+        musicDefaultVolume: MUSIC_DEFAULT_VOLUME,
+        resolveMusicTrack,
+        resolveMusicVolume,
         seasonAssets: SEASON_ASSETS,
         weatherAssets: WEATHER_ASSETS,
         sceneLightAssets: SCENE_LIGHT_ASSETS,
@@ -8549,7 +9494,15 @@ const BUBBLE_LEAVE_MS = 180
         destinationName,
         localizedDiscovery,
         growthUpgradeList,
+        upgradePrerequisiteNames,
         upgradeRequirementCopy,
+        upgradeBenefitCopy,
+        cropPlantingPlan,
+        reportRoundSummary,
+        reportIsFirstRareHarvest,
+        seedPreviewCopy,
+        needsSeedPurchaseConfirm,
+        notificationPermissionState,
         plotUpgradeForIndex,
         plotBoardCopy,
         plotUnlockAvailability,
@@ -8561,8 +9514,8 @@ const BUBBLE_LEAVE_MS = 180
         capsulePresetPosition,
         activeCapsuleCorner,
         toastText,
-        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, PlotUnlockModal, RegionPageModal, WelcomeModal, DshSessionPicker, SeasonLayer, PlotSeasonDecal, Modal, Toast, HarvestBlock, DiscoveryCard, MailPanel, MailPanelView, MailHead, MailLights, MailLetterSheet, MailSlip, MailReplyForm, MailEnvelopeGlyph },
-        hooks: { useFocusWorld, useAmbientAudio, useActiveLocale },
+        components: { Overlay, Panel, StartSheet, ReportModal, ReportEventView, SeedAfterPurchase, UpgradeSeedConfirmModal, PlotUnlockModal, RegionPageModal, WelcomeModal, DshSessionPicker, SeasonLayer, PlotSeasonDecal, Modal, Toast, HarvestBlock, DiscoveryCard, MailPanel, MailPanelView, MailHead, MailLights, MailLetterSheet, MailSlip, MailReplyForm, MailEnvelopeGlyph },
+        hooks: { useFocusWorld, useAmbientAudio, useMusicAudio, useActiveLocale },
       },
     }
   },

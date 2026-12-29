@@ -41,6 +41,10 @@ npm pack --dry-run
 --dry-run` must list the runtime files, locale files, docs, market index, and
 release documents, and must not include tests, scripts, browser screenshots,
 tarballs, or internal planning documents. The package is dependency-free.
+For 0.3.2 the suite has **213 tests** and package verification has **254 checks**;
+`release:check` must report both, and the candidate must include all 28 new SVG
+assets and four OGG music files while excluding tests, scripts, internal asset
+notes, and tarballs.
 
 ## 3. Version
 
@@ -74,10 +78,13 @@ npm run market:build
 The current declared DSH range is `^0.4.0-rc.1`, verified with `0.4.0-rc.1`
 (0.3.0 declared `^0.3.0-rc.2`, verified with `0.3.0-rc.4`). Update the package,
 READMEs, locale files, market index, and verification together if the range
-changes. 0.3.1 uses save schema version 7; release notes and the changelog must
-say that 0.3.0 and earlier (schema 5 or older) and the unreleased schema-6
-3C-09 development build cannot read schema 7 saves. Schema versions 1–6
-migrate to version 7; imports accept 1–7 and reject 8 or later.
+changes. **0.3.2 uses save schema version 8** (0.3.1 used schema 7). Release
+notes and the changelog must say that schema 8 cannot be read by 0.3.1 or any
+earlier version, and that users should export a save before rolling back.
+Schema versions 1–7 migrate to version 8 on load or import; version 7 to 8 adds
+only the music defaults (`off` and 0.25) and never grants new content. Imports
+accept schema 1–8 and reject 9 or later. Loading a schema 1–7 save writes a
+versioned safety copy (`state.v1-*` through `state.v7-*`).
 
 ## 4. Publish to npm — **publish**
 
@@ -124,17 +131,25 @@ dsh --profile <clean-profile> --no-open
 Run the core smoke test: open the panel, start and end a focus session, check the
 journal and statistics tabs, toggle an ambient track, verify the Settings version,
 and confirm `focus_world_status` is registered and returns state only. Remove the
-test profile afterwards. For 0.3.1, also check the seven crops including Rainbud
-Shoot (15-minute specialist, 100 coins after Star-Blue Flower, longer focus
-sessions harvest once), the five-destination journal with 40 postcards and five
-groups, Ember Spring (28 unique discoveries + 440 coins + the Wickholm Cape
-route, no rare gate; region page with no keeper row; arrival whale only there),
-the plot-season decals with “Scene atmosphere” on and off, and the three
-seasonal whale idle poses. The Wickholm Cape region page, the conditional Mail
-tab (including that it is absent before “The Keeper of the Lamp” is found, and
-that Ember Spring does not unlock it), the seasonal scene layers, and Axi's
-portrait/keepsake band remain regression checks. The upgrade checklist in
-`UPGRADING.md` lists the full set of checks when validating a new DSH version.
+test profile afterwards. For 0.3.2, also check the seven destinations, 64
+discoveries, and 27 upgrades; the two new regions Saltmirror Flats and Highmoor
+(routes needing 36 unique discoveries + 600 coins after Ember Spring, and 48
+unique discoveries + 780 coins after Saltmirror Flats; no rare gate; each has a
+read-only 12-card region page with completion only at 12/12, no keeper row, and
+no Axi, Mail, or letters). Verify the seven-destination journal with seven
+groups and all 64 postcards, and the 15 settings with the music block: four
+tracks grouped as Ambient music and Light music, off by default, Play/Stop,
+explicit start (no autoplay), volume control, Off stopping playback, independent
+volumes, and simultaneous ambient sound and music. Check schema-8 saves: v7→v8
+migration adds only the music defaults, writes `state.v7-*`, preserves existing
+data, and grants no new content; imports accept schema 1–8 and reject 9+ without
+changing the save. Confirm `verify:package` reports 254 checks. Regression checks
+remain: the first five regions at 8/8, seven crops including Rainbud Shoot, Ember
+Spring, the Wickholm Cape page and keeper, the conditional Mail tab (absent
+before “The Keeper of the Lamp”; neither Ember Spring nor the new regions unlock
+it), plot seasons, seasonal whale poses and scene layers, and Axi's
+portrait/keepsake band. The upgrade checklist in `UPGRADING.md` lists the full
+set of checks when validating a new DSH version.
 
 ## 6. Tag, CI, and GitHub Release — **publish**
 
@@ -158,10 +173,11 @@ tarball with `npm pack dsh-focus-world@<version> --pack-destination release-asse
 verify its SHA-512 against `npm view dsh-focus-world@<version> dist.integrity`
 (and SHA-1 against `dist.shasum`), and create the Release with that downloaded
 tarball, not a local pack. Release notes should cover the changes, install
-command, npm package link, and DSH compatibility; for 0.3.1, also note that
-saves use schema version 7, that schema versions 1–6 migrate on load and import
-without granting new content, and that 0.3.0 and earlier (schema 5 or older)
-and the unreleased schema-6 3C-09 development build cannot read schema 7 saves.
+command, npm package link, and DSH compatibility; for 0.3.2, also note that
+saves use schema version 8, that schema versions 1–7 migrate on load and import
+without granting new content (v7→v8 adds only the music defaults), and that
+0.3.1 and earlier cannot read schema 8 saves, so users should export before
+rolling back. Include the registry tarball's SHA-256 in the release notes.
 
 ## 7. Mirrors
 
@@ -187,8 +203,8 @@ url: https://github.com/yasaxiwind/dsh-focus-world
 name: yasaxiwind/dsh-focus-world
 category: tools
 description:
-  en: 'A quiet focus companion for DeepSeek Harness: fixed or Flowtime focus sessions, a growing island with crops and discoveries, local statistics, ambient sound, and a read-only status tool.'
-  zh: 'DeepSeek Harness 的安静专注陪伴插件：固定或 Flowtime 专注、可成长的小岛与发现、本机统计、环境音和只读状态工具。'
+  en: 'A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound and music, and a read-only status tool.'
+  zh: 'DeepSeek Harness 的安静专注陪伴插件：专注计时、小岛经营、发现与手记、统计、环境音与音乐，以及只读状态工具。'
 ```
 
 The repository must carry the `dsh-plugin` topic and be at least one day old
@@ -214,5 +230,5 @@ Release ID, mirror status, and any catalog note.
 Before changing the supported DSH range or validating a new DSH release, follow
 `UPGRADING.md`: back up the save, verify with an independent `DSH_HOME` and clean
 profile, check the panel, language, ambient sound, agent tool, optional DSH
-session picker, and loading an existing save, then update the declared range and
-documentation together.
+session picker, music controls, and loading an existing save, then update the
+declared range and documentation together.

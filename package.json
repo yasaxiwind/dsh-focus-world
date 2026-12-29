@@ -1,7 +1,7 @@
 {
   "name": "dsh-focus-world",
-  "version": "0.3.1",
-  "description": "A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound, and a read-only status tool.",
+  "version": "0.3.2",
+  "description": "A quiet focus companion for DeepSeek Harness: focus sessions, a growing island, discoveries, statistics, ambient sound and music, and a read-only status tool.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -12,7 +12,8 @@
     "pomodoro",
     "productivity",
     "island",
-    "ambient-sound"
+    "ambient-sound",
+    "music"
   ],
   "license": "MIT",
   "author": "yasaxiwind",
@@ -55,6 +56,7 @@
     "lib",
     "assets/*.svg",
     "assets/*.wav",
+    "assets/*.ogg",
     "locale/*.json",
     "docs",
     "market",

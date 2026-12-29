@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：贴地的短草甸铺满画面下方，风吹得草叶伏向右边，翻出一层层银白的叶背；深色薄土与碎石在底边，浅色根须探出来紧紧攀住圆石；左上角只探入云舟的奶油色鼻尖和一片青灰云翼尖，鼻尖几乎碰到最高的草梢，右上留着安静的浅紫纸面">
+  <!-- 云上坪 / Highmoor · 发现插画（普通 04）：「高处的草」 · 浅紫高地纸、风梳草甸、银叶背与抓石的根 -->
+  <rect x="0" y="0" width="240" height="160" rx="16" fill="#E7E4F2"/>
+  <rect x="86" y="13" width="30" height="5" rx="2.5" fill="#F3F1FA"/>
+  <rect x="120" y="14.5" width="9" height="2" rx="1" fill="#D4D0E7"/>
+  <circle cx="133" cy="15.5" r="1.4" fill="#B9B3D1"/>
+  <!-- 云舟局部：一片云翼尖 + 奶油鼻尖，从左上探入，几乎碰到草梢（共享 token、暖可可轮廓） -->
+  <defs>
+    <path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+    <path id="gA" d="M0 0V-20H2V-30H4V-38H8V-44H12V-48H18V-52H24V-56H30V-54H34V-50H30V-48H26V-44H20V-40H16V-34H12V-28H10V-20H8V0Z"/>
+    <path id="hA" d="M3 -22V-30H5V-38H9V-46H13V-48H16V-45H13V-41H11V-36H7V-30H5V-22Z"/>
+    <path id="gB" d="M0 0V-16H2V-24H4V-30H8V-34H12V-38H18V-40H24V-36H26V-32H22V-30H18V-26H14V-22H10V-16H8V0Z"/>
+  </defs>
+  <g transform="translate(13 11) scale(1.3) rotate(14) translate(-31 -18)">
+    <use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M34 21h6v2h-6zM41 27h5v2h-5z" fill="#93A6B8"/>
+    <path d="M38 32h9v3h-9z" fill="#52637A"/>
+  </g>
+  <path d="M8.5 44H18V42H28V46H38V50H46V54H54V58H62V60H70V64H78V68H86V72V78H80V80H72V76H64V74H56V72H48V68H40V64H30V62H20V60H8.5Z" fill="#F3ECDC" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="24" y="47.4" width="10" height="2" rx="1" fill="#FFF9EC"/>
+  <rect x="64" y="66.4" width="8" height="2" rx="1" fill="#FFF9EC"/>
+  <rect x="38" y="56.2" width="14" height="2.6" rx="1.3" fill="#F1DFC0"/>
+  <ellipse cx="80.6" cy="72.2" rx="1.4" ry="1.8" fill="#4A3F35"/>
+  <!-- 远处草甸剪影 -->
+  <path d="M64 136V124H70V114H78V106H88V100H100V104H110V96H122V92H134V96H146V90H158V94H170V88H184V92H196V88H208V94H219V100H229V136Z" fill="#6E8B56" stroke="#2C3154" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="124" y="93.4" width="16" height="2.6" rx="1.3" fill="#8FAE6F"/>
+  <rect x="172" y="89.4" width="16" height="2.6" rx="1.3" fill="#8FAE6F"/>
+  <rect x="198" y="89.4" width="12" height="2.6" rx="1.3" fill="#8FAE6F"/>
+  <rect x="90" y="101.4" width="12" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="206" y="112" width="18" height="8" fill="#4E6845"/>
+  <rect x="146" y="112" width="26" height="8" fill="#4E6845"/>
+  <!-- 中景草甸剪影 -->
+  <path d="M11 135V102H18V94H28V88H38V84H48V86H58V82H68V88H78V92H88V88H98V82H110V80H122V84H134V88H146V84H158V90H170V94H182V92H194V98H206V102H218V100H229V135Z" fill="#4E6845" stroke="#2C3154" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M16 108H26V100H36V96H46V100H56V94H66V100H78V104H90V98H100V92H112V88H122V92H134V96H146V94H158V100H170V104H182V102H194V108H206V112H218V110H229V114H206V116H178V114H150V112H120V114H90V112H62V114H34V112H16Z" fill="#6E8B56"/>
+  <rect x="44" y="86.4" width="12" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="102" y="82.4" width="14" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="192" y="94.4" width="12" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <!-- 贴地短草层 -->
+  <path d="M11 135V128H22V124H34V126H46V122H60V124H74V120H90V122H106V124H120V120H136V122H152V124H166V120H182V122H198V126H212V124H229V135Z" fill="#6E8B56" stroke="#2C3154" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="24" y="126.6" width="8" height="2.2" rx="1.1" fill="#8FAE6F"/>
+  <rect x="78" y="122.4" width="10" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="122" y="122.4" width="10" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="168" y="122.4" width="10" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <rect x="202" y="128" width="12" height="2.4" rx="1.2" fill="#8FAE6F"/>
+  <!-- 风梳的短草：后排 -->
+  <g stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round" fill="#6E8B56">
+    <use href="#gA" transform="translate(20 131) scale(.82) rotate(-3)"/>
+    <use href="#gA" transform="translate(46 131) scale(.88) rotate(0)"/>
+    <use href="#gA" transform="translate(72 131) scale(.9) rotate(2)"/>
+    <use href="#gA" transform="translate(100 131) scale(.84) rotate(-2)"/>
+    <use href="#gA" transform="translate(128 132) scale(.9) rotate(2)"/>
+    <use href="#gA" transform="translate(156 132) scale(.86) rotate(0)"/>
+    <use href="#gA" transform="translate(182 132) scale(.9) rotate(3)"/>
+    <use href="#gA" transform="translate(200 132) scale(.78) rotate(0)"/>
+  </g>
+  <!-- 中排 -->
+  <g stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round">
+    <use href="#gA" transform="translate(12 132) scale(1) rotate(-8)" fill="#6E8B56"/>
+    <use href="#gA" transform="translate(36 133) scale(1.02) rotate(-2)" fill="#4E6845"/>
+    <use href="#gA" transform="translate(58 133) scale(.95) rotate(4)" fill="#6E8B56"/>
+    <use href="#gA" transform="translate(86 133) scale(1.05) rotate(1)" fill="#4E6845"/>
+    <use href="#gA" transform="translate(116 133) scale(1) rotate(3)" fill="#6E8B56"/>
+    <use href="#gA" transform="translate(142 133) scale(1.06) rotate(0)" fill="#4E6845"/>
+    <use href="#gA" transform="translate(170 133) scale(1) rotate(4)" fill="#6E8B56"/>
+    <use href="#gA" transform="translate(194 133) scale(.92) rotate(2)" fill="#4E6845"/>
+  </g>
+  <!-- 前排：银白叶背与浅绿草叶伏向右 -->
+  <g stroke="#2C3154" stroke-width="1.8" stroke-linejoin="round">
+    <use href="#gA" transform="translate(24 134) scale(.9) rotate(-6)" fill="#8FAE6F"/>
+    <use href="#gA" transform="translate(48 134) scale(.88) rotate(8)" fill="#CBD3C5"/>
+    <use href="#gA" transform="translate(73 134) scale(1.16) rotate(0)" fill="#CBD3C5" stroke-width="1.9"/>
+    <use href="#gA" transform="translate(96 134) scale(.82) rotate(10)" fill="#8FAE6F"/>
+    <use href="#gA" transform="translate(112 134) scale(.95) rotate(14)" fill="#CBD3C5" stroke="#2F3558"/>
+    <use href="#gA" transform="translate(136 134) scale(.88) rotate(-4)" fill="#8FAE6F"/>
+    <use href="#gA" transform="translate(154 134) scale(.82) rotate(18)" fill="#CBD3C5"/>
+    <use href="#gA" transform="translate(174 134) scale(.9) rotate(2)" fill="#8FAE6F"/>
+    <use href="#gA" transform="translate(190 134) scale(.88) rotate(10)" fill="#6E8B56"/>
+    <use href="#gA" transform="translate(202 134) scale(.7) rotate(12)" fill="#8FAE6F"/>
+    <use href="#gB" transform="translate(34 135) scale(.9) rotate(0)" fill="#8FAE6F"/>
+    <use href="#gB" transform="translate(84 135) scale(.85) rotate(6)" fill="#6E8B56"/>
+    <use href="#gB" transform="translate(124 135) scale(.8) rotate(-2)" fill="#8FAE6F"/>
+    <use href="#gB" transform="translate(162 135) scale(.8) rotate(4)" fill="#CBD3C5"/>
+    <use href="#gB" transform="translate(196 135) scale(.72) rotate(6)" fill="#8FAE6F"/>
+  </g>
+  <g fill="#F0EADB">
+    <use href="#hA" transform="translate(48 134) scale(.88) rotate(8)"/>
+    <use href="#hA" transform="translate(73 134) scale(1.16) rotate(0)"/>
+    <use href="#hA" transform="translate(112 134) scale(.95) rotate(14)"/>
+    <use href="#hA" transform="translate(154 134) scale(.82) rotate(18)"/>
+  </g>
+  <!-- 底边的深色薄土与圆石、碎石 -->
+  <path d="M11 151.5V138H22V136H36V134H52V136H68V133H86V135H104V133H122V135H140V133H158V136H176V134H194V137H212V135H229V151.5Z" fill="#2C3154"/>
+  <rect x="30" y="143" width="24" height="5" rx="1.5" fill="#1E223D"/>
+  <rect x="98" y="142" width="20" height="5" rx="1.5" fill="#1E223D"/>
+  <rect x="166" y="144" width="22" height="5" rx="1.5" fill="#1E223D"/>
+  <rect x="204" y="141" width="18" height="5" rx="1.5" fill="#1E223D"/>
+  <ellipse cx="42" cy="141" rx="6.5" ry="4" fill="#CBD3C5" stroke="#1E223D" stroke-width="1.8"/>
+  <ellipse cx="40.4" cy="139.8" rx="2.6" ry="1.1" fill="#F0EADB"/>
+  <ellipse cx="96" cy="145" rx="7.5" ry="4.2" fill="#B9B3D1" stroke="#1E223D" stroke-width="1.8"/>
+  <ellipse cx="94.2" cy="143.7" rx="2.8" ry="1.2" fill="#F0EADB"/>
+  <ellipse cx="160" cy="142" rx="5.5" ry="3.4" fill="#F0EADB" stroke="#1E223D" stroke-width="1.8"/>
+  <ellipse cx="205" cy="143" rx="6" ry="3.6" fill="#CBD3C5" stroke="#1E223D" stroke-width="1.8"/>
+  <ellipse cx="203.4" cy="141.8" rx="2.4" ry="1" fill="#F0EADB"/>
+  <ellipse cx="74" cy="146.6" rx="3.2" ry="2.2" fill="#9C96BD" stroke="#1E223D" stroke-width="1.6"/>
+  <circle cx="126" cy="147.6" r="1.6" fill="#9C96BD"/>
+  <circle cx="178" cy="148.8" r="1.4" fill="#9C96BD"/>
+  <!-- 草根伸出的浅色根须，攀住圆石 -->
+  <g fill="none" stroke="#1E223D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 134V139H34V143H42V145M64 134V140H58V144H48V146M64 140H72V145H66M90 134V138H88V142H92V146M112 134V138H106V141H104V146V150M124 134V140H130V145M146 134V140H152V142H160V140H168V144H172V150M188 134V140H182V145H178V149M198 134V138H204V142"/>
+  </g>
+  <g fill="none" stroke="#F0EADB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 134V139H34V143H42V145M64 134V140H58V144H48V146M64 140H72V145H66M90 134V138H88V142H92V146M112 134V138H106V141H104V146V150M124 134V140H130V145M146 134V140H152V142H160V140H168V144H172V150M188 134V140H182V145H178V149M198 134V138H204V142"/>
+  </g>
+  <!-- 纸面深靛线框 -->
+  <rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F3558" stroke-width="2.6"/>
+</svg>

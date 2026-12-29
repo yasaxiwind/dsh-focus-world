@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：雨停后的淡粉盐壳上，一串盛着浅青天光与扁云的水洼自左下向中右渐渐缩小，末端缩成一粒盐白亮晶；再往前，两处新亮的小水光闪起，画面上沿只垂进云舟的一片云翼翼尖，右上角留着安静的纸面。">
+<!-- 盐镜原 / Saltmirror Flats · 发现 07「雨停以后」（普通）· 贝壳粉纸、由大渐小的天空水洼链与末端盐粒；只入画一片翼尖 -->
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F6E7E2"/>
+<ellipse cx="52" cy="30" rx="48" ry="23" fill="#FBF4EF"/>
+<!-- 干燥盐壳台地：抬起的薄盐盘、玫瑰色壳唇与直裂 -->
+<path d="M8 78H30V74H64V70H98V72H126V68H160V66H196V64H232V152H8Z" fill="#FBF4EF"/>
+<path d="M8 78H30V74H64V70H98V72H126V68H160V66H196V64H232V68H196V70H160V72H126V76H98V76H64V78H30V82H8Z" fill="#EAD7D2"/>
+<path d="M12 132H30V128H48V130H64V134H42V136H24V140H12Z" fill="#FFFBF7"/>
+<path d="M84 141H104V137H126V141H142V147H110V145H92Z" fill="#E9D7D1"/>
+<path d="M162 142H180V138H202V142H214V147H178V145H162Z" fill="#FFFBF7"/>
+<g fill="none" stroke="#4A6670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 143L26 138L38 141L46 150M96 138L108 132L120 135L130 131M140 139L150 134L162 137L170 133M176 141L188 136L200 140L212 137M92 126L100 121L108 124M216 121L226 116V123M68 146L80 140L88 147M126 147L136 142"/>
+</g>
+<g fill="none" stroke="#D9A09C" stroke-width="1.3" stroke-linecap="round">
+<path d="M20 94H36V98H48M168 108H182V114H196M122 128H132V124M58 90H72V94"/>
+</g>
+<!-- 一串水洼：大 → 小 → 盐粒 → 前方新亮的微光；洼中只有天光云影 -->
+<g>
+<ellipse cx="60" cy="121" rx="35" ry="16.5" fill="#E9D7D1"/>
+<ellipse cx="58" cy="118" rx="35.2" ry="17.1" fill="#85AFA7"/>
+<ellipse cx="58" cy="118" rx="33" ry="15.5" fill="#C9DFD5"/>
+<path d="M28 121Q58 137 88 121Q58 130 28 121Z" fill="#A7C9BE"/>
+<path d="M42 112H50V109H64V111H74V114H70V117H52V115H42Z" fill="#FBF4EF"/>
+<path d="M44 117H72V119H44Z" fill="#EAD7D2"/>
+<path d="M52 110H64V111.6H52Z" fill="#FFFBF7"/>
+<path d="M33 113Q40 104.6 55 102.9" fill="none" stroke="#FFFBF7" stroke-width="1.6" stroke-linecap="round"/>
+</g>
+<g>
+<ellipse cx="114.8" cy="105.4" rx="23.6" ry="11.3" fill="#E9D7D1"/>
+<ellipse cx="113" cy="103" rx="24" ry="11.7" fill="#85AFA7"/>
+<ellipse cx="113" cy="103" rx="22" ry="10.5" fill="#C9DFD5"/>
+<path d="M94 105Q113 116.5 132 105Q113 111 94 105Z" fill="#A7C9BE"/>
+<path d="M103 101H108V98.6H118V100.4H125V103H121V105.6H108V104H103Z" fill="#FBF4EF"/>
+<path d="M105 105.8H122V107.4H105Z" fill="#EAD7D2"/>
+<path d="M108.5 99.6H117.5V101H108.5Z" fill="#FFFBF7"/>
+<path d="M95 99.5Q101 94.2 109 93.2" fill="none" stroke="#FFFBF7" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g>
+<ellipse cx="153.4" cy="93.9" rx="15.7" ry="7.9" fill="#E9D7D1"/>
+<ellipse cx="152" cy="92" rx="16" ry="8.1" fill="#85AFA7"/>
+<ellipse cx="152" cy="92" rx="14.5" ry="7.2" fill="#C9DFD5"/>
+<path d="M139.6 93.6Q152 101 164.4 93.6Q152 97.6 139.6 93.6Z" fill="#A7C9BE"/>
+<path d="M145 91.2H148.5V89.2H156V90.6H161V93H157.5V94.8H148.6V93H145Z" fill="#FBF4EF"/>
+<path d="M146.4 95H158.5V96.2H146.4Z" fill="#EAD7D2"/>
+<path d="M148.8 90.2H156V91.2H148.8Z" fill="#FFFBF7"/>
+</g>
+<g>
+<ellipse cx="181" cy="86.8" rx="9.8" ry="5" fill="#E9D7D1"/>
+<ellipse cx="180" cy="85.5" rx="10" ry="5.3" fill="#85AFA7"/>
+<ellipse cx="180" cy="85.5" rx="9" ry="4.6" fill="#C9DFD5"/>
+<path d="M175 85.2H177.4V83.8H182V84.8H186V86.6H183V88H177.6V86.8H175Z" fill="#FBF4EF"/>
+<path d="M176 88H183V89H176Z" fill="#EAD7D2"/>
+<path d="M178 84.8H181.6V85.7H178Z" fill="#FFFBF7"/>
+</g>
+<g>
+<ellipse cx="199.2" cy="83" rx="5.3" ry="2.9" fill="#E9D7D1"/>
+<ellipse cx="198.5" cy="82" rx="5.4" ry="3" fill="#85AFA7"/>
+<ellipse cx="198.5" cy="82" rx="4.8" ry="2.6" fill="#C9DFD5"/>
+<path d="M196 82.2H197.6V81.2H200.4V82H202V83.2H200V84H197.5V83.2H196Z" fill="#FBF4EF"/>
+</g>
+<!-- 末端：一枚明亮的盐粒 -->
+<ellipse cx="209" cy="85.8" rx="4.8" ry="2.1" fill="#E9D7D1"/>
+<path d="M208.5 74.5L213.6 81.5L208.5 88.5L203.4 81.5Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M208.5 77.5L212.2 81.5L208.5 86.5Z" fill="#E9D7D1"/>
+<path d="M208.5 77.5L205 81.5H208.5Z" fill="#FFFBF7"/>
+<path d="M201.2 72.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z" fill="#FFFDF8" stroke="#4A6670" stroke-width=".9" stroke-linejoin="round"/>
+<!-- 前方新亮起的两处小水光 -->
+<g>
+<ellipse cx="219" cy="92" rx="6" ry="3.2" fill="#85AFA7"/>
+<ellipse cx="219" cy="92" rx="4.8" ry="2.4" fill="#C9DFD5"/>
+<path d="M219 86.4L220.4 90.6L224.6 92L220.4 93.4L219 97.6L217.6 93.4L213.4 92L217.6 90.6Z" fill="#FFFDF8"/>
+<path d="M219 89.6l.8 1.6 1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8 1.6-.8z" fill="#FFFBF7"/>
+</g>
+<g>
+<ellipse cx="210.5" cy="102" rx="4.8" ry="2.6" fill="#85AFA7"/>
+<ellipse cx="210.5" cy="102" rx="3.8" ry="1.9" fill="#C9DFD5"/>
+<path d="M210.5 97.8l.9 3.2 3.2.9-3.2.9-.9 3.2-.9-3.2-3.2-.9 3.2-.9z" fill="#FFFDF8"/>
+</g>
+<!-- 几粒盐晶与盐片 -->
+<path d="M100 121L103.4 126.5L100 132L96.6 126.5Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M150 140L153.6 146L150 152L146.4 146Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M151 143.4L152.4 146L150 149.6Z" fill="#E9D7D1"/>
+<path d="M215 128L218 133L215 138L212 133Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M34 146L37 150.5L34 152L31 150.5Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.3" stroke-linejoin="round"/>
+<!-- 云舟：只有一片云翼翼尖从上沿垂下 -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M108 -6V4H102V12H96V20H90V28H94V34H100V38" stroke="#4A3F35" stroke-width="10"/>
+<path d="M108 -6V4H102V12H96V20H90V28H94V34H100V38" stroke="#F3ECDC" stroke-width="5.8"/>
+<path d="M106 0V5H100.4V12.4H95V19.6" stroke="#FFF9EC" stroke-width="1.6"/>
+</g>
+<path d="M99 30H107V34H113V40H117V46H113V50H105V54H97V48H93V42H97V36H99Z" fill="#6D7F96"/>
+<path d="M100 33H106V36H110V40H106V38H100ZM97 42H101V46H97Z" fill="#93A6B8"/>
+<path d="M101 48H109V51H101Z" fill="#52637A"/>
+<path d="M99 30H107V34H113V40H117V46H113V50H105V54H97V48H93V42H97V36H99Z" fill="none" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<!-- 安静页边记号与墨蓝画框 -->
+<circle cx="215" cy="18.5" r="1.5" fill="#D9A09C"/>
+<circle cx="221" cy="18.5" r="1.1" fill="#E9BEB8"/>
+<path d="M208 18.5H211.5" fill="none" stroke="#2F4854" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F4854" stroke-width="2.6"/>
+</svg>

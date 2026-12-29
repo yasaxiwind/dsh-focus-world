@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：薄盐壳的剖面近景，白色盐壳横在画面上方，中间被云翼尖点出一个小凹窝，裂纹下露出深青瓷色的暗水，壳底荡开几圈淡淡涟漪；云舟从左上角探入鼻尖与一只眼睛，翼尖轻点盐壳，右侧三分之一留白。">
+<!-- 盐镜原 · 发现 04「薄壳下的水」（普通）· 低剖面：薄白盐壳、翼尖小凹窝与裂纹、暗青瓷卤水与壳底涟漪；云舟鼻尖与一眼自左上探入 -->
+<defs>
+<path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+</defs>
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F6E7E2"/>
+<!-- 页边安静记号（右三之一留白纸面） -->
+<circle cx="212" cy="17" r="1.5" fill="#D9A09C"/><circle cx="217.6" cy="17" r="1.1" fill="#E9BEB8"/><path d="M219.5 17H222.5" fill="none" stroke="#2F4854" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M216 142H220" fill="none" stroke="#4A6670" stroke-width="1.5" stroke-linecap="round"/>
+<!-- 剖面右侧的窄玫瑰影 -->
+<path d="M165 42H169V148H165Z" fill="#EAD7D2"/>
+<!-- 壳下暗青瓷卤水剖面 -->
+<path d="M8 64H163V143Q163 151.5 154.5 151.5H16.5Q8 151.5 8 143Z" fill="#4D7273" stroke="#233A45" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M10 66H161V72.4Q132 77 98 72.8Q50 77.8 10 73.4Z" fill="#678F8B"/>
+<path d="M10 95Q46 89 82 94.4Q122 99.8 161 92.8V102.6Q122 108.6 84 103.2Q46 98 10 104.4Z" fill="#678F8B"/>
+<path d="M10 127Q48 121 86 126Q124 131 161 124V132.4Q122 137.6 82 132.4Q46 127 10 134Z" fill="#678F8B"/>
+<!-- 水深处的细流纹 -->
+<g fill="none" stroke="#85AFA7" stroke-width="2" stroke-linecap="round">
+<path d="M22 113Q42 107 62 113M126 119Q142 113 156 119M34 140Q56 134 78 140M122 143Q138 138 153 142"/>
+</g>
+<g fill="none" stroke="#A7C9BE" stroke-width="1.5" stroke-linecap="round">
+<path d="M40 88H56M132 86H146M20 123H30M146 130H156M88 143H100"/>
+</g>
+<!-- 壳底涟漪（暗水上的淡环，不是洞） -->
+<g fill="none">
+<ellipse cx="104" cy="85" rx="44" ry="11" stroke="#85AFA7" stroke-width="1.8"/>
+<ellipse cx="104" cy="84.4" rx="31" ry="7.6" stroke="#A7C9BE" stroke-width="1.6"/>
+<ellipse cx="104" cy="84" rx="19" ry="4.6" stroke="#C9DFD5" stroke-width="1.5"/>
+</g>
+<!-- 裂纹下渗出的水舌与小水珠 -->
+<path d="M102 62H110V70Q110 77 106 82Q102 77 102 70Z" fill="#85AFA7"/>
+<path d="M104.2 66H107.2V71Q107.2 75 105.8 78.4Q104.4 75 104.2 71Z" fill="#C9DFD5"/>
+<circle cx="116" cy="92" r="2.2" fill="#85AFA7"/><circle cx="110" cy="99" r="1.6" fill="#A7C9BE"/><circle cx="123" cy="102" r="1.3" fill="#85AFA7"/>
+<!-- 薄白盐壳剖面：直裂、玫瑰底影、奶油高光 -->
+<path d="M8 44L20 41.6L36 42.4L52 40.6L68 41.8L82 40.4L96 41.2L110 40.4L128 41.6L144 40.8L158 42.4L163 41.2V57L158 61.6L146 62.8L132 65.8L120 64.2L108 66.6L96 65.2L82 67.4L68 65.4L52 67.2L36 64.6L20 65.8L8 64.2Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M8 59.4L20 61L36 60L52 62.4L68 60.8L82 62.6L96 60.4L108 61.8L120 59.4L132 61L146 58L158 57L163 54V57L158 61.6L146 62.8L132 65.8L120 64.2L108 66.6L96 65.2L82 67.4L68 65.4L52 67.2L36 64.6L20 65.8L8 64.2Z" fill="#E9D7D1"/>
+<path d="M12 46H158V48.2H12Z" fill="#FFFBF7"/>
+<path d="M28 43L33 50L29 56L34 61M60 42L65 47L62 53L67 57M140 42.6L136 49L142 54L138 60L142 62M122 42.4L126 46M44 58L50 61M78 45L82 51" fill="none" stroke="#4A6670" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M58 42L63 39.6L67 41L63 44Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.4" stroke-linejoin="round"/>
+<!-- 翼尖点出的小凹窝 -->
+<ellipse cx="96" cy="45.4" rx="19" ry="5" fill="#E9D7D1" stroke="#2F4854" stroke-width="1.8"/>
+<ellipse cx="96" cy="45.4" rx="13.6" ry="3.4" fill="#F8EDE7"/>
+<ellipse cx="96" cy="45.6" rx="8.6" ry="2.1" fill="#678F8B" stroke="#2F4854" stroke-width="1.4"/>
+<ellipse cx="91.2" cy="43.9" rx="4.4" ry="1" fill="#FFFBF7"/>
+<!-- 从凹窝穿到壳下的裂纹，暗水从缝中渗出 -->
+<path d="M94 46.4L100 47.6L103 51.2L108 48.4L112 52.8L106 56L110 60.4L104 62.8L107 66.8L100 67.2L102 62.8L97 59.6L101 55.4L96 52Z" fill="#4D7273" stroke="#2F4854" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M99 50L102 53L99.4 57L104 61L102 64.8" fill="none" stroke="#85AFA7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- 云舟自左上探入：云翼自云帽后伸出、翼尖云团轻点凹窝，鼻尖与一眼垂向盐面 -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M52 22H62V27H72V31H82V35H90V39H96V42" stroke="#4A3F35" stroke-width="9.2"/>
+<path d="M52 22H62V27H72V31H82V35H90V39H96V42" stroke="#F3ECDC" stroke-width="5"/>
+</g>
+<path d="M55 20.2H61V21.4H55ZM65 25.2H70V26.4H65ZM75 29.2H80V30.4H75ZM84.6 33.2H88.6V34.4H84.6Z" fill="#FFF9EC"/>
+<g transform="translate(62.8 11.2) scale(.82)">
+<use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.92" stroke-linejoin="round"/>
+<path d="M34 21h6v2h-6zM41 27h5v2h-5z" fill="#93A6B8"/>
+</g>
+<path d="M9 28L22 26L36 28L46 32L53 39L56 46L53 51L44 52L34 48L24 47L15 50L9 50Z" fill="#F3ECDC" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M13 30.6L22 28.6L33 30.2L41 33.4L36.6 34.6L29.8 32.2L21.4 31.4L14.2 33.2Z" fill="#FFF9EC"/>
+<path d="M14 47.2L24 43.6L33 45.2L42 48.8L49 49.4L51 50.2L44 50.6L34 47L24 45.8L16 49.2Z" fill="#F1DFC0"/>
+<path d="M9 24L12 17L18 14L30 13L42 15L51 19L57 25L55 30L47 30L39 27L29 26L18 28L9 31Z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M17 18L28 15.8L39 17.4L47 21L43.4 22L35.4 19.8L24.6 19.6L17.8 21.6Z" fill="#93A6B8"/>
+<path d="M16 26L22 24.2L30 23.6L38 24.6L44 26.6L50 27.2L54 26.4L55.6 27L54.6 28.6L50 29.4L43 28.4L37 26.4L29 25.8L22 26.6L16 28.4Z" fill="#52637A"/>
+<rect x="31.6" y="33.4" width="4.8" height="10" rx="2.4" fill="#4A3F35"/>
+<rect x="32.7" y="35" width="1.6" height="3.4" rx=".8" fill="#FFF9EC"/>
+<path d="M28.8 31Q34 28.8 39.4 31.2" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+<ellipse cx="47.6" cy="44" rx="3.6" ry="2.2" fill="#DDA98C"/>
+<path d="M44 47.8Q49 50.8 53.8 47" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+<!-- 墨蓝单框 -->
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F4854" stroke-width="2.6"/>
+</svg>

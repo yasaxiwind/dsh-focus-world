@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：冷雾从云海漫上崖沿，奶油色冷雾与深色草皮相接的斜带上，淡紫与奶白的小花一朵接一朵地开，断石缝里露出紧紧攀住的浅色根须；左上角只探入云舟的鼻尖，轻轻凑近其中一朵淡紫花">
+  <!-- 云上坪 · 稀有 12「云海开花」 · 夜紫星纸、星金 keyline、四角四角星、两级锁定色光晕 + 星白环；低角度植物特写 -->
+  <rect x="0" y="0" width="240" height="160" rx="16" fill="#211C3D"/>
+  <path d="M16 0H224A16 16 0 0 1 240 16V28Q198 34 160 30Q120 36 80 31Q40 35 0 29V16A16 16 0 0 1 16 0Z" fill="#17132E"/>
+  <path d="M0 130H240V144A16 16 0 0 1 224 160H16A16 16 0 0 1 0 144Z" fill="#17132E"/>
+  <!-- 扁平堆叠光晕（#55497F → #7E73AE）+ 星白细环 -->
+  <ellipse cx="108" cy="106" rx="92" ry="41" fill="#55497F"/>
+  <ellipse cx="106" cy="106" rx="76" ry="31" fill="#7E73AE"/>
+  <ellipse cx="106" cy="106" rx="68" ry="25" fill="none" stroke="#F1EDFF" stroke-width="1.8"/>
+  <!-- 从云海漫上来的奶油冷雾（深靛描边 + 冷雾紫影 + 暖云暗面） -->
+  <path d="M52 152V142H42V132H36V122H30V112H34V102H42V94H54V92H66V96H76V100H88V106H100V112H110V120H122V124H134V130H150V134H168V138H188V142H208V146H228V152Z" fill="#F5EBDD" stroke="#1E223D" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M8 130V120H14V112H22V108H30V114H36V124V132H8Z" fill="#F5EBDD" stroke="#1E223D" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M12 127V121H18V116H24V120H30V126H12Z" fill="#EADBC6"/>
+  <path d="M14 113H22V116H16Z" fill="#B9B3D1"/>
+  <path d="M22 109.4H29V112H22Z" fill="#F1EDFF"/>
+  <path d="M44 132H52V122H62V114H74V114H82V120H76V128H64V136H50V140H44Z" fill="#EADBC6"/>
+  <path d="M84 134H98V130H110V134H120V142H104V144H90V140Z" fill="#EADBC6"/>
+  <path d="M58 148H74V142H88V146H100V152H52V150Z" fill="#D7C4AE"/>
+  <path d="M46 114H60V118H52V122H42V120H46Z" fill="#B9B3D1"/>
+  <path d="M88 126H100V130H108V136H96V132H88Z" fill="#B9B3D1"/>
+  <path d="M122 136H136V140H150V145H130V142H122Z" fill="#9C96BD"/>
+  <path d="M70 138H80V142H70Z" fill="#B9B3D1"/>
+  <path d="M44 96H58V99H44Z" fill="#F1EDFF"/>
+  <path d="M34 114H42V118H34Z" fill="#F1EDFF"/>
+  <path d="M96 112H106V116H96Z" fill="#FCFBFF"/>
+  <path d="M154 136H168V139H154Z" fill="#FCFBFF"/>
+  <path d="M42 138H52V132H64V138H82V132H100V140H120V134H140V142H158V140H170V146" fill="none" stroke="#1E223D" stroke-width="2" stroke-linejoin="round"/>
+  <!-- 断石：崖沿下的深蓝碎石板与裂缝（暗底 + 高光断边） -->
+  <path d="M62 136H228V152H62Z" fill="#1E223D"/>
+  <path d="M66 146H74V138H90V132H106V136H114V142H118V152H72V150H66Z" fill="#3D528A" stroke="#1E223D" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M74 140H90V134H104V138H112V143H90V145H74Z" fill="#6F87C4"/>
+  <path d="M92 133H104V136H92Z" fill="#F0EADB"/>
+  <path d="M110 143H115V149H110Z" fill="#2C3154"/>
+  <path d="M126 140H134V134H150V130H168V134H176V140H184V152H132V148H126Z" fill="#3D528A" stroke="#1E223D" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M132 138H140V133H150V135H164V139H172V144H136V144H132Z" fill="#6F87C4"/>
+  <path d="M146 131H160V134H146Z" fill="#F0EADB"/>
+  <path d="M164 140H176V146H168V144H164Z" fill="#2C3154"/>
+  <path d="M190 144H200V139H214V142H226V147V152H194V148H190Z" fill="#3D528A" stroke="#1E223D" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M198 143H206V140.4H214V143.4H222V147H204V147H198Z" fill="#6F87C4"/>
+  <path d="M194 147H204V149.4H194Z" fill="#F0EADB"/>
+  <path d="M120 146H124V149H120Z" fill="#6F87C4"/>
+  <path d="M186 147H190V150H186Z" fill="#F0EADB"/>
+  <!-- 浅色根须从草皮底下探出，紧紧攀住断石缝 -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92 114C92 124 100 124 102 130C104 134 112 136 110 142C109 147 103 147 102 152M102 132C96 134 95 140 91 145M58 126C58 136 68 136 70 142C72 146 68 149 68 152M142 114C142 124 148 128 146 134C144 140 151 142 146 152M148 141C154 141 158 144 159 148M178 108C178 120 188 120 190 128C192 136 185 140 194 148C196 150 198 150 200 152" stroke="#1E223D" stroke-width="6"/>
+    <path d="M92 114C92 124 100 124 102 130C104 134 112 136 110 142C109 147 103 147 102 152" stroke="#F5EBDD" stroke-width="3"/>
+    <path d="M102 132C96 134 95 140 91 145" stroke="#EADBC6" stroke-width="2.5"/>
+    <path d="M58 126C58 136 68 136 70 142C72 146 68 149 68 152" stroke="#EADBC6" stroke-width="2.8"/>
+    <path d="M142 114C142 124 148 128 146 134C144 140 151 142 146 152" stroke="#F5EBDD" stroke-width="3"/>
+    <path d="M148 141C154 141 158 144 159 148" stroke="#EADBC6" stroke-width="2.5"/>
+    <path d="M178 108C178 120 188 120 190 128C192 136 185 140 194 148C196 150 198 150 200 152" stroke="#EADBC6" stroke-width="2.8"/>
+  </g>
+  <!-- 斜向的深色草皮与草根边带 -->
+  <path d="M8 128H24V126H40V122H56V120H72V116H88V114H104V112H120V110H136V108H152V106H168V104H184V102H200V100H216V98H228V112H212V114H196V116H180V118H164V120H148V122H132V124H116V126H100V130H84V132H68V136H52V138H36V140H20V142H8Z" fill="#2C3154" stroke="#1E223D" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M8 128H24V126H40V122H56V120H72V116H88V114H104V112H120V110H136V108H152V106H168V104H184V102H200V100H216V98H228V104H212V106H198V108H182V110H166V112H150V114H134V116H118V118H102V120H86V124H70V128H54V130H38V134H22V136H8Z" fill="#4E6845"/>
+  <path d="M14 128H24V126H38V124H42V126H26V130H14Z" fill="#6E8B56"/>
+  <path d="M60 120H74V117H86V119H72V122H60Z" fill="#6E8B56"/>
+  <path d="M108 113H128V110H140V113H122V116H108Z" fill="#6E8B56"/>
+  <path d="M156 106H176V104H188V106H174V109H156Z" fill="#6E8B56"/>
+  <path d="M196 101H216V99H226V102H212V105H196Z" fill="#6E8B56"/>
+  <!-- 草叶与银叶背 -->
+  <g stroke="#1E223D" stroke-width="1.3" stroke-linejoin="round">
+    <path d="M16 127L24 118L27 121L20 128Z" fill="#6E8B56"/>
+    <path d="M34 124L42 116L45 119L38 126Z" fill="#8FAE6F"/>
+    <path d="M50 122L58 113L61 116L54 124Z" fill="#6E8B56"/>
+    <path d="M58 120L64 111L67 114L62 122Z" fill="#CBD3C5"/>
+    <path d="M70 118L78 110L81 113L74 120Z" fill="#8FAE6F"/>
+    <path d="M90 114L98 106L101 109L94 116Z" fill="#4E6845"/>
+    <path d="M112 111L120 103L123 106L116 113Z" fill="#6E8B56"/>
+    <path d="M138 108L146 100L149 103L142 110Z" fill="#8FAE6F"/>
+    <path d="M152 107L158 99L161 102L156 109Z" fill="#CBD3C5"/>
+    <path d="M164 105L172 97L175 100L168 107Z" fill="#6E8B56"/>
+    <path d="M190 102L198 94L201 97L194 104Z" fill="#8FAE6F"/>
+    <path d="M208 100L216 93L219 96L212 102Z" fill="#6E8B56"/>
+  </g>
+  <!-- 云舟：只从左上探入鼻尖（奶油口鼻 + 一小片云帽吻背作支撑边；共享 token + 暖可可轮廓；无眼、无脸、无翼、无灯） -->
+  <g>
+    <path d="M8.5 36H14V32H24V30H32V32H38V38H44V44H38V42H32V40H24V42H16V44H8.5Z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M14 35H24V32.6H30V34.6H22V37H14Z" fill="#93A6B8"/>
+    <path d="M34 36H38V40H42V44H38Z" fill="#52637A"/>
+    <path d="M8.5 42H22V40H34V42H42V46H48V52H54V60H58V68H62V76V82H56V84H48V82H40V76H32V70H24V66H8.5Z" fill="#F3ECDC" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M20 43H32V46H22V48H14V45H20Z" fill="#FFF9EC"/>
+    <path d="M40 49H47V55H51V61H47V55H42V51H40Z" fill="#FFF9EC"/>
+    <path d="M38 74H44V78H50V80H44V77H38Z" fill="#F1DFC0"/>
+    <path d="M12 56H24V60H12Z" fill="#F1DFC0"/>
+  </g>
+  <!-- 花与花苞的共享形状 -->
+  <defs>
+    <g id="fv">
+      <g fill="#D4D0E7" stroke="#1E223D" stroke-width="1.5">
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(288)"/>
+      </g>
+      <g fill="#F1EDFF">
+        <ellipse cx="0" cy="-5.4" rx="1.1" ry="1.7"/>
+        <ellipse cx="0" cy="-5.4" rx="1.1" ry="1.7" transform="rotate(216)"/>
+      </g>
+      <circle r="2.2" fill="#F5EBDD" stroke="#1E223D" stroke-width="1.2"/>
+      <circle r="0.9" fill="#9C96BD"/>
+    </g>
+    <g id="fw">
+      <g fill="#F5EBDD" stroke="#1E223D" stroke-width="1.5">
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-4.6" rx="2.8" ry="3.8" transform="rotate(288)"/>
+      </g>
+      <g fill="#FFF9EC">
+        <ellipse cx="0" cy="-5.4" rx="1.1" ry="1.7"/>
+        <ellipse cx="0" cy="-5.4" rx="1.1" ry="1.7" transform="rotate(216)"/>
+      </g>
+      <circle r="2.2" fill="#EADBC6" stroke="#1E223D" stroke-width="1.2"/>
+      <circle r="0.9" fill="#9C96BD"/>
+    </g>
+    <g id="fb">
+      <path d="M-5.6 1C-6.2 -3.2 -3 -7.8 0 -9.6C3 -7.8 6.2 -3.2 5.6 1C3.2 3 1.6 3.2 0 3.2C-1.6 3.2 -3.2 3 -5.6 1Z" fill="#D4D0E7" stroke="#1E223D" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M-2.4 -6C-1.4 -7.8 1.4 -7.8 2.4 -6C1.2 -4 -1.2 -4 -2.4 -6Z" fill="#F1EDFF"/>
+      <path d="M-4.2 1C-1.8 3.2 1.8 3.2 4.2 1C2.6 5.2 -2.6 5.2 -4.2 1Z" fill="#6E8B56" stroke="#1E223D" stroke-width="1.3" stroke-linejoin="round"/>
+    </g>
+    <g id="fwb">
+      <path d="M-5.6 1C-6.2 -3.2 -3 -7.8 0 -9.6C3 -7.8 6.2 -3.2 5.6 1C3.2 3 1.6 3.2 0 3.2C-1.6 3.2 -3.2 3 -5.6 1Z" fill="#F5EBDD" stroke="#1E223D" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M-2.4 -6C-1.4 -7.8 1.4 -7.8 2.4 -6C1.2 -4 -1.2 -4 -2.4 -6Z" fill="#FFF9EC"/>
+      <path d="M-4.2 1C-1.8 3.2 1.8 3.2 4.2 1C2.6 5.2 -2.6 5.2 -4.2 1Z" fill="#6E8B56" stroke="#1E223D" stroke-width="1.3" stroke-linejoin="round"/>
+    </g>
+    <path id="lf" d="M0 0C-3.6 -1.2 -5.6 -3.8 -4.6 -6.6C-2 -5.6 -0.4 -3 0 0Z" fill="#8FAE6F" stroke="#1E223D" stroke-width="1.3" stroke-linejoin="round"/>
+  </defs>
+  <!-- 花茎与叶片 -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M39 106Q42 112 42 122M66 107Q68 112 68 120M79 101Q86 111 92 122M91 114Q93 118 93 120M105 108Q107 112 108 116M122 103Q124 107 125 112M132 105Q134 108 134 112M152 97Q154 102 155 108M161 102Q162 105 163 109M190 103Q190 106 191 109M44 117Q46 120 46 124" stroke="#1E223D" stroke-width="3.8"/>
+    <path d="M39 106Q42 112 42 122M66 107Q68 112 68 120M79 101Q86 111 92 122M91 114Q93 118 93 120M105 108Q107 112 108 116M122 103Q124 107 125 112M132 105Q134 108 134 112M152 97Q154 102 155 108M161 102Q162 105 163 109M190 103Q190 106 191 109M44 117Q46 120 46 124" stroke="#6E8B56" stroke-width="2"/>
+  </g>
+  <use href="#lf" transform="translate(45 122)"/>
+  <use href="#lf" transform="translate(47 122) scale(-1 1)"/>
+  <use href="#lf" transform="translate(88 112) rotate(-15)"/>
+  <use href="#lf" transform="translate(96 118) rotate(10)"/>
+  <use href="#lf" transform="translate(98 118) scale(-1 1) rotate(10)"/>
+  <use href="#lf" transform="translate(136 112)"/>
+  <use href="#lf" transform="translate(138 112) scale(-1 1)"/>
+  <use href="#lf" transform="translate(166 108)"/>
+  <use href="#lf" transform="translate(196 105)"/>
+  <use href="#lf" transform="translate(198 105) scale(-1 1)"/>
+  <!-- 主角花：凑近云舟鼻尖的那一朵淡紫花（大些、瓣圆、带冷雾水珠） -->
+  <g transform="translate(75 91) rotate(-38)">
+    <g fill="#D4D0E7" stroke="#1E223D" stroke-width="1.9">
+      <ellipse cx="0" cy="-7" rx="4.2" ry="5.8"/>
+      <ellipse cx="0" cy="-7" rx="4.2" ry="5.8" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-7" rx="4.2" ry="5.8" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-7" rx="4.2" ry="5.8" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-7" rx="4.2" ry="5.8" transform="rotate(288)"/>
+    </g>
+    <g fill="#F1EDFF">
+      <ellipse cx="0" cy="-7.8" rx="1.9" ry="3.1"/>
+      <ellipse cx="0" cy="-7.8" rx="1.9" ry="3.1" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-7.8" rx="1.9" ry="3.1" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-7.8" rx="1.9" ry="3.1" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-7.8" rx="1.9" ry="3.1" transform="rotate(288)"/>
+    </g>
+    <g fill="#9C96BD">
+      <ellipse cx="0" cy="-3.6" rx="1.6" ry="1.9"/>
+      <ellipse cx="0" cy="-3.6" rx="1.6" ry="1.9" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-3.6" rx="1.6" ry="1.9" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-3.6" rx="1.6" ry="1.9" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-3.6" rx="1.6" ry="1.9" transform="rotate(288)"/>
+    </g>
+    <circle r="3.4" fill="#F5EBDD" stroke="#1E223D" stroke-width="1.8"/>
+    <circle r="1.4" fill="#B9B3D1"/>
+  </g>
+  <circle cx="67.4" cy="84.6" r="1.8" fill="#FCFBFF" stroke="#1E223D" stroke-width="1"/>
+  <circle cx="84.6" cy="81.2" r="1.3" fill="#FCFBFF" stroke="#1E223D" stroke-width="0.9"/>
+  <!-- 斜带上的小花与花苞（淡紫、奶白；由左下到右上渐远渐疏） -->
+  <use href="#fwb" transform="translate(38 102) rotate(-14) scale(0.86)"/>
+  <use href="#fw" transform="translate(30 122) rotate(8) scale(0.95)"/>
+  <use href="#fv" transform="translate(44 114) rotate(20) scale(1.02)"/>
+  <use href="#fb" transform="translate(66 102) rotate(12) scale(0.84)"/>
+  <use href="#fv" transform="translate(56 123) rotate(-8) scale(0.78)"/>
+  <use href="#fw" transform="translate(68 120) rotate(14) scale(0.72)"/>
+  <use href="#fw" transform="translate(92 112) rotate(-10) scale(0.88)"/>
+  <use href="#fv" transform="translate(104 106) rotate(16) scale(0.98)"/>
+  <use href="#fv" transform="translate(116 117) rotate(-14) scale(0.8)"/>
+  <use href="#fb" transform="translate(122 99) rotate(-12) scale(0.84)"/>
+  <use href="#fw" transform="translate(131 103) rotate(22) scale(0.9)"/>
+  <use href="#fw" transform="translate(146 112) rotate(-6) scale(0.98)"/>
+  <use href="#fwb" transform="translate(152 92) rotate(12) scale(0.88)"/>
+  <use href="#fv" transform="translate(160 100) rotate(10) scale(0.88)"/>
+  <use href="#fw" transform="translate(174 109) rotate(-16) scale(0.9)"/>
+  <use href="#fv" transform="translate(189 101) rotate(18) scale(0.82)"/>
+  <use href="#fw" transform="translate(202 107) rotate(-12) scale(0.8)"/>
+  <use href="#fv" transform="translate(215 101) rotate(6) scale(0.74)"/>
+  <!-- 稀有卡线框：深靛外框 + 星金 keyline + 四角四角星 -->
+  <rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2C3154" stroke-width="2.6"/>
+  <rect x="11" y="11" width="218" height="138" rx="9" fill="none" stroke="#F0CE8C" stroke-width="2"/>
+  <path d="M30 14L31.68 18.32L36 20L31.68 21.68L30 26L28.32 21.68L24 20L28.32 18.32Z" fill="#F0CE8C"/>
+  <path d="M210 14L211.68 18.32L216 20L211.68 21.68L210 26L208.32 21.68L204 20L208.32 18.32Z" fill="#F0CE8C"/>
+  <path d="M30 134L31.68 138.32L36 140L31.68 141.68L30 146L28.32 141.68L24 140L28.32 138.32Z" fill="#F0CE8C"/>
+  <path d="M210 134L211.68 138.32L216 140L211.68 141.68L210 146L208.32 141.68L204 140L208.32 138.32Z" fill="#F0CE8C"/>
+  <circle cx="30" cy="20" r="1.7" fill="#E8B86A"/><circle cx="210" cy="20" r="1.7" fill="#E8B86A"/><circle cx="30" cy="140" r="1.7" fill="#E8B86A"/><circle cx="210" cy="140" r="1.7" fill="#E8B86A"/>
+</svg>

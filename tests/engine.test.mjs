@@ -29,6 +29,7 @@ import {
   getStartPreview,
   getToolStatus,
   getUniqueDiscoveryCount,
+  getUpgradeSeedPreview,
   getUpgradeViews,
   markReportSeen,
   pauseFocus,
@@ -68,6 +69,7 @@ import {
   MIN_EARLY_DISCOVERY_MS,
   MIN_FOCUS_MINUTES,
   MINUTE_MS,
+  MUSIC_TRACKS,
   SHORT_BREAK_MS,
   UPGRADES,
   UPGRADE_ORDER,
@@ -100,6 +102,12 @@ const WICKHOLM_CAPE_IDS = new Set(
 )
 const EMBER_SPRING_IDS = new Set(
   DISCOVERIES.filter(item => item.destinationId === 'ember-spring').map(item => item.id),
+)
+const SALT_MIRROR_IDS = new Set(
+  DISCOVERIES.filter(item => item.destinationId === 'saltmirror-flats').map(item => item.id),
+)
+const HIGHMOOR_IDS = new Set(
+  DISCOVERIES.filter(item => item.destinationId === 'highmoor').map(item => item.id),
 )
 // 旧 24 条（3C-02/04/05）：显式 id 冻结，避免后续区域（Wickholm / Ember Spring）被算进"旧 24"。
 const OLD_24_DISCOVERY_IDS = [
@@ -166,10 +174,10 @@ function upgradeView(state, upgradeId) {
 // 1. 新存档形状
 // ---------------------------------------------------------------------------
 
-test('1. 新存档形状（v7）：16 格田地、4 块初始地、2 块预种晨芽、30 金币、初始解锁与空 mail', () => {
+test('1. 新存档形状（v8）：16 格田地、4 块初始地、2 块预种晨芽、30 金币、15 项设置、初始解锁与空 mail', () => {
   const state = fresh()
 
-  assert.equal(state.schemaVersion, 7)
+  assert.equal(state.schemaVersion, 8)
   assert.equal(state.schemaVersion, SCHEMA_VERSION)
   assert.equal(state.createdAt, T0)
   assert.equal(state.lastSettledAt, T0)
@@ -191,12 +199,17 @@ test('1. 新存档形状（v7）：16 格田地、4 块初始地、2 块预种�
   assert.equal(state.settings.capsulePos, null)
   assert.equal(state.settings.capsuleDock, null)
   assert.equal(state.settings.linkDshSession, false)
+  // 3D-04 音乐设置默认值（v8）
+  assert.equal(state.settings.musicTrack, 'off')
+  assert.equal(state.settings.musicVolume, 0.25)
   assert.deepEqual(Object.keys(state.settings).sort(), [
     'ambientTrack', 'ambientVolume', 'autoBreak', 'autoReplant', 'autoSeedRare', 'capsuleDock', 'capsulePos', 'defaultFocusMin',
-    'linkDshSession', 'notify', 'seasonEffects', 'showCapsule', 'sound',
+    'linkDshSession', 'musicTrack', 'musicVolume', 'notify', 'seasonEffects', 'showCapsule', 'sound',
   ])
+  assert.equal(Object.keys(state.settings).length, 15)
   assert.deepEqual([...FOCUS_MODES], ['fixed', 'flow'])
   assert.deepEqual([...AMBIENT_TRACKS], ['off', 'rain', 'breeze', 'stream'])
+  assert.deepEqual([...MUSIC_TRACKS], ['off', 'saltmirror', 'highmoor', 'between-pages', 'evening-lamp'])
 
   const { world } = state
   assert.equal(world.coins, 30)
@@ -1270,7 +1283,7 @@ test('14. getClientSnapshot：包含 state/now/content/derived，derived.mode/re
   assert.equal(derived.elapsedMs, 0)
   assert.equal(derived.uniqueDiscoveries, 0)
   assert.equal(derived.totalDiscoveries, DISCOVERIES.length)
-  assert.equal(derived.totalDiscoveries, 40)
+  assert.equal(derived.totalDiscoveries, 64)
   assert.deepEqual(derived.mail, getMailView(state, T0))
   assert.deepEqual(derived.mail, {
     unlocked: false,
@@ -1799,13 +1812,16 @@ test('21. 休息中成熟的作物会在休息期间的结算点收获，而不�
 })
 
 // ---------------------------------------------------------------------------
-// 22. 当前内容与规则：4 目的地、32 条发现、7 种作物、16 块地（12 项扩建）、24 项升级与装饰
+// 22. 当前内容与规则：7 目的地、64 条发现、7 种作物、16 块地（12 项扩建）、27 项升级与装饰
 // ---------------------------------------------------------------------------
 
-test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、6 普通 + 2 稀有）/ 7 种作物 / 16 格 / 25 项升级', () => {
-  assert.equal(DISCOVERIES.length, 40)
-  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 40)
-  assert.deepEqual([...DESTINATION_ORDER], ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring'])
+test('22. 当前内容（3D-04）：7 目的地 / 64 条发现（旧五区各 8=6+2、新两区各 12=9+3）/ 7 种作物 / 16 格 / 27 项升级', () => {
+  assert.equal(DISCOVERIES.length, 64)
+  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 64)
+  assert.deepEqual([...DESTINATION_ORDER], [
+    'near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring',
+    'saltmirror-flats', 'highmoor',
+  ])
   for (const destinationId of DESTINATION_ORDER) {
     const destination = DESTINATIONS[destinationId]
     assert.equal(destination.id, destinationId)
@@ -1815,12 +1831,15 @@ test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、
     assert.ok(destination.blurb.length > 0)
     assert.ok(destination.rareChance > 0, `${destinationId} 的 rareChance 必须 > 0`)
     const pool = DISCOVERIES.filter(item => item.destinationId === destinationId)
-    assert.equal(pool.length, 8, `${destinationId} 应有 8 条发现`)
-    assert.equal(pool.filter(item => item.rarity === 'common').length, 6)
-    assert.equal(pool.filter(item => item.rarity === 'rare').length, 2)
+    const isNewRegion = destinationId === 'saltmirror-flats' || destinationId === 'highmoor'
+    assert.equal(pool.length, isNewRegion ? 12 : 8, `${destinationId} 的发现条数`)
+    assert.equal(pool.filter(item => item.rarity === 'common').length, isNewRegion ? 9 : 6)
+    assert.equal(pool.filter(item => item.rarity === 'rare').length, isNewRegion ? 3 : 2)
     assert.equal(pool.every(item => typeof item.title === 'string' && item.title.length > 0), true)
     assert.equal(pool.every(item => typeof item.text === 'string' && item.text.length > 0), true)
   }
+  assert.equal(DISCOVERIES.filter(item => item.rarity === 'common').length, 48)
+  assert.equal(DISCOVERIES.filter(item => item.rarity === 'rare').length, 16)
   assert.equal(FIREFLY_MARSH_IDS.size, 8)
   for (let index = 1; index <= 8; index += 1) {
     assert.ok(FIREFLY_MARSH_IDS.has(`firefly-marsh-0${index}`))
@@ -1864,6 +1883,33 @@ test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、
   assert.equal(DESTINATIONS['ember-spring'].art, 'region-ember-spring.svg')
   assert.equal(Object.isFrozen(DESTINATIONS['ember-spring']), true)
   assert.equal(DESTINATIONS['ember-spring'].rareChance > DESTINATIONS['wickholm-cape'].rareChance, true)
+
+  // 3D-04 新目的地：盐镜原、云上坪（按顺序追加在 ember-spring 之后；数值为待数值门锁定的候选）
+  const saltmirrorDestination = DESTINATIONS['saltmirror-flats']
+  assert.deepEqual(Object.keys(saltmirrorDestination).sort(), ['art', 'blurb', 'id', 'name', 'rareChance', 'unlockedByDefault'])
+  assert.deepEqual({ ...saltmirrorDestination }, {
+    id: 'saltmirror-flats',
+    name: '盐镜原',
+    blurb: '雨后的浅盐湖把天空放在脚下：盐壳发白，浅水安静，云从水面慢慢走过。',
+    rareChance: 0.30,
+    unlockedByDefault: false,
+    art: 'region-saltmirror-flats.svg',
+  })
+  assert.equal(Object.isFrozen(saltmirrorDestination), true)
+  const highmoorDestination = DESTINATIONS.highmoor
+  assert.deepEqual(Object.keys(highmoorDestination).sort(), ['art', 'blurb', 'id', 'name', 'rareChance', 'unlockedByDefault'])
+  assert.deepEqual({ ...highmoorDestination }, {
+    id: 'highmoor',
+    name: '云上坪',
+    blurb: '云层之上的高坪：草甸贴着崖沿，云瀑缓缓淌进崖下的云海。',
+    rareChance: 0.30,
+    unlockedByDefault: false,
+    art: 'region-highmoor.svg',
+  })
+  assert.equal(Object.isFrozen(highmoorDestination), true)
+  assert.equal(DESTINATION_ORDER.indexOf('saltmirror-flats'), DESTINATION_ORDER.indexOf('ember-spring') + 1)
+  assert.equal(DESTINATION_ORDER.indexOf('highmoor'), DESTINATION_ORDER.indexOf('saltmirror-flats') + 1)
+  assert.deepEqual(DESTINATION_ORDER.map(id => DESTINATIONS[id].rareChance), [0.18, 0.3, 0.42, 0.5, 0.56, 0.30, 0.30])
   // 3C-12 新 8 条发现：01–06 common、07–08 rare；art 使用短名 discovery-ember-0N.svg；无 companionId。
   assert.equal(EMBER_SPRING_IDS.size, 8)
   for (let index = 1; index <= 8; index += 1) {
@@ -1881,6 +1927,27 @@ test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、
     DISCOVERIES.filter(item => item.destinationId === 'ember-spring').map(item => item.title),
     ['白气先到', '不结冰的小池', '石缝里的暖', '旧木勺', '水汽写的字', '地底的雨声', '暖处的花', '烘暖的翅膀'],
   )
+  // 3D-04 新 24 条发现：每区 01–09 common / 10–12 rare；art 用短名；无 companionId / requiresDiscoveryId。
+  for (const spec of [
+    { destinationId: 'saltmirror-flats', idPrefix: 'saltmirror-flats-', artPrefix: 'discovery-saltmirror-' },
+    { destinationId: 'highmoor', idPrefix: 'highmoor-', artPrefix: 'discovery-highmoor-' },
+  ]) {
+    const pool = DISCOVERIES.filter(item => item.destinationId === spec.destinationId)
+    assert.equal(pool.length, 12)
+    assert.deepEqual(pool.map(item => item.id), Array.from({ length: 12 }, (_, index) => `${spec.idPrefix}${String(index + 1).padStart(2, '0')}`))
+    for (let index = 1; index <= 12; index += 1) {
+      const num = String(index).padStart(2, '0')
+      const discovery = pool[index - 1]
+      assert.equal(discovery.art, `${spec.artPrefix}${num}.svg`)
+      assert.equal(discovery.rarity, index >= 10 ? 'rare' : 'common')
+      assert.deepEqual(Object.keys(discovery).sort(), ['art', 'destinationId', 'id', 'rarity', 'text', 'title'])
+      assert.equal(Object.hasOwn(discovery, 'companionId'), false)
+      assert.equal(Object.hasOwn(discovery, 'requiresDiscoveryId'), false)
+    }
+  }
+  assert.equal(SALT_MIRROR_IDS.size, 12)
+  assert.equal(HIGHMOOR_IDS.size, 12)
+  assert.deepEqual(DISCOVERIES.filter(item => item.companionId).map(item => item.id), ['wickholm-cape-08'])
   // 旧 24 条：3C-02+3C-04+3C-05 后近郊林径 8 + 风铃谷 8 + 萤火湿地 8 全部有 art（24/24）；
   // 所有旧发现都没有 companionId，总数/正文冻结不变。
   const oldDiscoveries = DISCOVERIES.filter(item => OLD_24_ID_SET.has(item.id))
@@ -1920,14 +1987,14 @@ test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、
 
   assert.equal(MAX_PLOT_COUNT, 16)
   assert.equal(INITIAL_PLOT_COUNT, 4)
-  assert.equal(UPGRADES.length, 25)
+  assert.equal(UPGRADES.length, 27)
   assert.deepEqual([...UPGRADE_ORDER], [
     'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
     'plot-13', 'plot-14', 'plot-15', 'plot-16',
     'star', 'radish', 'berry', 'glowgrass', 'rainbud', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
-    'ember-spring', 'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+    'ember-spring', 'saltmirror-flats', 'highmoor', 'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
   ])
-  assert.equal(UPGRADES.filter(item => item.kind === 'destination').length, 4)
+  assert.equal(UPGRADES.filter(item => item.kind === 'destination').length, 6)
   assert.equal(UPGRADES.filter(item => item.kind === 'crop').length, 5)
   assert.equal(UPGRADES.filter(item => item.kind === 'plot').length, 12)
   assert.equal(UPGRADES.filter(item => item.kind === 'decoration').length, 4)
@@ -2039,15 +2106,41 @@ test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、
   assert.equal(emberRoute.requiresDiscoveryId, undefined)
   assert.equal(Object.hasOwn(emberRoute, 'discoveriesRequired'), true)
   assert.equal(UPGRADE_ORDER.indexOf('ember-spring'), UPGRADE_ORDER.indexOf('wickholm-cape') + 1)
-  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('ember-spring') + 1)
-  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('wickholm-cape') + 2)
-  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 16800)
-  // 旧 24 项升级的相对顺序与价格不变（只是插入了 ember-spring 一条路线）。
-  assert.deepEqual(UPGRADE_ORDER.filter(id => id !== 'ember-spring'), [
+  // 3D-04 新路线：ember-spring 之后、deco-lantern 之前；36/600 与 48/780 为待数值门锁定的候选值；
+  // 两条新路线都没有 requiresDiscoveryId 属性，前置只认路线 id。
+  const saltmirrorRoute = byId['saltmirror-flats']
+  assert.deepEqual(Object.keys(saltmirrorRoute).sort(), ['costGold', 'desc', 'destinationId', 'discoveriesRequired', 'id', 'kind', 'name', 'requires'])
+  assert.equal(saltmirrorRoute.kind, 'destination')
+  assert.equal(saltmirrorRoute.name, '盐镜原路线')
+  assert.equal(saltmirrorRoute.desc, '收集 36 个独特发现后，循着白盐上那一线亮光，云舟可以前往盐镜原。')
+  assert.equal(saltmirrorRoute.costGold, 600)
+  assert.equal(saltmirrorRoute.discoveriesRequired, 36)
+  assert.deepEqual([...saltmirrorRoute.requires], ['ember-spring'])
+  assert.equal(saltmirrorRoute.destinationId, 'saltmirror-flats')
+  assert.equal(Object.hasOwn(saltmirrorRoute, 'requiresDiscoveryId'), false)
+  assert.equal(saltmirrorRoute.requiresDiscoveryId, undefined)
+  const highmoorRoute = byId.highmoor
+  assert.deepEqual(Object.keys(highmoorRoute).sort(), ['costGold', 'desc', 'destinationId', 'discoveriesRequired', 'id', 'kind', 'name', 'requires'])
+  assert.equal(highmoorRoute.kind, 'destination')
+  assert.equal(highmoorRoute.name, '云上坪路线')
+  assert.equal(highmoorRoute.desc, '收集 48 个独特发现后，循着高处清亮的风，云舟可以前往云上坪。')
+  assert.equal(highmoorRoute.costGold, 780)
+  assert.equal(highmoorRoute.discoveriesRequired, 48)
+  assert.deepEqual([...highmoorRoute.requires], ['saltmirror-flats'])
+  assert.equal(highmoorRoute.destinationId, 'highmoor')
+  assert.equal(Object.hasOwn(highmoorRoute, 'requiresDiscoveryId'), false)
+  assert.equal(highmoorRoute.requiresDiscoveryId, undefined)
+  assert.equal(UPGRADE_ORDER.indexOf('saltmirror-flats'), UPGRADE_ORDER.indexOf('ember-spring') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('highmoor'), UPGRADE_ORDER.indexOf('saltmirror-flats') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('highmoor') + 1)
+  assert.equal(UPGRADE_ORDER.indexOf('deco-lantern'), UPGRADE_ORDER.indexOf('ember-spring') + 3)
+  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 18180)
+  // 旧 25 项升级的相对顺序与价格不变（只是新增了 saltmirror-flats / highmoor 两条路线）。
+  assert.deepEqual(UPGRADE_ORDER.filter(id => id !== 'saltmirror-flats' && id !== 'highmoor'), [
     'plot-5', 'plot-6', 'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
     'plot-13', 'plot-14', 'plot-15', 'plot-16',
     'star', 'radish', 'berry', 'glowgrass', 'rainbud', 'windbell-valley', 'firefly-marsh', 'wickholm-cape',
-    'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
+    'ember-spring', 'deco-lantern', 'deco-birdhouse', 'deco-swing', 'deco-mailbox',
   ])
   for (const [id, name, cost] of [
     ['deco-lantern', '檐下暖灯', 60],
@@ -2089,6 +2182,25 @@ test('22. 当前内容（3C-12）：5 目的地 / 40 条发现（每区 8 条、
     'With 28 unique discoveries gathered, Yunzhou can follow the warmth rising from the seams and set out for Ember Spring.',
   )
   assert.equal(EN_CONTENT.upgrades['ember-spring'].desc.includes('rare'), false)
+  // 3D-04 新目的地/路线英文精确锁定
+  assert.equal(EN_CONTENT.destinations['saltmirror-flats'].name, 'Saltmirror Flats')
+  assert.equal(
+    EN_CONTENT.destinations['saltmirror-flats'].blurb,
+    'A shallow salt lake after rain lays the sky underfoot: the crust turns white, the water lies still, and clouds pass slowly across its surface.',
+  )
+  assert.equal(EN_CONTENT.destinations.highmoor.name, 'Highmoor')
+  assert.equal(
+    EN_CONTENT.destinations.highmoor.blurb,
+    'A high moor above the clouds: grass hugs the cliff edge, and a slow cloudfall spills into the cloud sea below.',
+  )
+  assert.deepEqual(EN_CONTENT.upgrades['saltmirror-flats'], {
+    name: 'Saltmirror Flats Route',
+    desc: 'With 36 unique discoveries gathered, Yunzhou can follow the thin line of light across the white salt and set out for Saltmirror Flats.',
+  })
+  assert.deepEqual(EN_CONTENT.upgrades.highmoor, {
+    name: 'Highmoor Route',
+    desc: 'With 48 unique discoveries gathered, Yunzhou can follow the clear wind above the clouds and set out for Highmoor.',
+  })
   assert.equal(EN_CONTENT.companions.axi.name, 'Axi')
 })
 
@@ -3839,7 +3951,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
     plots: { unlocked: 4, planted: 2 },
     unlockedCrops: ['sprout', 'gold'],
     unlockedDestinations: ['near-forest'],
-    journal: { found: 0, total: 40 },
+    journal: { found: 0, total: 64 },
     destination: { id: 'near-forest', name: '近郊林径' },
     sessionExpired: false,
   })
@@ -3859,7 +3971,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.equal(focusStatus.sessionExpired, false)
   assert.equal(focusStatus.coins, 20)
   assert.deepEqual(focusStatus.plots, { unlocked: 4, planted: 4 })
-  assert.deepEqual(focusStatus.journal, { found: 0, total: 40 })
+  assert.deepEqual(focusStatus.journal, { found: 0, total: 64 })
   assert.deepEqual(focusStatus.destination, { id: 'near-forest', name: '近郊林径' })
   assert.equal(JSON.stringify(focusStatus).includes('secret-label'), false)
   // remainingSeconds 向上取整：剩 20min + 0.5s → 1201
@@ -3931,7 +4043,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assert.equal(afterFlow.sessionExpired, false)
   assert.equal(afterFlow.destination.id, 'near-forest')
   assert.equal(afterFlow.journal.found, getUniqueDiscoveryCount(flow))
-  assert.equal(afterFlow.journal.total, 40)
+  assert.equal(afterFlow.journal.total, 64)
 
   // break：进行中与已到点未结算
   const breakState = fresh()
@@ -3973,7 +4085,7 @@ test('34. getToolStatus：idle/focus/paused/flow/break/expired 的只读有界�
   assertBounded(capeStatus)
   assert.deepEqual(capeStatus.destination, { id: 'wickholm-cape', name: '潮灯岬' })
   assert.ok(capeStatus.unlockedDestinations.includes('wickholm-cape'))
-  assert.deepEqual(capeStatus.journal, { found: 0, total: 40 })
+  assert.deepEqual(capeStatus.journal, { found: 0, total: 64 })
   assert.equal(JSON.stringify(capeStatus).includes('label'), false)
 })
 
@@ -4578,7 +4690,7 @@ test('44. 2A 稀有种解锁：glowgrass 需要 star→radish/berry 前置与发
     others.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
   assert.equal(getUniqueDiscoveryCount(others), DISCOVERIES.length - 1)
-  assert.equal(DISCOVERIES.length - 1, 39)
+  assert.equal(DISCOVERIES.length - 1, 63)
   assert.equal(upgradeView(others, 'glowgrass').reason, 'discovery-required')
   assert.equal(upgradeView(others, 'glowgrass').missingGold, 0)
   assert.deepEqual(buyUpgrade(others, T0, 'glowgrass'), { ok: false, error: 'discovery-required' })
@@ -5312,7 +5424,7 @@ test('49. 3A 潮灯岬路线：owned→前置→指定发现→发现数量→�
   for (const discovery of DISCOVERIES) {
     prereqOnly.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
-  assert.equal(getUniqueDiscoveryCount(prereqOnly), 40)
+  assert.equal(getUniqueDiscoveryCount(prereqOnly), 64)
   const prereqOnlyView = upgradeView(prereqOnly, route)
   assert.equal(prereqOnlyView.reason, 'prerequisite')
   assert.equal(prereqOnlyView.missingDiscoveries, 0)
@@ -5343,7 +5455,7 @@ test('49. 3A 潮灯岬路线：owned→前置→指定发现→发现数量→�
     if (discovery.id === gateId) continue
     rareOnly.world.discoveries[discovery.id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
   }
-  assert.equal(getUniqueDiscoveryCount(rareOnly), 39)
+  assert.equal(getUniqueDiscoveryCount(rareOnly), 63)
   const rareView = upgradeView(rareOnly, route)
   assert.equal(rareView.reason, 'discovery-required')
   assert.equal(rareView.missingDiscoveries, 0)
@@ -5518,11 +5630,11 @@ test('50. 3A 新内容：8 条发现中英文定稿、无旅者/traveler、仅 0
 })
 
 // ---------------------------------------------------------------------------
-// 61–65. 3C-09 雨前笋 / Rainbud Shoot（标准非稀有、15 分钟、schema v6）
+// 61–65. 3C-09 雨前笋 / Rainbud Shoot（标准非稀有、15 分钟；数量断言随 3D-04 当前 v8 更新）
 // ---------------------------------------------------------------------------
 
 test('61. 3C-09 雨前笋定义、升级价格/前置、中英文定稿与全升级总价；旧六种不变', () => {
-  assert.equal(SCHEMA_VERSION, 7)
+  assert.equal(SCHEMA_VERSION, 8)
   const crop = CROPS.rainbud
   assert.equal(Object.isFrozen(crop), true)
   assert.deepEqual(crop, {
@@ -5578,10 +5690,10 @@ test('61. 3C-09 雨前笋定义、升级价格/前置、中英文定稿与全升
   assert.equal(Object.keys(CROPS).length, 7)
   assert.equal(CROP_ORDER.length, 7)
   assert.deepEqual([...CROP_ORDER], ['sprout', 'rainbud', 'radish', 'gold', 'berry', 'star', 'glowgrass'])
-  assert.equal(UPGRADES.length, 25)
+  assert.equal(UPGRADES.length, 27)
   assert.equal(UPGRADES.filter(item => item.kind === 'crop').length, 5)
-  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 16800)
-  assert.equal(UPGRADES.filter(item => item.id !== 'rainbud').reduce((sum, item) => sum + item.costGold, 0), 16700)
+  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 18180)
+  assert.equal(UPGRADES.filter(item => item.id !== 'rainbud').reduce((sum, item) => sum + item.costGold, 0), 18080)
   assert.equal(UPGRADE_ORDER.indexOf('rainbud'), UPGRADE_ORDER.indexOf('glowgrass') + 1)
   assert.equal(UPGRADE_ORDER.indexOf('rainbud'), UPGRADE_ORDER.indexOf('windbell-valley') - 1)
   assert.equal(UPGRADE_ORDER.indexOf('glowgrass'), UPGRADE_ORDER.indexOf('berry') + 1)
@@ -5663,14 +5775,14 @@ test('62. 3C-09 雨前笋解锁门槛（需星蓝花、100 金币、无发现门
   assert.equal(poor.world.coins, 0)
   assert.equal(poor.world.unlockedCrops.includes('rainbud'), true)
 
-  // 只读工具：仍是 12 键，unlockedCrops 可含 rainbud，发现总数 40（3C-12）
+  // 只读工具：仍是 12 键，unlockedCrops 可含 rainbud，发现总数 64（3D-04）
   const tool = getToolStatus(state, T0)
   assert.deepEqual(Object.keys(tool).sort(), [
     'coins', 'destination', 'elapsedSeconds', 'flow', 'journal', 'mode', 'paused',
     'plots', 'remainingSeconds', 'sessionExpired', 'unlockedCrops', 'unlockedDestinations',
   ])
   assert.deepEqual(tool.unlockedCrops, ['sprout', 'gold', 'star', 'rainbud'])
-  assert.equal(tool.journal.total, 40)
+  assert.equal(tool.journal.total, 64)
   assert.equal(tool.journal.found, 0)
   const toolBefore = structuredClone(tool)
   assert.deepEqual(getToolStatus(state, T0), toolBefore)
@@ -5869,7 +5981,7 @@ test('65. 3C-09 雨前笋生长倍率：空闲/休息 ×0.25、专注 ×1、暂�
 })
 
 // ---------------------------------------------------------------------------
-// 66–67. 3C-12 暖泉坳 / Ember Spring 数据、文案与路线门槛（schema v7）
+// 66–67. 3C-12 暖泉坳 / Ember Spring 数据、文案与路线门槛（v7 冻结；当前 v8 只扩展后续内容）
 // ---------------------------------------------------------------------------
 
 test('66. 3C-12 Ember Spring 内容：8 条发现中英文定稿、稀有度 01–06 common / 07–08 rare、无 companionId、无禁用词与剧透', () => {
@@ -5923,9 +6035,9 @@ test('66. 3C-12 Ember Spring 内容：8 条发现中英文定稿、稀有度 01�
     'At the rim where the steam rose thickest, a few pale flowers leaned out of a hot crack in the stone. Their petals were thin enough to let light through, almost cream, with a speck of warm orange at each heart; frost still ringed the stone outside, but the flowers seemed not to know the cold — heads close together, opening in no hurry. Yunzhou brought a nose gently near, and the hearts gave back a little warmth; the dewdrops on the petals trembled, but did not fall.',
     'Deep in the hollow lay a broad, flat slab, warmed through by the ground beneath. Yunzhou flew down and slowly folded its cloud wings in, then let them loosen and spread across the stone, so the warmth could creep up through its belly, inch by inch. The lantern came to rest beside it with its light turned low, just enough to hold a small ring of stone. Eyes half closed, Yunzhou let the pale steam rise past its nose and drift away. This time it was in no hurry to go anywhere; the hollow held it close, and it stayed there, quiet and warm.',
   ]
-  // 追加在旧 32 条之后，顺序固定。
-  assert.deepEqual(DISCOVERIES.slice(32).map(item => item.id), ids)
-  assert.equal(DISCOVERIES.length, 40)
+  // 追加在旧 32 条之后，顺序固定（3D-04 起后面再接 24 条，总数 64）。
+  assert.deepEqual(DISCOVERIES.slice(32, 40).map(item => item.id), ids)
+  assert.equal(DISCOVERIES.length, 64)
   assert.equal(ids.length, 8)
   assert.equal(new Set(ids).size, 8)
 
@@ -5991,10 +6103,10 @@ test('66. 3C-12 Ember Spring 内容：8 条发现中英文定稿、稀有度 01�
     art: 'region-ember-spring.svg',
   })
   assert.equal(DESTINATION_ORDER.indexOf('ember-spring'), DESTINATION_ORDER.indexOf('wickholm-cape') + 1)
-  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'ember-spring')
+  assert.equal(DESTINATION_ORDER[4], 'ember-spring')
   assert.deepEqual([...DESTINATION_ORDER].slice(0, 4), ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape'])
-  // rareChance 阶梯：0.18 / 0.30 / 0.42 / 0.50 → 0.56；仍 > 0 且 < 1。
-  assert.deepEqual(DESTINATION_ORDER.map(id => DESTINATIONS[id].rareChance), [0.18, 0.3, 0.42, 0.5, 0.56])
+  // 旧五区 rareChance 阶梯：0.18 / 0.30 / 0.42 / 0.50 → 0.56；仍 > 0 且 < 1。
+  assert.deepEqual(DESTINATION_ORDER.slice(0, 5).map(id => DESTINATIONS[id].rareChance), [0.18, 0.3, 0.42, 0.5, 0.56])
   assert.equal(EN_CONTENT.destinations['ember-spring'].name, 'Ember Spring')
   assert.equal(
     EN_CONTENT.destinations['ember-spring'].blurb,
@@ -6122,4 +6234,706 @@ test('67. 3C-12 暖泉坳路线门槛：前置 → 28 个独特发现 → 440 �
     assert.ok(item.id.startsWith('ember-spring-'), `只应来自 Ember 池：${item.id}`)
   }
   for (const item of event.discoveries) assert.ok(item.rarity === 'common' || item.rarity === 'rare')
+})
+
+test('N1-A getUpgradeSeedPreview：只读预演买后种金，按现有空地/稀有续种规则返回紧凑缺口', () => {
+  // The reported natural path after three 25-minute sprout rounds: 124 coins,
+  // four empty plots that last grew sprouts. Buying Star-Blue for 120 leaves 4.
+  const state = createInitialState(T0)
+  state.world.coins = 124
+  for (let index = 0; index < 4; index += 1) {
+    state.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: 'sprout' }
+  }
+  const before = structuredClone(state)
+  const star = getUpgradeSeedPreview(state, 'star')
+  assert.equal(star.enabled, true)
+  assert.equal(star.coinsAfter, 4)
+  assert.equal(star.count, 0)
+  assert.equal(star.costGold, 0)
+  assert.equal(star.skippedCount, 4)
+  assert.equal(star.rareFallbackCount, 0)
+  assert.equal(star.remainingGold, 4)
+  assert.deepEqual(state, before, 'getUpgradeSeedPreview 不应修改状态')
+  assert.deepEqual(getUpgradeSeedPreview(state, 'not-an-upgrade'), null)
+
+  // A plot purchase also adds its own empty, default-sprout slot to the preview.
+  const plotState = createInitialState(T0)
+  plotState.world.coins = 160
+  plotState.world.purchasedUpgrades = ['plot-5']
+  plotState.world.plotCount = 5
+  plotState.world.unlockedCrops = ['sprout', 'gold']
+  const plotPreview = getUpgradeSeedPreview(plotState, 'plot-6')
+  assert.equal(plotPreview.coinsAfter, 0)
+  assert.equal(plotPreview.skippedCount, 4, 'three already-empty plots + the new sixth plot; two preplanted sprouts need no seed')
+  assert.equal(plotPreview.count, 0)
+  assert.deepEqual(plotState, (() => {
+    const expected = createInitialState(T0)
+    expected.world.coins = 160
+    expected.world.purchasedUpgrades = ['plot-5']
+    expected.world.plotCount = 5
+    expected.world.unlockedCrops = ['sprout', 'gold']
+    expected.onboardingDone = false
+    return expected
+  })(), 'plot preview must not mutate the state')
+
+  // Auto-seed rare switches the cost/skip forecast without touching settings.
+  const rare = createInitialState(T0)
+  rare.world.coins = 200
+  rare.world.unlockedCrops = ['sprout', 'gold', 'glowgrass']
+  rare.world.plotCount = 4
+  for (let index = 0; index < 4; index += 1) {
+    rare.world.plots[index] = { cropId: null, growthMs: 0, lastCropId: 'glowgrass' }
+  }
+  rare.settings.autoSeedRare = false
+  const rareOff = getUpgradeSeedPreview(rare, 'windbell-valley') // costs 80; 120 remains
+  assert.equal(rareOff.coinsAfter, 120)
+  assert.equal(rareOff.count, 4)
+  assert.equal(rareOff.costGold, 20)
+  assert.equal(rareOff.skippedCount, 0)
+  rare.settings.autoSeedRare = true
+  const rareOn = getUpgradeSeedPreview(rare, 'windbell-valley')
+  assert.equal(rareOn.coinsAfter, 120)
+  assert.equal(rareOn.count, 3)
+  assert.equal(rareOn.costGold, 120)
+  assert.equal(rareOn.skippedCount, 1)
+  assert.equal(rare.settings.autoSeedRare, true)
+  rare.settings.autoReplant = false
+  const off = getUpgradeSeedPreview(rare, 'windbell-valley')
+  assert.equal(off.enabled, false)
+  assert.equal(off.count, 0)
+  assert.equal(off.skippedCount, 0)
+
+  // Snapshot carries compact previews for all 25 upgrades, without state writes.
+  const snap = getClientSnapshot(createInitialState(T0), T0)
+  assert.deepEqual(Object.keys(snap.derived.upgradeSeedPreviews), [...UPGRADE_ORDER])
+  assert.equal(snap.derived.upgradeSeedPreviews.star.coinsAfter, 0)
+  assert.equal(snap.derived.upgradeSeedPreviews.star.skippedCount, 2)
+  assert.equal(Object.hasOwn(snap.derived.upgradeSeedPreviews.star, 'plantings'), false)
+})
+
+// === 3D-04 engine tests (schema v8 / Saltmirror Flats / Highmoor) ===
+
+test('68. 3D-04 盐镜原：12 条发现中英文逐字锁定（9 普通 + 3 稀有）、art 短名、无额外字段、目的地字段', () => {
+  const ids = [
+    "saltmirror-flats-01",
+    "saltmirror-flats-02",
+    "saltmirror-flats-03",
+    "saltmirror-flats-04",
+    "saltmirror-flats-05",
+    "saltmirror-flats-06",
+    "saltmirror-flats-07",
+    "saltmirror-flats-08",
+    "saltmirror-flats-09",
+    "saltmirror-flats-10",
+    "saltmirror-flats-11",
+    "saltmirror-flats-12"
+  ]
+  const zhTitles = [
+    "天空在脚下",
+    "盐花",
+    "正午的白",
+    "薄壳下的水",
+    "盐工的旧耙",
+    "盐浪",
+    "雨停以后",
+    "鸟留在盐上的字",
+    "镜的边",
+    "镜里的灯",
+    "一整片天",
+    "盐做的星"
+  ]
+  const enTitles = [
+    "The Sky Underfoot",
+    "Salt Flowers",
+    "The Whiteness at Noon",
+    "Water Under the Crust",
+    "The Salt-Maker’s Rake",
+    "Salt Waves",
+    "After the Rain",
+    "What the Birds Wrote",
+    "Where the Mirror Ends",
+    "The Lantern in the Mirror",
+    "The Whole Sky",
+    "A Star of Salt"
+  ]
+  const zhBodies = [
+    "雨是刚停的。盐镜原上积着一层极浅的水，云舟贴着水面飞过时，整片天忽然到了脚下——云在腹下慢慢挪移，比头顶那片更近，也更静。云舟把一侧云翼压低，水纹从翼尖荡开，把云推成一圈一圈的倒影；水里只有天光、云影和盐的白，亮得清楚，却什么也不留。",
+    "盐壳的裂纹边上，结着一簇簇细小的盐花。它们贴着地面长，一瓣压着一瓣，棱角薄而透亮，像被风磨出来的小窗格；天光落在上面，每一瓣都亮了一下。云舟放低鼻尖去闻，盐花没有气味，只有一点干净的水汽；它没有去碰，只悬在上方看，直到那些细小的亮一点点并进整片盐白里。",
+    "正午的盐镜原白得没有边。天是白的，地也是白的，远处的盐壳和近处的浅水接在一起，云舟飞过时，几乎分不清哪里是天、哪里是地。它把眼睛眯成一条缝，才看见翼尖下有一道淡淡的影子跟着走；灯笼里那点星光也亮着，像一片白里落下的一粒暖。再细看，盐面上还有一线被水冲开的纹路，细细地引着方向。",
+    "盐壳看起来是实的，风一过，底下却传来空空的回响。云舟贴着壳面飞，听见细细的水声在薄薄一层白盐下走，忽远忽近，像藏在空壳里的一条细流。它用一侧云翼尖轻轻一点，壳面只陷下一个小凹，暗色的水从裂纹里渗出来，过了一会儿，又被新结的盐慢慢盖回去。云舟把身体贴低，鼻尖几乎碰到盐面，听见下面的水换了个方向。",
+    "盐垄一排排躺着，宽窄几乎一样，像很久以前有人把盐仔细拢成了行。垄头斜靠着一把旧木耙，木齿被盐磨短了，长柄被握得温润发亮。云舟落低了些，沿着盐垄慢慢飞，云翼带起的风只吹动了最边上一小撮盐粒；它没有去碰那把耙，只在垄间绕了半圈。盐垄尽头空着，没有屋子，也没有人，风从盐垄上过去，一行一行地数。",
+    "起风时，盐镜原上翻起了一道道白浪。那不是水，是风推着细小的盐粒贴着壳面滚动，走一步，堆起一道浅浅的浪脊，再走一步，又把上一道抹平。云舟顺着风低飞，盐粒轻轻打在下腹和翼缘，沙沙的，像一场很轻的雨。它没有往高处去，只跟着那排白纹走，看见每一道浪都在风停的地方安静下来，散回平平的一层盐。",
+    "雨停以后，盐镜原上的水开始往盐壳底下退。低处的浅洼先亮起来，一洼一洼的，各自盛着一小片天。云舟沿着水退的方向低飞，看见天光把水面照得发亮；最边上那一小洼慢慢缩小，最后只剩一枚亮亮的盐粒。它停下来等了一会儿，前面的浅洼又亮起，每一洼里都留着一小块天，直到水退尽了，天才跟着最后一圈水光收回去。",
+    "薄盐上留着一串鸟爪印，细细的，一撇一捺，远处看去竟像有了意思。云舟在高处绕了半圈，看见那些印子顺着盐壳一路排开，疏一阵、密一阵，远远看像一行没写完的字。它把鼻尖凑近，才看清每一道爪印都很浅，尖头深些，后跟淡些，风再过几遍就会把它们抹平；云舟没有去猜那是什么字，只在上面多停了一会儿。",
+    "浅水到这里就停住了，再往前是一整片干盐壳，白得发涩；两样东西只隔着一条细细的湿边。水面那边，天和云都是软的，风一吹就轻轻晃；盐壳这边，白得硬朗，裂纹边缘翘着薄薄的盐片。云舟沿着这条边飞，一侧云翼在水上，一侧在盐上，翼尖的影子一会儿被水吃掉，一会儿落在壳面；它飞得很慢，把这条边从近处一直看到天边。",
+    "天色转暗时，盐镜原上的水只剩薄薄一层，亮得像另一小片天。云舟低低飞过，灯笼里那一点星光落进水里，在水面上亮起小小的一团光晕。水轻轻一颤，光晕就碎成几瓣，散开，又慢慢拢回来；里面没有别的，只有云舟自己的那盏灯。它把灯笼举高了一点，水里那点光也跟着升起，始终跟着它，不吵，也不催。",
+    "风忽然停了。盐镜原上的浅水一处一处连起来，最后连成一整片，把头顶的天完完整整收在下面。云在上面走，也在下面走；同样的云，同样的白，只是底下那一层更近，连云边的亮都看得清。云舟悬在两片天之间，飞得很低，云翼几乎擦着水面；它往哪边飞，哪边的天就轻轻让开，又合拢，像从来没有被分开过。",
+    "盐壳上一小簇晶体迎着光，针尖大的亮点一粒粒亮起来。云舟放低鼻尖，才看清那些亮点不是天上落下来的，是长在盐的棱角上：有的藏在晶面里，有的转过某个角度才亮一下，像盐自己结出了一小片星空。它把灯笼移远些，光还在；鼻尖再凑近些，才听见晶粒间细小的脆响。天在很高处，盐在眼前，星却像从这一片白里长出来的。"
+  ]
+  const enBodies = [
+    "The rain had only just stopped. A thin sheet of water lay over Saltmirror Flats, and as Yunzhou skimmed along its surface, the whole sky was suddenly underfoot — clouds drifting beneath its belly, nearer than the sky overhead and quieter. Yunzhou dipped one cloud wing; ripples spread from the wing tip and pushed the clouds into slow rings of reflection. In the water there was only daylight, cloud shadow, and the white of salt — bright and clear, yet keeping nothing.",
+    "At the edges of the salt crust’s cracks grew clusters of tiny salt flowers. They spread flat against the ground, petal pressed on petal, their facets thin and clear like little panes polished by wind; when the daylight touched them, each one brightened. Yunzhou brought its nose down to sniff, but the salt flowers had no scent, only a trace of clean moisture. It did not touch them; it only hovered above and watched until that small brightness merged into the wide white of the salt.",
+    "At noon, Saltmirror Flats is white without an edge. The sky is white and the ground is white; far crust and near shallow water run into each other, and as Yunzhou flies across, it can hardly tell where sky ends and land begins. It narrows its eyes to a slit before it can make out a faint shadow following below a wing tip; the small star in its lantern still glows, a grain of warmth in so much white. Looking closer, it finds one thread of pattern on the salt where water has run, leading the way.",
+    "The salt crust looked solid, yet when the wind passed, a hollow echo came from beneath it. Skimming the surface, Yunzhou could hear a thin thread of water moving under that shallow white layer, now near, now far, like a small stream hidden inside an empty shell. It tapped the crust gently with one cloud wing tip; the surface dipped into a shallow dent, dark water seeped up through a crack, and after a moment, new salt slowly sealed it over. Yunzhou lowered its body until its nose almost touched the salt, and heard the water below change direction.",
+    "The salt rows lay in long, even lines, nearly the same width from end to end, as if someone had once gathered the salt carefully into rows. At the head of one row leaned an old wooden rake, its teeth worn short by salt, its handle polished smooth by use. Yunzhou dropped lower and flew slowly along the rows; its cloud wings stirred only a pinch of grains at the edge. It left the rake untouched and circled halfway around it. At the far end there was no house and no one; the wind passed over the rows, counting line by line.",
+    "When the wind rose, white waves began to run across Saltmirror Flats. They were not water: the wind was pushing tiny salt grains along the crust, piling a low ridge with each step and smoothing the last one away with the next. Yunzhou flew low with the wind, grains tapping softly against its belly and the edges of its wings, a dry rustle like a very light rain. It stayed low, following the white lines until each wave quieted where the wind stopped and fell back into a flat sheet of salt.",
+    "After the rain stopped, the water on Saltmirror Flats began to withdraw under the salt crust. The shallow hollows in the low ground brightened first, one after another, each holding a small piece of sky. Yunzhou flew low along the water’s retreat and watched the daylight brighten the pools; at the edge, the last small pool slowly shrank until only a single bright grain of salt remained. Yunzhou paused and waited, and ahead another shallow hollow lit up. Each one kept a little piece of sky until the water was gone, and only then did the sky draw back with the last ring of light.",
+    "A string of bird tracks lay on the thin salt, fine strokes and dots that from a distance seemed almost to mean something. Yunzhou circled halfway around above them and saw the marks run along the crust in stretches, now sparse, now thick, like a line of writing left unfinished. It brought its nose near and saw how shallow each print was, deeper at the pointed tip and fainter at the back, the kind of mark a few more passes of wind would smooth away. Yunzhou did not try to guess what the writing said; it only lingered above a little longer.",
+    "Here the shallow water stopped, and beyond it stretched a dry salt crust, a white that felt almost rough; only a thin wet hem divided the two. On the water side, sky and cloud were soft and shivered in the wind; on the crust side, the white stood firm, thin flakes curling up along the cracks. Yunzhou flew slowly along the border, one cloud wing over the water, one over the salt; the shadow of a wing tip was swallowed by the water, then fell on the crust, as it followed that edge from close by to the horizon.",
+    "As the light began to dim, only a thin film of water remained on Saltmirror Flats, bright as another small piece of sky. Yunzhou flew low, and the starlight in its lantern fell into the water, kindling a small halo on the surface. The water shivered once; the halo broke into petals, scattered, and slowly gathered back together. There was nothing else in it, only Yunzhou’s own lantern. Yunzhou lifted the lantern a little, and the light in the water rose with it, staying near — quiet, unhurried.",
+    "The wind stopped at once. The shallow waters of Saltmirror Flats joined here and there until they became one whole sheet, holding the whole sky beneath it. Clouds moved overhead and underfoot; the same clouds, the same white, only the lower layer was nearer, each bright edge clear. Yunzhou hovered between these two skies, flying low, cloud wings almost brushing the water. Wherever it turned, the sky on that side gently gave way and joined again, as if it had never been parted.",
+    "A small cluster of crystals on the salt caught the light, and pinprick points kindled one by one. Yunzhou lowered its nose to see these points had not fallen from the sky: they grew on the edges of the salt, some hidden in a crystal face, some showing only at a certain angle, as if the salt itself had grown a field of stars. It moved its lantern farther off, and the lights remained; with its nose closer, it heard a tiny crackle between the grains. The sky was high above, the salt before its eyes, yet the stars seemed to grow from that whiteness."
+  ]
+  const rarities = [
+    'common', 'common', 'common', 'common', 'common', 'common', 'common', 'common', 'common',
+    'rare', 'rare', 'rare',
+  ]
+  assert.equal(ids.length, 12)
+  assert.equal(new Set(ids).size, 12)
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'saltmirror-flats').map(item => item.id),
+    ids,
+  )
+  for (let index = 0; index < ids.length; index += 1) {
+    const num = String(index + 1).padStart(2, '0')
+    const zh = DISCOVERIES.find(item => item.id === ids[index])
+    assert.ok(zh, `盐镜原发现应存在：${ids[index]}`)
+    assert.deepEqual(zh, {
+      id: ids[index],
+      destinationId: 'saltmirror-flats',
+      rarity: rarities[index],
+      art: `discovery-saltmirror-${num}.svg`,
+      title: zhTitles[index],
+      text: zhBodies[index],
+    })
+    assert.deepEqual(Object.keys(zh).sort(), ['art', 'destinationId', 'id', 'rarity', 'text', 'title'])
+    assert.equal(Object.hasOwn(zh, 'companionId'), false)
+    assert.equal(Object.hasOwn(zh, 'requiresDiscoveryId'), false)
+    const en = EN_CONTENT.discoveries[ids[index]]
+    assert.deepEqual(en, { title: enTitles[index], text: enBodies[index] })
+    assert.equal(Object.keys(en).sort().join(','), 'text,title')
+  }
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'saltmirror-flats' && item.rarity === 'rare').map(item => item.id),
+    ['saltmirror-flats-10', 'saltmirror-flats-11', 'saltmirror-flats-12'],
+  )
+  // Copy-review final titles: SM05 typographic apostrophe U+2019; SM10 "The Lantern in the Mirror".
+  assert.equal(enTitles[4], 'The Salt-Maker\u2019s Rake')
+  assert.equal(enTitles[4].includes('\u2019'), true)
+  assert.equal(enTitles[4].includes("'"), false)
+  assert.equal(zhTitles[4], '盐工的旧耙')
+  assert.equal(zhTitles[9], '镜里的灯')
+  assert.equal(enTitles[9], 'The Lantern in the Mirror')
+  // 新文案不沿用旧 24 条的“旅者/traveler”口吻；无数字、无感叹号。
+  for (const [title, body] of [...zhTitles.map((t, i) => [t, zhBodies[i]]), ...enTitles.map((t, i) => [t, enBodies[i]])]) {
+    assert.doesNotMatch(title, /旅者|旅行者|traveler|traveller/i)
+    assert.doesNotMatch(title, /[0-9０-９!！]/)
+    assert.doesNotMatch(body, /旅者|旅行者|traveler|traveller/i)
+    assert.doesNotMatch(body, /[0-9０-９!！]/)
+  }
+  // 目的地：追加在 ember-spring 之后；rareChance 0.30 为待数值门锁定的候选。
+  assert.deepEqual({ ...DESTINATIONS['saltmirror-flats'] }, {
+    id: 'saltmirror-flats',
+    name: '盐镜原',
+    blurb: '雨后的浅盐湖把天空放在脚下：盐壳发白，浅水安静，云从水面慢慢走过。',
+    rareChance: 0.30,
+    unlockedByDefault: false,
+    art: 'region-saltmirror-flats.svg',
+  })
+  assert.deepEqual(EN_CONTENT.destinations['saltmirror-flats'], {
+    name: 'Saltmirror Flats',
+    blurb: 'A shallow salt lake after rain lays the sky underfoot: the crust turns white, the water lies still, and clouds pass slowly across its surface.',
+  })
+  assert.equal(DESTINATION_ORDER.indexOf('saltmirror-flats'), DESTINATION_ORDER.indexOf('ember-spring') + 1)
+  // 新路线：36 个独特发现、600 金币、前置 ember-spring；无 requiresDiscoveryId 属性。
+  const route = UPGRADES.find(item => item.id === 'saltmirror-flats')
+  assert.deepEqual({ ...route, requires: [...route.requires] }, {
+    id: 'saltmirror-flats',
+    kind: 'destination',
+    name: '盐镜原路线',
+    desc: '收集 36 个独特发现后，循着白盐上那一线亮光，云舟可以前往盐镜原。',
+    costGold: 600,
+    discoveriesRequired: 36,
+    requires: ['ember-spring'],
+    destinationId: 'saltmirror-flats',
+  })
+  assert.equal(Object.hasOwn(route, 'requiresDiscoveryId'), false)
+  assert.equal(Object.hasOwn(route, 'costGold'), true)
+  assert.deepEqual(EN_CONTENT.upgrades['saltmirror-flats'], {
+    name: 'Saltmirror Flats Route',
+    desc: 'With 36 unique discoveries gathered, Yunzhou can follow the thin line of light across the white salt and set out for Saltmirror Flats.',
+  })
+})
+
+test('69. 3D-04 云上坪：12 条发现中英文逐字锁定（9 普通 + 3 稀有）、HM02/HM10 定稿标题、无额外字段、目的地字段', () => {
+  const ids = [
+    "highmoor-01",
+    "highmoor-02",
+    "highmoor-03",
+    "highmoor-04",
+    "highmoor-05",
+    "highmoor-06",
+    "highmoor-07",
+    "highmoor-08",
+    "highmoor-09",
+    "highmoor-10",
+    "highmoor-11",
+    "highmoor-12"
+  ]
+  const zhTitles = [
+    "云梯",
+    "雨落在下面",
+    "云瀑",
+    "高处的草",
+    "半山的静",
+    "云上的小湖",
+    "风从这里出发",
+    "最高的星",
+    "云退开的时候",
+    "岛在下面",
+    "回望",
+    "云海开花"
+  ]
+  const enTitles = [
+    "The Cloud Stair",
+    "The Rain Below",
+    "The Cloudfall",
+    "The Grass Above Weather",
+    "The Quiet Halfway",
+    "The Tarn Above Clouds",
+    "Where the Wind Starts",
+    "The Highest Star",
+    "When the Clouds Draw Back",
+    "The Island Below",
+    "Looking Back",
+    "The Cloud Sea Blooms"
+  ]
+  const zhBodies = [
+    "高处的云是一层一层叠着的。最低那层还含着雨气，湿凉地擦过云翼，在翼尖凝出细小的水珠；再往上，云薄了，风变得干爽，从鼻尖和云翼间穿过去，水珠一点点收干；最高处只剩几缕淡白的云丝，排成一级一级的阶。云舟顺着云阶往上浮，穿过最后一层时，眼前忽然宽了——云海在身下铺开，空气清亮得发蓝。",
+    "雨落在云层下面。云舟从云顶望下去，只看见一片灰白的云面，偶尔被风掀开一角，露出底下斜斜的雨丝，一束束落向更低处。雨声隔着厚厚的云传上来，闷闷的，像一场发生在很远处的雨。云舟把腹部贴近云面，慢慢滑过去，云翼平伸，翼尖和腹下都是干的；它稍稍偏过头，用鼻尖碰了碰云顶，只觉到一点凉。",
+    "崖沿的云攒得厚了，就从高处漫下去。没有水声，只有极轻的呼呼声，像一整匹白绸被风慢慢抽开；云头落到半空先散成絮，又被上升的风托回来，在崖壁上堆成一层层白。云舟悬在崖侧，看一条云瀑从草甸边缘一直垂进云海，落到底也听不见响。它把云翼收拢了一点，让风托住自己；看得出神，才想起该继续往上飞。",
+    "坪上的草长不高，只密密地贴着地面。风从崖口过来时，草甸先伏下去，翻出一层层银白的叶背，风一过又慢慢立起。云舟把云翼尖放低，擦过草梢；草叶软而韧，茎下却是薄薄一层土，夹着碎石子。白色的根须露出来，紧紧攀住石头，把整片草甸拢在坪上。它俯下鼻尖闻了闻：只有清苦的草气，和太阳晒过薄土的暖。",
+    "半山腰有一块平缓石台，边角被风磨圆了。云舟顶着向上的气流，到这里气流忽然薄了，云翼一松，身子往下一沉，又稳住。台上没有花，也没有水，石缝里只有薄土和几粒小石子。它收拢云翼停下，四周静得能听见灯笼里星火的噼啪声；风歇了一会儿，连云瀑的声音也退远了。它把鼻尖贴在凉石面上，等呼吸慢下来，又继续往上飞。",
+    "高坪的凹处有一汪小湖，水不深，四边被草密密围着，像一只盛了天的粗陶碗。天上的云只有一小片落在这里，风一过就皱成细亮的纹，停一停，又慢慢聚拢。湖边能看见水底的圆石和细沙，水是凉的，带着草根的气息。云舟低下头，用鼻尖碰了碰水面；那一点天晃了晃，没有散，仍旧安安稳稳地盛在草叶围成的小圆里。",
+    "崖口两边的草朝同一个方向伏着，中间的窄缺口还在送风。云舟飞近时，凉气顶住鼻尖，它退了退；那风不像从远处吹来，倒像刚在这里起身——草叶先动，云丝随后拉成细线，伸向崖外。它调转身子，鼻尖迎向风来的方向，云翼被吹得向后张开，灯笼里的光伏低了。风从它身边挤过，往云海去了；它记下这个来处，又顶着风往里飞。",
+    "天色沉下来时，坪上的草先暗了，云海收起白日的亮，沉成深蓝。崖顶上方，一颗星先亮了，不闪，也不急着唤出别的星，只安静停着。云舟仰起鼻尖：那么小，那么高，像再往上飞一点就能碰到；可它飞高了一段，星还在原处，一点也没变大。云舟不再追，只悬在风里看——星光落进灯笼的玻璃，凉凉的一点，和原有的暖光挨在一起。",
+    "云海不是一整块。风从两边吹来，把它缓缓推开，裂出一道不规则的缝；缝口起初只有一线暗，渐渐宽了，露出底下很远的一片水，蓝得发深。水上浮着一点亮，小得像一粒落在深蓝里的星，旁边还有几道被风拉长的白线。云舟悬在缝的上方，把鼻尖压低，没有立刻往下飞；那一点亮在远处安静地亮着。它看了很久，才慢慢移开眼睛。",
+    "云退开些。极深的水上浮着一小块深绿，边缘被光勾出轮廓，树成淡影，小得像落在蓝上的一粒草籽。云舟认得那座岛，平时就在那儿停歇。岛的一侧亮着一点灯，暖黄，隔这么远仍稳稳亮着。云舟停在云缝上方，没往下冲，只把鼻尖低了低，看很久。以前它总从岛上抬头看云，今天头一回往下看，才知道自己住的地方这样小，这样静。",
+    "崖沿的草压得很低，云在崖下缓缓流。云舟正朝高处飞，飞出一小段，又慢慢偏过身子，把鼻尖转回身后那片蓝。极远处，小岛只剩一点微亮的金，像一粒被天光含着的星。它没有往回飞，也没有多停；只把云翼稳住，回头看了好一会儿，让云从身下过去。风从身后推它，它把身子转正，继续往上飞；身后那一点亮，仍在原处。",
+    "雾从云海漫上崖沿时，草甸外圈的小花开了。不是一丛，是密密一片，从草根铺到崖边，淡紫、奶白，每朵只有米粒大。冷雾擦过花瓣，水珠挂在边沿，迟迟不落；云舟把鼻尖放低，凑近一朵，闻到很淡的甜，又凉又干净。根扎在草皮下的石缝里，风来时就低一低头；雾一漫上来，便一朵接一朵地开，把云与草的交界染成淡紫。"
+  ]
+  const enBodies = [
+    "The clouds up high lay in layers. The lowest still held the smell of rain; it brushed damp and cool across Yunzhou’s cloud wings and left beads at the tips. Higher up, the clouds thinned and the wind turned dry; it passed between nose and wings, and the beads dried one by one. At the top only a few pale threads of cloud lingered, like steps rising one above another. Yunzhou drifted up along them; when it passed the last layer, the view opened — the cloud sea spread below, and the air was so clear it looked blue.",
+    "Below the clouds, it was raining. Looking down from the cloud tops, Yunzhou saw only a pale gray floor of cloud. Now and then the wind lifted a corner and showed the rain underneath, slanting down in long gray threads into the gray below. The sound rose through the thick cloud, muffled, like rain falling a long way off. Yunzhou lowered its belly close to the cloud and slid forward, cloud wings held level, wing tips and underside perfectly dry. It tilted its head and touched the cloud top with its nose; all it felt was a small coolness.",
+    "Where cloud gathered thick at the cliff edge, it spilled over. No sound of water, only a very soft rush, like a wide bolt of white cloth slowly drawn out by wind. The front of the cloudfall broke into tufts halfway down, lifted back by a rising draft, and piled in layers against the cliff. Yunzhou hovered beside the rim and watched a whole fall of cloud drop from the meadow’s edge into the cloud sea, reaching the bottom without a sound. It gathered its cloud wings and let the wind hold it. It watched, absorbed, until it remembered to fly on.",
+    "The grass on the moor grew short, packed close to the ground. When wind came off the cliff, the meadow bent first, turning up a layer of silver leaf-backs, then slowly lifted again. Yunzhou dipped a cloud wing tip and brushed across the grass tops. The blades were soft but tough; beneath the stems lay only a thin skin of soil with small stones, and pale roots showed between the tufts, gripping the rock and holding the whole meadow to the moor. Yunzhou bent its nose down and breathed in: nothing but cool, bitter grass and the warmth of sun on thin soil.",
+    "Halfway up the mountain was a level stone shelf, its edges worn round by wind. Yunzhou had climbed against an upward current; here the current thinned, its cloud wings slackened, and it dipped before catching itself. There were no flowers, and no water — only a little soil and a few small stones in the cracks. Yunzhou folded its cloud wings and settled. So still that it could hear the crackle of the star in its lantern. The wind paused, and even the cloudfall drew far away. It rested its nose on the cool stone, waited for its breathing to slow, and flew on.",
+    "In a hollow of the moor lay a small, shallow tarn, ringed closely with grass like a rough clay bowl filled with sky. Only a small patch of cloud rested in it; a breath of wind wrinkled the surface into bright fine lines, then stilled, and the lines slowly closed again. The shallows showed round stones and fine sand; the water was cold and smelled faintly of grass roots. Yunzhou lowered its head and touched the surface with its nose. The patch of sky swayed, but did not break, and settled back into the small circle the grass held for it.",
+    "On both sides of the notch the grass leaned one way; through the gap, air pushed out. As Yunzhou came near, a coolness pressed its nose and it backed away. This wind did not feel as if it had come from far off; it felt as if it had just risen here — first grass moved, then cloud threads were drawn straight, reaching past the cliff. Yunzhou turned its nose toward the wind’s source and let its cloud wings open back; lantern light bent low. The wind pressed past, out over the cloud sea. Yunzhou kept the source in mind and flew into the wind.",
+    "As the sky darkened, the moor grass dimmed first, and the cloud sea lost its daytime brightness, turning deep blue. One star came out above the cliff. It did not flicker or hurry to draw out others; it simply stayed. Yunzhou lifted its nose to look. It was so small, so high, that a little more flight might have reached it; yet when Yunzhou flew higher, the star stayed where it was, not a shade larger. Yunzhou stopped chasing and hung in the wind to watch. Starlight settled on its lantern glass, a small cool point beside the warm light already there.",
+    "The cloud sea was not one solid piece. Wind from two directions pushed it slowly apart, opening an uneven seam. At first it was only a dark line; then it widened, showing water far below, deep blue. A single point of light rested on the water, small as a star fallen into that blue; beside it a few white lines were drawn long by the wind. Yunzhou hovered above the seam and lowered its nose but did not fly down at once. The point of light shone quietly, very far off. Yunzhou watched a long while before slowly drawing its eyes away.",
+    "The clouds drew back a little more. On the very deep water floated a small patch of dark green, its edge traced by light, its trees faint shadows — a grass seed on blue. Yunzhou knew that island; it rested there. On one side a single warm yellow light showed, steady even from here. Yunzhou stopped above the seam and did not dive. It lowered its nose a little and looked a long while. It had always looked up at cloud from the island; looking down from cloud for the first time, it saw how small its own place was, and how still.",
+    "The grass at the cliff edge was pressed low by wind, and the clouds below drifted slowly. Yunzhou was flying upward; a short way on, it slowly turned and brought its nose back toward the blue behind. Far off, the small island was only a faint point of gold, like a star held in daylight. It did not fly back, nor linger; it held its cloud wings steady, looked back a while, and let the clouds pass beneath. The wind pushed at its back. It faced forward and flew on; the small light behind stayed where it was.",
+    "When fog crept up from the cloud sea to the cliff edge, the small flowers at the meadow’s rim opened. Not one clump but a dense spread from grass roots to edge, pale violet and milk white, each no bigger than a rice grain. Cold fog brushed the petals; beads hung at their edges, unwilling to fall. Yunzhou brought its nose to one bloom and breathed a faint sweetness, cool and clean. Their roots held in broken stone under the turf; when wind came, the flowers bent. As fog came up, they opened one after another, coloring the border of cloud and grass pale violet."
+  ]
+  const rarities = [
+    'common', 'common', 'common', 'common', 'common', 'common', 'common', 'common', 'common',
+    'rare', 'rare', 'rare',
+  ]
+  assert.equal(ids.length, 12)
+  assert.equal(new Set(ids).size, 12)
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'highmoor').map(item => item.id),
+    ids,
+  )
+  for (let index = 0; index < ids.length; index += 1) {
+    const num = String(index + 1).padStart(2, '0')
+    const zh = DISCOVERIES.find(item => item.id === ids[index])
+    assert.ok(zh, `云上坪发现应存在：${ids[index]}`)
+    assert.deepEqual(zh, {
+      id: ids[index],
+      destinationId: 'highmoor',
+      rarity: rarities[index],
+      art: `discovery-highmoor-${num}.svg`,
+      title: zhTitles[index],
+      text: zhBodies[index],
+    })
+    assert.deepEqual(Object.keys(zh).sort(), ['art', 'destinationId', 'id', 'rarity', 'text', 'title'])
+    assert.equal(Object.hasOwn(zh, 'companionId'), false)
+    assert.equal(Object.hasOwn(zh, 'requiresDiscoveryId'), false)
+    const en = EN_CONTENT.discoveries[ids[index]]
+    assert.deepEqual(en, { title: enTitles[index], text: enBodies[index] })
+    assert.equal(Object.keys(en).sort().join(','), 'text,title')
+  }
+  assert.deepEqual(
+    DISCOVERIES.filter(item => item.destinationId === 'highmoor' && item.rarity === 'rare').map(item => item.id),
+    ['highmoor-10', 'highmoor-11', 'highmoor-12'],
+  )
+  // Copy-review final titles: HM02 "The Rain Below" (was The Feet of Rain); HM10 "The Island Below".
+  assert.equal(zhTitles[1], '雨落在下面')
+  assert.equal(enTitles[1], 'The Rain Below')
+  assert.equal(zhTitles[9], '岛在下面')
+  assert.equal(enTitles[9], 'The Island Below')
+  // 新文案不沿用旧 24 条的“旅者/traveler”口吻；无数字、无感叹号。
+  for (const [title, body] of [...zhTitles.map((t, i) => [t, zhBodies[i]]), ...enTitles.map((t, i) => [t, enBodies[i]])]) {
+    assert.doesNotMatch(title, /旅者|旅行者|traveler|traveller/i)
+    assert.doesNotMatch(title, /[0-9０-９!！]/)
+    assert.doesNotMatch(body, /旅者|旅行者|traveler|traveller/i)
+    assert.doesNotMatch(body, /[0-9０-９!！]/)
+  }
+  // 目的地：追加在 saltmirror-flats 之后；rareChance 0.30 为待数值门锁定的候选。
+  assert.deepEqual({ ...DESTINATIONS.highmoor }, {
+    id: 'highmoor',
+    name: '云上坪',
+    blurb: '云层之上的高坪：草甸贴着崖沿，云瀑缓缓淌进崖下的云海。',
+    rareChance: 0.30,
+    unlockedByDefault: false,
+    art: 'region-highmoor.svg',
+  })
+  assert.deepEqual(EN_CONTENT.destinations.highmoor, {
+    name: 'Highmoor',
+    blurb: 'A high moor above the clouds: grass hugs the cliff edge, and a slow cloudfall spills into the cloud sea below.',
+  })
+  assert.equal(DESTINATION_ORDER.indexOf('highmoor'), DESTINATION_ORDER.indexOf('saltmirror-flats') + 1)
+  assert.equal(DESTINATION_ORDER[DESTINATION_ORDER.length - 1], 'highmoor')
+  // 新路线：48 个独特发现、780 金币、前置 saltmirror-flats；无 requiresDiscoveryId 属性。
+  const route = UPGRADES.find(item => item.id === 'highmoor')
+  assert.deepEqual({ ...route, requires: [...route.requires] }, {
+    id: 'highmoor',
+    kind: 'destination',
+    name: '云上坪路线',
+    desc: '收集 48 个独特发现后，循着高处清亮的风，云舟可以前往云上坪。',
+    costGold: 780,
+    discoveriesRequired: 48,
+    requires: ['saltmirror-flats'],
+    destinationId: 'highmoor',
+  })
+  assert.equal(Object.hasOwn(route, 'requiresDiscoveryId'), false)
+  assert.deepEqual(EN_CONTENT.upgrades.highmoor, {
+    name: 'Highmoor Route',
+    desc: 'With 48 unique discoveries gathered, Yunzhou can follow the clear wind above the clouds and set out for Highmoor.',
+  })
+})
+
+test('70. 3D-04 两条新路线门槛：36→37 与 48→49 边界、前置链、无 requiresDiscoveryId/Mail 依赖、购买不赠送内容', () => {
+  const ownRoute = (state, id) => {
+    if (!state.world.unlockedDestinations.includes(id)) state.world.unlockedDestinations.push(id)
+    if (!state.world.purchasedUpgrades.includes(id)) state.world.purchasedUpgrades.push(id)
+  }
+  const seedOld = (state, total) => {
+    let left = total
+    for (const destinationId of ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']) {
+      const take = Math.min(8, left)
+      if (take > 0) seedDiscoveries(state, take, destinationId, T0)
+      left -= take
+      if (left <= 0) break
+    }
+    return left
+  }
+
+  // 1) 初始：缺前置 → prerequisite；仍如实给出真实缺口 36/48，无 requiresDiscoveryId。
+  const initial = fresh()
+  initial.world.coins = 10_000
+  const initialSalt = upgradeView(initial, 'saltmirror-flats')
+  assert.equal(initialSalt.kind, 'destination')
+  assert.equal(initialSalt.available, false)
+  assert.equal(initialSalt.reason, 'prerequisite')
+  assert.equal(initialSalt.missingGold, 0)
+  assert.equal(initialSalt.missingDiscoveries, 36)
+  assert.equal(initialSalt.requiredDiscoveryId, null)
+  assert.equal(Object.hasOwn(initialSalt, 'requiresDiscoveryId'), false)
+  assert.deepEqual(buyUpgrade(initial, T0, 'saltmirror-flats'), { ok: false, error: 'upgrade-locked' })
+  assert.equal(initial.world.coins, 10_000)
+  const initialHigh = upgradeView(initial, 'highmoor')
+  assert.equal(initialHigh.reason, 'prerequisite')
+  assert.equal(initialHigh.missingDiscoveries, 48)
+  assert.equal(initialHigh.missingGold, 0)
+  assert.equal(initialHigh.requiredDiscoveryId, null)
+  assert.equal(Object.hasOwn(initialHigh, 'requiresDiscoveryId'), false)
+  assert.deepEqual(buyUpgrade(initial, T0, 'highmoor'), { ok: false, error: 'upgrade-locked' })
+
+  // 2) 只拥有 ember-spring，0 发现：因无稀有门槛，直接 insufficient-discoveries（真实缺口 36）。
+  const low = fresh()
+  low.world.coins = 30
+  ownRoute(low, 'ember-spring')
+  const lowView = upgradeView(low, 'saltmirror-flats')
+  assert.equal(lowView.reason, 'insufficient-discoveries')
+  assert.equal(lowView.missingDiscoveries, 36)
+  assert.equal(lowView.missingGold, 570)
+  assert.equal(lowView.requiredDiscoveryId, null)
+  assert.deepEqual(buyUpgrade(low, T0, 'saltmirror-flats'), { ok: false, error: 'insufficient-discoveries' })
+  assert.equal(low.world.coins, 30)
+  assert.equal(low.world.unlockedDestinations.includes('saltmirror-flats'), false)
+
+  // 3) 前置 ember-spring 已购：35 条发现缺 1；36 条即可（旧五区各 8 共 40，仅取 36 条，无需 Ember 8/8）。
+  const almost = fresh()
+  almost.world.coins = 10_000
+  ownRoute(almost, 'ember-spring')
+  for (const destinationId of ['near-forest', 'windbell-valley', 'firefly-marsh']) {
+    seedDiscoveries(almost, 8, destinationId, T0)
+  }
+  seedDiscoveries(almost, 7, 'wickholm-cape', T0)
+  seedDiscoveries(almost, 4, 'ember-spring', T0)
+  assert.equal(almost.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(getUniqueDiscoveryCount(almost), 35)
+  const almostView = upgradeView(almost, 'saltmirror-flats')
+  assert.equal(almostView.reason, 'insufficient-discoveries')
+  assert.equal(almostView.missingDiscoveries, 1)
+  assert.equal(almostView.missingGold, 0)
+  almost.world.discoveries['ember-spring-05'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(almost), 36)
+  // 36 条 + 599 金币：只剩 1 金币门槛 → insufficient-gold。
+  almost.world.coins = 599
+  const poorView = upgradeView(almost, 'saltmirror-flats')
+  assert.equal(poorView.reason, 'insufficient-gold')
+  assert.equal(poorView.missingGold, 1)
+  assert.equal(poorView.missingDiscoveries, 0)
+  assert.equal(poorView.requiredDiscoveryId, null)
+  assert.deepEqual(buyUpgrade(almost, T0, 'saltmirror-flats'), { ok: false, error: 'insufficient-gold' })
+  assert.equal(almost.world.coins, 599)
+  // 恰好 600 金币 + 36 条发现（未收 wickholm-cape-08、Mail 仍锁定）→ 可购买。
+  assert.equal(almost.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(getMailView(almost, T0).unlocked, false)
+  almost.world.coins = 600
+  const readyView = upgradeView(almost, 'saltmirror-flats')
+  assert.equal(readyView.available, true)
+  assert.equal(readyView.reason, null)
+  assert.equal(readyView.missingGold, 0)
+  assert.equal(readyView.missingDiscoveries, 0)
+  const discoveredBefore = Object.keys(almost.world.discoveries).sort()
+  assert.deepEqual(buyUpgrade(almost, T0, 'saltmirror-flats'), { ok: true })
+  assert.equal(almost.world.coins, 0)
+  assert.ok(almost.world.unlockedDestinations.includes('saltmirror-flats'))
+  assert.ok(almost.world.purchasedUpgrades.includes('saltmirror-flats'))
+  assert.deepEqual(Object.keys(almost.world.discoveries).sort(), discoveredBefore, '购买路线不得赠送发现')
+  assert.equal(almost.world.unlockedDestinations.includes('highmoor'), false)
+  assert.equal(getMailView(almost, T0).unlocked, false)
+  assert.deepEqual(almost.mail, { replies: [], nextReplyAt: null })
+  // 购买后 highmoor 仍缺 12 条（36 → 48）；37 条时缺 11。
+  assert.equal(upgradeView(almost, 'highmoor').reason, 'insufficient-discoveries')
+  assert.equal(upgradeView(almost, 'highmoor').missingDiscoveries, 12)
+  almost.world.discoveries['saltmirror-flats-01'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(almost), 37)
+  assert.equal(upgradeView(almost, 'highmoor').missingDiscoveries, 11)
+  // 再次购买返回 upgrade-owned，不重复扣款。
+  assert.deepEqual(buyUpgrade(almost, T0, 'saltmirror-flats'), { ok: false, error: 'upgrade-owned' })
+  assert.equal(almost.world.coins, 0)
+
+  // 4) 购买盐镜原后可进入；结算发现只来自盐镜原池。
+  const entering = fresh()
+  entering.world.coins = 600
+  ownRoute(entering, 'ember-spring')
+  seedOld(entering, 36)
+  assert.deepEqual(buyUpgrade(entering, T0, 'saltmirror-flats'), { ok: true })
+  entering.world.coins = 10
+  assert.deepEqual(startFocus(entering, T0, { minutes: 25, destinationId: 'saltmirror-flats' }), { ok: true, planted: 2 })
+  assert.equal(entering.session.destinationId, 'saltmirror-flats')
+  settle(entering, T0 + 25 * MIN)
+  const saltEntry = entering.history[0]
+  assert.equal(saltEntry.destinationId, 'saltmirror-flats')
+  assert.ok(saltEntry.discoveries.length >= 1 && saltEntry.discoveries.length <= 2)
+  for (const item of saltEntry.discoveries) assert.ok(item.id.startsWith('saltmirror-flats-'), `只应来自盐镜原池：${item.id}`)
+  assert.equal(focusEvent(entering).destinationName, '盐镜原')
+
+  // 5) highmoor：只拥有前置路线但未满 48 → insufficient-discoveries，真实缺口按 48 − 已发现数。
+  const highBase = fresh()
+  highBase.world.coins = 10_000
+  for (const id of ['windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring', 'saltmirror-flats']) ownRoute(highBase, id)
+  // 旧五区 39 条（wickholm-cape-08 故意不收，Mail 保持锁定）+ 盐镜原 9 条 = 48 条也可开启 highmoor；
+  // 这里先测 47 条边界：旧五区 39 + 盐镜原 8 = 47，盐镜原未满 12/12。
+  for (const destinationId of ['near-forest', 'windbell-valley', 'firefly-marsh', 'ember-spring']) {
+    seedDiscoveries(highBase, 8, destinationId, T0)
+  }
+  seedDiscoveries(highBase, 7, 'wickholm-cape', T0)
+  assert.equal(highBase.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(getUniqueDiscoveryCount(highBase), 39)
+  for (let n = 1; n <= 8; n += 1) {
+    const id = `saltmirror-flats-0${n}`
+    highBase.world.discoveries[id] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  }
+  assert.equal(getUniqueDiscoveryCount(highBase), 47)
+  const missingOne = upgradeView(highBase, 'highmoor')
+  assert.equal(missingOne.reason, 'insufficient-discoveries')
+  assert.equal(missingOne.missingDiscoveries, 1)
+  assert.equal(missingOne.missingGold, 0)
+  assert.equal(missingOne.requiredDiscoveryId, null)
+  // 49 条：已达 48 门槛且仍满足（缺省 0，不会出现负数）。
+  highBase.world.discoveries['saltmirror-flats-09'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(highBase), 48)
+  assert.equal(upgradeView(highBase, 'highmoor').missingDiscoveries, 0)
+  highBase.world.discoveries['saltmirror-flats-10'] = { firstFoundAt: T0, lastFoundAt: T0, count: 1 }
+  assert.equal(getUniqueDiscoveryCount(highBase), 49)
+  assert.equal(upgradeView(highBase, 'highmoor').missingDiscoveries, 0)
+
+  // 6) 恰好 48 条（旧五区 39 + 盐镜原 9，盐镜原仅 9/12，未收 wickholm-cape-08）：
+  //    无 Mail 依赖，47 → 48 后仅剩金币门槛；779 拒绝、780 可购买。
+  delete highBase.world.discoveries['saltmirror-flats-10']
+  assert.equal(getUniqueDiscoveryCount(highBase), 48)
+  assert.equal(highBase.world.discoveries['wickholm-cape-08'], undefined)
+  assert.equal(getMailView(highBase, T0).unlocked, false)
+  // 盐镜原仅找到 9/12（01–09），不是 12/12，仍可开启云上坪。
+  assert.equal(Object.keys(highBase.world.discoveries).filter(id => id.startsWith('saltmirror-flats-')).length, 9)
+  highBase.world.coins = 779
+  const highPoor = upgradeView(highBase, 'highmoor')
+  assert.equal(highPoor.reason, 'insufficient-gold')
+  assert.equal(highPoor.missingGold, 1)
+  assert.equal(highPoor.missingDiscoveries, 0)
+  assert.deepEqual(buyUpgrade(highBase, T0, 'highmoor'), { ok: false, error: 'insufficient-gold' })
+  assert.equal(highBase.world.coins, 779)
+  highBase.world.coins = 780
+  const highReady = upgradeView(highBase, 'highmoor')
+  assert.equal(highReady.available, true)
+  assert.equal(highReady.reason, null)
+  assert.equal(highReady.missingGold, 0)
+  assert.equal(highReady.missingDiscoveries, 0)
+  const highFoundBefore = Object.keys(highBase.world.discoveries).sort()
+  assert.deepEqual(buyUpgrade(highBase, T0, 'highmoor'), { ok: true })
+  assert.equal(highBase.world.coins, 0)
+  assert.ok(highBase.world.unlockedDestinations.includes('highmoor'))
+  assert.ok(highBase.world.purchasedUpgrades.includes('highmoor'))
+  assert.deepEqual(Object.keys(highBase.world.discoveries).sort(), highFoundBefore, '购买 highmoor 路线不得赠送发现')
+  assert.equal(getMailView(highBase, T0).unlocked, false)
+  assert.deepEqual(highBase.mail, { replies: [], nextReplyAt: null })
+  assert.deepEqual(buyUpgrade(highBase, T0, 'highmoor'), { ok: false, error: 'upgrade-owned' })
+  assert.equal(highBase.world.coins, 0)
+
+  // 7) 购买 highmoor 后可进入；结算发现只来自云上坪池。
+  highBase.world.coins = 10
+  assert.deepEqual(startFocus(highBase, T0, { minutes: 25, destinationId: 'highmoor' }), { ok: true, planted: 2 })
+  assert.equal(highBase.session.destinationId, 'highmoor')
+  settle(highBase, T0 + 25 * MIN)
+  const highEntry = highBase.history[0]
+  assert.equal(highEntry.destinationId, 'highmoor')
+  assert.ok(highEntry.discoveries.length >= 1 && highEntry.discoveries.length <= 2)
+  for (const item of highEntry.discoveries) assert.ok(item.id.startsWith('highmoor-'), `只应来自云上坪池：${item.id}`)
+  assert.equal(focusEvent(highBase).destinationName, '云上坪')
+
+  // 8) highmoor 的 requires 只认路线 id；无 saltmirror-flats 路线时 prerequisite 先于发现数/金币。
+  const noSaltRoute = fresh()
+  noSaltRoute.world.coins = 10_000
+  for (const id of ['windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']) ownRoute(noSaltRoute, id)
+  seedOld(noSaltRoute, 40)
+  const noSaltView = upgradeView(noSaltRoute, 'highmoor')
+  assert.equal(noSaltView.reason, 'prerequisite')
+  assert.equal(noSaltView.missingDiscoveries, 8)
+  assert.equal(noSaltView.missingGold, 0)
+  assert.deepEqual(buyUpgrade(noSaltRoute, T0, 'highmoor'), { ok: false, error: 'upgrade-locked' })
+
+  // 9) 两条新路线均未声明 requiresDiscoveryId（包括 undefined 与 hasOwn），也无稀有门槛字段。
+  for (const id of ['saltmirror-flats', 'highmoor']) {
+    const upgrade = UPGRADES.find(item => item.id === id)
+    assert.equal(Object.hasOwn(upgrade, 'requiresDiscoveryId'), false)
+    assert.equal(upgrade.requiresDiscoveryId, undefined)
+    assert.equal(UPGRADE_ORDER.includes(id), true)
+  }
+})
+
+test('71. 3D-04 音乐设置：MUSIC_TRACKS 枚举、musicTrack/musicVolume 默认值、updateSettings 校验/原子性与快照', () => {
+  assert.deepEqual([...MUSIC_TRACKS], ['off', 'saltmirror', 'highmoor', 'between-pages', 'evening-lamp'])
+  assert.equal(Object.isFrozen(MUSIC_TRACKS), true)
+  assert.equal(DEFAULT_SETTINGS.musicTrack, 'off')
+  assert.equal(DEFAULT_SETTINGS.musicVolume, 0.25)
+  assert.equal(Object.keys(DEFAULT_SETTINGS).length, 15)
+  // 旧设置原样保留。
+  assert.deepEqual([...AMBIENT_TRACKS], ['off', 'rain', 'breeze', 'stream'])
+  assert.equal(DEFAULT_SETTINGS.ambientTrack, 'off')
+  assert.equal(DEFAULT_SETTINGS.ambientVolume, 0.35)
+
+  const state = fresh()
+  assert.equal(state.settings.musicTrack, 'off')
+  assert.equal(state.settings.musicVolume, 0.25)
+  const originalSettings = clone(state.settings)
+  // 接受每个合法曲目枚举与 0–1 边界音量；其它设置不变，也不新增键。
+  for (const track of MUSIC_TRACKS) {
+    assert.deepEqual(updateSettings(state, { musicTrack: track }), { ok: true })
+    assert.equal(state.settings.musicTrack, track)
+    assert.deepEqual(Object.keys(state.settings).sort(), Object.keys(originalSettings).sort())
+  }
+  for (const volume of [0, 0.25, 0.5, 1]) {
+    assert.deepEqual(updateSettings(state, { musicVolume: volume }), { ok: true })
+    assert.equal(state.settings.musicVolume, volume)
+  }
+  assert.deepEqual(updateSettings(state, { musicTrack: 'between-pages', musicVolume: 0.4 }), { ok: true })
+  assert.equal(state.settings.musicTrack, 'between-pages')
+  assert.equal(state.settings.musicVolume, 0.4)
+  assert.equal(state.settings.ambientTrack, originalSettings.ambientTrack)
+  assert.equal(state.settings.ambientVolume, originalSettings.ambientVolume)
+  assert.equal(Object.keys(state.settings).length, 15)
+  // 未知键忽略，合法音乐修改仍生效。
+  assert.deepEqual(updateSettings(state, { musicTrack: 'evening-lamp', unknownSetting: true }), { ok: true })
+  assert.equal(state.settings.musicTrack, 'evening-lamp')
+  assert.equal(Object.hasOwn(state.settings, 'unknownSetting'), false)
+
+  // 非法曲目/音量整体拒绝，状态完全不变（包括同一 patch 里另一个合法字段）。
+  const beforeReject = clone(state)
+  const badTracks = ['rain', 'stream', '', 'OFF', 'Saltmirror', null, undefined, 0, true, {}, [], ['off']]
+  for (const musicTrack of badTracks) {
+    assert.deepEqual(updateSettings(state, { musicTrack }), { ok: false, error: 'invalid-settings' }, `musicTrack=${String(musicTrack)}`)
+    assert.deepEqual(state, beforeReject)
+  }
+  const badVolumes = [-0.01, 1.01, NaN, Infinity, -Infinity, '0.5', null, undefined, true, {}, []]
+  for (const musicVolume of badVolumes) {
+    assert.deepEqual(updateSettings(state, { musicVolume }), { ok: false, error: 'invalid-settings' }, `musicVolume=${String(musicVolume)}`)
+    assert.deepEqual(state, beforeReject)
+  }
+  assert.deepEqual(updateSettings(state, { musicTrack: 'highmoor', musicVolume: 2 }), { ok: false, error: 'invalid-settings' })
+  assert.deepEqual(state, beforeReject)
+  assert.deepEqual(updateSettings(state, { musicVolume: 0.3, musicTrack: 'not-a-track' }), { ok: false, error: 'invalid-settings' })
+  assert.deepEqual(state, beforeReject)
+
+  // 引擎不改变旧环境音设置行为；状态本身保留当前音乐设置。
+  const snap = getClientSnapshot(state, T0)
+  assert.deepEqual(snap.content.ambientTracks, AMBIENT_TRACKS)
+  assert.equal(snap.state.settings.musicTrack, 'evening-lamp')
+  assert.equal(snap.state.settings.musicVolume, 0.4)
+})
+
+test('72. 3D-04 冻结与总数：旧 40 条/旧 25 项升级/旧 5 目的地哈希不变；64 条=48 普通+16 稀有；27 项=18,180 金币', () => {
+  const sha256 = value => createHash('sha256').update(value).digest('hex')
+  const old40 = DISCOVERIES.filter(item => !item.id.startsWith('saltmirror-flats-') && !item.id.startsWith('highmoor-'))
+  const oldEn40 = Object.fromEntries(old40.map(item => [item.id, EN_CONTENT.discoveries[item.id]]))
+  const old25 = UPGRADES.filter(item => item.id !== 'saltmirror-flats' && item.id !== 'highmoor')
+  const oldDestinations = ['near-forest', 'windbell-valley', 'firefly-marsh', 'wickholm-cape', 'ember-spring']
+  assert.equal(old40.length, 40)
+  assert.equal(new Set(old40.map(item => item.id)).size, 40)
+  assert.equal(old25.length, 25)
+  assert.equal(old25.reduce((sum, item) => sum + item.costGold, 0), 16800)
+  // 旧五区仍各 8 条（6 普通 + 2 稀有），新两区各 12 条（9 普通 + 3 稀有）。
+  for (const destinationId of oldDestinations) {
+    const pool = DISCOVERIES.filter(item => item.destinationId === destinationId)
+    assert.equal(pool.length, 8)
+    assert.equal(pool.filter(item => item.rarity === 'common').length, 6)
+    assert.equal(pool.filter(item => item.rarity === 'rare').length, 2)
+  }
+  for (const destinationId of ['saltmirror-flats', 'highmoor']) {
+    const pool = DISCOVERIES.filter(item => item.destinationId === destinationId)
+    assert.equal(pool.length, 12)
+    assert.equal(pool.filter(item => item.rarity === 'common').length, 9)
+    assert.equal(pool.filter(item => item.rarity === 'rare').length, 3)
+  }
+  assert.equal(DISCOVERIES.length, 64)
+  assert.equal(DISCOVERIES.filter(item => item.rarity === 'common').length, 48)
+  assert.equal(DISCOVERIES.filter(item => item.rarity === 'rare').length, 16)
+  assert.equal(UPGRADES.length, 27)
+  assert.equal(UPGRADES.reduce((sum, item) => sum + item.costGold, 0), 18180)
+  // 旧数据逐字冻结（内容字段 + 顺序/价格/前置/发现门槛；新增只追加在末尾/插入新路线）。
+  assert.equal(sha256(JSON.stringify(old40)), '15c3d526c8d8adeebfb12612ab56c0e527cfe43f04b900ebd74e08960188ce47')
+  assert.equal(sha256(JSON.stringify(oldEn40)), '598087d381ec300212f0303cac6019b48d74e41a5550f91d40cdf2d6b86445cb')
+  assert.equal(
+    sha256(JSON.stringify({ zh: old40, en: oldEn40 })),
+    'f97cd06aec5958dd65b3cee89ad37b022aeaed222e86697a648ae01d8532be97',
+  )
+  assert.equal(sha256(JSON.stringify(old25)), 'ad0ed96a7b7ae604b6e82b29b5853fce2beea014d3732b4d297c93d1adf95b94')
+  assert.equal(
+    sha256(JSON.stringify(Object.fromEntries(oldDestinations.map(id => [id, DESTINATIONS[id]])))),
+    '92cc43e15ca2c93d1ac71701b80954384fa327fe87c4da03e8e5f725ddf634df',
+  )
+  // 英文映射恰与当前内容集一一对应（无缺项、无多余键）。
+  assert.deepEqual(Object.keys(EN_CONTENT.destinations).sort(), [...DESTINATION_ORDER].sort())
+  assert.deepEqual(Object.keys(EN_CONTENT.upgrades).sort(), [...UPGRADE_ORDER].sort())
+  assert.deepEqual(Object.keys(EN_CONTENT.discoveries).sort(), DISCOVERIES.map(item => item.id).sort())
+  assert.deepEqual(Object.keys(EN_CONTENT.crops).sort(), [...CROP_ORDER].sort())
+  // 旧发现 companionId 仍仅 wickholm-cape-08；旧设置 3 条环境音不变。
+  assert.deepEqual(DISCOVERIES.filter(item => item.companionId).map(item => item.id), ['wickholm-cape-08'])
+  assert.equal(new Set(DISCOVERIES.map(item => item.id)).size, 64)
 })

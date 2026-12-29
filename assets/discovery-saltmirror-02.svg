@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：盐壳裂纹边，左下角长着几簇棱角薄片状的白盐花，花瓣压着花瓣，墨蓝描边并带奶油高光；云舟从右上角低低探入鼻尖和一只眼睛，悬在盐花上方没有触碰，上方是安静的贝壳粉纸面。">
+<!-- 盐镜原 · 发现 02「盐花」（普通）· 地面微距：裂纹边的薄片盐晶花；云舟鼻尖与一眼从右上悬停探入，不触碰 -->
+<defs>
+<g id="rosette">
+<path d="M-3 -5L-27 -22L-32 -13L-7 2Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M-27 -22L-32 -13L-27 -10L-23 -18Z" fill="#E9D7D1"/>
+<path d="M-6 -3L-25 -17L-26.4 -14.6L-9 -1.5Z" fill="#FFFBF7"/>
+<path d="M1 -4L8 -31L18 -28L9 -1Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M8 -31L18 -28L15 -21L8 -24Z" fill="#E9D7D1"/>
+<path d="M2.8 -6.5L9 -27L11 -26.3L5.2 -6Z" fill="#FBF4EF"/>
+<path d="M9 -22L14 -20.2L10.5 -10L7.5 -11.6Z" fill="#C9DFD5"/>
+<path d="M4 -1L31 -8L30 2L9 6Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M31 -8L30 2L24 1.5L26 -4.5Z" fill="#E9D7D1"/>
+<path d="M9 0L27 -5.4L27.6 -3L10.8 2.4Z" fill="#FFFBF7"/>
+<path d="M15 -2L22 -4L21.4 -.8L16 -.2Z" fill="#C9DFD5"/>
+<path d="M3 4L22 15L14 26L-3 9Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M22 15L14 26L10.5 20L16 16Z" fill="#E9D7D1"/>
+<path d="M2 8.6L16.4 17.6L15 19.4L1.2 11.4Z" fill="#FBF4EF"/>
+<path d="M-2 5L-21 18L-29 10L-8 0Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M-21 18L-29 10L-24 8.6L-18 12Z" fill="#E9D7D1"/>
+<path d="M-7 2.6L-25 13L-26.4 11.2L-8.2 .6Z" fill="#FFFBF7"/>
+<path d="M-17 8L-12 5.5L-9.6 8.6L-14.6 11.6Z" fill="#C9DFD5"/>
+<path d="M0 -8L8 0L0 8L-8 0Z" fill="#FFFBF7" stroke="#2F4854" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M0 -4.2L4.2 0L0 4.2L-4.2 0Z" fill="#E9BEB8"/>
+<path d="M0 -3.6L1.2 -2.2L0 -.8L-1.2 -2.2Z" fill="#FFFBF7"/>
+</g>
+<g id="shard">
+<path d="M0 -9L5 0L0 9L-5 0Z" fill="#FFFDF8" stroke="#2F4854" stroke-width="1.7" stroke-linejoin="round"/>
+<path d="M0 -6L2.6 0L0 6L-2.6 0Z" fill="#E9D7D1"/>
+<path d="M0 -7L-2 0L0 4Z" fill="#FFFBF7"/>
+</g>
+</defs>
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#F6E7E2"/>
+<!-- 页边安静记号与上带细小晶屑刻度 -->
+<circle cx="18" cy="17" r="1.5" fill="#D9A09C"/><circle cx="23.6" cy="17" r="1.1" fill="#E9BEB8"/><path d="M10.5 17H13.5" fill="none" stroke="#2F4854" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M78 17.5L84 21L78 24.5L72 21Z" fill="#FFFDF8" stroke="#4A6670" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M101 18L103.4 20.4M106 18L103.6 20.4M118 23L120.4 25.4M123 23L120.6 25.4" fill="none" stroke="#D9A09C" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M137 19.5L139.4 21.9M142 19.5L139.6 21.9" fill="none" stroke="#4A6670" stroke-width="1.5" stroke-linecap="round"/>
+<!-- 低地平线与白色盐壳地面 -->
+<path d="M7 54H233V141Q233 152 222 152H18Q7 152 7 141Z" fill="#FFFDF8"/>
+<path d="M7 55.4H233V61.2H7Z" fill="#F8EDE7"/>
+<path d="M20 57.2H92V58.8H20ZM150 57.2H210V58.8H150Z" fill="#FFFBF7"/>
+<rect x="168" y="60" width="44" height="2.2" rx="1.1" fill="#C9DFD5"/>
+<rect x="196" y="63" width="24" height="1.8" rx=".9" fill="#A7C9BE"/>
+<rect x="22" y="62" width="30" height="1.8" rx=".9" fill="#C9DFD5"/>
+<path d="M7 54H233" fill="none" stroke="#2F4854" stroke-width="2.2"/>
+<!-- 细裂纹 -->
+<path d="M116 74L122 79L119 85M174 98L181 103L189 102L195 108M126 142L132 147L129 150M170 140L177 144L186 142" fill="none" stroke="#4A6670" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- 主裂纹与湿缝（从盐花下穿过，止于中右，不触云舟） -->
+<path d="M18 148L30 132L43 135L57 117L74 121L89 102L105 106L118 91L132 93L142 88" fill="none" stroke="#2F4854" stroke-width="5.6" stroke-linejoin="miter"/>
+<path d="M18 148L30 132L43 135L57 117L74 121L89 102L105 106L118 91L132 93L142 88" fill="none" stroke="#4D7273" stroke-width="2.8" stroke-linejoin="miter"/>
+<path d="M19.6 145.4L30.2 130.8L43 133.6L56.4 115.8L73.4 119.8L88.4 100.8L104.2 104.8" fill="none" stroke="#85AFA7" stroke-width="1.1" stroke-linecap="round"/>
+<path d="M60 118L65 109L71 111M132 93L142 100L148 112L156 121" fill="none" stroke="#2F4854" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M132 93L142 100L148 112L156 121" fill="none" stroke="#678F8B" stroke-width="1.4" stroke-linecap="round"/>
+<ellipse cx="50" cy="126" rx="7" ry="2.4" fill="#678F8B"/>
+<ellipse cx="84" cy="111" rx="6" ry="2" fill="#85AFA7"/>
+<ellipse cx="136" cy="99" rx="7" ry="2.2" fill="#678F8B"/>
+<!-- 盐晶花：沿裂纹四簇薄片状棱角晶花与零散晶片 -->
+<use href="#rosette" transform="translate(28 132) rotate(20) scale(.55)"/>
+<use href="#rosette" transform="translate(62 116) rotate(-6) scale(1.22)"/>
+<use href="#rosette" transform="translate(118 106) rotate(16) scale(.9)"/>
+<use href="#rosette" transform="translate(155 128) rotate(-22) scale(.58)"/>
+<use href="#shard" transform="translate(176 121) rotate(16) scale(.62)"/>
+<use href="#shard" transform="translate(92 141) rotate(-20) scale(.5)"/>
+<use href="#shard" transform="translate(188 136) rotate(-8) scale(.4)"/>
+<!-- 云舟从右上角低低探入：只见云帽额沿、鼻尖与一只眼睛，悬停不触 -->
+<g>
+<path d="M234.5 32H214V30H200V29H189V32H180V37H173V44H167V52H163V60H162V67H166V71H176V73H188V70H198V73H212V75H226V74H234.5Z" fill="#F3ECDC" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M184 38.6H200V36.8H214V38.6H198V41H184Z" fill="#FFF9EC"/>
+<path d="M202 70.5H214V72.8H228V72H234.5V73.6H228V74.6H214V73H202Z" fill="#F1DFC0"/>
+<path d="M234.5 16H232V15H216V14H203V16H193V19H184V23H177V28H173V34H178V40H188V38H200V35H214V34H234.5Z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M190 21.5H204V19.5H216V17.5H230V15.6H233.5V18H220V21H208V23.5H196Z" fill="#93A6B8"/>
+<path d="M204 28H234.5V32H204Z" fill="#52637A"/>
+<path d="M179 32H190V34.6H179Z" fill="#52637A"/>
+<rect x="189.4" y="44.8" width="5.2" height="10.8" rx="2.6" fill="#4A3F35"/>
+<rect x="190.5" y="46.4" width="1.7" height="3.6" rx=".85" fill="#FFF9EC"/>
+<path d="M185 42.6Q191 40.2 197 42.4" fill="none" stroke="#4A3F35" stroke-width="1.9" stroke-linecap="round"/>
+<ellipse cx="171.5" cy="65.6" rx="4.2" ry="2.5" fill="#DDA98C"/>
+<path d="M167 68.4Q173 72.2 180 69.2" fill="none" stroke="#4A3F35" stroke-width="1.9" stroke-linecap="round"/>
+</g>
+<path d="M150 82Q155 86 162 85M156 89Q160 91 165 90" fill="none" stroke="#A7C9BE" stroke-width="1.8" stroke-linecap="round"/>
+<!-- 墨蓝单框 -->
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F4854" stroke-width="2.6"/>
+</svg>

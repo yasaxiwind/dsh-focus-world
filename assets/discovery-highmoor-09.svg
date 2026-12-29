@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：两堵奶油色云墙在中央被风从中分开，露出下面深蓝的高水，水上只有一点极小的暖光与几道白色风线；云舟悬在云缝上方，压低鼻尖看了许久">
+  <!-- 云上坪 · 普通 09「云退开的时候」 · 浅紫高地纸 + 深靛线框；不见岛影、无稀有金套件 -->
+  <rect x="0" y="0" width="240" height="160" rx="16" fill="#E7E4F2"/>
+  <!-- 右上干净页边与安静记号 -->
+  <rect x="164" y="17" width="38" height="5.4" rx="2.7" fill="#F3F1FA"/>
+  <rect x="207" y="18.6" width="12" height="2.6" rx="1.3" fill="#D4D0E7"/>
+  <circle cx="224" cy="19.9" r="1.6" fill="#B9B3D1"/>
+  <!-- 云缝里露出很远的深蓝高水（没有岛） -->
+  <path d="M118 44H124V52H130V64H138V78H144V92H150V104H148V116H142V128H140V138H134V150H104V138H100V128H98V116H94V104H96V92H102V78H108V64H114V52H118Z" fill="#3D528A"/>
+  <path d="M116 44H126V54H118V50H116Z" fill="#2C3154"/>
+  <path d="M98 94H106V108H102V122H106V138H110V150H102V138H98V122H94V108H96Z" fill="#2C3154"/>
+  <path d="M142 82H146V94H150V106H146V122H142V136H138V146H132V138H136V128H140V116H144V104H146V94H142Z" fill="#2C3154"/>
+  <path d="M108 106H120V110H112V118H126V114H138V118H132V126H116V122H104V114H108Z" fill="#6F87C4"/>
+  <path d="M112 134H124V138H130V144H120V148H110V142H114Z" fill="#6F87C4"/>
+  <path d="M100 104H103V116H105V128H102V116H100Z" fill="#1E223D"/>
+  <path d="M136 127H139V138H135V147H132V138H136Z" fill="#1E223D"/>
+  <!-- 远处的几道白色风线 -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M106 96Q114 93 123 94" stroke="#FCFBFF" stroke-width="2.4"/>
+    <path d="M131 102Q139 98 146 99" stroke="#FCFBFF" stroke-width="2.4"/>
+    <path d="M104 128Q112 131 122 128" stroke="#FCFBFF" stroke-width="2.4"/>
+    <path d="M130 135Q136 132 142 133" stroke="#FCFBFF" stroke-width="2.2"/>
+    <path d="M126 142H135" stroke="#8FA4D6" stroke-width="2"/>
+    <path d="M108 111H116" stroke="#8FA4D6" stroke-width="2"/>
+  </g>
+  <!-- 水上唯一一点极小的暖光（共享暖灯 token；不是岛、不是第二盏灯） -->
+  <circle cx="126" cy="117" r="3.5" fill="#F4D88F"/>
+  <circle cx="126" cy="117" r="1.9" fill="#FBEAB8"/>
+  <circle cx="126" cy="117" r="0.8" fill="#FFF9EC"/>
+  <!-- 左云墙：奶油云幕（深靛描边 + 冷紫阴面 + 暖云暗面） -->
+  <path d="M8 60H14V50H22V42H32V36H44V32H60V30H72V34H82V38H92V42H102V46H110V48H118V44H120V52H114V64H108V78H102V92H96V104H98V116H100V128H104V138H106V148H8Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M8 86H26V82H44V88H60V96H76V104H88V116H94V126H82V118H70V108H56V102H42V98H26V96H8Z" fill="#EADBC6"/>
+  <path d="M8 120H34V124H54V130H70V138H52V134H32V130H8Z" fill="#D7C4AE"/>
+  <path d="M100 60H112V68H106V80H100V92H94V104H88V92H92V80H96V68Z" fill="#B9B3D1"/>
+  <path d="M30 132H48V138H68V144H88V148H26V140H30Z" fill="#9C96BD"/>
+  <path d="M36 40H44V38H56V41H46V43H36Z" fill="#FCFBFF"/>
+  <path d="M64 37H78V42H68V39H64Z" fill="#FCFBFF"/>
+  <path d="M14 62H28V67H14Z" fill="#FCFBFF"/>
+  <path d="M46 58H62V64H48V61H46Z" fill="#FCFBFF"/>
+  <path d="M8 94H26V90H44V96H62V104H78V112H92V124H98V136H102V148" fill="none" stroke="#2F3558" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M16 118H34V124H52V132H70V140H88V148" fill="none" stroke="#2F3558" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- 右云墙：从云缝顶端向右下铺开的奶油云幕 -->
+  <path d="M122 44H128V50H138V56H148V62H160V66H172V72H184V76H196V82H208V86H220V92H232V148H138V138H141V128H144V116H148V104H150V92H146V78H140V64H132V52H122Z" fill="#F5EBDD" stroke="#2F3558" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M150 86H158V92H153V100H160V110H153V122H150V132H144V140H142V128H146V116H148V104H146V94H150Z" fill="#B9B3D1"/>
+  <path d="M186 78H196V82H208V88H220V96H230V106H232V126H218V118H206V108H194V100H182V92H172V86H184Z" fill="#EADBC6"/>
+  <path d="M160 126H178V134H196V142H214V148H150V140H164V132Z" fill="#D7C4AE"/>
+  <path d="M206 126H224V134H232V148H210V140H206Z" fill="#9C96BD"/>
+  <path d="M140 58H146V62H140Z" fill="#FCFBFF"/>
+  <path d="M162 68H172V73H162Z" fill="#FCFBFF"/>
+  <path d="M188 79H196V84H188Z" fill="#FCFBFF"/>
+  <path d="M210 88H220V93H210Z" fill="#FCFBFF"/>
+  <path d="M150 100H160V105H150Z" fill="#FCFBFF"/>
+  <path d="M172 116H188V122H172Z" fill="#FCFBFF"/>
+  <path d="M150 68V74H164V80H182V88H200V96H218V104H232" fill="none" stroke="#2F3558" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M148 98H156V92H170V98H186V106H204V114H222V122H232" fill="none" stroke="#2F3558" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M148 136H164V130H182V138H200V146H232" fill="none" stroke="#2F3558" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- 云舟：悬在云缝上方，鼻尖压低（共享 token + 暖可可轮廓） -->
+  <defs>
+    <path id="b" d="M56 50v-6h2v-6h2v-8h2v-6h2v-2h10v2h2v6h6v-4h2v-4h4v-4h14v4h4v4h2v4h4v-4h2v-2h8v2h4v4h4v2h4v4h4v4h4v4h4v4h4v12h-2v4h-4v3h-4v2h-6v2h-8v1h-40v-2h-8v-2h-6v-3h-6v-3h-4v-4h-4v-4h-2z"/>
+    <path id="c" d="M56 54h2v4h4v4h4v3h6v3h6v2h8v2h40v-1h8v-2h6v-2h4v-3h4v-4h2v-8h-4v-2h-4v-3h-4v-2h-4v-2h-6v1h-4v3h-4v3h-4v3h-4v-1h-4v3h-6v-2h-6v3h-6v-1h-6v2h-6v-2h-6v3h-6v-3h-4v-2h-4v-1h-2z"/>
+    <path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+  </defs>
+  <g transform="translate(72 23) rotate(14) scale(0.48)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M58 44H52V40H46V36H42V32" stroke="#4A3F35" stroke-width="9"/>
+      <path d="M58 44H52V40H46V36H42V32" stroke="#F3ECDC" stroke-width="4.4"/>
+      <path d="M56 42.5h-4v-4h-4.5v-3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+      <path d="M58 56H53V60H48V64H43V69" stroke="#4A3F35" stroke-width="9"/>
+      <path d="M58 56H53V60H48V64H43V69" stroke="#F1DFC0" stroke-width="4.4"/>
+      <path d="M55.4 58.5h-2.4v3h-3.4v3.1" stroke="#FFF9EC" stroke-width="1.5"/>
+    </g>
+    <use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+    <use href="#p" y="50" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M34 21h6v2h-6zM41 27h5v2h-5zM34 71h6v2h-6zM41 77h5v2h-5z" fill="#93A6B8"/>
+    <g transform="rotate(-5 96 63)">
+      <path d="M102 64v8h-4v4h-6v3h-6v2h-6v2h-6v2h-6v-3h2v-4h6v-3h6v-3h6v-3h6v-3h6z" fill="#6D7F96" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M76 76h6v2h-6z" fill="#93A6B8"/>
+      <path d="M74 81h7v2h-7z" fill="#52637A"/>
+      <path d="M68 78v-2h5v2h4v3h-2v3h-4v3h-5v-2h-2v-4h3v-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M67 79h4v2h-4z" fill="#DDA98C"/>
+    </g>
+    <use href="#b" fill="#6D7F96"/>
+    <path d="M66 24.6h7v2.6h-7zM88 20.4h12v2.8H88zM114 26.4h6v2.4h-6z" fill="#93A6B8"/>
+    <path d="M60 46h6v-2h6v2h6v2h-4v4h-6v2h-4v-4h-4zM108 33h4v-2h4v4h4v4h-6v-2h-6z" fill="#52637A"/>
+    <use href="#c" fill="#F3ECDC"/>
+    <path d="M76 66h4v2h6v1.5h42v-1h8v-1.5h6v-2h4v-3h2v2h-4v3h-4v1.5h-6v1.5h-8v1h-38v-1.5h-8v-1.5h-4z" fill="#F1DFC0"/>
+    <path d="M136 45.6h6v2h4v2h-6v-1h-4zM80 59.6h5v2h4v2h-6v-1h-3z" fill="#FFF9EC"/>
+    <use href="#b" fill="none" stroke="#4A3F35" stroke-width="2.6"/>
+    <path d="M85 35h2v3h2.5v2.5h3v3h-3v2.5h-2.5v3h-2v-3h-2.5v-2.5h-3v-3h3v-2.5h2.5z" fill="#F4D88F"/>
+    <path d="M85 38.5h2v2h2v2.5h-2v2h-2v-2h-2v-2.5h2z" fill="#FBEAB8"/>
+    <path d="M77 53h4v-2h4v2h4v-2h4v2" fill="none" stroke="#F4D88F" stroke-width="1.7"/>
+    <g fill="#F4D88F"><circle cx="104" cy="35" r="1.35"/><circle cx="112" cy="37.5" r="1.15"/><circle cx="120" cy="38.5" r="1.35"/></g>
+    <rect x="131.6" y="47" width="3.2" height="5.2" rx="1.6" fill="#4A3F35"/>
+    <path d="M132.2 48h1.2v1.8h-1.2z" fill="#FFF9EC"/>
+    <path d="M130.6 45.4h2.4v-.8h2.6m-1 13.8c1.2 2 4.2 2 5.6 0" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="138.2" y="54.6" width="4.4" height="2.6" rx="1.3" fill="#DDA98C"/>
+    <path d="M118 28h-5v-2.6h-5l-2.4 3l2.8 2.6h4.6v2h5z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+    <path d="M116 28.6h-3v-1h-3.6" fill="none" stroke="#DDA98C" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M117 25.5h5.5v3.5h1v5h0.5v11h-1v10h0.5v8h1.5v8h-5.5v-4h-2v-9h-0.5v-10h-0.5v-10h-0.5v-9h1z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2"/>
+    <path d="M118.6 29h1.4v10h0.5v10h0.5v10h0.4v7h-1.4v-7h-0.5v-10h-0.5v-10h-0.4z" fill="#DDA98C"/>
+    <path d="M122 60h1.2v9h-0.8z" fill="#A97155"/>
+    <rect x="117.6" y="29.6" width="4" height="4" rx="1.2" fill="#F4D88F" stroke="#4A3F35" stroke-width="1.4"/>
+    <g transform="translate(1 2) rotate(-2 121 70.5)">
+      <path d="M116 73L118.6 79.4L125 82L118.6 84.6L116 91L113.4 84.6L107 82L113.4 79.4Z" fill="#F4D88F"/>
+      <path d="M116 77L117.6 80.4L121 82L117.6 83.6L116 87L114.4 83.6L111 82L114.4 80.4Z" fill="#FBEAB8"/>
+      <path d="M121 70.5l-3.6 2.7" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linecap="round"/>
+      <rect x="110.5" y="73.2" width="12.4" height="3.4" rx="1.2" fill="#C88E6B" stroke="#4A3F35" stroke-width="2"/>
+      <path d="M112 76.5h9v1h1.5v6.5h-1.5v1h-9v-1h-1.5v-6.5h1.5z" fill="#F4D88F" stroke="#4A3F35" stroke-width="2.2"/>
+      <path d="M112 78.4h3v5h-3z" fill="#FBEAB8"/>
+      <path d="M119 78.4h2v5h-2z" fill="#E3B65A"/>
+      <path d="M115.2 77.8h1.6v1.8h1.8v2h-1.8v1.8h-1.6v-1.8h-1.8v-2h1.8z" fill="#FFF9EC"/>
+      <rect x="112.5" y="85" width="7" height="2.2" rx="1" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.9"/>
+      <path d="M116 87.2v.8" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M115 88h2.2l.4 1.7h-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.4"/>
+    </g>
+  </g>
+  <!-- 普通卡线框 -->
+  <rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#2F3558" stroke-width="2.6"/>
+</svg>

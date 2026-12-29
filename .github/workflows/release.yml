@@ -122,8 +122,8 @@ jobs:
             echo
             echo "- npm: https://www.npmjs.com/package/dsh-focus-world/v/${version}"
             echo "- DSH compatibility: \`${dsh_range}\` (verified with \`0.4.0-rc.1\`)"
-            echo "- Save schema: version 7 — 0.3.0 and earlier (schema 5 or older) and the unreleased schema-6 3C-09 development build cannot read schema-7 saves; export a save before rolling back."
-            echo "- 0.3.1 adds seasonal plot decals, three seasonal idle poses for Yunzhou, the seventh crop Rainbud Shoot, and the fifth destination Ember Spring with eight discoveries. There are now 5 destinations and 40 discoveries; no new setting, currency, plot, companion, or save field is added."
+            echo "- Save schema: version 8 — 0.3.1 and earlier cannot read schema-8 saves; export a save before rolling back. Schema versions 1–7 migrate on load or import; v7→v8 adds only the music defaults (off and 0.25) and grants no new content. Imports accept 1–8 and reject 9 or later."
+            echo "- 0.3.2 includes the 3D update — sixth and seventh destinations Saltmirror Flats and Highmoor (12 discoveries each), four original offline music tracks, two music settings, 24 new postcards, and read-only 12-card region pages — plus the accepted post-0.3.1 audit follow-up. There are now 7 destinations, 64 discoveries, 27 upgrades, 11 “Growing up” rows, 15 settings, 485 dictionary keys, and 142 SVG assets; 213 tests pass and package verification has 254 checks."
             echo "- Registry tarball: \`dsh-focus-world-${version}.tgz\` (SHA-256 \`${sha256}\`)"
             echo
             echo "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md) for changes."

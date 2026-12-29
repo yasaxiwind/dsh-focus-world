@@ -1,6 +1,8 @@
 # 专注小世界 · 美术与声音资源
 
-美术全部为原创 SVG，无外链、无脚本、无事件处理器、无字体文件；透明背景的小图由界面容器裁切/衬底。环境音为原创离线程序合成的 WAV 循环，不含外部录音或音乐。可以在浅色与深色主题下使用。
+美术全部为原创 SVG，无外链、无脚本、无事件处理器、无字体文件；透明背景的小图由界面容器裁切/衬底。环境音为原创离线程序合成的 WAV 循环，音乐为 4 首原创离线合成的 OGG Vorbis 循环；均不含外部录音或采样。可以在浅色与深色主题下使用。
+
+> 评审与测量记录保存在维护者的发布归档中，不随 npm 包发布；下文中的 `release-archive/` 是该归档的占位标记。
 
 ## 文件
 
@@ -16,6 +18,12 @@
 | `region-ember-spring.svg` | 560×260 | 3C-11 暖泉坳区域页场景：背风石坳、圆石池、平直奶油白气、池沿薄霜、石缝暖色、平石旧木勺；上右鲸鱼 lane 留空，无人物/建筑/灯塔/文字 |
 | `discovery-ember-01.svg` … `-08.svg` | 240×160 | 3C-11 暖泉坳 8 条发现插画（01–06 普通、07–08 稀有）：01 白气先到、02 不结冰的小池、03 石缝里的暖、04 旧木勺、05 水汽写的字、06 地底的雨声、07 暖处的花（rare）、08 烘暖的翅膀（rare）；普通为蒸汽奶油纸、rare 为窑褐金线纸；无字无 Axi/Mail/旧区母题 |
 | `whale-ember.svg` | 160×96 | 3C-11 暖泉坳到达姿态：云舟鼻尖向下、云翼松收、灯笼低垂，只用于 Ember Spring 区域页（`REGION_ARRIVAL_WHALE`）；不在 `WHALE_ASSETS` 8 键/会话姿态内，不回落 `whale-hail` |
+| `region-saltmirror-flats.svg` | 560×260 | 3D 盐镜原区域页场景：雨后浅盐湖、盐壳、浅水与旧木耙；上右鲸鱼 lane 留空，无人物/文字；10,840 B |
+| `region-highmoor.svg` | 560×260 | 3D 云上坪区域页场景：高坪草甸、云瀑、云海裂口与远处小岛灯；上右鲸鱼 lane 留空，无人物/文字；13,653 B |
+| `discovery-saltmirror-01.svg` … `-12.svg` | 240×160 | 3D 盐镜原 12 条发现插画（9 普通 + 3 稀有：10–12 稀有）；12 卡合计 105,042 B |
+| `discovery-highmoor-01.svg` … `-12.svg` | 240×160 | 3D 云上坪 12 条发现插画（9 普通 + 3 稀有：10–12 稀有）；12 卡合计 118,851 B |
+| `whale-saltmirror.svg` | 160×96 | 3D 盐镜原到达姿态，仅用于区域页（`REGION_ARRIVAL_WHALE`）；不属 `WHALE_ASSETS` 8 键，失败关闭不回落 hail；5,839 B |
+| `whale-highmoor.svg` | 160×96 | 3D 云上坪到达姿态，仅用于区域页（`REGION_ARRIVAL_WHALE`）；不属 `WHALE_ASSETS` 8 键，失败关闭不回落 hail；6,355 B |
 | `mail-seal.svg` | 64×64 | 阶段 3B 邮局文具：珊瑚色蜡封，奶油四角星落在第二只杯子上；仅用于友谊留页（50px），不是普通信件的徽章 |
 | `mail-postmark.svg` | 72×72 | 阶段 3B 邮局文具：可可色外环与海青内环的邮戳，3+1 灯刻度与潮线；普通信纸 46px、往来列表 34px；纯装饰、无文字无日期 |
 | `crop-{sprout,rainbud,gold,star,radish,berry,glowgrass}-{seed,young,ripe}.svg` | 48×48 | 七种作物各三个阶段（晨芽、雨前笋、金穗、星蓝花、白露萝、山莓、夜光草）；田地卡片中放大显示；共用同一土垄，识别特征位于上半部 |
@@ -31,6 +39,7 @@
 | `season-petal.svg` / `season-firefly.svg` / `season-leaf.svg` / `season-snow.svg` | 16×16 | 季节粒子的单粒子精灵；由界面重复渲染与动画 |
 | `weather-rain.svg` | 16×16 | 天气雨滴粒子精灵 |
 | `ambient-rain.wav` / `ambient-breeze.wav` / `ambient-stream.wav` | 10.0 秒，22050 Hz，单声道，16-bit PCM | 雨声、林风、溪流的离线环境音循环（每条约 431 KiB） |
+| `music-saltmirror.ogg` / `music-highmoor.ogg` / `music-between-pages.ogg` / `music-evening-lamp.ogg` | OGG Vorbis，44.1 kHz 立体声，72 / 80 / 72 / 75 秒 | 4 首原创离线音乐循环（2 首环境音乐 + 2 首轻音乐），合计 3,204,520 B；详见下文 3D-03 |
 | `../icon.svg` | 36×36 | DSH 插件图标（无底块） |
 | `../docs/preview.svg` | 640×300 | 插件详情页的单图预览（无文字） |
 | `../scripts/make-ambient.py` | — | 环境音生成脚本（Python 标准库 + numpy，可重现） |
@@ -92,14 +101,14 @@
 - `island-light-night.svg`（560×260，1,968 B）：靛蓝天顶与侧带、阶梯月光环围住小岛、深靛前景，原有太阳变安静的阶梯月盘；`multiply` .94，轮廓/色块仍可辨。
 - `island-glow-lights.svg`（560×260，1,677 B）：公共灯火——暖窗（叠框/热窗格/窗棂/窗台）、五颗踏脚石路光短条、12 颗稀疏小星 + 2 颗四角星；不含檐灯；黄昏/夜晚 `screen` .86。
 - `island-glow-lantern.svg`（560×260，921 B）：只画已购「檐下暖灯」的层叠灯晕、亮芯与椭圆地面光池（中心 374,133，对应 `.fw-deco--lantern` left 64% / top 45% / width 5.6%）；无窗光无星；仅黄昏/夜晚且拥有 `deco-lantern` 时 `screen` .86 挂载。
-- 合计 **7,089 B**（≤18 KiB；各文件 683 / 496 / 1,344 / 1,968 / 1,677 / 921 B）。6 张均通过 `host.test.mjs` 的 `assertSafeFlatSvg`（无透明度/渐变/滤镜/蒙版/文字/脚本/外链）；星点与光晕避开标题带、鲸鱼位、帮手与状态块。字节表与哈希见 `focus-world-reviews-20261216/3c-01-art-report.md`，预览板在 `focus-world-reviews-20261216/3c-01-art/`。
+- 合计 **7,089 B**（≤18 KiB；各文件 683 / 496 / 1,344 / 1,968 / 1,677 / 921 B）。6 张均通过 `host.test.mjs` 的 `assertSafeFlatSvg`（无透明度/渐变/滤镜/蒙版/文字/脚本/外链）；星点与光晕避开标题带、鲸鱼位、帮手与状态块。字节表与哈希见 `release-archive/3c-01-art-report.md`，预览板在 `release-archive/3c-01-art/`。
 
 ## 3C-02 近郊林径 8 张旧发现邮片 / Edgewood Trail postcards
 
 - 方向 **A — 蕨纸墨线 / Fern paper & warm ink**：为旧 24 条中的近郊林径这一批补 8 张原创 240×160 扁平静态 SVG（**普通 01–06，稀有 07–08**）；只新增 `art` 文件，不改旧标题、正文、稀有度、顺序，其余 16 条旧发现仍为纯文字。全部 `alt=""` 装饰引用，根元素带 `role="img"` 与非空中文 `aria-label`；画面无文字、无人物（旅者/阿汐/云舟等）、无动物角色、无可读字形/数字/logo。
 - 普通版式：底 `#EEF0E3` 蕨纸 + 雾条 `#D8E1D1` / `#F7F5EA` + 暖可可墨线框 `#4A3F35` 2.6（inset 5.5，rx 12）；主色鼠尾草 `#7FA072`、橡果赭 `#C9963F`、陶土 `#C88E6B`、珊瑚 `#D9795E`；每张 2–4 处安静的页边记号（金四角星 + 小点/小橡叶）。稀有版式：暮蓝 `#2C4050` + 深带 `#243646`/`#1F3242` + 墨线框、内金线 `#EFC06A`（inset 11，2.0）+ 四角金星 + 暖色叠晕，主体为奶油/珊瑚/金受光，高光 `#DDE6C7`。
 - 题材锁：01 一枚卷起的蕨芽螺旋 + 苔藓岸 + 单枚橡叶（1 螺旋）；02 一枚侧躺空橡果壳、带齿印的浅色内缘 + 干卷叶 + 小叶与 2–3 条沙沙短弧（1 壳）；03 腐木上恰好 5 朵灰褐菇、浅柄、歪斜如伞的一朵、伞缘水珠 + 一小汪水光（5 伞）；04 溪中圆石厚苔 + 恰好 3 株小蕨芽同向点头 + 单圈涟漪（3 蕨）；05 歪斜旧木路牌（木纹/钉子/藤蔓让到一旁/抽象绿漆刷痕，绝不画字）；06 一串三趾小脚印斜向上游，末枚在清浅溪边化淡消失（每枚 3 趾）；07 老橡树皮近景：浅月牙 + 2 簇顺树轮拉长的抽象划痕 + 深秋暖光带（2 簇、1 月）；08 暮色溪湾：金/奶油碎光与涟漪、细星屑旋涡、涡心小片平静凉水（无手/无萤火虫/无星片）。
-- 体积（全部通过 host `assertSafeFlatSvg`；8 张合计 **74,145 B** ≤ 120 KiB；普通各 ≤12 KiB、稀有各 ≤16 KiB）：`discovery-near-forest-01.svg` 8,571 B · `-02` 7,403 B · `-03` 10,452 B · `-04` 9,368 B · `-05` 8,883 B · `-06` 8,156 B · `-07` 10,586 B（稀有）· `-08` 10,726 B（稀有）。字节表、SHA-256、G1/G2 自评与题材映射见 `focus-world-reviews-20261216/3c-02-art-report.md`，预览板与校验脚本在 `focus-world-reviews-20261216/3c-02-art/`。
+- 体积（全部通过 host `assertSafeFlatSvg`；8 张合计 **74,145 B** ≤ 120 KiB；普通各 ≤12 KiB、稀有各 ≤16 KiB）：`discovery-near-forest-01.svg` 8,571 B · `-02` 7,403 B · `-03` 10,452 B · `-04` 9,368 B · `-05` 8,883 B · `-06` 8,156 B · `-07` 10,586 B（稀有）· `-08` 10,726 B（稀有）。字节表、SHA-256、G1/G2 自评与题材映射见 `release-archive/3c-02-art-report.md`，预览板与校验脚本在 `release-archive/3c-02-art/`。
 
 ## 3C-03 四季与天气 / Four seasons, features & weather（16 张场景家族）
 
@@ -108,7 +117,7 @@
 - **季节特征**（透明 decal，各 ≤4 KiB，4 张共 16,003 B）：`island-feature-spring.svg`（3,942 B，左树+小树粉花团、三叶草、落瓣 10 片）、`island-feature-summer.svg`（4,012 B，绿/金三叶草、亮枝、6 只奶油金蝶）、`island-feature-autumn.svg`（3,987 B，10 处叶团、14 片飘叶、7 处叶堆、金点）、`island-feature-winter.svg`（4,062 B，8 段雪毯+屋顶雪+檐边/三树雪帽+石径/大石雪+6 冰凌+草尖；透明孔洞）。特征只加装饰，不重复底图同一物；safe band 内为透明。
 - **天气叠层**（透明，各 ≤3 KiB，共 4,534 B）：`island-weather-rain.svg`（1,575 B，34 道冷雨斜线 + 树冠水花/水面环）、`island-weather-snow.svg`（2,959 B，3 个大阶梯雪团 + 39 个圆/菱/十字雪片；只做空中飘雪，不含地面积雪）。冬季雪天 = `island-feature-winter` 地面积雪 + `island-weather-snow` 静态飘雪 + 既有 `season-snow` 粒子（只有一套雪粒子）；冬晴只有 feature 积雪；雨天隐藏飞行的季节粒子（只保留雨粒子）。
 - 宿主机合成：base z0 normal 1 → feature z1 normal 1 → light z2（晨 .24/午 .15 normal；昏 .82/夜 .94 multiply）→ glow z3 .86 screen → weather z4（雨 .66 / 雪 .86 normal）→ particles z5；`.fw-art-stack` isolate；decoration z3/whale+helper z4/labels z5/close z6 不变。`seasonEffects=false` 只有原版 `island.svg`；base/light 失败原子降级 `island.svg` + 旧色 tint；feature/weather/glow 失败只丢该层；reduced motion 只停动画/转场，粒子仍可见。未加可访问性 summary（保留 alt="" + aria-hidden，404 字典键不变）。
-- 合计：16 张 **120,592 B**（≤152 KiB hard，≤120 KiB target）；最大活动路径（冬夜+雪+拥灯 6 张）32,367 B（≤44 KiB）。字节与 SHA-256 详见 `focus-world-reviews-20261216/3c-03-art-report.md`、`3c-03-art/base/base-report.md`、`3c-03-art/overlays/report.md`；预览板在 `focus-world-reviews-20261216/3c-03-art/`。
+- 合计：16 张 **120,592 B**（≤152 KiB hard，≤120 KiB target）；最大活动路径（冬夜+雪+拥灯 6 张）32,367 B（≤44 KiB）。字节与 SHA-256 详见 `release-archive/3c-03-art-report.md`、`3c-03-art/base/base-report.md`、`3c-03-art/overlays/report.md`；预览板在 `release-archive/3c-03-art/`。
 
 ## 3C-04 风铃谷 8 张旧发现邮片 / Windbell Valley postcards（旧 24 第二批）
 
@@ -122,7 +131,7 @@
 - `discovery-windbell-valley-06.svg`（common，6,020 B）：草坡上一大片 4 段柔和云影（阴处 7 丛向右弯腰草尖，亮处 4 丛直立草尖，亮暗分明），上方一朵普通软云；无鲸形云/雨/旅者/硬边黑影。
 - `discovery-windbell-valley-07.svg`（**rare**，15,654 B；G1 锚点字节冻结）：夜晚砾石溪岸，12 块冷亮石围着浅凹暗环，5 粒极小绿金种子带微弱平光晕（仅环内），一小角折起的口袋布沾 8 点淡淡亮屑；`#31465B` 暮蓝 + 金线 + 四角星；无大手电/大光球/成熟夜光草/手/过亮。预算余 730 B。
 - `discovery-windbell-valley-08.svg`（**rare**，7,594 B）：**12 级**渐窄石阶爬升入淡雾（4 层雾带遮住顶端，非 900 级），坡顶低石上**一只小铜铃**（非风铃串），**恰三圈**金色声环荡过山谷，远处松影；无寺/山门/塔/人群/铭文。稀有暮蓝 + 金线 + 四角星。
-- 与既有 3A 潮灯岬/3C-02 近郊林径卡并排不混：无灯塔/信/邮筒/海雾邮戳，无蕨/橡果/蘑菇/树皮刻痕/脚印；3A/3C-02/3C-01/3C-03 与旧 `island.svg` 全部未改。字节与 SHA-256 详见 `focus-world-reviews-20261216/3c-04-art/3c-04-art-report.md`，预览在 `focus-world-reviews-20261216/3c-04-art/`。
+- 与既有 3A 潮灯岬/3C-02 近郊林径卡并排不混：无灯塔/信/邮筒/海雾邮戳，无蕨/橡果/蘑菇/树皮刻痕/脚印；3A/3C-02/3C-01/3C-03 与旧 `island.svg` 全部未改。字节与 SHA-256 详见 `release-archive/3c-04-art/3c-04-art-report.md`，预览在 `release-archive/3c-04-art/`。
 
 ## 3C-05 萤火湿地 8 张旧发现邮片 / Firefly Marsh postcards（旧 24 收尾，全部有图）
 
@@ -136,7 +145,7 @@
 - `discovery-firefly-marsh-06.svg`（common，10,378 B）：暮色塘窗内，一丛 9 朵绽放小小白花 + 2 枚花苞，花瓣边缘微乳白、4 层淡光晕；花心上方 7 道极小沙沙细划；背后暗水边；无香迹/人脸眼睛/巨型莲花/强魔法光/白日花。
 - `discovery-firefly-marsh-07.svg`（**rare**，9,464 B）：整幅暮蓝 + 金线 + 四角星；**一只**萤火虫停在芦苇叶尖，灯金小灯 + 最后一粒亮星；身后 **3 道**柔和金色光圈表示绕了三圈；叶基处一根褪色红绳（缠带 + 小结 + 两细尾，均暗红）系着；7 层冷暖光环。无萤群/手/鲜红新缎带/纸条契约文字/谁系的解释。
 - `discovery-firefly-marsh-08.svg`（**rare**，14,683 B；G1 锚点字节冻结）：整幅暮蓝金线；浅滩泥地近景，**一块**半嵌玻璃碎片，干净一侧里是整片完好夜空：99 颗小星点 + 6 枚闪星（105 点）、3 条银河带、3 道擦净弧线；四周朴素暗泥、两处小水光、金框角星呼应；恰好一块、无流星/海星/天洞/灯塔/阿汐/整幅风景。
-- 与既有批次不混：无灯塔/信/邮筒/海雾，无蕨/橡果/蘑菇/树皮刻痕/脚印，无屋檐风铃/蓝藤/风车/纸风车/石阶/夜光种子场景；3A/3C-02/3C-04 原 24 张旧邮片、3A 8 张、3C-01/3C-03 场景与旧 `island.svg` 全部未改。字节/SHA-256 全表见 `focus-world-reviews-20261216/3c-05-art/3c-05-art-report.md`；预览在 `focus-world-reviews-20261216/3c-05-art/`。
+- 与既有批次不混：无灯塔/信/邮筒/海雾，无蕨/橡果/蘑菇/树皮刻痕/脚印，无屋檐风铃/蓝藤/风车/纸风车/石阶/夜光种子场景；3A/3C-02/3C-04 原 24 张旧邮片、3A 8 张、3C-01/3C-03 场景与旧 `island.svg` 全部未改。字节/SHA-256 全表见 `release-archive/3c-05-art/3c-05-art-report.md`；预览在 `release-archive/3c-05-art/`。
 
 ## 3C-06 阿汐小像 + 留页饰带 / Axi portrait + keepsake band（邮局第二版美术，核心收尾）
 
@@ -146,22 +155,22 @@
 - **两枚新资产不用 `mail-*` 前缀**：`mail-seal.svg`（1,334 B、64×64）与 `mail-postmark.svg`（1,350 B、72×72）仍是唯一的 `mail-*` 文件且字节未改；`MAIL_ASSETS` 仍为这两枚。新增独立客户端常量：`MAIL_ART_ASSETS = ['portrait-axi.svg','letter-keepsake-band.svg']`；`MAIL_ART`（冻结）按 letterId / 留页 id 映射：`axi-1..4 → { portrait: 'portrait-axi.svg' }`，`axi-keepsake → { portrait: 'portrait-axi.svg', band: 'letter-keepsake-band.svg' }`。未改 `MAIL_LETTERS` / `MAIL_KEEPSAKE` 对象与全部文案/回信/等待/留页规则；`mailAssets` 导出不变，新增 `mailArt` / `mailArtAssets`。
 - 接入：`MailLetterSheet` 的 `.fw-mail-sheet-top` 内新增 `.fw-mail-sender`，先 32px 小像、后原 `.fw-mail-from` 文案；原 46px 邮戳与 `padding-right:42px` 未动。留页 `.fw-mail-keep` 在原封蜡之后依次新增饰带、56px 小像，然后才是原 eyebrow → title → quote → body → signature；原封蜡 50px/CSS（64×64 本质）与金内线、无回复表单、归档按钮/收束语不变。归档列表仍只有邮戳行标，无小像；thread 完整信纸有发件人小像。奶油纸 `#fff8e8` 在两个主题都保持不变；无新动画/文案键/live region/声音/焦点改动，共享深色 muted 色未动。
 - 测试：新增 host test 41（2 张资产尺寸/预算/静态安全/独立清单/路由 200+404、别名与杯印拒绝、旧 mail-* 字节 hash 未改）；client 新增 3C-06 测试（MAIL_ART 映射冻结、四封发件人槽 32px 小像、thread/archive/keep 顺序、封蜡保留、CSS 合同）；旧 3B 的 Mail 美术全名单断言按新独立名单独更新，不削弱 `MAIL_ASSETS` 两枚不变。全量 **148/148**（engine 60、host 43、client 45）。旧 `discovery-wickholm-08.svg` 未改；`mail-seal.svg`/`mail-postmark.svg` 字节未改。
-- 证据与预览：`focus-world-reviews-20261216/3c-06-art/3c-06-art-report.md`、`g1-self-review.md`、`validation.txt`、`metrics.json`、`focus-world-reviews-20261216/3c-06-dev-report.md`。预览包含 portrait 32/40/56/96/192 on cream/dark、band 320/248、3A08 vs 新像对照、430/320 sender-row & keepsake 静态模拟。
+- 证据与预览：`release-archive/3c-06-art/3c-06-art-report.md`、`g1-self-review.md`、`validation.txt`、`metrics.json`、`release-archive/3c-06-dev-report.md`。预览包含 portrait 32/40/56/96/192 on cream/dark、band 320/248、3A08 vs 新像对照、430/320 sender-row & keepsake 静态模拟。
 
 ## 3C-07 田地的季节 / Field Season Decals
 
-- 方向 **A — 岁时灯册 / The Lantern Almanac** 的 3C-07（可选后续，G0/G1 已锁）：4 张 **96×72** 透明底扁平静态 decal，叠在既有 `plot-empty.svg` 之上、作物之下（`.fw-plot-season`，z −2，同层后绘；DOM 顺序 soil → decal → crop → info），只在**已解锁格**出现（空/已种都可），锁定告示牌与锁定格无 decal；只复用 3C-03 `seasonInfo.season`，`seasonEffects=false` 时无 decal、无 `data-season`；不叠加天气/时段、不加动画/设置/存档/文案。合计 **5,311 B ≤6,144 B**（余 833 B）：`plot-season-spring.svg`（苔绿嫩枝+奶油花瓣，1,250 B，SHA-256 `fd2fe42cb08fa48f7ca6198a03be4e34eac0cf13b60ec47db4e832f97fbb909b`）、`plot-season-summer.svg`（暖赭草簇+金点，1,423 B，`cfb8524d1ded8965bfe0273e3b88bc91880a3ea5e530d55b1b6958af0c33aefa`）、`plot-season-autumn.svg`（琥珀锈叶+麦金穗束，1,506 B，`549735b28a442c8af997e321f8255733f048e9a5501db112018a653dcc50f977`）、`plot-season-winter.svg`（蓝白雪帽+霜条+雪点，1,132 B，`1cd08b3ff40f45ef3c82728a85e55fdf28beb77180a8aef681918400852408dc`）。四张着墨只在 y≤41.8、x21–75.1，信息渐层下方 y≥42 为 0 像素；430/380/320 用 `object-fit:cover` 真裁切安全带，320 已种格主要剩作物下缘窄带（lead G1 已认可）。新增 `PLOT_SEASON_ASSETS` + `plotSeasonDecal(season, enabled)`（strict true + own key，否则 null）与无钩 `PlotSeasonDecal`；`__testing` 导出。测试 host 42 / client helper + 2 个 Panel SSR 测试（总计 **154/154**：engine 60、host 45、client 49）。证据：`focus-world-reviews-20261216/3c-07-art/3c-07-art-report.md`、`3c-07-art/`、G0 `3c-07-g0-brief.md`、dev/QA/review 报告。
+- 方向 **A — 岁时灯册 / The Lantern Almanac** 的 3C-07（可选后续，G0/G1 已锁）：4 张 **96×72** 透明底扁平静态 decal，叠在既有 `plot-empty.svg` 之上、作物之下（`.fw-plot-season`，z −2，同层后绘；DOM 顺序 soil → decal → crop → info），只在**已解锁格**出现（空/已种都可），锁定告示牌与锁定格无 decal；只复用 3C-03 `seasonInfo.season`，`seasonEffects=false` 时无 decal、无 `data-season`；不叠加天气/时段、不加动画/设置/存档/文案。合计 **5,311 B ≤6,144 B**（余 833 B）：`plot-season-spring.svg`（苔绿嫩枝+奶油花瓣，1,250 B，SHA-256 `fd2fe42cb08fa48f7ca6198a03be4e34eac0cf13b60ec47db4e832f97fbb909b`）、`plot-season-summer.svg`（暖赭草簇+金点，1,423 B，`cfb8524d1ded8965bfe0273e3b88bc91880a3ea5e530d55b1b6958af0c33aefa`）、`plot-season-autumn.svg`（琥珀锈叶+麦金穗束，1,506 B，`549735b28a442c8af997e321f8255733f048e9a5501db112018a653dcc50f977`）、`plot-season-winter.svg`（蓝白雪帽+霜条+雪点，1,132 B，`1cd08b3ff40f45ef3c82728a85e55fdf28beb77180a8aef681918400852408dc`）。四张着墨只在 y≤41.8、x21–75.1，信息渐层下方 y≥42 为 0 像素；430/380/320 用 `object-fit:cover` 真裁切安全带，320 已种格主要剩作物下缘窄带（lead G1 已认可）。新增 `PLOT_SEASON_ASSETS` + `plotSeasonDecal(season, enabled)`（strict true + own key，否则 null）与无钩 `PlotSeasonDecal`；`__testing` 导出。测试 host 42 / client helper + 2 个 Panel SSR 测试（总计 **154/154**：engine 60、host 45、client 49）。证据：`release-archive/3c-07-art/3c-07-art-report.md`、`3c-07-art/`、G0 `3c-07-g0-brief.md`、dev/QA/review 报告。
 
 ## 3C-08 云舟的季节姿态 / Yunzhou Seasonal Idle Poses
 
 - 方向 **A — 岁时灯册 / The Lantern Almanac** 的 3C-08（可选后续，G0/G1 已锁）：3 张 **160×96** 透明底扁平静态 SVG 待机姿态，与旧 5 枚同一鲸鱼身份/锚点/画布/调色板，合计 **17,836 B ≤19,968 B**（余 2,132 B）：`whale-rain.svg`（大叶替星灯挡雨，6,142 B，SHA-256 `b1795b1ad4308d4f17215df0becd217b53ff158a39d86772dee6ea7b4721352e`）、`whale-snow.svg`（雪帽+肩头薄雪，6,044 B，`627601810a70c51f0f3a421699ad165f7afc0aa62b483799efcd4bf4f260a0d1`）、`whale-hush.svg`（晴夜收拢翅膀/半闭眼/灯略低，5,650 B，`758ebbbde15473a68031ea7c66b321ad32125bcf10f011b62b240c6b1275e27d`）。旧 `whale-idle.svg`（4,808 B）、`whale-away.svg`（5,599 B）、`whale-back.svg`（5,484 B）、`whale-hail.svg`（6,301 B）、`whale-icon.svg`（1,971 B）字节完全不动；无 `whale-wind.svg`/第四枚。
 - 规则：`WHALE_ASSETS` 扩为 8 键（旧 5 + rain/snow/hush）；`whalePoseForSession`/`whaleSceneAsset` 保持旧合同；新增纯 `whaleIdlePose({season,weather,time,enabled})` — `enabled!==true`→idle；`weather==='rain'`→rain；`season==='winter' && weather==='snow'`→snow；`weather==='clear' && time==='night'`→hush；其余 idle（非冬雪/黄昏不触发）。`whaleScenePose(session, context)` 仅当基础姿态是 idle 才替换，专注/暂停/Flowtime→away、break→back 永不覆盖；hail 只属区域页 `WHALE_ASSETS.hail`，不入 idle 选择。主面板 `.fw-whale` 改用该姿态与 `WHALE_ASSETS[pose]`、`data-whale-pose` 如实显示 rain/snow/hush；新局部 alt keys：`whaleAltRain`、`whaleAltSnow`、`whaleAltHush`（中英逐字见 G0/报告）经 `whaleAltKey(pose)` 仅用于主面板，旧 `whaleAlt` 文案未改，区域/胶囊/欢迎/报告不变；无 live announce/新动画/声音/持久化。
-- 测试：host 43 确认 3 张 160×96 预算/静态安全/透明底/路由 200+404、旧 5 鲸鱼 SHA-256 冻结与恰 8 枚；client 更新 8 键 `WHALE_ASSETS` 精确 map 并保留旧 cases，新增优先级/`enabled`/枚举矩阵、`whaleScenePose` 保旧/`hail` 不可达、`whaleAltKey` 与逐字 alt。全量 **154/154**（engine 60、host 45、client 49；含 2 个 Panel SSR）。证据：`focus-world-reviews-20261216/3c-08-art/3c-08-art-report.md`、`g1-pose-sheet.png`、G0 `3c-08-g0-brief.md`、dev/QA/review 报告。
+- 测试：host 43 确认 3 张 160×96 预算/静态安全/透明底/路由 200+404、旧 5 鲸鱼 SHA-256 冻结与恰 8 枚；client 更新 8 键 `WHALE_ASSETS` 精确 map 并保留旧 cases，新增优先级/`enabled`/枚举矩阵、`whaleScenePose` 保旧/`hail` 不可达、`whaleAltKey` 与逐字 alt。全量 **154/154**（engine 60、host 45、client 49；含 2 个 Panel SSR）。证据：`release-archive/3c-08-art/3c-08-art-report.md`、`g1-pose-sheet.png`、G0 `3c-08-g0-brief.md`、dev/QA/review 报告。
 
 ## 3C-09 雨前笋 / Rainbud Shoot（新标准作物，schema v6，dev only）
 
 - 3 张 **48×48** 透明底扁平静态阶段 SVG（`crop-rainbud-{seed,young,ripe}.svg`），暖可可轮廓、奶油/鼠尾草绿/暖金；种子=两枚奶油尖笋芽，幼苗=两枝直立青绿笋鞘 + 卷叶，成熟=一株三层金乳色饱满春笋 + 卷叶、露点。新芽/笋鞘/分层笋身与晨芽、白露萝、金穗、山莓、星蓝花、夜光草在 24/56px 下可区分；不烘焙文字、无云/雨丝/光晕/天气机制。共用既有土垄 path（18/18 旧作物一致）；识别特征 y≤34。
-- 三枚字节：`crop-rainbud-seed.svg` **2,166 B** SHA `b73541f5673bf97188ed45881f806060bb72cca117868d2815104fa44fc12133`；`crop-rainbud-young.svg` **2,924 B** `6b621c1d17b587ed04ebf628bcd6c1252ba51d1475f4fa331e4b6c15bc0a9a99`；`crop-rainbud-ripe.svg` **3,390 B** `b20f8bfba2bcbb2aa03d2e0fff0f823363212044be7a030431bc12a4f2e3bbf0`。合计 **8,480 B ≤15,360 B**（单张 ≤5,120 B）。真实 `assertSafeFlatSvg` 3/3，透明；旧 18 枚 crop SHA 未改。G1 board / 1:1 24–56 表 / 430 田地 mock 见 `focus-world-reviews-20261216/3c-09-art/`，报告 `3c-09-art-report.md`。
+- 三枚字节：`crop-rainbud-seed.svg` **2,166 B** SHA `b73541f5673bf97188ed45881f806060bb72cca117868d2815104fa44fc12133`；`crop-rainbud-young.svg` **2,924 B** `6b621c1d17b587ed04ebf628bcd6c1252ba51d1475f4fa331e4b6c15bc0a9a99`；`crop-rainbud-ripe.svg` **3,390 B** `b20f8bfba2bcbb2aa03d2e0fff0f823363212044be7a030431bc12a4f2e3bbf0`。合计 **8,480 B ≤15,360 B**（单张 ≤5,120 B）。真实 `assertSafeFlatSvg` 3/3，透明；旧 18 枚 crop SHA 未改。G1 board / 1:1 24–56 表 / 430 田地 mock 见 `release-archive/3c-09-art/`，报告 `3c-09-art-report.md`。
 - 数据：`CROPS.rainbud` 15 生长分钟、种子 10、收获 34（净 24）、非稀有、初始未解锁；`CROP_ORDER = [sprout, rainbud, radish, gold, berry, star, glowgrass]`；crop 升级 `rainbud` 100 金币、`requires:['star']`、无发现门槛，位于 `glowgrass` 后；合计 7 作物 / 24 升级 / “慢慢长大” 8 行 / 全部升级 16,360 金币。中英文案逐字按 G0；升级 desc 明示“15 生长分钟成熟，适合 15 分钟专注；更长专注每轮只收一茬”。未改旧六作物数值/顺序/图与所有旧资产。测试 **165/165**（engine 65、host 47、client 53；host 44 资产合同、45 host 集成）；`3c-09` 报告/SHA/经济例外见 G0、dev report。
 - 3C-09 是 15 分钟专精的有限 override（原独立经济模拟按私有预声明门槛为 NO-GO；同次独立复核与 lead 接受 15 分钟专精例外，保留原始记录，不称 clean pass）；schema v6 冻结 v5 内容字面量，v1–v5 自动迁移，旧 0.3.0/schema ≤5 不能读 v6。仅开发副本；未发布、未同步。
 
@@ -171,3 +180,20 @@
 - **3C-10 内容锁**：选择暖泉坳 / Ember Spring；目的地 `ember-spring`，8 条鲸鱼视角发现 `ember-spring-01..08`（01–06 common，07 `discovery-ember-07.svg` 暖处的花 / The Warm-Place Flower、08 `discovery-ember-08.svg` 烘暖的翅膀 / Warm Wings 为 rare；无 companionId），路线 `ember-spring` **28 独特发现 + 440 金币**、requires `wickholm-cape`、no rare gate；`rareChance 0.56`。新增 7 个 zh/en keys（`regionUnlockEmberSpringTitle`、`regionUnlockEmberSpring`、`regionSceneAltEmberSpring`、`whaleAltEmber`、`journalCompleteEmberSpringEyebrow`、`journalCompleteEmberSpring`、`journalCompleteEmberSpringSign`）；Ember 无 keeper 行/无替代行。内容审阅 PASS WITH MINOR，F1–F5 已修；全部文案见 `3c-10-ember-spring-content.md` / G0。
 - **3C-11 资产 10 张**：560×260 `region-ember-spring.svg` **25,050 B**；240×160 8 卡 01–08 = **48,838 B**（common 01–06，rare 07 12,865 / 08 6,919；单张均 ≤12/16 KiB，batch ≤128 KiB）；160×96 `whale-ember.svg` **5,748 B**；总计 **79,636 / 195,584 B（191 KiB，40.7%）**。全部真实 `assertSafeFlatSvg` PASS、role=img + 中文 aria-label、透明/alpha 边界、无文字/渐变/滤镜/动画/外链；旧 3A 16 个相关资产 SHA 未改。G1 anchors（scene、whale、02、08）lead 批准；G2 独立评审 **PASS WITH MINOR**（仅缺顶层索引，已补 `3c-11-art-report.md`；10 资产 accepted/frozen，无改图）。预览 `3c-11-art/`。普通纸 `#F4E9D6`、rare 窑褐 `#372B28` + 金线 `#F0C879`；白气是平直奶油色块，不是蓝雾。
 - **3C-12 实装**：**schema v7**（3C-09 已占 v6；v6 内容集冻结为字面量 4/24/32/7，v7 5/25/40/7；`SCHEMA_VERSION`=7；`isValidStateV6` pinned、`isValidStateV7`/current；v1–v6 全链→v7，v6→v7 仅克隆+版本号；v6 也写 `state.v6-*` 安全副本；导入 1–7 拒 8；0.3.0/schema≤5 与 3C-09 v6 不能读 v7）。数据：5 目的地/40 发现/25 升级（4 路线）/**9** 成长行/全升级 **16,800**、7 作物、16 地、4 装饰、13设置/形状不变、初始不送 Ember。UI：`REGION_KEYS`（Wickholm+Ember，Ember keeperDiscoveryId null）、fail-closed page、无 keeper 行、scene alt/unlock/completion keys、7 新字典键（407→414）；`REGION_ARRIVAL_WHALE` = wickholm-cape→whale-hail.svg / ember-spring→whale-ember.svg，`WHALE_ASSETS` 仍 8 键（无 ember）；到达鲸鱼 alt `whaleAltEmber`、`data-whale-pose=ember`，失败/缺失不回落 hail。旧 Wickholm DOM/keys/旧三区/旧 24/3A/3B/Mail/3C-01…09 冻结。自动测试 **177/177**（engine 67、host 51、client 59；全量 3× + host 5× 通过）；报告/评审/QA 见 `3c-12-dev-report.md`、`3c-12-code-review.md`、`3c-12-qa-report.md`、`3c-12-phase-a-review.md`；本段在 3C-12 交付时为 dev-only；随后随 0.3.1 发布（包版本与公开仓 0.3.1/schema v7）。
+
+## 3D-02 盐镜原 / 云上坪美术（28 SVG，G2 已通过并关闭）
+
+- 3D-02 是 3D 阶段的新两区美术批：两区各 14 件 = 560×260 场景 1 + 240×160 信片 12（9 普通 + 3 稀有：10–12）+ 160×96 到达姿态 1；共 **28 件**（2 场景 + 24 信片 + 2 到达姿态）。G2 独立评审 **PASS WITH MINOR**（仅 lead 的 `g2-manifest.json` UTF-8 BOM，已修为无 BOM；28 件 SVG 未改）；共享 checker 28/28 PASS；旧 114 件 SVG 字节未改，目录合计 **142 SVG**。
+- 预算与字节：盐镜原 14 件 **121,721 B**（场景 10,840、到达姿态 5,839、12 卡 105,042），云上坪 14 件 **138,859 B**（场景 13,653、到达姿态 6,355、12 卡 118,851）；合计 **260,580 B ≤ 447,488 B（437 KiB）**，每区上限 223,744 B。单件预算：场景 ≤56 KiB、普通卡 ≤12 KiB、稀有卡 ≤16 KiB、到达姿态 ≤6.5 KiB；全部通过。
+- 场景：`region-saltmirror-flats.svg`（560×260，10,840 B，SHA-256 `7fe43a6405bca587fd2351f2a8060b9fd87c248a5ca54390600a040d18117a99`）：雨后浅盐湖把天空放在脚下，盐壳、浅水、盐花与旧木耙；无第二鲸鱼/第二提灯/人物/可读文字，右上云舟 lane 留空。`region-highmoor.svg`（560×260，13,653 B，SHA-256 `ba3dab6813bbbac5ae19c9aac79c62345d1ca9e6d3c257f32a5707d20e074560`）：高坪草甸、云瀑、云海裂口与远处小岛灯；右上 lane 留空，无人物/文字。
+- 到达姿态：`whale-saltmirror.svg`（160×96，5,839 B，SHA-256 `a8980f57bf236e589ea4f8a8a71c9dae291532bc516f5c889f8d5d6d89884c42`）与 `whale-highmoor.svg`（160×96，6,355 B，SHA-256 `1e37da6f9fcf6725763b0f81ccbf64e9ce552c74294c54a4acf3d3af9e4c7d04`）；仅用于各自区域页的到达姿态（`REGION_ARRIVAL_WHALE`），不属于 `WHALE_ASSETS` 8 键，失败关闭不回落 `whale-hail.svg`。旧 8 枚 `whale-*.svg` 字节未改，目录现 11 枚 `whale-*.svg`。
+- 12 卡文件名：`discovery-saltmirror-01.svg` … `discovery-saltmirror-12.svg`（逐卡字节 9,619 / 6,937 / 9,512 / 6,441 / 10,543 / 11,738 / 6,792 / 7,041 / 10,758 / 7,197 / 8,182 / 10,282 B）与 `discovery-highmoor-01.svg` … `discovery-highmoor-12.svg`（逐卡字节 9,020 / 10,168 / 11,071 / 9,731 / 8,335 / 6,718 / 10,838 / 9,464 / 10,026 / 7,710 / 10,359 / 15,411 B）；每区 01–09 普通、10–12 稀有（Salt 10 镜里的灯 / The Lantern in the Mirror、11 一整片天 / The Whole Sky、12 盐做的星 / A Star of Salt；High 10 岛在下面 / The Island Below、11 回望 / Looking Back、12 云海开花 / The Cloud Sea Blooms）。
+- 全部 28 件字节数与 SHA-256 见 `release-archive/3d-02-art/g2-manifest.json`（`g2-report.md` §1 同）；G1 锚点 8 件与 G2 28 件冻结；G2 独立评审、批准与边界见 `g2-art-review.md`、`g2-approval.md`。
+- 3D-07 打包：公开 `package.json files` 含 `assets/*.svg` 与 `assets/*.ogg`，并在 `scripts/verify-package.mjs` 逐项要求上述 28 个 SVG；`assets/NOTES.md` 不属于 svg/wav/ogg glob，不随 npm 包发布。
+
+## 3D-03 音乐（4 OGG，G2 已通过并关闭）
+
+- 4 首原创离线器乐循环（OGG Vorbis、44.1 kHz 立体声、60–90 秒、无削波、DC 0.0），由本项目程序化 compose/render；无外部采样/人声/歌词/网络素材。G1/G2 客观测试与独立音频评审通过（**G1/G2 closure PASS**）；人类听审在当前环境不可用，听感/循环接缝仍待真人（记录于 G2 approval）。
+- 文件：`music-saltmirror.ogg`（环境音乐，**875,957 B**，72.0 s，I −20.0 LUFS，TP −7.4 dBFS，SHA-256 `5a818633ad79ec8973eb55105f57bc1c39b4d98adfd8f80fbfd1208bc69e8a50`）；`music-highmoor.ogg`（环境音乐，**989,538 B**，80.0 s，I −20.0 LUFS，TP −8.5 dBFS，SHA-256 `87252fe73615983041feaca8513491e545cba89b489d342423f24ff8f7aa047c`）；`music-between-pages.ogg`（轻音乐，**624,876 B**，72.0 s，I −20.1 LUFS，TP −7.6 dBFS，SHA-256 `4b614ca4aba4397c460e6f40b7b8db368a91b7eaf82037714ead799d0a8969a0`）；`music-evening-lamp.ogg`（轻音乐，**714,149 B**，75.0 s，I −20.0 LUFS，TP −8.0 dBFS，SHA-256 `133f1b921edcd70640ba7bf7fa2541e424705b61d20dab01eb48e93ef90f9a0c`）。
+- 合计 **3,204,520 B ≤ 3,355,443 B（3.2 MiB）**，余 150,923 B。原有 3 条环境音 WAV 字节未改。测量结果见 `3d-03-audio/measure-results.json` / `measure-ambient-final-all4.json`；源/母带/乐谱与复现说明在 `3d-03-audio/src/` 与 `g2-report.md`。
+- 3D-05 接入：`MUSIC_TRACKS = ['off','saltmirror','highmoor','between-pages','evening-lamp']`；设置新增 `musicTrack`（默认 `off`）、`musicVolume`（默认 0.25，0–1），与旧环境音并存；界面在设置中新增“音乐”块（环境音乐/轻音乐分组、关闭 + 4 曲目、独立音量、播放/停止、无 autoplay/autoFocus）。3D-07 打包：`package.json files` 与 `scripts/verify-package.mjs` 已包含 `assets/*.ogg` 及上述 4 个 OGG；`assets/NOTES.md` 不随包。

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" role="img" aria-label="发现插画：深青瓷墨色的盐镜水面上，云舟从画面上沿只露出腹部、一片云翼、珊瑚颈带和它自己的星灯；灯光的倒影碎成六瓣暖色花瓣，落在同心青瓷涟漪与堆叠光晕里，水面没有第二只鲸或第二盏灯。">
+<!-- 盐镜原 / Saltmirror Flats · 发现 10「镜里的灯」（稀有）· 深青瓷墨纸、壳珠 keyline 与四角盐菱形、水面灯晕微距；只画云舟的腹、一翼、珊瑚颈带与它自己的灯 -->
+<defs>
+<path id="bd" d="M62 -2H214V8H204V20H194V30H180V38H166V43H142V47H112V44H96V38H84V30H74V20H66V10H62Z"/>
+<path id="p" d="M33 29v-5h-2v-4h3v-2h8v2h3v3h2v2h3v5h-2v2h-5v2h-5v-2h-2v-3z"/>
+<path id="pt" d="M0 -6L5 -12L3.2 -21L0 -26L-3.2 -21L-5 -12Z"/>
+<path id="pr" d="M0 -9L1.8 -14L0 -20L-1.8 -14Z"/>
+</defs>
+<rect x="0" y="0" width="240" height="160" rx="16" fill="#1D3A3B"/>
+<path d="M16 0H224A16 16 0 0 1 240 16V27Q206 33 168 29Q124 35 82 30Q40 34 0 28V16A16 16 0 0 1 16 0Z" fill="#162D2F"/>
+<path d="M0 134H240V144A16 16 0 0 1 224 160H16A16 16 0 0 1 0 144Z" fill="#162D2F"/>
+<!-- 深水上的扁平静水纹 -->
+<rect x="20" y="58" width="20" height="2.8" rx="1.4" fill="#4D7273"/>
+<rect x="204" y="70" width="18" height="2.8" rx="1.4" fill="#4D7273"/>
+<rect x="30" y="128" width="26" height="3" rx="1.5" fill="#4D7273"/>
+<rect x="196" y="128" width="26" height="3" rx="1.5" fill="#678F8B"/>
+<rect x="116" y="56" width="30" height="2.8" rx="1.4" fill="#678F8B"/>
+<!-- 镜面灯晕：同心青瓷涟漪、堆叠光晕、六瓣暖光 -->
+<g fill="none">
+<ellipse cx="131" cy="102" rx="88" ry="39" stroke="#4D7273" stroke-width="2.2"/>
+<ellipse cx="131" cy="102" rx="77" ry="34" stroke="#678F8B" stroke-width="2.2"/>
+<ellipse cx="131" cy="102" rx="66" ry="29" stroke="#85AFA7" stroke-width="2.4"/>
+</g>
+<path d="M45 104A86 37 0 0 1 78 71" fill="none" stroke="#678F8B" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M190 128A86 37 0 0 1 164 137" fill="none" stroke="#678F8B" stroke-width="1.8" stroke-linecap="round"/>
+<ellipse cx="131" cy="102" rx="47" ry="20" fill="#4D7273"/>
+<ellipse cx="131" cy="102" rx="39" ry="16.6" fill="#678F8B"/>
+<ellipse cx="131" cy="102" rx="31" ry="13.2" fill="#85AFA7"/>
+<ellipse cx="131" cy="102" rx="22" ry="9.8" fill="#A7C9BE"/>
+<ellipse cx="131" cy="102" rx="15" ry="6.8" fill="#C9DFD5"/>
+<g transform="translate(131 102)">
+<g transform="rotate(4) translate(0 -2) scale(.94)"><use href="#pt" fill="#F7E4BC" stroke="#F3DDD5" stroke-width="1.7" stroke-linejoin="round"/><use href="#pr" fill="#FBEAB8"/></g>
+<g transform="rotate(64) translate(0 -1) scale(1.04)"><use href="#pt" fill="#EBCB8F" stroke="#F3DDD5" stroke-width="1.7" stroke-linejoin="round"/><use href="#pr" fill="#F7E4BC"/></g>
+<g transform="rotate(123) translate(0 1) scale(.9)"><use href="#pt" fill="#F7E4BC" stroke="#F3DDD5" stroke-width="1.7" stroke-linejoin="round"/><use href="#pr" fill="#FBEAB8"/></g>
+<g transform="rotate(182) translate(0 -1) scale(1)"><use href="#pt" fill="#EBCB8F" stroke="#F3DDD5" stroke-width="1.7" stroke-linejoin="round"/><use href="#pr" fill="#F7E4BC"/></g>
+<g transform="rotate(239) translate(0 2) scale(1.07)"><use href="#pt" fill="#F7E4BC" stroke="#F3DDD5" stroke-width="1.7" stroke-linejoin="round"/><use href="#pr" fill="#FBEAB8"/></g>
+<g transform="rotate(298) translate(0 -1) scale(.88)"><use href="#pt" fill="#EBCB8F" stroke="#F3DDD5" stroke-width="1.7" stroke-linejoin="round"/><use href="#pr" fill="#F7E4BC"/></g>
+<ellipse rx="5.8" ry="5" fill="#F4D88F" stroke="#F3DDD5" stroke-width="1.6"/>
+<ellipse rx="2.5" ry="2.1" fill="#FBEAB8"/>
+</g>
+<!-- 云舟只从画面上沿进入：一片云翼（在身后）、腹部与珊瑚颈带、它自己的星灯 -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M82 2H70V13H60V26H52V40H45V54H55V60" stroke="#4A3F35" stroke-width="11"/>
+<path d="M82 2H70V13H60V26H52V40H45V54H55V60" stroke="#F3ECDC" stroke-width="6.2"/>
+<path d="M77 6H68V15H60V27H53V41H48V53" stroke="#FFF9EC" stroke-width="1.8"/>
+</g>
+<g transform="translate(-18 20) scale(1.5)">
+<use href="#p" fill="#6D7F96" stroke="#4A3F35" stroke-width="1.85" stroke-linejoin="round"/>
+<path d="M34 21h6v2h-6zM41 27h5v2h-5z" fill="#93A6B8"/>
+</g>
+<use href="#bd" fill="#6D7F96"/>
+<path d="M64 0H82V6H74V12H66V8H64ZM196 8H204V16H198V20H194ZM88 24H94V30H100V36H94V31H88Z" fill="#93A6B8"/>
+<path d="M84 30H96V38H108V43H98V38H90V34ZM190 18H196V26H190V30H184Z" fill="#52637A"/>
+<path d="M88 -2H198V6H190V16H182V26H172V33H162V38H154V42H144V45H138V47H116V44H108V41H100V36H94V30H88V22Z" fill="#F3ECDC"/>
+<path d="M116 43H138V45H144V42H154V38H162V34H170V31H175V34H164V39H154V43H144V46H138V47H116Z" fill="#F1DFC0"/>
+<path d="M150 26H168V31H158V35H146V31H150ZM118 33H132V37H122V36H118Z" fill="#FFF9EC"/>
+<path d="M166 -2H177V8H176V18H177V28H175V38H170V43H164V36H166V26H165V16H166V6H165V0Z" fill="#C88E6B" stroke="#4A3F35" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M168 0H171V12H170V24H171V36H168V25H168.5V13H168Z" fill="#DDA98C"/>
+<path d="M175 10H176V22H174.5V34H173V26H174V14Z" fill="#A97155"/>
+<rect x="165.2" y="2" width="5" height="5" rx="1.4" fill="#F4D88F" stroke="#4A3F35" stroke-width="1.5"/>
+<use href="#bd" fill="none" stroke="#4A3F35" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M150 0V22.4" fill="none" stroke="#4A3F35" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(-41.2 -96.3) scale(1.65)">
+<path d="M121 70.5l-3.6 2.7" fill="none" stroke="#4A3F35" stroke-width="2" stroke-linecap="round"/>
+<rect x="110.5" y="73.2" width="12.4" height="3.4" rx="1.2" fill="#C88E6B" stroke="#4A3F35" stroke-width="2"/>
+<path d="M112 76.5h9v1h1.5v6.5h-1.5v1h-9v-1h-1.5v-6.5h1.5z" fill="#F4D88F" stroke="#4A3F35" stroke-width="2.2"/>
+<path d="M112 78.4h3v5h-3z" fill="#FBEAB8"/>
+<path d="M119 78.4h2v5h-2z" fill="#E3B65A"/>
+<path d="M115.2 77.8h1.6v1.8h1.8v2h-1.8v1.8h-1.6v-1.8h-1.8v-2h1.8z" fill="#FFF9EC"/>
+<rect x="112.5" y="85" width="7" height="2.2" rx="1" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.9"/>
+<path d="M116 87.2v.8" fill="none" stroke="#4A3F35" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M115 88h2.2l.4 1.7h-3z" fill="#C88E6B" stroke="#4A3F35" stroke-width="1.4"/>
+</g>
+<path d="M128.5 25.6h1.3v1.7h1.7v1.3h-1.7v1.7h-1.3v-1.7h-1.7v-1.3h1.7z" fill="#F4D88F"/>
+<path d="M174.5 40h1.1v1.5h1.5v1.1h-1.5v1.5h-1.1v-1.5h-1.5v-1.1h1.5z" fill="#F7E4BC"/>
+<!-- 壳珠内 keyline 与四角盐菱形 -->
+<rect x="5.5" y="5.5" width="229" height="149" rx="12" fill="none" stroke="#233A45" stroke-width="2.6"/>
+<rect x="11" y="11" width="218" height="138" rx="9" fill="none" stroke="#F3DDD5" stroke-width="2"/>
+<path d="M30 13.5L33.4 20L30 26.5L26.6 20Z" fill="#F3DDD5"/>
+<path d="M210 13.5L213.4 20L210 26.5L206.6 20Z" fill="#F3DDD5"/>
+<path d="M30 133.5L33.4 140L30 146.5L26.6 140Z" fill="#F3DDD5"/>
+<path d="M210 133.5L213.4 140L210 146.5L206.6 140Z" fill="#F3DDD5"/>
+<circle cx="30" cy="20" r="1.25" fill="#E9BEB8"/>
+<circle cx="210" cy="20" r="1.25" fill="#E9BEB8"/>
+<circle cx="30" cy="140" r="1.25" fill="#E9BEB8"/>
+<circle cx="210" cy="140" r="1.25" fill="#E9BEB8"/>
+</svg>
