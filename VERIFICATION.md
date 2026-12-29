@@ -3,13 +3,11 @@
 Release verification for the early test build, covering the 0.3.2 release
 (2026-12-29): the 3D update — Saltmirror Flats and Highmoor, 24 discoveries,
 four music tracks, and two music settings — together with the accepted
-post-0.3.1 review follow-up that was not part of 0.3.1. This is the
-pre-publication snapshot shipped inside the npm tarball. It is a public record;
-it contains no local paths, credentials, or personal data.
-
-The repository copy is updated after publication with the distribution
-details. The **pending** Distribution record below is intentional and does not
-claim that npm or GitHub publication has already happened.
+post-0.3.1 review follow-up that was not part of 0.3.1. This repository copy is the **published 0.3.2 verification** (publication
+2026-12-29). The copy inside the npm tarball keeps the pre-publication snapshot;
+the Distribution record below records the final candidate, registry, and
+GitHub details added to the repository after publication. It is a public
+record; it contains no local paths, credentials, or personal data.
 
 ## Environment
 
@@ -189,16 +187,23 @@ self-referential entries inside this shipped copy.
   rolling back. DSH compatibility remains `^0.4.0-rc.1` (verified with
   `0.4.0-rc.1`) and Node.js 20 or newer is required.
 
-## Distribution record (0.3.2) — PENDING
+## Distribution record (0.3.2)
 
-**Status: pre-publication placeholder — not yet filled.** No npm version,
-publication timestamp, registry tarball hash, clean-profile install result,
-GitHub tag/Release id, workflow run, mirror status, or catalog result is
-asserted here. The maintainer will replace this section in the repository
-copy after publication with the final candidate and registry tarball checksums,
-npm metadata and install result, Git/Release identifiers, workflow runs,
-mirror status, and any catalog note. The tarball's copy keeps this
-pre-publication snapshot; do not alter a published version or move a tag.
+**Published 2026-12-29.** The final candidate and registry tarball are
+byte-identical. The npm tarball keeps the pre-publication snapshot; this
+repository copy records the distribution details added after publication.
+
+| Item | Record |
+|---|---|
+| Release candidate (pre-publication, final) | `dsh-focus-world-0.3.2.tgz`: **5,596,566 bytes**, 179 files; SHA-256 `3d0263f0289f7ee59e61a1db1b3df1cefb974d41a74d39e4d0ecc8901077c38c`; SHA-1 `6f0a5efa70dc4070886c10563a8b64e301694256`; SHA-512 `sha512-AGNx3i2dRw+kzR4C/PUmEd3grjJ/vmg1DfcBRhuRH21na7sxm5RtJQ+sSC7BAeD9lAqE0/9rm08s96hS6Ny93w==`. Contents: 142 SVG assets + `icon.svg` + `docs/preview.svg` (144 SVGs), 3 WAV, 4 OGG; no tests/scripts/notes/tarballs. Independent preflight: READY WITH ADMIN GATES (R1 dev/public NOTES sync fixed; R2/R3 handled before publication). Clean-profile candidate smoke: **PASS** (51/51 assertions). |
+| npm version and registry tarball | `0.3.2`; `latest` = `0.3.2`; published **2026-12-29T04:05:11.371Z** (modified 2026-12-29T04:05:11.525Z); `gitHead` `5aa5c8fef1a22a6d1ca88b3dd01c7c4499db0a76`; registry tarball <https://registry.npmjs.org/dsh-focus-world/-/dsh-focus-world-0.3.2.tgz> is **5,596,566 bytes**, 179 files, byte-identical to the final candidate; `dist.shasum` `6f0a5efa70dc4070886c10563a8b64e301694256`; `dist.integrity` `sha512-AGNx3i2dRw+kzR4C/PUmEd3grjJ/vmg1DfcBRhuRH21na7sxm5RtJQ+sSC7BAeD9lAqE0/9rm08s96hS6Ny93w==`; `dist.fileCount` 179; `dist.unpackedSize` 7,310,154 bytes. |
+| Post-publication clean install | **PASS** — fresh isolated `DSH_HOME` and profile `qa032p` on DSH 0.4.0-rc.1 / Node v24.21.0 / Chrome 159: registry install `dsh-focus-world@0.3.2` exit 0 (reused 0, downloaded 1); **179/179 installed files SHA-256-equal to the registry tarball**; lock integrity equals registry; fresh schema 8, 7 destinations / 64 discoveries / 27 upgrades / 15 settings / 485 dictionary keys; Plugins and Settings UI show v0.3.2 / running; music/ambient, Saltmirror 11/12, Highmoor 12/12, old Wickholm/Ember, v7→v8 import, v8 export (`appVersion 0.3.2`, schema 8), v9 rejection and cleanup passed; 0 non-deliberate app errors; 63/63 smoke assertions plus 12/12 harness preparation checks. Detailed smoke report is retained in the maintainer release archive. |
+| GitHub `main` | Release commit **`e1e5bfd18b99008ba434040d6e7fe1eaa280c29d`** (parent prior 0.3.1 record `5e1023c4ded535336bd039ee2a96f42b30cb6083`; tree `f69a19b21b6f5a5bfa5929f1db907a225380244b`), same tree as local release commit `5aa5c8fef1a22a6d1ca88b3dd01c7c4499db0a76` (commit timestamps normalize differently via the REST Git Data API). CI run **52446213635**: success. |
+| GitHub tag `v0.3.2` and Release | Annotated tag object `bacb44534f85536a3df5df661dd6f1364428085d` → `e1e5bfd`; Release id **501846950**, published **2026-12-29T04:07:54Z**; asset `dsh-focus-world-0.3.2.tgz` (5,596,566 bytes, digest `sha256:3d0263f0289f7ee59e61a1db1b3df1cefb974d41a74d39e4d0ecc8901077c38c`); <https://github.com/yasaxiwind/dsh-focus-world/releases/tag/v0.3.2>. |
+| Release workflow | Run **52446241233** — success (tag/version verify, test, verify package, check npm visibility, **Publish to npm skipped** because the version was already present, registry tarball/checksum verification, and Create or complete GitHub Release all succeeded). |
+| npm mirror | `registry.npmmirror.com/dsh-focus-world/latest` = `0.3.2`; `dist.shasum` = `6f0a5efa70dc4070886c10563a8b64e301694256`; tarball <https://registry.npmmirror.com/dsh-focus-world/-/dsh-focus-world-0.3.2.tgz>; checked after publication on 2026-12-29. |
+| Earlier candidate smoke | No earlier candidate was published: one final candidate was built and pinned after all release-doc edits; the non-shipped NOTES sanitization did not alter it. Final candidate clean-profile smoke PASS; independent preflight confirmed all 179/179 files match the public tree. |
+| Marketplace catalog | Existing community catalog entry from the 0.3.1 cycle points to this npm package; no new catalog PR was made for 0.3.2 (handled separately from the release workflow). |
 
 ---
 
